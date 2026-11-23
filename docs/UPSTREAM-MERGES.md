@@ -88,6 +88,12 @@ reverted):
 
 > **给上游的 PR 分支是中间产物，不进本分支。** 把本分支的优势提给主线时，是在一个**基于主线**的临时分支上重做的（如 `board3d-lighting`，即 PR `sganggs/Stronghold-Protocol#658`）：它**只用于向上游提交**，**不要合并进我们自己的 `master`** —— 它按上游的实现方式裁剪过，与我们这边的实现不同（见上表 board3d 行）。
 
+> **2026-11-23 — round-84 port decisions (owner).** Two §0 waivers, each limited to its own port:
+> 1. **盐坨子炮（salt cannon）**：该移植可以恢复上游 `public/js/render/board3d/scene.js` 的实现（炮台场景道具/光照）；
+>    其余 board3d 改动仍不整块合并，board3d 仍归本分支所有。
+> 2. **时装自带语音（outfit voice lines）**：只移植「一件时装可以带自己的语音」这一功能；语音语言仍只有
+>    **中文 / 日本語**，上面「上游的多语言配音」一行不重新打开。
+
 
 The self-checks for the §22 blacklist are in [`docs/OUR-FEATURES.md`](OUR-FEATURES.md) §5 and run after every merge.
 
@@ -1320,6 +1326,63 @@ docs guards 34 pass / 0 fail.
 | shader | `c = texel.rgb * uTint`，`uPulse` 手调 | `c = 2·uTint·texel.rgb`、`a = clamp(2·uAlpha·texel.a, 0, 1)`（官方 2× 约定） |
 | 色彩空间 | sRGB 采样 + `colorspace_fragment` | 闸门贴图**线性**（`srgb: false`），不再二次转换 |
 | 脉冲 | 余弦 0.134↔0.229 × `GATE_GAIN 0.6` ÷0.18；终点门 `phase 0.5`；alpha 门钉死 0.9 | clip 自己的 `_TintColor.a` 曲线（**smoothstep** `x²(3−2x)`，2 s 循环），**每块材质各用各的曲线**，`GATE_GAIN` 删除 |
+
+---
+
+## 19. 2026-11-23 — round 84 移植评估与分批计划（owner 决策：按功能对齐）
+
+**背景**：2026-11-22 从主线 `dev` 拉到 64 个 round-84 提交（11-20 ~ 11-22，`6870c725b..18e7600ee`）。
+前两批实践后，确认「逐条照搬上游提交」不是正确策略：
+
+- 我们的 `units.js`、board3d、座位卡 / 账号、`BondDisc`（自绘 SVG，不是 `bondBoardIcon/*` sprite）、
+  版本选择器（已删）都与上游不同，直接套 diff 的返工大于写适配。
+- 约一半的提交依赖我们没有的前置：官方 `bondInfoDict.descInfos`（新 gamedata）、盐坨子炮 / MAP10 的数据与模型、
+  每个官方时期的完整 roster。
+- 规则类改动的成本主要在 golden 归属，不在代码。
+
+**策略（取代早先的「64 条全量移植」）**：目标是**玩家可感知的规则、内容、表现与上游一致**；实现方式、UI 细节、
+工具链保持本分支自己的。64 条收敛为 **9 个功能项 + 1 个数据批次 + 1 份差异记录**。
+
+### 19.1 分层
+
+| 层 | 内容 | 前置 | 预估 |
+|---|---|---|---|
+| **A 立即做** | §37.339 奖励 offer 过期（进行中）· §37.340 激活亮盘画整环（适配 SVG）· #143 帝国炮火先兆者官方炮弹（可选） | 无 | 1–3 天 |
+| **B 功能级重写** | #730 干员转向攻击目标（纯显示）· #734 时装自带语音（只做功能，语言仍中/日）· #776 皮肤 / 图库提取（改写成 Keel / `tools/skins.mjs`）· #567 `build-data --gamedata-commit` | 无 / 需适配 | 1–2 周 |
+| **C 数据 + 美术批次** | §37.341 规程羁绊阶段数字 · 盐坨子炮 + MAP10 + 新敌人（#985 / #986 / §37.324 / §37.332） | **新 gamedata + 官方模型**；board3d 豁免见下 | 1–2 周 |
+| **D 不移植（记录差异）** | #877 跨时期名片干员 · #991 leader-round 图层测试 · #994 / §37.336 sprite 亮盘修正 | — | — |
+
+### 19.2 D 层为什么不移植
+
+- **#877 跨时期名片干员**：与「两版本隔离」以及本分支的账号 / 座位卡 / 皮肤体系冲突。若以后要做，另做轻量版
+  （只借名字 / 头像），不是移植。
+- **#991 / §37.333 leader-round 图层**：这是给上游 `addTempLayers` 的回归测试；本分支没有该函数，前提不成立。
+  真发现图层问题单独修，不搬测试。
+- **#994 / §37.336 盟约亮盘与确认图标**：上游修的是 sprite 盘（`bondBoardIcon/1_1`、`is-full`）；本分支 `BondDisc`
+  是自绘 SVG，无落点。§37.340 的「激活画整环」思想可以适配（A 层），但不是同一套代码。
+
+### 19.3 已完成（本计划前 / 计划内）
+
+| 上游 | 本地提交 | 说明 |
+|---|---|---|
+| #995 | `ec9198d5d` | 同盟模拟记住「AI 队友最后选择」 |
+| #993 / #992 | `01f480f63` | 备战席无边框图标；Docker 带 CHANGELOG / LICENSE / NOTICE |
+| #990 / §37.338 | `bcec7b9c0` | 规程英文游戏文本 + 版本 i18n（index / welcome / overlay / 设置署名 / 工具） |
+
+### 19.4 owner 决策（2026-11-23）
+
+1. **盐坨子炮**：该移植可以恢复上游 `public/js/render/board3d/scene.js` 的实现（炮台场景道具 / 光照）；其余
+   board3d 改动仍不整块合并。
+2. **时装自带语音**：只移植「一件时装可以带自己的语音」；语音语言仍只有 **中文 / 日本語**，§0 的多语言配音行不重开。
+
+### 19.5 执行顺序
+
+1. A 层：收尾 §37.339 → §37.340 →（可选）#143
+2. B 层：#730 → #734 → #776 / #567（按 owner 优先级）
+3. C 层：先 #567，再拉新 gamedata、`build-data`、审查数据差异、全量 golden，然后 §37.341 + 盐坨子炮
+4. D 层：本表即为差异记录；不产生代码
+
+> 部署仍按 [`AI-WORKFLOW.md`](AI-WORKFLOW.md)：默认先不上线，owner 明确点头才部署。
 
 - 测试：`test/render/board3d.test.js` 19/19（新增：起始门 `rgb == [1,0,0]`「不是白的」、`gatePulse(0/1, end.alpha) == 0.16/0.097`、`uAlpha` 会动）。
 - 纯视觉：不碰 sim / 数据 / golden；`img.gate` 用本地提取的 `map/fx` 合并图集 ✓。
