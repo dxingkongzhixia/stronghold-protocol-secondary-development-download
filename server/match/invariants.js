@@ -194,6 +194,7 @@ export function collectViolations(m, { limit = 25 } = {}) {
           if (s.kind !== 'item' && gd.chess(s.id)?.isDiy && !(ps.diyStock && ps.diyStock.has(gd.baseIdOf(s.id)))) fail(`${id}: 自选 slot ${s.id} offered without its stock`);
         }
         if (!o.slots || !o.slots.length || o.slots.length > 6) fail(`${id}: reward offer with ${o.slots && o.slots.length} slots`);
+        if (Number.isInteger(o.due) && o.due < ps.prepsEnded) fail(`${id}: reward offer due at prep ${o.due} still queued (${ps.prepsEnded} preps ended)`);
       }
     }
     // 自选 stock accounting (player/diy.js): left + held == cap per slotted slot; a slot without stock holds nothing

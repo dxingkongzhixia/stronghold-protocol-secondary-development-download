@@ -49,9 +49,19 @@ export class PlayerBasics {
   }
 
   /**
-   * Due prep of a piece entering temp now: the current prep while the player can still act on it (PREP, not ready);
-   * after Ready or at the prep end (onPrepEnd grants) the next one; outside PREP (COMBAT, SETTLE, ROUND_START, 机变)
-   * the next prep to end — `prepsEnded` then already names it.
+   * Index of the prep whose deadline lapses a queued reward offer (compare with `prepsEnded`; upstream §37.339): recorded
+   * when the offer was queued (pushRewardOffer / pushItemOffer, `_tempDueNow` — the same due prep as a temp piece); an
+   * offer queued by other means counts as due at the current (or next) prep.
+   */
+  offerDue(offer) {
+    const due = offer ? offer.due : undefined;
+    return Number.isInteger(due) ? due : this.prepsEnded;
+  }
+
+  /**
+   * Due prep of a piece entering temp — or of a reward offer queued (offerDue) — now: the current prep while the player
+   * can still act on it (PREP, not ready); after Ready or at the prep end (onPrepEnd grants) the next one; outside PREP
+   * (COMBAT, SETTLE, ROUND_START, 机变) the next prep to end — `prepsEnded` then already names it.
    */
   _tempDueNow() {
     return this.prepsEnded + (this.m.phase === PHASE.PREP && this.ready ? 1 : 0);

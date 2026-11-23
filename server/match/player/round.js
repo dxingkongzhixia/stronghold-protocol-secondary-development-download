@@ -31,9 +31,9 @@ export class PlayerRound {
     this.addFunds(nonNeg(ev.income) + nonNeg(ev.pending), { reason: 'income' });
     // temp is NOT wiped here: the last prep's deadline resolved what the player could act on (endPrep); what overflowed
     // after it (battle-result grants, SETTLE merges, returned equipment) is shown and usable in this prep (tempDue).
-    // Queued reward offers (a promotion's pick, a strategy's special refresh, an item offer) are kept until picked —
-    // they do not lapse at the prep deadline (PRTS 卫戍协议/帮助: the temporary shop leaves its state when one is bought;
-    // community report relayed by the maintainer on 2026-10-15) — so an offer left with 稍后 is shown again in this prep
+    // Likewise the queued reward offers: the last prep's deadline lapsed the ones the player could act on (endPrep);
+    // what is still queued arrived after that (after Ready, at the prep end, in COMBAT / SETTLE) and is shown in this
+    // prep, lapsing at its end (offerDue, upstream §37.339)
     this.ready = false;
     // summon stacks removed from temp at the last prep deadline come back (PRTS 卫戍协议/帮助 §手牌区); full hand ⇒ temp
     for (const p of [...this.board.values()]) if (p.kind === 'chess') this.grantTokensFor(p);
@@ -49,12 +49,28 @@ export class PlayerRound {
    */
   endPrep() {
     this.resolveTemp();
+    this.lapseOffers();
     this.prepsEnded++;
     for (const uid of [...this._tempDue.keys()]) if (!this.temp.some((p) => p && p.uid === uid)) this._tempDue.delete(uid);
-    // (queued reward offers stay: they last until picked, startRound)
     this.clearUnfrozenShop();
     if (!this.gd.leftoverKeptBands.includes(this.bandId)) this.funds = 0;
     this.ready = true;
+    this.dirty();
+  }
+
+  /**
+   * Prep deadline: every queued reward offer due at this prep (offerDue ≤ prepsEnded) lapses unpicked — nothing is
+   * picked for the player, and a multi-pick offer goes as a whole, its open picks too. The official client tip
+   * 「晋级的特殊奖励无法被刷新、冻结，也不会保留至下一回合」(autoChessData.gameTipsList, every season) names the promotion
+   * reward; the strategies' special refreshes and the item / 调度中心 offers follow it [ASSUMED] (upstream §37.339 — it
+   * reverses the keep-until-picked rule of §32.14.32). Offers queued after the player could no longer act in this prep
+   * (after Ready, during onPrepEnd) wait for the next prep. The Final Assault and Hidden Core preps end the same way
+   * [ASSUMED, as before].
+   */
+  lapseOffers() {
+    const kept = this.offers.filter((o) => this.offerDue(o) > this.prepsEnded);
+    if (kept.length === this.offers.length) return;
+    this.offers = kept;
     this.dirty();
   }
 

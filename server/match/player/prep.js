@@ -71,8 +71,12 @@ export class PlayerPrep {
     if (on && !this.tempEmpty) return fail(ERR.TEMP_NOT_EMPTY);
     if (this.ready === !!on) return OK;
     this.ready = !!on;
-    // un-ready: the player can act again, so what overflowed while it was ready is due at this prep's deadline
-    if (!on) for (const p of this.temp) if (p && this.tempDue(p) > this.prepsEnded) this._tempDue.set(p.uid, this.prepsEnded);
+    // un-ready: the player can act again, so what overflowed — or was offered — while it was ready is due at this
+    // prep's deadline (tempDue, offerDue; upstream §37.339)
+    if (!on) {
+      for (const p of this.temp) if (p && this.tempDue(p) > this.prepsEnded) this._tempDue.set(p.uid, this.prepsEnded);
+      for (const o of this.offers) if (this.offerDue(o) > this.prepsEnded) o.due = this.prepsEnded;
+    }
     this.dirty();
     this.m.onReadyChanged(this);
     return OK;
