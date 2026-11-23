@@ -30,12 +30,12 @@ import { ChatDock, ChatBubble, activeChatBubbles } from '../ui/chat.js';
 import { PluginTag, isModdedRoom } from '../ui/pluginTag.js';
 import { rememberScriptConsent } from '../content.js';
 import { net } from '../net.js';
-import { store, useStore, shallowEqual, emptyMatch, isSpectating } from '../store.js';
+import { store, useStore, shallowEqual, emptyMatch, isSpectating, savePref } from '../store.js';
 import { data, useData } from '../data.js';
 import { useUiTheme } from '../uiTheme.js';
 import { avatarUrl, seatArtUrl } from '../ui/assetUrls.js';
 import { ArtPicker } from '../ui/artPicker.js';
-import { difficultyInfo } from './lobby.js';
+import { AI_LAST_PREF, difficultyInfo } from './lobby.js';
 import { t, tc } from '../../../shared/i18n.js';
 import { DEFAULT_VERSION } from '../../../shared/versions.js';
 import { versionsForMode } from '../versions.js';
@@ -438,7 +438,7 @@ export function RoomScreen() {
     if (!online) { toast(t('连接中断，请稍候重试'), 'warn'); return; }
     inFlight.current = true;
     setBusy(kind);
-    try { await fn(); } catch (err) { toastError(err); } finally {
+    try { return await fn(); } catch (err) { toastError(err); } finally {
       inFlight.current = false;
       if (alive.current) setBusy(null);
     }
@@ -503,7 +503,12 @@ export function RoomScreen() {
   const takeOver = (seat) => run(`to${seat}`, () => net.request('room.takeOver', { seat }));
   // ...and back out of it (room.releaseSeat): the seat becomes a fresh AI, we return to the spectator seats
   const releaseSeat = () => run('release', () => net.request('room.releaseSeat', {}));
-  const setAiLast = (on) => run('ailast', () => net.request('room.setAiPicksLast', { on }));
+  // the room is the authority; an accepted switch is this browser's default for the next co-op room it creates (#995:
+  // lobby.js sendRememberedAiLast) — a guest's read-only switch sends nothing, so it remembers nothing
+  const setAiLast = async (on) => {
+    const sent = await run('ailast', () => net.request('room.setAiPicksLast', { on }));
+    if (sent) savePref(AI_LAST_PREF, on === true);
+  };
   // spectator seats: the host frees one; a spectator takes a free player seat with room.join of this room
   const removeSpectator = (playerId) => run(`rs${playerId}`, () => net.request('room.removeSpectator', { playerId }));
   const sit = () => run('sit', () => net.request('room.join', { code: room.code, ...(room.test ? { testAck: true } : {}) }));

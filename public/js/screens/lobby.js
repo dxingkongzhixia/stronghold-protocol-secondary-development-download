@@ -107,6 +107,28 @@ function DifficultyCard({ roomMode, difficulty, selected, onSelect }) {
   </button>`;
 }
 
+/**
+ * This browser's 「AI 队友最后选择」 (upstream #995, §37.334; default off): the host's last switch the server took in a
+ * room (screens/room.js), used as the default of the next co-op room this browser creates.
+ */
+export const AI_LAST_PREF = 'lobby.aiPicksLast';
+
+/**
+ * Applies the remembered 「AI 队友最后选择」 to a co-op room 创建同盟 has just made (#995): an "on" goes out through the
+ * room's own room.setAiPicksLast, so the server stays the authority (host-only, co-op only) and room.create keeps its
+ * keys. Only after this browser created a room — never on joining, a host handover or a later match of the same room — so
+ * a value set in the current room is never overridden and nobody else's room changes. A refusal leaves the room off
+ * without a toast: the switch in 同盟设置 shows the room's state and the host can still turn it on.
+ * @param {string} mode the mode of the room just created
+ * @param {(t: string, fields: object) => Promise<unknown>} request net.request
+ * @param {(key: string, fallback: boolean) => unknown} [load] store.js loadPref
+ * @returns {Promise<boolean>} whether the server took the remembered "on"
+ */
+export function sendRememberedAiLast(mode, request, load = loadPref) {
+  if (mode === 'solo' || load(AI_LAST_PREF, false) !== true) return Promise.resolve(false);
+  return request('room.setAiPicksLast', { on: true }).then(() => true, () => false);
+}
+
 /** Lobby screen component. */
 export function LobbyScreen() {
   const me = useStore((s) => s.me, shallowEqual);
@@ -170,7 +192,8 @@ export function LobbyScreen() {
   const create = () => {
     // The button is disabled while blocked, but a keyboard activation or a stale click must not slip through either.
     if (entryPolicy.blocked) { if (entryPolicy.reason) toast(entryPolicy.reason, 'warn'); return; }
-    run('create', () => net.request('room.create', { mode: roomMode, difficulty, public: isPublic, ...(testMode && asTest ? { test: true } : {}) }));
+    run('create', () => net.request('room.create', { mode: roomMode, difficulty, public: isPublic, ...(testMode && asTest ? { test: true } : {}) })
+      .then(() => sendRememberedAiLast(roomMode, (type, fields) => net.request(type, fields))));
   };
   /** Test rooms need an explicit acknowledgement before any seat or private state is sent. */
   const joinRequest = (type, k) => net.request(type, { code: k }).catch((err) => {
