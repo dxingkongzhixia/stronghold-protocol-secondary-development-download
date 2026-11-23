@@ -53,6 +53,7 @@ import { remainingDistance } from './ai.js';
 import { toDataSource, normalizeRoute, normalizeStage } from './simdata.js';
 import { installContent } from './content/index.js';
 import { BattlePlayers } from './battle/players.js';
+import { isMultiRegionStage, stageBattleRect, resolveStageRegion } from '../../shared/stageRegions.js';
 import { BattleLifecycle } from './battle/lifecycle.js';
 import { BattleHooks } from './battle/hooks.js';
 import { BattleSpawns } from './battle/spawns.js';
@@ -106,10 +107,24 @@ export class Battle {
       ? (this.stage.id ?? requestedStageId ?? opts.stage?.id ?? null)
       : (requestedStageId ?? opts.stage?.id ?? this.stage.id);
     this.rect = { ...(opts.rect ?? DEFAULT_RECTS[this.kind] ?? GEO.NORMAL_RECT) };
-    { // a malformed rect (non-integers, inverted, off the stage) falls back to the kind's default field
+    // Native multi-region stages (act3's 36×55 atlas): the battle runs on this player's region rect.
+    const nativeRegions = isMultiRegionStage(this.stage) && !opts.flags?.sharedDeployment;
+    const regionalRect = nativeRegions ? stageBattleRect(this.stage, opts.players, this.kind) : null;
+    const fieldRegions = nativeRegions
+      ? (opts.players ?? []).map((p) => resolveStageRegion(this.stage, { ...p, kind: this.kind })).filter(Boolean)
+      : [];
+    this.regionId = opts.regionId ?? fieldRegions[0]?.id ?? null;
+    const stageRows = this.stage.size?.[0] || this.stage.rows?.length || ROWS;
+    const stageCols = this.stage.size?.[1] || this.stage.rows?.[0]?.length || COLS;
+    const legacyGeometry = stageRows === ROWS && stageCols === COLS;
+    const nativeRect = regionalRect || this.stage.battleRects?.[this.kind] || (legacyGeometry
+      ? (DEFAULT_RECTS[this.kind] ?? GEO.NORMAL_RECT)
+      : { r0: 0, r1: stageRows - 1, c0: 0, c1: stageCols - 1 });
+    this.rect = { ...(opts.rect ?? nativeRect) };
+    { // a malformed rect (non-integers, inverted, off the stage) falls back to the stage's native field
       const R = this.rect;
-      const ok = [R.r0, R.r1, R.c0, R.c1].every(Number.isInteger) && R.r0 >= 0 && R.c0 >= 0 && R.r1 < ROWS && R.c1 < COLS && R.r0 <= R.r1 && R.c0 <= R.c1;
-      if (!ok) this.rect = { ...(DEFAULT_RECTS[this.kind] ?? GEO.NORMAL_RECT) };
+      const ok = [R.r0, R.r1, R.c0, R.c1].every(Number.isInteger) && R.r0 >= 0 && R.c0 >= 0 && R.r1 < stageRows && R.c1 < stageCols && R.r0 <= R.r1 && R.c0 <= R.c1;
+      if (!ok) this.rect = { ...nativeRect };
     }
     this.grid = new Grid(this.stage, this.rect);
     const bossLike = this.kind === 'boss' || this.kind === 'hidden';
