@@ -390,7 +390,12 @@ export function normalizeStage(id, s) {
     stats: d.stats ?? null,
     raw: d,
   }));
-  return { _norm: true, id: s.id ?? s.stageId ?? id, name: s.name ?? id, rows, legend: s.legend ?? s.tiles ?? null, devices, special: s.special ?? null, raw: s };
+  return { _norm: true, id: s.id ?? s.stageId ?? id, name: s.name ?? id, rows, legend: s.legend ?? s.tiles ?? null, devices, special: s.special ?? null, raw: s,
+    ...(s.size ? { size: [...s.size] } : {}),
+    ...(s.layout ? { layout: s.layout } : {}),
+    ...(s.battleRects ? { battleRects: s.battleRects } : {}),
+    ...(s.overviewRect ? { overviewRect: s.overviewRect } : {}),
+    ...(s.regions ? { regions: s.regions } : {}) };
 }
 
 function pairOf(v) {

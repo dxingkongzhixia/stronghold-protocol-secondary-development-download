@@ -13,24 +13,30 @@ import { isPotential, isCultivate } from '../../../shared/potential.js';
 import { setupUnitKit } from '../content/index.js';
 import { installTraitAttackSpeed } from '../content/traitMods.js';
 import { clone } from './util.js';
+import { resolveStageRegion } from '../../../shared/stageRegions.js';
 
 export class BattlePlayers {
   _addPlayer(p) {
     const bossLike = this.kind === 'boss' || this.kind === 'hidden';
     const side = p.side === 'R' ? 'R' : 'L';
-    const mirror = bossLike && side === 'R';
+    const region = this.sharedDeployment ? null : resolveStageRegion(this.stage, {
+      regionId: p.regionId, ownerSlot: p.ownerSlot, seat: p.seat ?? this.players.length, side, kind: this.kind,
+    });
+    const mirror = region ? region.mirror === true : bossLike && side === 'R';
     const ps = {
       playerId: p.playerId,
       seat: p.seat ?? this.players.length,
       side,
-      colOffset: Number(p.colOffset) || 0,
-      rowOffset: p.rowOffset,
+      region,
+      regionId: region?.id ?? null,
+      colOffset: region ? 0 : Number(p.colOffset) || 0,
+      rowOffset: region ? null : p.rowOffset,
       coords: p.coords ?? 'board',
       mirror,
       facing: mirror ? -1 : 1,
-      // default direction of this player's units on this field (the FA right side is mirrored: RIGHT ↔ LEFT)
+      // Native regions carry their own orientation; only legacy boss input mirrors the right side.
       dir: mirror ? 'LEFT' : 'RIGHT',
-      half: mirror || (Number(p.colOffset) || 0) >= 8 ? 'R' : 'L',
+      half: region ? (region.side === 'R' || region.source?.side === 'R' ? 'R' : 'L') : (mirror || (Number(p.colOffset) || 0) >= 8 ? 'R' : 'L'),
       bonds: clone(p.bonds ?? {}),
       bandId: p.bandId ?? null,
       playerEffects: clone(p.playerEffects ?? []),
