@@ -66,6 +66,14 @@ it took from ak-spa-database.pages.dev (no licence) are excluded; arknights.wiki
 into a GPL-3.0 work (the one-way compatibility Creative Commons declared) — thanks to its contributors. Official game
 terms and names in those files remain © Hypergryph / Yostar.
 
+Act3 / 规程 version English (`data/versions/act3autochess-v3_1/i18n/en.json`) uses
+[Terra Archive](https://terra-archive.net/)’s Chinese→English TL dictionary
+(`https://files.terra-archive.net/assets/tl/en/manifest.json`). Its terms are in
+<https://files.terra-archive.net/assets/tl/en/README.md> (read 2026-11-21): attribute it as an unofficial (partly
+machine-translated) translation — **English text: Terra Archive (terra-archive.net), unofficial (partly
+machine-translated) translation**. Dictionary entries without `"x":1` are official Global EN text; the rest is Terra’s
+own. Official Hypergryph / Yostar names and text remain theirs; Terra grants rights only to the translation.
+
 ---
 
 ## Licence texts

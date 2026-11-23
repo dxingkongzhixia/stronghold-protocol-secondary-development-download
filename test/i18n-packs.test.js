@@ -36,6 +36,7 @@ const EN = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/i18n/en.json'), 'u
 const ZH_TW = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/i18n/zh-TW.json'), 'utf8'));
 /** The 设置 note of a pack marked as machine translation (ui/lang.js machineTranslationNote). */
 const MT_NOTE = '当前语言的界面文字为机器翻译，可能不够准确，欢迎在 GitHub 上指正。';
+const COMMUNITY_NOTE = '当前版本的游戏文本含非官方翻译（部分为机翻，Terra Archive），可能与正式英文有出入。';
 
 afterEach(() => {
   setLang('zh');
@@ -413,6 +414,23 @@ test('设置: the machine-translation note shows while the current language\'s p
   setLang('zh-TW');
   assert.equal(machineTranslationNote(), ZH_TW[MT_NOTE]);
   assert.equal(t('设置'), '設定', 'and the rest of the interface in Traditional Chinese');
+});
+
+test('设置: the community game-text note shows while the version\'s own overlay is marked communityTranslated (upstream #990)', async () => {
+  const { communityTranslationNote } = await import('../public/js/ui/lang.js');
+  const { data } = await import('../public/js/data.js');
+  addMessages('en', { [COMMUNITY_NOTE]: EN[COMMUNITY_NOTE] });
+  setLang('en');
+  const orig = data.contentGameTextMeta;
+  try {
+    data.contentGameTextMeta = () => null;
+    assert.equal(communityTranslationNote(), null, 'no version overlay: no note');
+    data.contentGameTextMeta = () => ({ communityTranslated: true });
+    assert.equal(communityTranslationNote(), EN[COMMUNITY_NOTE], 'the mark says so under the language switch');
+    assert.ok(!/[\u4e00-\u9fff]/.test(EN[COMMUNITY_NOTE]), 'English for the note');
+    data.contentGameTextMeta = () => ({ communityTranslated: false });
+    assert.equal(communityTranslationNote(), null, 'a marked-off overlay: no note');
+  } finally { data.contentGameTextMeta = orig; }
 });
 
 test('tools: template writes a skeleton (or adds the missing msgids to a pack), check reports coverage and errors per pack; packs index writes the static index', () => {

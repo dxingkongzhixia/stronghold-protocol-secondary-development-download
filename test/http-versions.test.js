@@ -48,6 +48,12 @@ test('an enabled version serves its data, its manifest and its bounds; the defau
   assert.equal(index.version, 'act3autochess@V3_1');
   assert.match(index.data.config.url, /^\/data\/versions\/act3autochess-v3_1\/config\.json\?v=[0-9a-f]{8}$/);
   assert.equal(index.bounds.official.url, `/cs/${cs.slice(0, 16)}/bounds/official.json`);
+  // the optional game-text overlay (upstream #990): listed outside cs and served from the version's own directory
+  assert.match(index.i18n.en.url, /^\/data\/versions\/act3autochess-v3_1\/i18n\/en\.json\?v=[0-9a-f]{8}$/);
+  const overlay = await fetch(`${withVersion.url}${index.i18n.en.url}`);
+  assert.equal(overlay.status, 200);
+  assert.equal((await overlay.json()).lang, 'en');
+  assert.equal((await fetch(`${plain.url}${index.i18n.en.url}`)).status, 404, 'disabled: 404');
   assert.equal((await fetch(`${withVersion.url}/cs/${'0'.repeat(16)}/index.json`)).status, 404, 'an unknown cs is not a version');
 
   // the version's own official bounds, from its own tables

@@ -23,6 +23,7 @@
 //   stats()                        { enabled, default, loaded }
 
 import fs from 'node:fs';
+import path from 'node:path';
 import { computeVanillaContent, contentIndexOf, nodeSha256 } from './plugins/identity.js';
 import { versionById, versionSlug, DEFAULT_VERSION } from '../shared/versions.js';
 import { getVersionData, versionDataDir } from './data.js';
@@ -30,21 +31,44 @@ import { boundsOf } from '../shared/plugins/officialBounds.js';
 import { DIFFICULTIES, modeIdFor } from '../shared/constants.js';
 
 /**
+ * The optional per-language game-text overlays of a version (`<dir>/i18n/<lang>.json`, upstream #990 / §37.338): each
+ * served under `/data/versions/<slug>/i18n/` with its own hash and size, OUTSIDE the version's `cs` (presentation only,
+ * like a content overlay). Missing directory → null (Chinese-only content, as before).
+ * @param {string} dir the version's data directory
+ * @returns {Record<string, { file: string, sha256: string, bytes: number }> | null}
+ */
+export function versionI18nFiles(dir) {
+  const i18nDir = path.join(dir, 'i18n');
+  let names;
+  try { names = fs.readdirSync(i18nDir).filter((n) => n.endsWith('.json')).sort(); } catch { return null; }
+  const out = {};
+  for (const file of names) {
+    const lang = file.slice(0, -5);
+    if (!/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(lang)) continue;
+    let body;
+    try { body = fs.readFileSync(path.join(i18nDir, file)); } catch { continue; }
+    out[lang] = { file: `i18n/${file}`, sha256: nodeSha256(body), bytes: body.length };
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
  * The manifest of a version's content set: the vanilla index with the version's own data URLs, its id and its bounds
  * entry (GET /cs/<cs16>/index.json). The bounds hash and size are those of the snapshot body the server serves.
+ * `dir` (the version's data directory) adds its optional i18n overlays, which stay outside `cs`.
  * @param {import('../shared/versions.js').OfficialVersion} entry
  * @param {{ cs: string, data: Record<string, { file: string, sha256: string, bytes: number }> }} content
  * @param {Buffer} boundsBody the official-bounds snapshot as served (JSON bytes)
+ * @param {string} [dir] the version's data directory (for <dir>/i18n/*.json)
  */
-export function versionIndexOf(entry, content, boundsBody) {
+export function versionIndexOf(entry, content, boundsBody, dir = null) {
   const slug = versionSlug(entry);
-  const index = contentIndexOf(content);
-  const data = {};
-  for (const [name, f] of Object.entries(content.data)) {
-    data[name] = { url: `/data/versions/${slug}/${encodeURIComponent(f.file)}?v=${f.sha256.slice(0, 8)}`, sha256: f.sha256, bytes: f.bytes };
-  }
-  return { ...index, version: entry.id, data,
-    bounds: { official: { url: `/cs/${content.cs.slice(0, 16)}/bounds/official.json`, sha256: nodeSha256(boundsBody), bytes: boundsBody.length } } };
+  return contentIndexOf(content, {
+    dataUrl: `/data/versions/${slug}/`,
+    version: entry.id,
+    bounds: { url: `/cs/${content.cs.slice(0, 16)}/bounds/official.json`, sha256: nodeSha256(boundsBody), bytes: boundsBody.length },
+    i18n: dir ? versionI18nFiles(dir) : null,
+  });
 }
 
 /**
@@ -88,7 +112,7 @@ export function createVersionSets({ enabled = [], default: defaultId = DEFAULT_V
       content,
       /** The manifest served at /cs/<cs16>/index.json; its bounds hash and size are built with the snapshot on first use. */
       get index() {
-        if (!index) index = versionIndexOf(entry, content, Buffer.from(JSON.stringify(this.bounds())));
+        if (!index) index = versionIndexOf(entry, content, Buffer.from(JSON.stringify(this.bounds())), this.dir);
         return index;
       },
       /** The version's parsed data (server/data.js getVersionData), loaded once. */
@@ -174,8 +198,13 @@ export function createVersionSets({ enabled = [], default: defaultId = DEFAULT_V
       const shownDef = live.includes(defaultId) ? defaultId : live.includes(DEFAULT_VERSION) ? DEFAULT_VERSION : live[0];
       return live.map((id) => {
         const entry = /** @type {import('../shared/versions.js').OfficialVersion} */ (versionById(id));
+        // game-text languages the version ships (data/versions/<slug>/i18n/<lang>.json); the picker hides its
+        // Chinese-only note when this UI language is covered
+        const v = id === DEFAULT_VERSION ? null : sets.get(id);
+        const langs = v ? Object.keys(versionI18nFiles(v.dir) || {}) : [];
+        const i18n = langs.length ? langs : null;
         return { id, cs: this.csOf(id), family: entry.family, label: entry.label, roomModes: [...entry.roomModes],
-          ...(id === shownDef ? { default: true } : {}) };
+          ...(i18n ? { i18n } : {}), ...(id === shownDef ? { default: true } : {}) };
       });
     },
     /** /healthz `versions`: the enabled ids and the default. */

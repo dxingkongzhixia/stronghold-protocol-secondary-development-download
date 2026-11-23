@@ -53,7 +53,8 @@ function serverFetch({ index, cs, editBytes = null } = {}) {
     if (u.pathname === `/cs/${cs.slice(0, 16)}/index.json`) buf = Buffer.from(JSON.stringify(index));
     else if (u.pathname === `/cs/${cs.slice(0, 16)}/bounds/official.json`) buf = Buffer.from(BOUNDS);
     else if (u.pathname.startsWith(`/data/versions/${slugOf(versionById(ACT3))}/`)) {
-      try { buf = fs.readFileSync(path.join(DIR, decodeURIComponent(u.pathname.split('/').pop()))); } catch { buf = null; }
+      const rel = decodeURIComponent(u.pathname.slice(`/data/versions/${slugOf(versionById(ACT3))}/`.length));
+      try { buf = fs.readFileSync(path.join(DIR, ...rel.split('/'))); } catch { buf = null; }
     }
     if (!buf) return { ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) };
     if (editBytes) buf = editBytes(u.pathname, Buffer.from(buf));
@@ -103,6 +104,23 @@ test('loadVersionSet: the version\'s files are fetched from its own directory an
   assert.ok([...set.values.keys()].length >= 15);
   // bounds are checked by bytes too (the snapshot the runner installs)
   assert.ok(doFetch.seen.some((u) => u.endsWith('/bounds/official.json')));
+});
+
+test('loadVersionSet carries the version\'s optional i18n overlays (upstream #990) and refuses ones outside the prefix', async () => {
+  const en = fs.readFileSync(path.join(DIR, 'i18n', 'en.json'));
+  const overlay = { url: `/data/versions/${slugOf(versionById(ACT3))}/i18n/en.json?v=${sha256Hex(new Uint8Array(en)).slice(0, 8)}`,
+    sha256: sha256Hex(new Uint8Array(en)), bytes: en.length };
+  const ok = manifest({ edit: (index) => { index.i18n = { en: overlay }; } });
+  const set = await loadVersionSet(ok.cs, ACT3, { fetch: serverFetch({ index: ok.index, cs: ok.cs }), wait: noWait });
+  assert.deepEqual(set.index.i18n, { en: overlay });
+  assert.equal(set.index.cs, ok.cs, 'presentation only: the content hash is unchanged');
+  // a missing i18n map is simply absent
+  const plain = manifest();
+  const none = await loadVersionSet(plain.cs, ACT3, { fetch: serverFetch({ index: plain.index, cs: plain.cs }), wait: noWait });
+  assert.equal('i18n' in none.index, false);
+  // an address outside the version's own i18n directory is refused
+  const bad = manifest({ edit: (index) => { index.i18n = { en: { ...overlay, url: '/data/elsewhere/en.json' } }; } });
+  await assert.rejects(loadVersionSet(bad.cs, ACT3, { fetch: serverFetch({ index: bad.index, cs: bad.cs }), wait: noWait }), /outside the version's i18n/);
 });
 
 test('loadVersionSet refuses a manifest of another shape or cs, and bytes that do not match', async () => {

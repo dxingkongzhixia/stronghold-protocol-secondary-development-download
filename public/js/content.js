@@ -425,7 +425,7 @@ const waitingNative = new Map();
  *   onBytes?: (n: number) => void }} opts
  * @returns {Promise<any>} the parsed JSON (rejects with the reason)
  */
-export async function fetchChecked(url, want, { fetch: doFetch, retryDelays = CONTENT_RETRY_MS, wait = sleep, timeoutMs = CONTENT_TIMEOUT_MS, onBytes = null, parse = 'json' }) {
+export async function fetchChecked(url, want, { fetch: doFetch, retryDelays = CONTENT_RETRY_MS, wait = sleep, timeoutMs = CONTENT_TIMEOUT_MS, onBytes = null, parse = 'json', cache = 'default' }) {
   for (let attempt = 0; ; attempt++) {
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     let timer = null;
@@ -433,7 +433,7 @@ export async function fetchChecked(url, want, { fetch: doFetch, retryDelays = CO
     let res;
     let buf = null;
     try {
-      res = await Promise.race([doFetch(url, { cache: 'default', signal: ctrl?.signal }), timedOut]);
+      res = await Promise.race([doFetch(url, { cache, signal: ctrl?.signal }), timedOut]);
       if (res && res.ok) buf = await Promise.race([res.arrayBuffer(), timedOut]);
     } catch { res = null; }
     clearTimeout(timer);
@@ -575,12 +575,30 @@ export async function loadContentSet(cs, { fetch: doFetch = defaultFetch, retryD
  * @returns {Promise<{ cs: string, kind: 'version', version: string, index: any, values: Map<string, any>, bounds: any }>}
  *   (rejects with the reason)
  */
+/**
+ * Well-formed per-version i18n entries under the version's data prefix (presentation only; not part of cs).
+ * @param {any} index @param {string} prefix `/data/versions/<slug>/`
+ * @returns {Record<string, { url: string, sha256: string, bytes: number }>}
+ */
+function versionI18nOf(index, prefix) {
+  /** @type {Record<string, { url: string, sha256: string, bytes: number }>} */
+  const out = {};
+  if (!isObj(index?.i18n)) return out;
+  for (const [lang, f] of Object.entries(index.i18n)) {
+    if (!isObj(f) || typeof f.url !== 'string' || !isContentHash(f.sha256) || !Number.isInteger(f.bytes)) continue;
+    if (!f.url.startsWith(`${prefix}i18n/`) || f.url.includes('..')) throw new Error(`i18n/${lang}: an address outside the version's i18n`);
+    out[lang] = { url: f.url, sha256: f.sha256, bytes: f.bytes };
+  }
+  return out;
+}
+
 export async function loadVersionSet(cs, id, { fetch: doFetch = defaultFetch, retryDelays = CONTENT_RETRY_MS, wait = sleep, timeoutMs = CONTENT_TIMEOUT_MS, onProgress = null } = {}) {
   if (!isContentHash(cs)) throw new Error('no content hash');
   const entry = versionById(id);
   if (!entry || entry.id === DEFAULT_VERSION) throw new Error(`not another official version: ${String(id)}`);
   const own = `/cs/${csUrlPart(cs)}/`;
-  const index = await fetchChecked(`${own}index.json`, null, { fetch: doFetch, retryDelays, wait, timeoutMs });
+  // i18n is outside cs: bypass a stale immutable HTTP cache from before the overlay existed
+  const index = await fetchChecked(`${own}index.json`, null, { fetch: doFetch, retryDelays, wait, timeoutMs, cache: 'reload' });
   if (!isObj(index) || index.cs !== cs || index.vanilla !== true || index.version !== id || !isObj(index.data)) throw new Error('the manifest is not that version\'s set');
   if (!Array.isArray(index.plugins) || index.plugins.length || !isObj(index.settings) || Object.keys(index.settings).length) throw new Error('a version set names plugins or settings');
   const entries = Object.entries(index.data);
@@ -606,7 +624,12 @@ export async function loadVersionSet(cs, id, { fetch: doFetch = defaultFetch, re
   await Promise.all(Array.from({ length: Math.min(CONTENT_PARALLEL, entries.length) }, worker));
   const bounds = await fetchChecked(official.url, official, { fetch: doFetch, retryDelays, wait, timeoutMs });
   if (!isObj(bounds) || bounds.v !== 1) throw new Error('bounds: not an official-bounds snapshot');
-  return { cs, kind: 'version', version: id, index, values, bounds, scripts: [], native: [], canSim: true, nativeVerified: false };
+  // optional per-language game-text overlays (upstream #990): not part of cs; only validated entries reach showVersion
+  const i18n = versionI18nOf(index, prefix);
+  const indexOut = { ...index };
+  if (Object.keys(i18n).length) indexOut.i18n = i18n;
+  else delete indexOut.i18n;
+  return { cs, kind: 'version', version: id, index: indexOut, values, bounds, scripts: [], native: [], canSim: true, nativeVerified: false };
 }
 
 /**
@@ -711,8 +734,12 @@ export function installContentSet({ store = appStore, data = dataStore, net = ap
     versionCache.delete(set.cs);
     versionCache.set(set.cs, set);
     while (versionCache.size > 2) versionCache.delete(versionCache.keys().next().value);
-    // a version's manifest lists no translations yet: its files take the Chinese game texts (data.js keeps the server's)
-    data.setContent({ id: set.cs, values: set.values, overlay: null, langs: [] });
+    // a version's game texts: index.i18n/<lang> under /data/versions/<slug>/i18n/ (upstream #990); absent → Chinese only
+    const i18n = isObj(set.index?.i18n) ? set.index.i18n : {};
+    const overlay = (lang) => (isObj(i18n[lang])
+      ? fetchChecked(i18n[lang].url, i18n[lang], { fetch: doFetch, retryDelays, wait })
+      : Promise.resolve(null));
+    data.setContent({ id: set.cs, values: set.values, overlay, langs: Object.keys(i18n) });
     contentSet.set({ cs: set.cs, kind: 'version', version: set.version, status: 'ready', loaded: 0, total: 0, error: null, kitted: null, native: [], nativeConsent: true });
     settleWaiting(set.cs);
   };

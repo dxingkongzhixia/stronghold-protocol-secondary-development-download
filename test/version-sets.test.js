@@ -4,6 +4,8 @@
 // them are test/http-versions.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { versionsFrom } from '../server/http/config.js';
@@ -63,6 +65,10 @@ test('createVersionSets: the 规程 version gets a cs, its data directory, its i
   assert.match(set.index.bounds.official.sha256, /^[0-9a-f]{64}$/);
   assert.equal(set.index.bounds.official.bytes, Buffer.byteLength(JSON.stringify(set.bounds())));
   assert.equal(sets.stats().loaded, 1, 'the manifest carries the bounds snapshot');
+  // welcome lists the version's own game-text languages (upstream #990): the picker hides its Chinese-only note
+  const welcome = sets.welcome();
+  assert.deepEqual(welcome.find((e) => e.id === 'act3autochess@V3_1').i18n, ['en']);
+  assert.equal('i18n' in welcome.find((e) => e.id === DEFAULT_VERSION), false, 'the default version has no overlay');
   const config = set.index.data.config;
   assert.match(config.url, /^\/data\/versions\/act3autochess-v3_1\/config\.json\?v=[0-9a-f]{8}$/);
   assert.match(config.sha256, /^[0-9a-f]{64}$/);
@@ -90,4 +96,27 @@ test('the version index keeps the vanilla formula and replaces only the data URL
   assert.equal(index.cs, content.cs);
   assert.equal(index.bounds.official.bytes, body.length);
   assert.match(index.bounds.official.sha256, /^[0-9a-f]{64}$/);
+});
+
+test('the version index lists the optional <dir>/i18n overlays outside cs (upstream #990)', () => {
+  const content = { cs: 'a'.repeat(64), app: 'x', vanilla: true, sim: 's', simFiles: {},
+    data: { config: { file: 'config.json', sha256: 'b'.repeat(64), bytes: 10 } } };
+  const entry = { id: 'act3autochess@V3_1', dir: 'versions/act3autochess-v3_1/', season: 'act3autochess', family: 'regulation', label: 'x', roomModes: [] };
+  const body = Buffer.from(JSON.stringify({ v: 1, bb: {} }));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-version-i18n-'));
+  try {
+    assert.equal('i18n' in versionIndexOf(entry, content, body), false, 'no data directory → no overlays');
+    fs.mkdirSync(path.join(dir, 'i18n'));
+    const en = JSON.stringify({ version: 1, lang: 'en', files: {} });
+    fs.writeFileSync(path.join(dir, 'i18n', 'en.json'), en);
+    fs.writeFileSync(path.join(dir, 'i18n', 'README.txt'), 'not an overlay');
+    fs.writeFileSync(path.join(dir, 'i18n', 'bad name.json'), '{}');
+    const index = versionIndexOf(entry, content, body, dir);
+    assert.deepEqual(Object.keys(index.i18n), ['en']);
+    assert.match(index.i18n.en.url, /^\/data\/versions\/act3autochess-v3_1\/i18n\/en\.json\?v=[0-9a-f]{8}$/);
+    assert.equal(index.i18n.en.bytes, Buffer.byteLength(en));
+    assert.match(index.i18n.en.sha256, /^[0-9a-f]{64}$/);
+    // the overlay is presentation only: the content hash is unchanged
+    assert.equal(index.cs, content.cs);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

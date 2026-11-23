@@ -314,14 +314,15 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
     }
     if (decoded.startsWith('/cs/')) {
       const c = vanillaContent();
-      // An enabled official version's manifest and bounds (server/versions.js); its cs names its content, so immutable.
-      // Any other path under an enabled version's cs is a 404 (a version has no patched data files).
+      // An enabled official version's manifest and bounds (server/versions.js); its cs names its content, so immutable —
+      // except the manifest, which lists the optional i18n overlays that are NOT part of cs: no-cache so a later overlay
+      // is picked up. Any other path under an enabled version's cs is a 404 (a version has no patched data files).
       const vm = /^\/cs\/([0-9a-f]{16})\/(index\.json|bounds\/official\.json)$/.exec(decoded);
       const vset = versions && vm ? versions.byCs(vm[1]) : null;
       if (vset) {
         const body = Buffer.from(JSON.stringify(vm[2] === 'index.json' ? vset.index : vset.bounds()));
         await serveBuffer(req, res, { body, hash: `cs-${vm[1]}-${vm[2] === 'index.json' ? 'index' : 'bounds'}`, type: MIME['.json'],
-          cacheControl: IMMUTABLE_JSON, key: `cs:${decoded}`, cache: gzipCache });
+          cacheControl: vm[2] === 'index.json' ? 'no-cache' : IMMUTABLE_JSON, key: `cs:${decoded}`, cache: gzipCache });
         return;
       }
       if (decoded !== `/cs/${csUrlPart(c.cs)}/index.json`) {
