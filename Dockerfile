@@ -53,6 +53,9 @@ COPY --from=build /app/data ./data
 COPY --from=build /app/public ./public
 # research tables: read by server/sim/nodeData.js as a fallback
 COPY --from=build /app/docs/research ./docs/research
+# the in-game 更新日志 reads /app/CHANGELOG.md (server/community.js seeds from it); the licence and notices travel with
+# the image like with the release zips
+COPY CHANGELOG.md LICENSE NOTICE.md THIRD-PARTY-NOTICES.md ./
 
 USER node
 EXPOSE 3000
