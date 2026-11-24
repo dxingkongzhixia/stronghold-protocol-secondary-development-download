@@ -119,7 +119,11 @@ export function validateReferences(f, { officialOwnedSkills = true, skipStandIn 
     for (const k of Object.keys(w.overrides)) if (!enemies[k]) err(`wave ${w.id}: override for unknown enemy ${k}`);
   }
   for (const s of Object.values(stages)) {
-    if (s.rows.length !== 19 || s.rows.some((r) => r.length !== 21)) err(`stage ${s.id}: not 19x21`);
+    const native = s.layout === 'multiRegion';
+    if (native) {
+      const [rows, cols] = Array.isArray(s.size) ? s.size : [s.rows.length, s.rows[0]?.length];
+      if (s.rows.length !== rows || s.rows.some((r) => r.length !== cols)) err(`stage ${s.id}: not ${rows}x${cols}`);
+    } else if (s.rows.length !== 19 || s.rows.some((r) => r.length !== 21)) err(`stage ${s.id}: not 19x21`);
     if (s.rows.some((r) => r.includes('?'))) err(`stage ${s.id}: unknown tile glyph`);
 
   }

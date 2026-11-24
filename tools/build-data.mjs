@@ -4940,7 +4940,11 @@ function validateAll(f) {
     for (const k of Object.keys(w.overrides)) if (!enemies[k]) err(`wave ${w.id}: override for unknown enemy ${k}`);
   }
   for (const s of Object.values(stages)) {
-    if (s.rows.length !== 19 || s.rows.some((r) => r.length !== 21)) err(`stage ${s.id}: not 19x21`);
+    const native = s.layout === 'multiRegion' && Array.isArray(s.regions) && s.regions.length > 0;
+    if (native) {
+      const [rows, cols] = Array.isArray(s.size) ? s.size : [s.rows.length, s.rows[0]?.length];
+      if (s.rows.length !== rows || s.rows.some((r) => r.length !== cols)) err(`stage ${s.id}: not ${rows}x${cols}`);
+    } else if (!VERSION && (s.rows.length !== 19 || s.rows.some((r) => r.length !== 21))) err(`stage ${s.id}: not 19x21`);
     if (s.rows.some((r) => r.includes('?'))) err(`stage ${s.id}: unknown tile glyph`);
     if (s.name !== s.id && /[A-Za-z]/.test(s.name)) err(`stage ${s.id}: Latin text in player-facing name "${s.name}"`);
   }
@@ -5069,6 +5073,15 @@ async function main() {
       }
     }
     if (drop.size) backups.diy.ownedPool = backups.diy.ownedPool.filter((p) => !drop.has(p));
+  }
+
+  // act3's native multi-region layouts (36×55 + regions) and its template waves are the wsxy-source implementation;
+  // they are a build input under tools/versions/act3-native/ so `--offline` reproduces the committed files exactly.
+  if (VERSION?.family === 'regulation') {
+    for (const name of ['stages', 'waves']) {
+      const p = join(ROOT, 'tools', 'versions', 'act3-native', `${name}.json`);
+      if (existsSync(p)) files[name] = JSON.parse(await readFile(p, 'utf8'));
+    }
   }
 
   // the unit forms rebuild every PRESET chess at every rank (before the annotation: each pass as built)

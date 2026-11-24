@@ -91,7 +91,7 @@ test('the 规程 data carries the season counts and 19×21 stages', () => {
   const stages = json('stages');
   for (const id of ['act3autochess_m01', 'act3autochess_m02', 'act3autochess_m03', 'act3autochess_m04', 'act3autochess_m05',
     'act3autochess_m06', 'act3autochess_m09', 'act3autochess_m10', 'act3autochess_m11', 'act3autochess_m12']) {
-    assert.deepEqual(stages[id]?.size, [19, 21], `${id} is the 19×21 board`);
+    assert.deepEqual(stages[id]?.size, [36, 55], `${id} is the native 36×55 atlas`);
   }
   const config = json('config');
   assert.equal(config.season, 'act3autochess');
