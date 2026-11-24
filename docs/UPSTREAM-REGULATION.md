@@ -37,6 +37,10 @@ owner 2026-11-15 明确：这不是“尽量兼容”，而是本 fork 的基本
   或**该版本才存在的 band / 机变 / 干员 id** 触发；默认房间拿不到这些 id，因此天然不生效。
 - 共享代码（`server/sim/content/**`、`server/match/**`）可以复用**实现/工具函数**，但新增行为必须带版本或 band 条件；
   不允许把规程行为写成无条件分支，也不允许借“复用”改默认盟约的盟约 6 名效果、层数、经济或战斗数值。
+- **地图系统同样隔离**（owner 2026-11-24）：36×55 多区域 atlas 只由规程 stage 的 `layout: 'multiRegion'` +
+  `regions` 触发；盟约 stage 没有这些字段，渲染、模拟、相机与部署必须继续走原来的 19×21 路径。禁止把 region /
+  atlas 逻辑默认套到盟约，也不得因此改盟约数据或 act1/act2 golden。共享的 `stageRegions.js` /
+  `act3BattleGeometry.js` / `act3Routes.js` 在非规程 stage 上必须是惰性的（`isMultiRegionStage` 为 false）。
 - 若某项规程效果需要改默认路径才能实现，按 stop-and-ask 处理：先报告差异，再决定是否复制一份版本内实现。
 - 回归口径：默认 golden 9/9、默认数据零 diff、`test/match/**` 全绿（规程改动前后对比）；规程自身另有
   `test/data-versions.test.js` 与版本内容测试。
