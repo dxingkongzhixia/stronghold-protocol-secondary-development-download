@@ -96,6 +96,8 @@ export function buildDeployMap(stage, { deviceOverrides = {}, tileOverrides = {}
   const map = new Map();
   Object.defineProperty(map, 'field', { value: bounds });
   if (native) Object.defineProperty(map, 'regionId', { value: native.id });
+  Object.defineProperty(map, 'field', { value: bounds });
+  if (native) Object.defineProperty(map, 'regionId', { value: native.id });
   const rows = stage && Array.isArray(stage.rows) ? stage.rows : null;
   const legend = stage && stage.tiles && typeof stage.tiles === 'object' ? stage.tiles : {};
   const deploy = native?.deployTiles && !Object.keys(deviceOverrides || {}).length ? native.deployTiles : null;
@@ -196,7 +198,7 @@ export function basePositionClass(rec) {
 
 /** Whether a unit of placement class `pos` may stand on (r, c). */
 export function canPlace(map, pos, r, c) {
-  if (!inField(r, c)) return false;
+  if (!inField(r, c, map.field || FIELD)) return false;
   const cls = map.get(tileKey(r, c));
   if (!cls) return false;
   if (pos === 'melee') return cls === 'melee';

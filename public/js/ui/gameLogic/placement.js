@@ -375,7 +375,8 @@ export function canPlace(ctx, uid, target) {
   if (target.area === 'board') {
     const { row, col } = target;
     if (!Number.isInteger(row) || !Number.isInteger(col)) return no('BAD_TILE', t('无法部署在该位置'));
-    const inField = row >= ctx.rect.r0 && row <= ctx.rect.r1 && col >= ctx.rect.c0 && col <= ctx.rect.c1;
+    const field = ctx.rect || ctx.geometry?.FIELD || GEO.FIELD;
+    const inField = row >= field.r0 && row <= field.r1 && col >= field.c0 && col <= field.c1;
     if (!inField) return no('BAD_TILE', t('无法部署在该位置'));
     const occ = ctx.boardAt.get(tileKey(row, col));
     if (piece.kind === 'item') {
