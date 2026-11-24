@@ -633,6 +633,7 @@ export class MatchPhases {
     } else {
       this.wave = buildNormalWave(this.gd, this.rngWaves, this.factions, r);
     }
+    this._syncAct3BoardRegions(isBoss ? 'boss' : 'normal');
     for (const ps of alive) ps.startRound(r);
     for (const ps of alive) this.dispatch(ps, 'onRoundStart', { round: r });
     // an eliminated player's pending 信标 gift still goes to its teammate (effects flagged afterElimination; GitHub #86)
@@ -664,6 +665,7 @@ export class MatchPhases {
       players: g.map((p) => p.playerId),
       wave: buildBossWave(this.gd, this.rngWaves, this.factions, r, { bossId, solo: this.isSolo || g.length === 1 }),
     }));
+    this._syncAct3BoardRegions(hidden ? 'hidden' : 'boss');
   }
 
   afterRoundStart() {

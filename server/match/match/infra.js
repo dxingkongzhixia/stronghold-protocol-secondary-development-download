@@ -5,7 +5,8 @@
 // Installed on Match.prototype by server/match/Match.js (a method container: never instantiated; `this` is the match).
 
 import { buildDeployMap } from '../board.js';
-import { resolveStageRegion } from '../../../shared/stageRegions.js';
+import { resolveStageRegion, stageRegionById } from '../../../shared/stageRegions.js';
+import { isAct3Stage, relocateAct3Point, relocateAct3Direction } from '../../../shared/act3BattleGeometry.js';
 
 export class MatchInfra {
   /** Run a callback with error isolation, then flush the views. */
@@ -164,6 +165,30 @@ export class MatchInfra {
       regionId: ps?.regionId, ownerSlot: ps?.ownerSlot, seat: ps?.seat, side, kind,
       group: Math.max(0, (this.bossPairs || []).findIndex((ids) => ids.includes(ps?.playerId))),
     });
+  }
+
+  /**
+   * Move every player's board onto this round's native region when a boss pairing sends them to another act3 region
+   * (and back). Legacy stages and 盟约 are untouched.
+   */
+  _syncAct3BoardRegions(kind = 'normal') {
+    if (!isAct3Stage(this.stage)) return;
+    for (const ps of this.alivePlayers()) {
+      const group = this.bossGroupOf(ps);
+      const pair = (this.bossPairs || []).find((ids) => ids.includes(ps.playerId));
+      const to = this.stageRegionFor(ps, kind, pair ? (pair.indexOf(ps.playerId) === 1 ? 'R' : 'L') : group?.side || 'L');
+      const from = stageRegionById(this.stage, ps._act3BoardRegion) || this.stageRegionFor(ps, 'normal');
+      if (!to || !from || to.id === from.id) { if (to) ps._act3BoardRegion = to.id; continue; }
+      const board = new Map();
+      for (const [key, piece] of ps.board) {
+        const [r, c] = key.split(',').map(Number), q = from.battleRect;
+        // Preserve a test/editor's already-native destination placement; only a source-field piece is relocated.
+        const at = r >= q.r0 && r <= q.r1 && c >= q.c0 && c <= q.c1 ? relocateAct3Point(from, to, r, c) : [r, c];
+        if (at[0] !== r || at[1] !== c) piece.dir = relocateAct3Direction(from, to, piece.dir);
+        board.set(`${at[0]},${at[1]}`, piece);
+      }
+      ps.board = board; ps._act3BoardRegion = to.id; ps.invalidateDeployMap();
+    }
   }
 
   dispatch(ps, hook, ev = {}, opts = {}) {

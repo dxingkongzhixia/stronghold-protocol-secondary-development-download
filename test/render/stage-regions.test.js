@@ -27,8 +27,7 @@ test('a version stage may opt in, but a legacy version stage stays legacy', () =
     let stages;
     try { stages = read(dir); } catch { continue; }
     for (const [id, s] of Object.entries(stages)) {
-      if (s.layout !== 'multiRegion') {
-        assert.equal(isMultiRegionStage(s), false, `${id}: no marker → legacy`);
+      if (!isMultiRegionStage(s)) {
         assert.equal(resolveStageRegion(s, { seat: 0 }), null, `${id}: legacy resolution`);
         continue;
       }

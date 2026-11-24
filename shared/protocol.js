@@ -456,7 +456,7 @@ const isDir = (v) => DIRS.includes(v);
 
 const target = (v) => {
   if (!v || typeof v !== 'object') return false;
-  if (v.area === 'board') return isInt(v.row, 0, GEO.ROWS - 1) && isInt(v.col, 0, GEO.COLS - 1);
+  if (v.area === 'board') return isInt(v.row, 0, GEO.MAX_ROWS - 1) && isInt(v.col, 0, GEO.MAX_COLS - 1);
   if (v.area === 'hand') return isInt(v.idx, 0, GEO.HAND_SIZE - 1);
   return false;
 };
@@ -627,7 +627,7 @@ export const C2S = {
   // replaceUid: with both of the target's slots used, the equipped item the replace dialog picked (research 09 §1.2
   // UseEquipUp.unloadInstId; absent ⇒ the oldest; not one of the target's items ⇒ BAD_TARGET)
   'g.equip': { itemUid: isUid, targetUid: isUid, replaceUid: nullable(isUid), $optional: ['replaceUid'] },
-  'g.art': { itemUid: isUid, row: (v) => isInt(v, 0, GEO.ROWS - 1), col: (v) => isInt(v, 0, GEO.COLS - 1), dir: isDir, $optional: ['dir'] },
+  'g.art': { itemUid: isUid, row: (v) => isInt(v, 0, GEO.MAX_ROWS - 1), col: (v) => isInt(v, 0, GEO.MAX_COLS - 1), dir: isDir, $optional: ['dir'] },
   'g.destroy': { uid: isUid },
   'g.reward': { idx: (v) => isInt(v, 0, 5) },
   'g.choice': { idx: (v) => isInt(v, 0, 5), choiceId: isId, $optional: ['choiceId'] },

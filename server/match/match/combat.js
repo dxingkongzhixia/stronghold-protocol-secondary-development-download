@@ -7,6 +7,7 @@ import { PHASE, GEO } from '../../../shared/constants.js';
 import { deriveSeed } from '../../sim/rng.js';
 import { attachKeel, keelEnabled } from '../../keel/attach.js';
 import { withBounties } from '../waves.js';
+import { act3NormalWave } from '../../../shared/act3Routes.js';
 import { planUnite } from '../unite.js';
 import { FieldRunner, DeadBattle } from '../fields.js';
 import { DELAYS } from './common.js';
@@ -61,8 +62,10 @@ export class MatchCombat {
 
   /** Battle options of a player's normal field (after the onBattleStart handlers). */
   _normalOpts(ps) {
-    const wave = this.wave;
-    const input = ps.battleInput({ side: 'L', colOffset: 0 });
+    const region = this.stageRegionFor(ps, 'normal');
+    const wave = act3NormalWave(this.stage, region, this.wave);
+    const rawInput = ps.battleInput({ side: 'L', colOffset: 0 });
+    const input = region ? { ...rawInput, regionId: region.id, ownerSlot: region.ownerSlot } : rawInput;
     // the client's list: bounty units inserted among their host action's own units, which are re-timed around them
     const spawns = withBounties(this.gd, this.round, wave, ps.bounties, ps.playerId).map((s) => ({ ...s, ownerPlayerId: ps.playerId }));
     // `waveSpawns`: the round's own wave before this player's bounties (a copy), so a draw every player shares picks the
@@ -76,9 +79,10 @@ export class MatchCombat {
       modeId: this.modeId,
       round: this.round,
       stageId: this.stageId,
-      rect: { ...GEO.NORMAL_RECT },
+      rect: { ...(wave.battleRect || region?.battleRect || this.stage?.battleRects?.normal || GEO.NORMAL_RECT) },
       timeLimit: wave.timeLimit,
-      players: [ev.input && typeof ev.input === 'object' ? ev.input : input],
+      players: [region ? { ...(ev.input && typeof ev.input === 'object' ? ev.input : input), regionId: region.id, ownerSlot: region.ownerSlot }
+        : (ev.input && typeof ev.input === 'object' ? ev.input : input)],
       spawns: this._sanitizeSpawns(Array.isArray(ev.spawns) ? ev.spawns : spawns, ps.playerId),
       routes: wave.routes,
       sharedBoss: null,

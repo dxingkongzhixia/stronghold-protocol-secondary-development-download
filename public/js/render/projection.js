@@ -38,6 +38,8 @@
 // 800×360: ×0.83): a 2D pan / zoom of the image (principal point and focal length), so the perspective and the
 // three.js camera stay the official ones.
 
+import { GEO } from '../../../shared/constants.js';
+
 export const DEG = Math.PI / 180;
 
 /** Arknights' standard battle camera (see header). */
@@ -297,8 +299,8 @@ export function lerpCamera(a, b, t, out = new Camera()) {
   return out.update();
 }
 
-/** Normalised copy of a rect ({r0,r1,c0,c1} inclusive; swapped bounds fixed; clamped to the 19×21 grid). */
-export function normRect(rect, rows = 19, cols = 21) {
+/** Normalised copy of a rect ({r0,r1,c0,c1} inclusive; swapped bounds fixed; clamped to the given stage grid). */
+export function normRect(rect, rows = GEO.ROWS, cols = GEO.COLS) {
   const src = rect && typeof rect === 'object' ? rect : {};
   let r0 = Math.round(finite(src.r0, 0)), r1 = Math.round(finite(src.r1, rows - 1));
   let c0 = Math.round(finite(src.c0, 0)), c1 = Math.round(finite(src.c1, cols - 1));
@@ -316,7 +318,7 @@ export function normRect(rect, rows = 19, cols = 21) {
  */
 export function fitCamera(rect, viewport, options) {
   const opts = options && typeof options === 'object' ? options : {};
-  const R = normRect(rect);
+  const R = normRect(rect, opts.rows ?? GEO.ROWS, opts.cols ?? GEO.COLS);
   const W = Math.max(1, finite(viewport?.width, 1));
   const H = Math.max(1, finite(viewport?.height, 1));
   const pad = viewport?.padding || {};
@@ -452,16 +454,17 @@ export function presetCamera(kind, viewport, options) {
   const opts = options && typeof options === 'object' ? options : {};
   let k = kind === 'hidden' ? 'boss' : kind;
   if (!CAMERA_PRESETS[k]) k = 'normal';
-  let rect = opts.rect ? normRect(opts.rect) : null;
-  // the Final Assault prep happens on the boss field: a 'prep' camera asked for the boss rows is the boss one
-  if (k === 'prep' && rect && rect.r1 <= 6) k = 'bossPrep';
+  const rows = opts.rows ?? GEO.ROWS, cols = opts.cols ?? GEO.COLS;
+  let rect = opts.rect ? normRect(opts.rect, rows, cols) : null;
+  // Legacy Final Assault prep uses boss rows. Native region coordinates never select that transform by position.
+  if (!opts.multiRegion && k === 'prep' && rect && rect.r0 === 0 && rect.r1 <= 8) k = 'bossPrep';
   const preset = CAMERA_PRESETS[k];
   const side = opts.side === 'R' ? 'R' : 'L';
   const W = Math.max(1, finite(viewport?.width, 1)), H = Math.max(1, finite(viewport?.height, 1));
   const knownRect = !rect || sameRect(rect, preset.rect) || (k === 'prep' && rect.r0 >= 6 && rect.r1 <= 12 && rect.c1 <= 10)
     || (k === 'normal' && rect.r0 >= 6 && rect.r1 <= 13) || (k === 'unite' && rect.r0 >= 6 && rect.r1 <= 13)
     || (k === 'boss' && rect.r1 <= 6) || k === 'bossPrep' || (k === 'pen' && (!rect || sameRect(rect, preset.rect)));
-  const useOfficial = !opts.fit && knownRect && W / H >= 4 / 3 - 1e-6;
+  const useOfficial = !opts.fit && !opts.multiRegion && knownRect && W / H >= 4 / 3 - 1e-6;
   if (useOfficial) {
     const table = opts.half && preset.half ? preset.half : opts.shop === false && preset.officialNoShop ? preset.officialNoShop : preset.official;
     const key = table[side];
@@ -476,7 +479,7 @@ export function presetCamera(kind, viewport, options) {
     // the right-hand Final Assault player prepares on the right boss half (mirrored col c → 20 − c)
     if (k === 'bossPrep' && side === 'R') rect = { ...rect, c0: 20 - preset.rect.c1, c1: 20 - preset.rect.c0 };
   }
-  if (k === 'prep') rect = { ...rect, r0: Math.min(rect.r0, 7) };
+  if (k === 'prep' && !opts.multiRegion) rect = { ...rect, r0: Math.min(rect.r0, 7) };
   if (opts.half && (k === 'boss' || k === 'unite')) {
     const mid = Math.floor((rect.c0 + rect.c1) / 2);
     rect = side === 'R' ? { ...rect, c0: mid } : { ...rect, c1: mid };
@@ -487,7 +490,7 @@ export function presetCamera(kind, viewport, options) {
   return zoomCamera(fitCamera(rect, viewport, {
     tilt: finite(opts.tilt, base.tilt), dist: finite(opts.dist, base.dist),
     margin: finite(opts.margin, preset.margin), headroom: finite(opts.headroom, preset.headroom),
-    maxTilePx: opts.maxTilePx, minTilePx: opts.minTilePx,
+    maxTilePx: opts.maxTilePx, minTilePx: opts.minTilePx, rows, cols,
   }), opts.zoom);
 }
 

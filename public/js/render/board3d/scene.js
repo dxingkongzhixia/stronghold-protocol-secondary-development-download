@@ -800,10 +800,10 @@ export class BoardScene {
     }
   }
 
-  _buildBackground() {
+  _buildBackground(board = this.board) {
     const T = this.THREE;
     const B = LIGHTING.bg;
-    const cx = (COLS - 1) / 2, cy = (ROWS - 1) / 2;
+    const cx = (board?.grid?.[0]?.length || COLS) / 2 - .5, cy = (board?.grid?.length || ROWS) / 2 - .5;
     let plane = null;
     const obj = this.pack?.meshes?.bgPlane;
     if (obj) plane = objToBoard(obj, B.size / 100);

@@ -76,6 +76,7 @@ import { compileRoute } from '../ai.js';
 import { REGULATION_BOSS_KITS } from './regulation-bosses.js';
 import { TRAP_KITS } from './traps.js';
 import { normalizeRoute } from '../simdata.js';
+import { act3NormalWave } from '../../../shared/act3Routes.js';
 import {
   ensureInstalled, abOf, attach, T, elem, hurt, targetsNear, allTargets, byPriority, areaAllies, areaAlliesInTiles, fieldAllies,
   remainingRoute, stayRoute, stepToward, setHits, hitCount, lpLoss, blinkForward, canCast, unbalancedNow, absorbArts, nthOf,
@@ -184,11 +185,18 @@ const pairEq = (a, b) => Array.isArray(a) && Array.isArray(b) && Math.abs(a[0] -
 export function templateOf(b) {
   const st = stOf(b);
   if (st.tpl !== undefined) return st.tpl;
+  if (b.flags.act3BossTemplate) { st.tpl = b.flags.act3BossTemplate; return st.tpl; }
   const o = b.opts || {};
   for (const cand of [o.waveTemplate, o.template, o.templateId, o.waveId]) {
     if (!cand) continue;
     const t = typeof cand === 'string' ? b.data.getWave(cand) : cand;
-    if (t && typeof t === 'object') { st.tpl = t; return t; }
+    if (t && typeof t === 'object') {
+      // Normal-wave branch summons also use the template's local extraRoutes (e.g. dragon).
+      // Resolve them in the same region as the main wave, rather than clamping them onto the overview border.
+      st.tpl = b.kind === 'normal' && t.id?.startsWith('act3autochess_')
+        ? act3NormalWave(b.stage.raw || b.stage, b.stage.regions?.find((r) => r.id === b.regionId), { ...t, templateId: t.id }) : t;
+      return st.tpl;
+    }
   }
   let best = null, bestScore = 0;
   const ids = typeof b.data.waveIds === 'function' ? b.data.waveIds() : [];

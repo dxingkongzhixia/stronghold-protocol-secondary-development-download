@@ -266,7 +266,7 @@ export class MatchIntents {
     const bossRound = this.round === this.gd.bossRound || this.round === this.gd.hiddenRound;
     const b = this.newBattle({
       seed: deriveSeed(this.seed, `preview:${this.round}:${ps.seat}`), kind: 'normal', modeId: this.modeId, round: this.round,
-      stageId: this.stageId, rect: { ...GEO.NORMAL_RECT }, timeLimit: 60, players, spawns: [], routes: this.wave ? this.wave.routes : [],
+      stageId: this.stageId, rect: { ...(this.stage?.battleRects?.normal || GEO.NORMAL_RECT) }, timeLimit: 60, players, spawns: [], routes: this.wave ? this.wave.routes : [],
       sharedBoss: null, flags: { layerGainsEnabled: !bossRound, ...this.gd.dp, timeScale: this.gd.combatTimeScale }, fieldId: `n:${ps.playerId}`, recordEvents: false,
     });
     try {

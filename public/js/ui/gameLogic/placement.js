@@ -9,6 +9,8 @@ import { isObj, tileKey } from './shared.js';
 import { boardTileOf, fieldTile } from './camera.js';
 import { deployedRecord, fieldsStandIn, standInOf } from './standIn.js';
 import { t } from '../../../../shared/i18n.js';
+import { fieldRegion, stageGeometry } from '../../stageGeometry.js';
+import { isMultiRegionStage } from '../../../../shared/stageRegions.js';
 
 
 // ---- placement (canPlace mirror) ------------------------------------------------------------------------
@@ -26,7 +28,7 @@ import { t } from '../../../../shared/i18n.js';
 export function deploySets(stage, field = 'normal', overrides = {}) {
   const melee = new Set();
   const ranged = new Set();
-  if (field === 'bossL' || field === 'bossR') {
+  if (field === 'bossL' || field === 'bossR' || isObj(overrides) && overrides.region) {
     for (const [k, cls] of deployMap(stage, { ...(isObj(overrides) ? overrides : {}), field })) { ranged.add(k); if (cls === 'melee') melee.add(k); }
     return { melee, ranged };
   }
@@ -100,18 +102,26 @@ export function stageOverrides(priv, getEffect = () => null) {
  * @param {{ deviceOverrides?: Record<string, boolean>, tileOverrides?: Record<string, string>, field?: 'normal'|'bossL'|'bossR' }} [o]
  * @returns {Map<string, 'melee'|'ranged'>}
  */
-export function deployMap(stage, { deviceOverrides = {}, tileOverrides = {}, field = 'normal' } = {}) {
-  const F = GEO.FIELD;
+export function deployMap(stage, { deviceOverrides = {}, tileOverrides = {}, field = 'normal', region = null } = {}) {
+  const F = region?.deployRect || GEO.FIELD;
   const inField = (r, c) => Number.isInteger(r) && Number.isInteger(c) && r >= F.r0 && r <= F.r1 && c >= F.c0 && c <= F.c1;
   const map = new Map();
   const rows = Array.isArray(stage?.rows) ? stage.rows : null;
   const legend = isObj(stage?.tiles) ? stage.tiles : {};
+  const native = isMultiRegionStage(stage) && region ? region : null;
+  const generated = native?.deployTiles && !Object.keys(isObj(deviceOverrides) ? deviceOverrides : {}).length ? native.deployTiles : null;
+  const generatedMelee = new Set((generated?.melee || []).map(([r, c]) => tileKey(r, c)));
+  const generatedRanged = new Set((generated?.rangedOnly || []).map(([r, c]) => tileKey(r, c)));
   for (let r = F.r0; r <= F.r1; r++) {
     for (let c = F.c0; c <= F.c1; c++) {
-      const [sr, sc] = fieldTile(field, r, c);
+      const [sr, sc] = native ? [r, c] : fieldTile(field, r, c, stage);
       const line = rows && typeof rows[sr] === 'string' ? rows[sr] : null;
       let cls = null;
-      if (line) {
+      if (generated) {
+        const k = tileKey(sr, sc);
+        if (generatedMelee.has(k)) cls = 'melee';
+        else if (generatedRanged.has(k)) cls = 'ranged';
+      } else if (line) {
         const g = line[sc];
         const t = g != null && Object.hasOwn(legend, g) ? legend[g] : null;
         if (t) {
@@ -125,7 +135,7 @@ export function deployMap(stage, { deviceOverrides = {}, tileOverrides = {}, fie
   }
   for (const d of Array.isArray(stage?.devices) ? stage.devices : []) {
     if (!isObj(d) || !Array.isArray(d.pos)) continue;
-    const [r, c] = boardTileOf(field, d.pos[0], d.pos[1]);
+    const [r, c] = native ? [d.pos[0], d.pos[1]] : boardTileOf(field, d.pos[0], d.pos[1], stage);
     if (!inField(r, c)) continue;
     let active;
     if (d.alias != null && isObj(deviceOverrides) && Object.hasOwn(deviceOverrides, d.alias)) active = !!deviceOverrides[d.alias];
@@ -200,7 +210,11 @@ export function indexPieces(priv) {
  * @param {{ priv:any, stage:any, editable:boolean, field?:'normal'|'bossL'|'bossR', getChess?:(id:string)=>any,
  *   getToken?:(id:string)=>any, getItem?:(id:string)=>any, getEffect?:(id:string)=>any }} o
  */
-export function placementContext({ priv, stage, editable, field = 'normal', getChess = () => null, getToken = () => null, getItem = () => null, getEffect = () => null, backups = null }) {
+export function placementContext({ priv, stage, editable, field = 'normal', fieldMeta = null, player = null, region = null, getChess = () => null, getToken = () => null, getItem = () => null, getEffect = () => null, backups = null }) {
+  const kind = field === 'normal' ? 'normal' : fieldMeta?.kind === 'hidden' ? 'hidden' : 'boss';
+  const side = field === 'bossR' ? 'R' : field === 'bossL' ? 'L' : null;
+  const nativeRegion = region || fieldRegion(stage, { field: fieldMeta, player, kind, side });
+  const geometry = stageGeometry(stage, nativeRegion);
   const pieces = indexPieces(priv);
   const boardAt = new Map();
   for (const e of pieces.values()) if (e.area === 'board') boardAt.set(tileKey(e.row, e.col), e);
@@ -213,13 +227,14 @@ export function placementContext({ priv, stage, editable, field = 'normal', getC
   const ov = stageOverrides(priv, getEffect);
   // the own normal board keeps the data's deploy tiles (with the terrain overrides folded in); the boss field of a
   // boss round's prep is read from the legend + its devices under the same overrides (server deploy map, field)
-  const deploy = field === 'bossL' || field === 'bossR'
-    ? deploySets(stage, field, ov)
-    : deploySets(effectiveStage(stage, ov));
+  const deploy = nativeRegion ? deploySets(stage, field, { ...ov, region: nativeRegion })
+    : isMultiRegionStage(stage) ? { melee: new Set(), ranged: new Set() }
+      : field === 'bossL' || field === 'bossR' ? deploySets(stage, field, ov) : deploySets(effectiveStage(stage, ov));
   // 寻宝人's 模拟宝藏 tiles (m.private.treasureTiles): not deployable while the mark exists
   const treasureTiles = new Set((Array.isArray(priv?.treasureTiles) ? priv.treasureTiles : [])
     .map((t) => tileKey(Math.round(Number(t.row)), Math.round(Number(t.col)))));
-  return { priv, pieces, boardAt, handAt, deploy, cap, count, field, editable: !!editable, getChess, getToken, getItem, backups, treasureTiles };
+  const rect = nativeRegion?.deployRect || (isMultiRegionStage(stage) && fieldMeta?.rect) || GEO.FIELD;
+  return { rect, geometry, region: nativeRegion, regionId: nativeRegion?.id ?? null, priv, pieces, boardAt, handAt, deploy, cap, count, field, editable: !!editable, getChess, getToken, getItem, backups, treasureTiles };
 }
 
 /**
@@ -360,7 +375,7 @@ export function canPlace(ctx, uid, target) {
   if (target.area === 'board') {
     const { row, col } = target;
     if (!Number.isInteger(row) || !Number.isInteger(col)) return no('BAD_TILE', t('无法部署在该位置'));
-    const inField = row >= GEO.FIELD.r0 && row <= GEO.FIELD.r1 && col >= GEO.FIELD.c0 && col <= GEO.FIELD.c1;
+    const inField = row >= ctx.rect.r0 && row <= ctx.rect.r1 && col >= ctx.rect.c0 && col <= ctx.rect.c1;
     if (!inField) return no('BAD_TILE', t('无法部署在该位置'));
     const occ = ctx.boardAt.get(tileKey(row, col));
     if (piece.kind === 'item') {
@@ -464,11 +479,12 @@ export function equipMerges(ctx, uid, itemMergeCount = 2) {
  * @returns {{ legal: Array<[number, number]>, illegal: Array<[number, number]> }}
  */
 export function boardTargets(ctx, uid) {
+  const F = ctx?.rect || GEO.FIELD;
   const legal = [];
   const illegal = [];
   if (!ctx?.pieces?.get(uid)) return { legal, illegal };
-  for (let r = GEO.FIELD.r0; r <= GEO.FIELD.r1; r++) {
-    for (let c = GEO.FIELD.c0; c <= GEO.FIELD.c1; c++) {
+  for (let r = F.r0; r <= F.r1; r++) {
+    for (let c = F.c0; c <= F.c1; c++) {
       const k = tileKey(r, c);
       if (!ctx.deploy.ranged.has(k) && !ctx.boardAt.has(k)) continue; // never-deployable scenery
       (canPlace(ctx, uid, { area: 'board', row: r, col: c }).ok ? legal : illegal).push([r, c]);

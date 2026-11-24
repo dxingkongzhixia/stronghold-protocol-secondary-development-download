@@ -200,6 +200,7 @@ export class BattleEvents {
   fieldMeta() {
     return {
       fieldId: this.fieldId, kind: this.kind, rect: { ...this.rect }, stageId: this.stageId,
+      ...(this.regionId ? { regionId: this.regionId } : {}),
       units: this.units.filter((u) => (u.alive && u.deployed && !u.hidden) || this.isDown(u)).map(unitInfo),
     };
   }

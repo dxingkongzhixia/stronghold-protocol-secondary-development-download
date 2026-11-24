@@ -66,7 +66,7 @@ export const GAME_SPEED = 2;
 
 // Board geometry on the 19x21 stage grid (row 0 = bottom). See DESIGN §3.
 export const GEO = Object.freeze({
-  ROWS: 19, COLS: 21,
+  ROWS: 19, COLS: 21, MAX_ROWS: 36, MAX_COLS: 55,
   FIELD: { r0: 9, r1: 12, c0: 2, c1: 10 },        // own deployable board region
   NORMAL_RECT: { r0: 9, r1: 12, c0: 0, c1: 10 },  // simulation rect for a normal battle
   UNITE_RECT: { r0: 9, r1: 12, c0: 0, c1: 20 },

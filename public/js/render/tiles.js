@@ -33,6 +33,8 @@
 import { tileAtlas, fxAtlas, rng, groundTexture } from './textures.js';
 import { GLYPH, TILEKEY_GLYPH, TILE_H, COLORS, ORIGINIUM } from './style.js';
 import { parsePenRect, PEN_RECT } from './pen.js';
+import { stageSize } from '../stageGeometry.js';
+import { isMultiRegionStage } from '../../../shared/stageRegions.js';
 
 /**
  * Depth-sort key (unit layer zIndex) of block row `row`: the row's far edge. Units use
@@ -98,19 +100,21 @@ const SIDE_MAT = {
  * `field` = [f0, f1] rows of the active field — drawn rows outside it are dim, non-playable scenery (e.g. the enemy
  * preview pen behind the normal field, or the normal field behind the boss field).
  */
-export function parseStage(stage, band = [0, ROWS - 1], field = [0, 13]) {
+export function parseStage(stage, band = null, field = null) {
+  const { rows: rowCount, cols: colCount } = stageSize(stage);
+  const bandRows = band || [0, rowCount - 1], fieldRows = field || [0, Math.min(13, rowCount - 1)];
   const rows = Array.isArray(stage?.rows) ? stage.rows : [];
   const legend = stage && typeof stage.tiles === 'object' && stage.tiles ? stage.tiles : {};
   const grid = [];
-  for (let r = 0; r < ROWS; r++) {
+  for (let r = 0; r < rowCount; r++) {
     const line = typeof rows[r] === 'string' ? rows[r] : '';
     const row = [];
-    for (let c = 0; c < COLS; c++) {
+    for (let c = 0; c < colCount; c++) {
       let g = line[c] || '#';
       if (!GLYPH[g]) g = TILEKEY_GLYPH[legend[g]?.tileKey] || (legend[g]?.height === 'HIGH' ? '#' : 'R');
       const def = GLYPH[g];
-      const inBand = r >= band[0] && r <= band[1];
-      const scenery = r < field[0] || r > field[1];
+      const inBand = r >= bandRows[0] && r <= bandRows[1];
+      const scenery = r < fieldRows[0] || r > fieldRows[1];
       row.push({ r, c, glyph: g, mat: def.mat, hClass: def.h, h: def.h ? TILE_H[def.h] : 0, playable: inBand && !scenery && g !== '#' && g !== 'X', inBand, scenery, dist: 0, alpha: 1, drawn: true, focus: true });
     }
     grid.push(row);
@@ -125,7 +129,7 @@ export function parseStage(stage, band = [0, ROWS - 1], field = [0, 13]) {
   const INF = 99;
   for (const row of grid) for (const t of row) t.dist = t.playable ? 0 : INF;
   for (let pass = 0; pass < PLAYABLE_DIST + 1; pass++) {
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    for (let r = 0; r < rowCount; r++) for (let c = 0; c < colCount; c++) {
       const t = grid[r][c];
       if (t.dist === 0) continue;
       let best = t.dist;
@@ -263,7 +267,9 @@ export class TileField {
     this.flashes = [];             // objective leak flashes { r, c, t }
     this._p = { x: 0, y: 0, s: 0, depth: 0 };
     this.levels = [0];
-    this.band = [0, ROWS - 1];
+    this.rows = ROWS;
+    this.cols = COLS;
+    this.band = [0, this.rows - 1];
     this.field = [0, 13];
     this.focus = null;
     this.boxMeshes = new Set();    // live BoxMesh instances (re-textured on art swaps)
@@ -298,7 +304,7 @@ export class TileField {
    * when something changed.
    */
   setView(band, focus, field) {
-    const b = Array.isArray(band) ? [Math.max(0, band[0] | 0), Math.min(ROWS - 1, band[1] | 0)] : [0, ROWS - 1];
+    const b = Array.isArray(band) ? [Math.max(0, band[0] | 0), Math.min(this.rows - 1, band[1] | 0)] : [0, this.rows - 1];
     const fb = Array.isArray(field) ? [field[0] | 0, field[1] | 0] : [b[0], Math.min(b[1], 13)];
     const f = focus ? { r0: focus.r0, r1: focus.r1, c0: focus.c0, c1: focus.c1 } : null;
     const same = b[0] === this.band[0] && b[1] === this.band[1] && fb[0] === this.field[0] && fb[1] === this.field[1] &&
@@ -330,6 +336,9 @@ export class TileField {
 
   setStage(stage) {
     this.stage = stage || null;
+    const size = stageSize(this.stage);
+    this.rows = size.rows;
+    this.cols = size.cols;
     this._rebuild();
   }
 
@@ -371,7 +380,7 @@ export class TileField {
       if (!DEVICE_ROLES.has(d.role)) continue;
       const active = typeof d.active === 'boolean' ? d.active : !d.hidden;
       if (!active) continue;
-      if (d.pos[0] < 0 || d.pos[0] >= ROWS || d.pos[1] < 0 || d.pos[1] >= COLS || d.pos[0] >= 14) continue;
+      if (d.pos[0] < 0 || d.pos[0] >= this.rows || d.pos[1] < 0 || d.pos[1] >= this.cols || (!isMultiRegionStage(this.stage) && d.pos[0] >= 14)) continue;
       const gt = this.grid[d.pos[0]] && this.grid[d.pos[0]][d.pos[1]];
       // devices stand on the island (playable tiles + the ring around them, dist ≤ 1 — the 3D board's drawn tiles), not
       // on the faded margin. A device on the field's edge wall is drawn like any other (board3d/layout.js stageDevices):
@@ -521,7 +530,7 @@ export class TileField {
     if (Array.isArray(tiles)) {
       for (const t of tiles) {
         const r = Array.isArray(t) ? t[0] : t?.row, c = Array.isArray(t) ? t[1] : t?.col;
-        if (Number.isInteger(r) && Number.isInteger(c) && r >= 0 && r < ROWS && c >= 0 && c < COLS) list.push([r, c]);
+        if (Number.isInteger(r) && Number.isInteger(c) && r >= 0 && r < this.rows && c >= 0 && c < this.cols) list.push([r, c]);
       }
     }
     if (!list.length) this.highlights.delete(key);
@@ -637,9 +646,10 @@ export class TileField {
     const P = this.P;
     const fx = fxAtlas();
     const R = rng(4242);
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const native = isMultiRegionStage(this.stage);
+    for (let r = 0; r < this.grid.length; r++) for (let c = 0; c < this.grid[r].length; c++) {
       const t = this.grid[r][c];
-      if (!t.drawn || t.scenery || r >= 13) continue;
+      if (!t.drawn || t.scenery || (!native && r >= 13)) continue;
       const add = (kind, tex, blend, tint, n = 1) => {
         for (let i = 0; i < n; i++) {
           const s = new P.Sprite(fx.tex[tex]);
@@ -656,8 +666,8 @@ export class TileField {
         case 'i': add('infect', 'glow', P.BLEND_MODES.ADD, ORIGINIUM.glow, 1); break;
         case 'm': add('mire', 'dot', P.BLEND_MODES.ADD, 0xc8d890, 2); break;
         case 'I': case 'O': add('tel', 'ring', P.BLEND_MODES.ADD, 0xb36bff, 1); break;
-        case 'S': if (r <= 12) add('gateGlow', 'glow', P.BLEND_MODES.ADD, COLORS.gateRed, 1); break;
-        case 'E': if (r <= 12) add('objGlow', 'glow', P.BLEND_MODES.ADD, COLORS.objBlue, 1); break;
+        case 'S': if (native || r <= 12) add('gateGlow', 'glow', P.BLEND_MODES.ADD, COLORS.gateRed, 1); break;
+        case 'E': if (native || r <= 12) add('objGlow', 'glow', P.BLEND_MODES.ADD, COLORS.objBlue, 1); break;
         default: break;
       }
     }
@@ -722,11 +732,12 @@ export class TileField {
     // round's enemies wait) whenever the pen's rows are drawn — the prep and pen cameras (render/app/view.js bandFor),
     // also as dim scenery
     const pen = parsePenRect(this.stage?.config?.enemy_place_rect) || PEN_RECT;
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const native = isMultiRegionStage(this.stage);
+    for (let r = 0; r < this.grid.length; r++) for (let c = 0; c < this.grid[r].length; c++) {
       const tile = this.grid[r][c];
       if (!tile.drawn || (tile.glyph !== 'S' && tile.glyph !== 'E')) continue;
       const penGate = tile.glyph === 'S' && r >= pen.r0 && r <= pen.r1 && c >= pen.c0 && c <= pen.c1;
-      if ((tile.scenery || r > 12) && !penGate) continue;
+      if ((tile.scenery || (!native && r > 12)) && !penGate) continue;
       const g = new this.P.Graphics();
       g.blendMode = this.P.BLEND_MODES.ADD;
       this.layers.props.addChild(g);
@@ -878,7 +889,8 @@ export function buildPlaneQuads(G, tilesPerRepeat = 5) {
   const z = -CLIFF_DEPTH;
   // distance field (tiles) to the nearest drawn tile, sampled at vertices
   const drawn = [];
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (G[r]?.[c]?.drawn) drawn.push([c, r]);
+  const rowCount = G.length, colCount = G.reduce((n, row) => Math.max(n, row?.length || 0), 0);
+  for (let r = 0; r < rowCount; r++) for (let c = 0; c < colCount; c++) if (G[r]?.[c]?.drawn) drawn.push([c, r]);
   const occl = (x, y) => {
     if (!drawn.length) return 1;
     let best = Infinity;
@@ -894,7 +906,8 @@ export function buildPlaneQuads(G, tilesPerRepeat = 5) {
   const cache = new Map();
   const ao = (x, y) => { const k = x * 1000 + y; let v = cache.get(k); if (v === undefined) { v = occl(x, y); cache.set(k, v); } return v; };
   const S = PLANE.cell;
-  for (let y = PLANE.y0; y < PLANE.y1; y += S) for (let x = PLANE.x0; x < PLANE.x1; x += S) {
+  const bounds = { x0: PLANE.x0, x1: Math.max(PLANE.x1, colCount + 15), y0: PLANE.y0, y1: Math.max(PLANE.y1, rowCount + 13) };
+  for (let y = bounds.y0; y < bounds.y1; y += S) for (let x = bounds.x0; x < bounds.x1; x += S) {
     const xa = x - 0.5, xb = x - 0.5 + S, ya = y - 0.5, yb = y - 0.5 + S;
     quads.push({
       kind: 'plane', row: y, col: x, order: 0, faceDir: 0, alpha: 1, shade: 0.62,
@@ -972,7 +985,7 @@ export function buildTileQuads(G, uv) {
     const fx = faceDir === 'E' ? tile.c + 0.5 : faceDir === 'W' ? tile.c - 0.5 : tile.c;
     quads.push({ kind, pts, u, shade, alpha, order, faceDir, row: tile.r, col: tile.c, fx });
   };
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  for (let r = 0; r < G.length; r++) for (let c = 0; c < G[r].length; c++) {
     const t = G[r][c];
     if (!t.drawn) continue;
     const H = t.h;

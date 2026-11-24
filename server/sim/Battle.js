@@ -114,6 +114,9 @@ export class Battle {
       ? (opts.players ?? []).map((p) => resolveStageRegion(this.stage, { ...p, kind: this.kind })).filter(Boolean)
       : [];
     this.regionId = opts.regionId ?? fieldRegions[0]?.id ?? null;
+    // A projected ACT3 boss template owns its official boss_battle_multi_player branch. Other native fixtures have
+    // no such projection and retain their previous no-implicit-mirror contract.
+    if (nativeRegions && !opts.flags?.act3BossTemplate) this.opts = { ...this.opts, bossMirror: false };
     const stageRows = this.stage.size?.[0] || this.stage.rows?.length || ROWS;
     const stageCols = this.stage.size?.[1] || this.stage.rows?.[0]?.length || COLS;
     const legacyGeometry = stageRows === ROWS && stageCols === COLS;

@@ -156,7 +156,7 @@ import { ImpostorAtlas } from './impostor.js';
 import { stepClipBounds } from './spine.js';
 import { loadThree, loadBoardPack, loadScenePack, webgl2Available, boardArtListed } from './board3d/load.js';
 import { BoardScene } from './board3d/scene.js';
-import { layoutPen, penSignature, penZones } from './pen.js';
+import { layoutPen, penSignature, penZones, nativePenRect, penStage } from './pen.js';
 import { IDENTITY, bossPrepField, tilesToDisp, leaderStand } from './prepfield.js';
 import { pickOnTile, pickBattle, hitTiles } from './pick.js';
 import { promotionsOf } from './promote.js';
@@ -168,6 +168,8 @@ import { boardPreference, switchableBox, bandFor, fieldRows, boardArea, viewKind
 import { renderInfo, FORCED_EXIT, showsDeathFx } from './app/info.js';
 import { resolveAssets, makeData, withTimeout, BOARD_RES, qualityResolution, loadRenderScale, releaseGl } from './app/host.js';
 import { t } from '../../../shared/i18n.js';
+import { isMultiRegionStage, stageRegionById } from '../../../shared/stageRegions.js';
+import { fieldRegion, stageGeometry, stageSize, regionCameraRect, regionInventoryRect } from '../stageGeometry.js';
 
 export { ensurePixi } from './app/pixi.js';
 export { PEN_CAMERA_MS, LEADER_HIT_STYLE, DRAG_HOLD_TILES, DEPLOY_REPLAY_MS } from './app/tune.js';
@@ -327,6 +329,23 @@ export async function createFieldView(host, options = {}) {
 
   let mode = 'idle';          // 'idle' | 'prep' | 'battle'
   let stageRec = null;
+  let prepRegionId = null;
+  const bossView = (vk) => vk === 'boss' || vk === 'bossPrep';
+  /** The native region this frame shows (act3's 36×55 atlas); null on every legacy / 盟约 stage. */
+  const activeRegion = () => {
+    if (!isMultiRegionStage(stageRec)) return null;
+    // A return-to-prep camera is requested before setPrep switches mode. Use its own region immediately.
+    if (mode === 'battle' && (!['prep', 'bossPrep', 'pen'].includes(viewKind(camKind, camOpts)) || battleMeta?.prep)) return fieldRegion(stageRec, { field: battleMeta });
+    if (camKind === 'pen') return stageRegionById(stageRec, prepRegionId || camBeforePen?.opts?.regionId);
+    const kind = bossView(viewKind(camKind, camOpts)) ? 'boss' : 'normal';
+    return fieldRegion(stageRec, { field: { regionId: camOpts.regionId || prepRegionId, side: camOpts.side }, kind });
+  };
+  const currentGeometry = () => {
+    // Inventory belongs to the private player's region, even while the camera still flies from another field.
+    const region = mode === 'prep' && prepRegionId ? stageRegionById(stageRec, prepRegionId) : null;
+    return stageGeometry(stageRec, region || activeRegion());
+  };
+  const prepTransform = () => isMultiRegionStage(stageRec) ? IDENTITY : (viewKind(camKind, camOpts) === 'bossPrep' ? bossPrepField(camOpts.side) : IDENTITY);
   let cam = presetCamera('prep', { width: s0.width, height: s0.height, padding: defaultPadding('prep', s0) }, { hud: hudBands('prep', s0) });
   let camFrom = null, camTo = null, camT0 = 0, camKind = 'prep', camOpts = {}, camMs = CAMERA_MS;
   let pendingView = null;     // tile band/focus to apply when the camera transition ends
@@ -694,9 +713,16 @@ export async function createFieldView(host, options = {}) {
 
   function camRect() {
     const k = viewKind(camKind, camOpts);
-    if (k === 'pen') return { ...penZones(stageRec).rect };
-    // prep lights the bench (hand row 7 / temp row 8) with the field, like the official prep view
-    if (camOpts.rect) { const r = normRect(camOpts.rect); return k === 'prep' ? { ...r, r0: Math.min(r.r0, GEO.HAND_ROW) } : r; }
+    if (k === 'pen') return nativePenRect(stageRec, prepRegionId || camOpts.regionId) || { ...penZones(stageRec).rect };
+    const native = isMultiRegionStage(stageRec);
+    const geometry = currentGeometry();
+    if (camOpts.rect) {
+      const r = normRect(camOpts.rect, geometry.ROWS, geometry.COLS);
+      if (native && (k === 'prep' || k === 'bossPrep')) return regionCameraRect(activeRegion(), r, true);
+      // prep lights the bench (hand row 7 / temp row 8) with the field, like the official prep view
+      return k === 'prep' ? { ...r, r0: Math.min(r.r0, geometry.HAND_ROW) } : r;
+    }
+    if (native) return regionCameraRect(activeRegion(), activeRegion()?.battleRect, k === 'prep' || k === 'bossPrep') || { ...geometry.FIELD };
     // the boss round's prep lights the whole boss field: the pair partner's half is shown with its pieces (item 51)
     if (k === 'bossPrep') return { ...GEO.BOSS_RECT };
     return k === 'boss' ? { ...GEO.BOSS_RECT } : k === 'unite' ? { ...GEO.UNITE_RECT } : k === 'prep' ? { r0: 7, r1: 12, c0: 0, c1: 10 } : { ...GEO.NORMAL_RECT };
@@ -705,15 +731,22 @@ export async function createFieldView(host, options = {}) {
   function targetCamera(kind, o) {
     const sz = size();
     const k = kind === 'hidden' ? 'boss' : (['prep', 'normal', 'unite', 'boss', 'bossPrep', 'pen'].includes(kind) ? kind : 'normal');
-    let rect = o.rect ? normRect(o.rect) : k === 'pen' ? camRect() : null;
-    if (k === 'prep') rect = rect ? { ...rect, r0: Math.min(rect.r0, GEO.HAND_ROW) } : null;
+    const native = isMultiRegionStage(stageRec);
+    const region = native ? activeRegion() : null;
+    const geometry = currentGeometry();
+    let rect = o.rect ? normRect(o.rect, geometry.ROWS, geometry.COLS) : k === 'pen' ? camRect() : null;
+    if (native && (k === 'prep' || k === 'bossPrep')) rect = regionCameraRect(region, rect || region?.battleRect, true);
+    else if (k === 'prep') rect = rect ? { ...rect, r0: Math.min(rect.r0, geometry.HAND_ROW) } : null;
     // official configBlackBoard framing (render/projection.js presetCamera); the padding only matters for the
     // fitted fallback (custom rects, portrait viewports); a prep camera keeps the bench and the field clear of the HUD
     // — `shop: false` (the folded shop, public issue #5) = the official shop-collapsed camera, clear of the folded
     // shop's HUD band (re-evaluated on resize: camOpts keep the flag)
     const vk = viewKind(kind, o); // (a 'prep' camera on the boss rows = the Final Assault prep)
+    const playableRect = native ? (bossView(vk) ? region?.combatRect || rect : region?.battleRect) || rect : null;
+    const inventoryRect = native ? regionInventoryRect(region) : null;
     return presetCamera(k, { width: sz.width, height: sz.height, padding: o.padding || defaultPadding(k, sz) }, {
-      rect, side: o.side, half: !!o.half, shop: o.shop, fit: !!o.fit, config: stageRec?.config || null,
+      rect, side: o.side, half: !!o.half, shop: o.shop, fit: native || !!o.fit, config: stageRec?.config || null,
+      rows: geometry.ROWS, cols: geometry.COLS, multiRegion: native, playableRect, inventoryRect,
       hud: hudBands(vk, sz, { shop: o.shop !== false }), zoom: o.zoom ?? mobileZoom(),
     });
   }
@@ -724,6 +757,10 @@ export async function createFieldView(host, options = {}) {
   function setCamera(kind, options) {
     if (destroyed) return false;
     let o = options && typeof options === 'object' ? options : {};
+    if (isMultiRegionStage(stageRec)) {
+      o = { ...o, multiRegion: true };
+      if (kind === 'pen') o.rect = nativePenRect(stageRec, prepRegionId || camOpts.regionId) || o.rect;
+    }
     const prevView = viewKind(camKind, camOpts);
     const nextKind = typeof kind === 'string' ? kind : 'normal';
     // the enemy pen is a detour of the prep camera: remember where it came from; the same kind asked again without
@@ -738,11 +775,11 @@ export async function createFieldView(host, options = {}) {
     camOpts = { ...o };
     // the field actually shown (a 'prep' camera on the boss rows is the Final Assault prep: boss field built / drawn)
     const vk = viewKind(camKind, camOpts);
-    if (vk === 'prep') setPrepField(IDENTITY);
-    else if (vk === 'bossPrep') setPrepField(bossPrepField(camOpts.side === 'R' ? 'R' : 'L'));
+    if (vk === 'prep' || vk === 'bossPrep') setPrepField(prepTransform());
     const target = targetCamera(camKind, camOpts);
-    const rest = restView(vk);
     const focus = camRect();
+    const visibilityStage = isMultiRegionStage(stageRec) ? { ...stageRec, previewRegionId: activeRegion()?.id, previewBattleRect: activeRegion()?.battleRect } : stageRec;
+    const rest = restView(vk, isMultiRegionStage(stageRec) ? focus : null, visibilityStage);
     board3d?.setFocus(focus);
     camMs = Number.isFinite(o.ms) && o.ms >= 0 ? o.ms : (vk === 'pen' || prevView === 'pen' ? PEN_CAMERA_MS : CAMERA_MS);
     if (o.instant || camMs === 0 || mode === 'idle' && !camTo) {
@@ -758,7 +795,7 @@ export async function createFieldView(host, options = {}) {
       camT0 = performance.now();
       // keep both fields drawn (and lit) while the camera flies between them; the pen as flightView says (a flight from
       // the prep camera into a battle drops it at once)
-      const fly = flightView(prevView, vk);
+      const fly = flightView(prevView, vk, isMultiRegionStage(stageRec) ? focus : null, visibilityStage);
       tiles.setView(fly.band, focus, fly.field);
       board3d?.setArea(fly.area);
       setPenHidden(!fly.pen);
@@ -908,7 +945,7 @@ export async function createFieldView(host, options = {}) {
   }
   /** The tile under a canvas point in BOARD space (null off-grid; an impossible tile off the player's half). */
   function pickBoardTile(x, y) {
-    const t = pickTile(cam, x, y, heightAt, tiles.levels);
+    const t = pickTile(cam, x, y, heightAt, tiles.levels, tiles.rows, tiles.cols);
     if (!t || prepXf === IDENTITY) return t;
     const b = prepXf.toBoard(t.row, t.col);
     return b ? { ...t, row: b.row, col: b.col } : { row: -1, col: -1, x: t.x, y: t.y };
@@ -945,6 +982,7 @@ export async function createFieldView(host, options = {}) {
       });
     };
     const src = ps && typeof ps === 'object' ? ps : {};
+    prepRegionId = typeof o.regionId === 'string' ? o.regionId : null;
     standInList = Array.isArray(src.standIns) ? src.standIns.filter((x) => typeof x === 'string') : [];
     diyPicks = src.diy && typeof src.diy === 'object' ? src.diy : {};
     ownPen = Array.isArray(src.nextEnemies) ? src.nextEnemies : null;
@@ -1170,16 +1208,20 @@ export async function createFieldView(host, options = {}) {
 
   /** Show a preview list (m.private.nextEnemies shape) in the pen; null / [] empties it. Unchanged lists are kept. */
   function setPenList(list) {
-    const sig = Array.isArray(list) && list.length ? penSignature(list) : '';
+    const sig = Array.isArray(list) && list.length ? penSignature(list) + ':' + (activeRegion()?.id || 'legacy') : '';
     if (sig === penSig) return;
     clearPen();
     penSig = sig;
     penList = sig ? list : null;
     if (!sig) return;
     // the leader with a spawn tile stands on the boss field (setLeader), not in the pen
-    const stand = leaderStand(list, (k) => data.enemy(k)?.hitArea ?? null, hitTiles);
+    const dimensions = stageSize(stageRec);
+    const region = activeRegion();
+    const stand = leaderStand(list, (k) => data.enemy(k)?.hitArea ?? null,
+      (x, y, area) => hitTiles(x, y, area, dimensions.rows, dimensions.cols),
+      isMultiRegionStage(stageRec) ? region?.combatRect || region?.battleRect : null);
     setLeader(stand);
-    const pen = layoutPen(stand ? list.filter((e) => e !== stand.entry) : list, { stage: stageRec });
+    const pen = layoutPen(stand ? list.filter((e) => e !== stand.entry) : list, { stage: penStage(stageRec, activeRegion()?.id) });
     for (const f of pen.figures) {
       const rec = data.enemy(f.enemyKey);
       const rank = rec?.rank;
@@ -1244,7 +1286,7 @@ export async function createFieldView(host, options = {}) {
     syncLeaderHits();
   }
   /** The leader faces the player's half of the boss field (left half → left) [ASSUMED look]. */
-  function faceLeader() { if (leader) leader.view.visFacing = prepXf.side === 'R' ? 1 : -1; }
+  function faceLeader() { if (leader) leader.view.visFacing = (isMultiRegionStage(stageRec) ? camOpts.side : prepXf.side) === 'R' ? 1 : -1; }
   function clearLeader() {
     if (!leader) return;
     try { leader.view.destroy(); } catch { /* ignore */ }
@@ -1259,7 +1301,7 @@ export async function createFieldView(host, options = {}) {
   /** The leader's hit tiles in red while an operator's range preview shows in the boss-field prep (LEADER_HIT_STYLE). */
   function syncLeaderHits() {
     if (!tiles) return;
-    const on = !!leader && !leaderHidden && mode === 'prep' && prepXf.kind === 'bossPrep' && [...hlReq.keys()].some((g) => RANGE_GROUPS.has(g));
+    const on = !!leader && !leaderHidden && mode === 'prep' && (prepXf.kind === 'bossPrep' || isMultiRegionStage(stageRec) && viewKind(camKind, camOpts) === 'bossPrep') && [...hlReq.keys()].some((g) => RANGE_GROUPS.has(g));
     if (on) tiles.setHighlights(leader.stand.tiles, LEADER_HIT_STYLE, LEADER_HIT_STYLE.group);
     else tiles.clearHighlights(LEADER_HIT_STYLE.group);
   }
@@ -1288,7 +1330,7 @@ export async function createFieldView(host, options = {}) {
 
   /** The display tile under a canvas point (raised tops first) and the point on its top (world x, y), or null. */
   function groundTile(x, y) {
-    const t = pickTile(cam, x, y, heightAt, tiles.levels);
+    const t = pickTile(cam, x, y, heightAt, tiles.levels, tiles.rows, tiles.cols);
     return t ? { row: t.row, col: t.col, x: t.x, y: t.y } : null;
   }
 
@@ -1359,7 +1401,9 @@ export async function createFieldView(host, options = {}) {
     const key = hlKey(style, group);
     const range = RANGE_GROUPS.has(key) || style === 'range';
     let t = tilesToDisp(IDENTITY, list);
-    if (range) t = t.filter(([r]) => r !== GEO.HAND_ROW && r !== GEO.TEMP_ROW);
+    const geometry = currentGeometry();
+    if (range) t = t.filter(([r, c]) => !(r === geometry.HAND_ROW && c >= (geometry.HAND_C0 ?? 0) && c < (geometry.HAND_C0 ?? 0) + geometry.HAND_SIZE)
+      && !(geometry.TEMP_SIZE > 0 && r === geometry.TEMP_ROW && c >= geometry.TEMP_C0 && c < geometry.TEMP_C0 + geometry.TEMP_SIZE));
     if (mode === 'prep' && prepXf !== IDENTITY) t = tilesToDisp(prepXf, t);
     tiles.setHighlights(t, style, key, { stripes: range && key !== 'rangeStand' && !board3d });
   }
@@ -1373,12 +1417,18 @@ export async function createFieldView(host, options = {}) {
     const fn = canPlaceFn ? adaptCanPlace(canPlaceFn) : null;
     if (!fn) return [];
     const out = [];
-    const F = GEO.FIELD;
+    const geometry = currentGeometry();
+    const F = geometry.FIELD;
     for (let r = F.r0; r <= F.r1; r++) for (let c = F.c0; c <= F.c1; c++) {
       try { if (fn(piece, r, c, { area: 'board', row: r, col: c })) out.push([r, c]); } catch { /* illegal */ }
     }
-    for (let i = 0; i < GEO.HAND_SIZE; i++) {
-      try { if (fn(piece, GEO.HAND_ROW, i, { area: 'hand', idx: i })) out.push([GEO.HAND_ROW, i]); } catch { /* illegal */ }
+    for (let i = 0; i < geometry.HAND_SIZE; i++) {
+      const col = (geometry.HAND_C0 ?? 0) + i;
+      try { if (fn(piece, geometry.HAND_ROW, col, { area: 'hand', idx: i })) out.push([geometry.HAND_ROW, col]); } catch { /* illegal */ }
+    }
+    if (piece?.kind === 'item') for (let i = 0; i < geometry.TEMP_SIZE; i++) {
+      const col = geometry.TEMP_C0 + i;
+      try { if (fn(piece, geometry.TEMP_ROW, col, { area: 'temp', idx: i })) out.push([geometry.TEMP_ROW, col]); } catch { /* illegal */ }
     }
     return out;
   }
@@ -1402,7 +1452,7 @@ export async function createFieldView(host, options = {}) {
     // a unit over a legal drop target — the tile under the pointer, on the board or the bench (render/drag.js
     // dragStandTile) — stands on it, lifted, as in the official deploy drag (the owner's recording of 2026-10-09): the
     // world point the drop tween goes to (boardWorld, the prep field transform applied), set at once, no tween
-    const stand = item ? null : dragStandTile(p);
+    const stand = item ? null : dragStandTile(p, currentGeometry());
     if (stand) {
       const w = boardWorld(stand.row, stand.col, stand.bench);
       v.x = w.x; v.y = w.y; v.z = w.z;
@@ -1413,21 +1463,23 @@ export async function createFieldView(host, options = {}) {
       const g = cam.unproject(p.x, p.y, 0);
       const hold = item ? 0 : DRAG_HOLD_TILES;
       const s0 = g ? cam.scaleAt(g.x, g.y, 0) : cam.scale;
-      const t = pickTile(cam, p.x, p.y + hold * s0, heightAt, tiles.levels);
+      const t = pickTile(cam, p.x, p.y + hold * s0, heightAt, tiles.levels, tiles.rows, tiles.cols);
       const z = t ? heightAt(t.row, t.col) : 0;
       const up = item ? z : z + (v.lift || 0) + (v.hover || 0);
       let w = cam.unproject(p.x, p.y + hold * s0, up);
       if (w && hold) w = cam.unproject(p.x, p.y + hold * cam.scaleAt(w.x, w.y, up), up) || w;
       if (w) {
-        v.x = Math.max(-1, Math.min(21, w.x));
-        v.y = Math.max(-1, Math.min(19, w.y));
+        const bounds = stageSize(stageRec);
+        v.x = Math.max(-1, Math.min(bounds.cols, w.x));
+        v.y = Math.max(-1, Math.min(bounds.rows, w.y));
         v.z = z;
       }
     }
     // the drop target (p.target, highlighted) is the tile under the pointer
     if (p.target && p.target.area !== 'temp') {
-      const r = p.target.area === 'board' ? p.target.row : GEO.HAND_ROW;
-      const c = p.target.area === 'board' ? p.target.col : p.target.idx;
+      const geometry = currentGeometry();
+      const r = p.target.area === 'board' ? p.target.row : geometry.HAND_ROW;
+      const c = p.target.area === 'board' ? p.target.col : (geometry.HAND_C0 ?? 0) + p.target.idx;
       drawHighlight([[r, c]], p.legal ? 'target' : 'illegal', 'dragTarget');
     } else clearHl('dragTarget');
   }
@@ -1437,7 +1489,8 @@ export async function createFieldView(host, options = {}) {
     const v = dragState.view;
     const t = p.target;
     if (t && (t.area === 'board' || t.area === 'hand')) {
-      const row = t.area === 'board' ? t.row : GEO.HAND_ROW, col = t.area === 'board' ? t.col : t.idx;
+      const geometry = currentGeometry();
+      const row = t.area === 'board' ? t.row : geometry.HAND_ROW, col = t.area === 'board' ? t.col : (geometry.HAND_C0 ?? 0) + t.idx;
       const w = boardWorld(row, col, t.area === 'hand');
       v._tween = { fx: v.x, fy: v.y, fz: v.z, tx: w.x, ty: w.y, tz: w.z, t: 0 };
       pending.set(dragState.key, { t: performance.now(), view: v, board: t.area === 'board' ? { row, col } : null });
@@ -1618,9 +1671,11 @@ export async function createFieldView(host, options = {}) {
     clearHl();
     renderT0Battle = null;
     mode = 'battle';
-    const rect = meta.rect ? normRect(meta.rect) : (meta.kind === 'boss' || meta.kind === 'hidden' ? { ...GEO.BOSS_RECT } : meta.kind === 'unite' ? { ...GEO.UNITE_RECT } : { ...GEO.NORMAL_RECT });
+    const stageForSize = stageRec || (meta.stageId ? data.stage(meta.stageId) : null);
+    const stageDims = stageSize(stageForSize);
+    const rect = meta.rect ? normRect(meta.rect, stageDims.rows, stageDims.cols) : (meta.kind === 'boss' || meta.kind === 'hidden' ? { ...GEO.BOSS_RECT } : meta.kind === 'unite' ? { ...GEO.UNITE_RECT } : { ...GEO.NORMAL_RECT });
     // prep: true = a read-only scouting board (a teammate's lineup during prep): prep-style pieces, no bars
-    battleMeta = { fieldId: meta.fieldId ?? null, kind: meta.kind || 'normal', rect, stageId: meta.stageId ?? null, prep: meta.prep === true };
+    battleMeta = { fieldId: meta.fieldId ?? null, kind: meta.kind || 'normal', rect, stageId: meta.stageId ?? null, regionId: meta.regionId ?? null, side: meta.side ?? null, prep: meta.prep === true };
     // a scouted teammate's board shows THEIR pen (m.field nextEnemies; without it the shared wave composition of the
     // own preview, bounties excluded); a real battle empties the pen (the enemies are about to spawn)
     if (battleMeta.prep) setPenList(Array.isArray(meta.nextEnemies) ? meta.nextEnemies : (ownPen || []).filter((x) => x && x.source !== 'bounty' && x.source !== 'effect'));

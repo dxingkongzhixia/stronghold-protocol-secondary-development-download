@@ -15,6 +15,9 @@ import { battleProgress } from '../../sim/spec.js';
 import { TEST_PUBLIC_LOG } from '../../../shared/testMode.js';
 import { readBandGrants } from '../../../shared/plugins/bandGrants.js';
 import { suppressesMapCharFor } from '../player/special.js';
+import { isMultiRegionStage, regionSlot, stageBattleRect } from '../../../shared/stageRegions.js';
+import { act3NormalWave } from '../../../shared/act3Routes.js';
+import { act3BossWave } from '../../../shared/act3BattleGeometry.js';
 
 /**
  * The leader-damage table of a boss round (规程's 领袖战 top-3): the shared pool's per-player damage, largest first, with
@@ -345,11 +348,17 @@ export class MatchViews {
     if (this.bossWaves) {
       const g = this.bossGroupOf(ps);
       if (!g) return [];
-      return previewOf([...g.wave.spawns, ...bountySpawns(this.gd, this.round, g.wave, ps.bounties, ps.playerId, { solo: this.isSolo, side: g.side })]);
+      const region = this.stageRegionFor(ps, 'boss', g.side);
+      const wave = act3BossWave(this.stage, region, {
+        ...g.wave,
+        spawns: [...g.wave.spawns, ...bountySpawns(this.gd, this.round, g.wave, ps.bounties, ps.playerId, { solo: this.isSolo, side: g.side })],
+      }, this.gd.wave(g.wave.templateId));
+      return previewOf(wave.spawns);
     }
     if (!this.wave) return [];
-    const bounty = bountySpawns(this.gd, this.round, this.wave, ps.bounties, ps.playerId, { solo: this.isSolo });
-    return previewOf([...this.wave.spawns, ...bounty]);
+    const wave = act3NormalWave(this.stage, this.stageRegionFor(ps, 'normal'), this.wave);
+    const bounty = bountySpawns(this.gd, this.round, wave, ps.bounties, ps.playerId, { solo: this.isSolo });
+    return previewOf([...wave.spawns, ...bounty]);
   }
 
   /** A 自选 piece's pick (like the sim's UnitInfo.diy): a scout's card composes the operator from it (shared/diy.js). */
@@ -465,6 +474,7 @@ export class MatchViews {
   bossMateView(ps) {
     const m = ps && ps.alive ? this._bossMateOf(ps) : null;
     if (!m) return null;
+    if (isMultiRegionStage(this.stage)) return { playerId: m.mate.playerId, side: m.side, units: this._prepBoardUnits(m.mate) };
     return { playerId: m.mate.playerId, side: m.side, units: this._prepBoardUnits(m.mate).map((u) => this._onBossHalf(u, m.side)) };
   }
 
@@ -473,6 +483,9 @@ export class MatchViews {
   prepFieldMeta(ps) {
     const units = this._prepBoardUnits(ps);
     const gd = ps.gd || this.gd;
+    // the native region of the scouted board (act3's 36×55 atlas); null on every legacy / 盟约 stage
+    const g = this.fields.length ? null : this.bossGroupOf(ps);
+    const region = isMultiRegionStage(this.stage) ? this.stageRegionFor(ps, g ? 'boss' : 'normal', g?.side) : null;
     // the hand (整备区) and the 临时整备区 scout exactly like the own prep bench renders them: pieces as units on
     // their rows (hand row 7, col = hand slot; temp row 8, cols 4..8 = temp slots; no dir — bench pieces face right),
     // items included (the client draws their floating plates). PRTS 帮助 counts the temp area with the hand (review of
@@ -507,10 +520,14 @@ export class MatchViews {
       });
     };
     for (let i = 0; i < ps.hand.length; i++) {
-      if (ps.hand[i]) benchUnit(ps.hand[i], i, GEO.HAND_ROW, 'hand');
+      if (!ps.hand[i]) continue;
+      const at = region ? regionSlot(region, 'hand', i) : [GEO.HAND_ROW, i];
+      if (at) benchUnit(ps.hand[i], at[1], at[0], 'hand');
     }
     for (let i = 0; i < Math.min(ps.temp.length, GEO.TEMP_SIZE); i++) {
-      if (ps.temp[i]) benchUnit(ps.temp[i], GEO.TEMP_C0 + i, GEO.TEMP_ROW, 'temp');
+      if (!ps.temp[i]) continue;
+      const at = region ? regionSlot(region, 'temp', i) : [GEO.TEMP_ROW, GEO.TEMP_C0 + i];
+      if (at) benchUnit(ps.temp[i], at[1], at[0], 'temp');
     }
     // `nextEnemies`: the scouted player's coming enemies — their preview pen shows on the scouting board too (research 09
     // §2.2 "Teammates"; render/app.js enterBattle({ prep: true, nextEnemies }))
@@ -518,22 +535,29 @@ export class MatchViews {
     try { nextEnemies = this.nextEnemiesFor(ps); } catch (e) { this.reportError('nextEnemies', e); }
     // the scouted player's effects column (策略 / 机变 / 悬赏 …), display-ready (user playtest #2: while scouting, the
     // right column shows the watched player's effects, not one's own)
-    const meta = { t: 'm.field', fieldId: `n:${ps.playerId}`, kind: 'normal', rect: { ...GEO.NORMAL_RECT }, stageId: this.stageId, units, effects: ps.effectsView(), prep: true, nextEnemies };
+    const meta = { t: 'm.field', fieldId: `n:${ps.playerId}`, kind: 'normal', rect: { ...(region?.battleRect || this.stage?.battleRects?.normal || GEO.NORMAL_RECT) }, stageId: this.stageId, units, effects: ps.effectsView(), prep: true, nextEnemies, ...(region ? { regionId: region.id } : {}) };
     // 最终攻势 / 隐秘核心 prep: the pieces stand on the player's half of the boss field — the scout shows them there (rows
     // − 7, the right half mirrored with RIGHT ↔ LEFT: finalAssault.js bossFieldPlacement, as the own prep view), with the
     // round's leader at its spawn tile (nextEnemies `start`), framed by the boss-field prep camera of the player's side
     // (`side`). Until 0.2.0 an eliminated player or a spectator seat scouting a player then saw the normal board and no
     // leader at all (community report of 2026-10-06, item 55).
     // The pair's other player stands on the other half (item 51: both players of a pair together, as in the battle).
-    const g = this.fields.length ? null : this.bossGroupOf(ps);
     if (!g) return meta;
     const mate = this.bossMateView(ps);
+    if (region) {
+      const inputs = [{ regionId: region.id }];
+      const mateRegion = mate ? this.stageRegionFor(mate.mate, 'boss', mate.side) : null;
+      if (mateRegion) inputs.push({ regionId: mateRegion.id });
+      return { ...meta, kind: 'boss', rect: stageBattleRect(this.stage, inputs, 'boss', region.battleRect), side: g.side,
+        units: mate ? [...units, ...mate.units] : units, ...(mate ? { mate: { playerId: mate.playerId, side: mate.side } } : {}) };
+    }
     const own = units.map((u) => this._onBossHalf(u, g.side));
-    return { ...meta, kind: 'boss', rect: { ...GEO.BOSS_RECT }, side: g.side, units: mate ? [...own, ...mate.units] : own, ...(mate ? { mate: { playerId: mate.playerId, side: mate.side } } : {}) };
+    return { ...meta, kind: 'boss', rect: { ...(this.stage?.battleRects?.boss || GEO.BOSS_RECT) }, side: g.side, units: mate ? [...own, ...mate.units] : own, ...(mate ? { mate: { playerId: mate.playerId, side: mate.side } } : {}) };
   }
 
   /** A prep UnitInfo (board, bench or temp row) placed on side 'L' | 'R' of the boss field (bossFieldPlacement). */
   _onBossHalf(u, side) {
+    if (isMultiRegionStage(this.stage)) return { ...u }; // native region coordinates never use the legacy boss mirror
     const p = bossFieldPlacement(side, u.y, u.x, u.dir || 'RIGHT');
     const v = { ...u, x: p.col, y: p.row };
     // a board piece keeps facing the same way relative to the leader (mirrored on the right half); a bench piece has no

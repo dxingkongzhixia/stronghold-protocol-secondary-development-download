@@ -23,8 +23,10 @@ import { render } from '../../vendor/preact.module.js';
 import { html, TierChip } from './components.js';
 import { GEO } from '../../../shared/constants.js';
 import { chessAvatarUrl, itemIconUrl, tokenAvatarUrl, enemyIconUrl } from './assetUrls.js';
-import { tileKey, hasFlag, UF, penPlacement, PEN, fieldTile, ownStandIn, ownDiyRecord } from './gameLogic.js';
+import { tileKey, hasFlag, UF, penPlacement, fieldTile, ownStandIn, ownDiyRecord } from './gameLogic.js';
 import { t } from '../../../shared/i18n.js';
+import { penStage, penZones } from '../render/pen.js';
+import { fieldRegion, stageGeometry } from '../stageGeometry.js';
 
 const DRAG_PX = 6;
 const DMG_TTL = 900;
@@ -106,7 +108,11 @@ export function createFallbackView(host, opts = {}) {
     mode: 'prep', priv: null, editable: false, canPlace: null,
     field: null, units: new Map(), snapUnits: new Map(), highlight: new Map(), hlGroups: new Map(), held: new Map(), dirs: new Map(),
     drag: null, hoverTarget: null, floats: [], settings: { damageNumbers: true, officialDamageNumbers: false, ...(opts.settings || {}) },
-    size: { w: 0, h: 0 }, destroyed: false, pen: [],
+    size: { w: 0, h: 0 }, destroyed: false, pen: [], regionId: null,
+  };
+  const geometry = () => {
+    const kind = st.mode === 'prep' ? (st.deployField === 'normal' ? 'normal' : 'boss') : st.field?.kind;
+    return stageGeometry(st.stage, fieldRegion(st.stage, { field: { regionId: st.regionId, side: st.side }, kind }));
   };
 
   const emit = (type, payload) => {
@@ -129,7 +135,7 @@ export function createFallbackView(host, opts = {}) {
     const r = st.rect;
     const cols = r.c1 - r.c0 + 1;
     const prep = st.mode === 'prep';
-    const hasTemp = prep && Array.isArray(st.priv?.temp) && st.priv.temp.some(Boolean);
+    const hasTemp = prep && geometry().TEMP_SIZE > 0 && Array.isArray(st.priv?.temp) && (st.priv.temp.some(Boolean) || st.priv.itemStorageSlots > 0);
     const rows = r.r1 - r.r0 + 1 + (prep ? 2.6 + (hasTemp ? 1.2 : 0) : 0); // + gap + hand (+ temp) rows
     // keep clear of the HUD: top bar + bond strip above, shop bar (prep) / switcher (combat) below
     const top0 = rem * 2.0;
@@ -145,8 +151,8 @@ export function createFallbackView(host, opts = {}) {
   }
 
   const tilePos = (L, row, col) => ({ x: (col - st.rect.c0) * L.tile, y: (st.rect.r1 - row) * L.tile });
-  const handPos = (L, idx) => ({ x: idx * L.tile, y: (L.rows + 0.6) * L.tile });
-  const tempPos = (L, idx) => ({ x: (GEO.TEMP_C0 + idx) * L.tile, y: (L.rows + 1.72) * L.tile });
+  const handPos = (L, idx) => ({ x: ((geometry().HAND_C0 ?? 0) + idx - st.rect.c0) * L.tile, y: (L.rows + 0.6) * L.tile });
+  const tempPos = (L, idx) => ({ x: (geometry().TEMP_C0 + idx - st.rect.c0) * L.tile, y: (L.rows + 1.72) * L.tile });
 
   // ---- pieces (prep) ---------------------------------------------------------------------------------------
   function pieceArt(p) {
@@ -258,7 +264,7 @@ export function createFallbackView(host, opts = {}) {
   // ---- tiles ----------------------------------------------------------------------------------------------
   // the stage tile a board tile shows: in a boss round's prep the player's half of the boss field (fieldTile)
   function tileClass(row, col) {
-    const [r, c] = st.mode === 'prep' ? fieldTile(st.deployField, row, col) : [row, col];
+    const [r, c] = st.mode === 'prep' ? fieldTile(st.deployField, row, col, st.stage) : [row, col];
     return fallbackTileClass(st.stage, r, c);
   }
 
@@ -296,30 +302,32 @@ export function createFallbackView(host, opts = {}) {
     const w = st.size.w || host.clientWidth || 1;
     const h = st.size.h || host.clientHeight || 1;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 100;
-    const cols = PEN.c1 - PEN.c0 + 1;
-    const rows = PEN.r1 - PEN.r0 + 1;
+    const stage = penStage(st.stage, st.regionId), zones = penZones(stage);
+    const bounds = { ...zones.rect, anchors: { lower: zones.lower.anchor, upper: zones.upper.anchor }, emptyRow: zones.rect.r0 + 2 };
+    const cols = bounds.c1 - bounds.c0 + 1;
+    const rows = bounds.r1 - bounds.r0 + 1;
     const top0 = rem * 1.3;
     const tile = Math.max(28, Math.floor(Math.min((w * 0.62) / cols, (h - top0 - rem * 0.5) / rows)));
     const bw = tile * cols;
     const left = Math.round(w / 2 - bw / 2);
     const top = Math.round(top0 + (h - top0 - rem * 0.5 - tile * rows) / 2);
-    const models = penPlacement(st.pen, { stage: st.stage });
+    const models = penPlacement(st.pen, { stage });
     const cells = [];
-    for (let r = PEN.r1; r >= PEN.r0; r--) {
-      for (let c = PEN.c0; c <= PEN.c1; c++) {
-        // the pen's own start tiles (15,7) / (18,7) are its gates (research 09 §2.1)
-        const gate = c === PEN.c0 && (r === PEN.anchors.upper[0] || r === PEN.anchors.lower[0]);
-        const cls = gate ? 'gate' : r === PEN.emptyRow ? 'void' : 'floor';
+    for (let r = bounds.r1; r >= bounds.r0; r--) {
+      for (let c = bounds.c0; c <= bounds.c1; c++) {
+        // the pen's own start tiles are its gates (research 09 §2.1)
+        const gate = c === bounds.c0 && (r === bounds.anchors.upper[0] || r === bounds.anchors.lower[0]);
+        const cls = gate ? 'gate' : r === bounds.emptyRow ? 'void' : 'floor';
         cells.push(html`<div key=${`${r},${c}`} class=${cx('ff-tile', `ff-tile--${cls}`)}
-          style=${`transform:translate(${(c - PEN.c0) * tile}px,${(PEN.r1 - r) * tile}px);width:${tile}px;height:${tile}px`}></div>`);
+          style=${`transform:translate(${(c - bounds.c0) * tile}px,${(bounds.r1 - r) * tile}px);width:${tile}px;height:${tile}px`}></div>`);
       }
     }
     const size = tile * 0.62;
     const off = [[0, 0], [-0.22, 0.14], [0.22, 0.14], [-0.2, -0.16], [0.2, -0.16]];
     const figs = models.map((mdl) => {
       const o = off[mdl.slot % off.length];
-      const x = (mdl.col - PEN.c0 + 0.5 + o[0]) * tile - size / 2;
-      const y = (PEN.r1 - mdl.row + 0.5 + o[1]) * tile - size / 2;
+      const x = (mdl.col - bounds.c0 + 0.5 + o[0]) * tile - size / 2;
+      const y = (bounds.r1 - mdl.row + 0.5 + o[1]) * tile - size / 2;
       const src = unitArt(m(), { side: 'enemy', defId: mdl.enemyKey, avatar: mdl.enemyKey });
       const name = lookup('enemies', mdl.enemyKey)?.name || mdl.enemyKey;
       const tap = (e) => { if (e.button == null || e.button === 0) emit('pieceClick', { enemyKey: mdl.enemyKey, preview: true, unit: { side: 'enemy', defId: mdl.enemyKey, name }, button: 0, clientX: e.clientX, clientY: e.clientY }); };
@@ -380,7 +388,7 @@ export function createFallbackView(host, opts = {}) {
         const pos = heldPos(p) || tilePos(L, p.row, p.col);
         pieces.push(html`<${Piece} key=${p.uid} p=${p} x=${pos.x} y=${pos.y} L=${L} area="board" />`);
       }
-      for (let i = 0; i < GEO.HAND_SIZE; i++) {
+      for (let i = 0; i < geometry().HAND_SIZE; i++) {
         const pos = handPos(L, i);
         const hov = st.hoverTarget?.area === 'hand' && st.hoverTarget.idx === i ? dropState(st.hoverTarget) : null;
         hand.push(html`<div key=${`h${i}`} class=${cx('ff-slot', hov && `is-hover-${hov}`)} data-drop="hand" data-idx=${i}
@@ -389,8 +397,8 @@ export function createFallbackView(host, opts = {}) {
         if (p) { const hp = heldPos(p) || pos; pieces.push(html`<${Piece} key=${p.uid} p=${p} x=${hp.x} y=${hp.y} L=${L} area="hand" />`); }
       }
       const temp = Array.isArray(st.priv.temp) ? st.priv.temp : [];
-      if (temp.some(Boolean)) {
-        for (let i = 0; i < GEO.TEMP_SIZE; i++) {
+      if (geometry().TEMP_SIZE > 0 && (temp.some(Boolean) || st.priv.itemStorageSlots > 0)) {
+        for (let i = 0; i < geometry().TEMP_SIZE; i++) {
           const pos = tempPos(L, i);
           hand.push(html`<div key=${`t${i}`} class="ff-slot ff-slot--temp" style=${`transform:translate(${pos.x}px,${pos.y}px);width:${L.tile}px;height:${L.tile}px`}></div>`);
           const p = temp[i];
@@ -435,6 +443,7 @@ export function createFallbackView(host, opts = {}) {
       if (kind === 'pen') { schedule(); return; } // the board keeps its rect for the way back
       if (o && o.rect && Number.isFinite(o.rect.r0)) st.rect = { ...o.rect };
       else if (kind === 'prep' || kind === 'bossPrep' || kind === 'normal') st.rect = { ...GEO.NORMAL_RECT };
+      st.regionId = typeof o?.regionId === 'string' ? o.regionId : null;
       st.deployField = kind === 'bossPrep' ? (o?.side === 'R' ? 'bossR' : 'bossL') : 'normal';
       if (kind === 'bossPrep') st.camera = 'prep';
       else if (kind === 'unite') st.rect = { ...GEO.UNITE_RECT };
@@ -448,6 +457,7 @@ export function createFallbackView(host, opts = {}) {
       st.pen = Array.isArray(priv?.nextEnemies) ? priv.nextEnemies : [];
       st.editable = !!o.editable;
       st.canPlace = typeof o.canPlace === 'function' ? o.canPlace : null;
+      st.regionId = typeof o.regionId === 'string' ? o.regionId : null;
       if (st.camera !== 'prep' && st.camera !== 'pen') { st.camera = 'prep'; st.rect = { ...GEO.NORMAL_RECT }; }
       if (!st.editable && st.drag) { endDrag(); st.drag = null; st.hoverTarget = null; }
       schedule();
@@ -461,6 +471,7 @@ export function createFallbackView(host, opts = {}) {
       st.snapUnits.clear();
       st.floats = [];
       if (field?.rect && Number.isFinite(field.rect.r0)) st.rect = { ...field.rect };
+      st.regionId = typeof field?.regionId === 'string' ? field.regionId : null;
       for (const u of Array.isArray(field?.units) ? field.units : []) if (u && u.id != null) {
         st.units.set(u.id, u);
         st.snapUnits.set(u.id, [u.id, u.x, u.y, u.maxHp, u.maxHp, 0, 0, 0, 0]);

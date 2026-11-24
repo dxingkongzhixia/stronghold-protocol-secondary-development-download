@@ -2,6 +2,7 @@
 
 import { AREAS, areaFor, unionAreas } from '../board3d/layout.js';
 import { normRect } from '../projection.js';
+import { nativePenRect } from '../pen.js';
 
 const VIEW_KINDS = new Set(['prep', 'normal', 'unite', 'boss', 'bossPrep', 'pen']);
 
@@ -13,7 +14,7 @@ const VIEW_KINDS = new Set(['prep', 'normal', 'unite', 'boss', 'bossPrep', 'pen'
 export function viewKind(kind, opts) {
   let k = kind === 'hidden' ? 'boss' : kind;
   if (!VIEW_KINDS.has(k)) k = 'normal';
-  if (k === 'prep' && opts && opts.rect && normRect(opts.rect).r1 <= 6) k = 'bossPrep';
+  if (!opts?.multiRegion && k === 'prep' && opts && opts.rect && normRect(opts.rect).r0 === 0 && normRect(opts.rect).r1 <= 8) k = 'bossPrep';
   return k;
 }
 
@@ -88,8 +89,15 @@ export const leaderShown = (vk, prevVk = null) => vk === 'bossPrep' || prevVk ==
  * board's active field rows (`field`), and whether the pen's figures (`pen`) and the boss-prep leader (`leader`) show.
  * @param {string} vk
  */
-export function restView(vk) {
-  return { area: boardArea(vk), band: bandFor(vk), field: fieldRows(vk), pen: showsPen(vk), leader: leaderShown(vk) };
+export function restView(vk, rect = null, stage = null) {
+  if (stage?.layout === 'multiRegion' && rect) {
+    const band = [rect.r0, rect.r1], field = [rect.r0, rect.r1];
+    const pen = vk === 'prep' || vk === 'bossPrep' || vk === 'pen';
+    const preview = pen ? nativePenRect(stage, stage.previewRegionId, rect) : null;
+    return { area: [{ ...rect }, ...(preview ? [preview] : []), ...(vk === 'pen' && stage.previewBattleRect ? [stage.previewBattleRect] : [])], band: preview ? [Math.min(band[0], preview.r0), Math.max(band[1], preview.r1)] : band, field, pen, leader: leaderShown(vk) };
+  }
+  const band = bandFor(vk), field = fieldRows(vk);
+  return { area: boardArea(vk), band, field, pen: showsPen(vk), leader: leaderShown(vk) };
 }
 
 /**
@@ -99,7 +107,8 @@ export function restView(vk) {
  * @param {string} prevVk
  * @param {string} vk
  */
-export function flightView(prevVk, vk) {
+export function flightView(prevVk, vk, rect = null, stage = null) {
+  if (stage?.layout === 'multiRegion' && rect) return restView(vk, rect, stage);
   const pen = penShown(vk, prevVk);
   const from = restView(prevVk), to = restView(vk);
   const noPen = (r) => [r[0], Math.min(r[1], 13)];

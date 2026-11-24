@@ -11,6 +11,8 @@ import { creditedKillsOf } from '../../sim/spec.js';
 import { buildBossWave, bountySpawns } from '../waves.js';
 import { pairPlayers, bossPairSalt, bossPoolHp, SharedBossPool, CreditPool, hiddenEligible, BOSS_HIT_STEPS } from '../finalAssault.js';
 import { FieldRunner, HeadlessPacer, syntheticResult, BOSS_SILENCE_MS, CATCHUP_TICKS_PER_INTERVAL } from '../fields.js';
+import { stageBattleRect } from '../../../shared/stageRegions.js';
+import { act3BossWave } from '../../../shared/act3BattleGeometry.js';
 import { FLOW_TICKER_PRIORITY, BOSS_CLOCK_MS, DELAYS } from './common.js';
 
 /** b.pool broadcasts at most this often (ms). */
@@ -73,6 +75,7 @@ export class MatchBoss {
     // the round's plan (_planBossWaves: the Hidden Core's own draw, GitHub #845); a departure since keeps intact pairs
     const groups = pairPlayers(alive, createRng(deriveSeed(this.seed, bossPairSalt(this.gd, this.round))), this.bossPairs);
     this.bossPairs = groups.map(g => g.map(p => p.playerId));
+    this._syncAct3BoardRegions(hidden ? 'hidden' : 'boss');
     const reuse = this.bossWaves && this.bossWaves.length === groups.length && this.bossWaves.every((w, i) => w.players.join() === groups[i].map((p) => p.playerId).join());
     this.fields = groups.map((g, i) => {
       const solo = this.isSolo || g.length === 1;
@@ -85,31 +88,37 @@ export class MatchBoss {
         for (const b of bountySpawns(this.gd, this.round, wave, ps.bounties, ps.playerId, { solo: this.isSolo, side: j === 0 ? 'L' : 'R' })) spawns.push(b);
       });
       const inputs = g.map((ps, j) => {
-        const input = ps.battleInput({ side: j === 0 ? 'L' : 'R', colOffset: j === 0 ? 0 : 8 });
+        const side = j === 0 ? 'L' : 'R';
+        const region = this.stageRegionFor(ps, hidden ? 'hidden' : 'boss', side);
+        let input = ps.battleInput({ side, colOffset: j === 0 ? 0 : 8 });
+        if (region) input = { ...input, side: region.side ?? region.source?.side ?? side, colOffset: 0, regionId: region.id, ownerSlot: region.ownerSlot };
         input.lpForBoss = this.teamLp;
         // `side` + `routes`: the player's half of a pair field (spawn-list edits for one player, e.g. 鸭爵's swap)
         // `waveSpawns`: the field's wave before the bounties (a copy; 鸭爵's shared draw, GitHub #839)
         const waveSpawns = wave.spawns.map((s) => ({ ...s, mods: s.mods ? { ...s.mods } : undefined }));
-        const ev = { input, kind: hidden ? 'hidden' : 'boss', round: this.round, spawns, waveSpawns, routes: wave.routes, side: g.length > 1 ? (j === 0 ? 'L' : 'R') : null };
+        const ev = { input, kind: hidden ? 'hidden' : 'boss', round: this.round, spawns, waveSpawns, routes: wave.routes, side: g.length > 1 ? side : null };
         this.dispatch(ps, 'onBattleStart', ev);
-        return ev.input && typeof ev.input === 'object' ? ev.input : input;
+        const result = ev.input && typeof ev.input === 'object' ? ev.input : input;
+        return region ? { ...result, side: region.side ?? region.source?.side ?? side, colOffset: 0, regionId: region.id, ownerSlot: region.ownerSlot } : result;
       });
       const fieldId = `b${i + 1}`;
+      const nativeWave = act3BossWave(this.stage, this.stageRegionFor(g[0], hidden ? 'hidden' : 'boss', 'L'), { ...wave, spawns }, this.gd.wave(wave.templateId));
+      const fieldRect = stageBattleRect(this.stage, inputs, hidden ? 'hidden' : 'boss', this.stage?.battleRects?.boss || GEO.BOSS_RECT);
       const bopts = {
         seed: deriveSeed(this.seed, `${fieldId}:${this.round}`),
         kind: hidden ? 'hidden' : 'boss',
         modeId: this.modeId,
         round: this.round,
         stageId: this.stageId,
-        rect: { ...GEO.BOSS_RECT },
+        rect: { ...fieldRect },
         timeLimit: Infinity,
         players: inputs,
-        spawns: this._sanitizeSpawns(spawns),
-        routes: wave.routes,
+        spawns: this._sanitizeSpawns(nativeWave.spawns),
+        routes: nativeWave.routes,
         sharedBoss: this.bossPool,
         // the round's enemy effects for the leaders' mid-fight summons (server/sim/content/bosses.js summonMods), at the
         // LEADER rate: the official table × OUR boost.boss (docs/BALANCE.md §8) — parts and summons included
-        flags: { layerGainsEnabled: false, ...this.gd.dp, enemyScale: this.gd.bossEnemyScale(this.round), timeScale: this.gd.combatTimeScale },
+        flags: { layerGainsEnabled: false, ...this.gd.dp, enemyScale: this.gd.bossEnemyScale(this.round), timeScale: this.gd.combatTimeScale, ...(nativeWave.act3BossTemplate ? { act3BossTemplate: nativeWave.act3BossTemplate } : {}) },
         fieldId,
         enemyOverrides: wave.overrides,
         waveId: wave.templateId,

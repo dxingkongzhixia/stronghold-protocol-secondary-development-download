@@ -104,7 +104,7 @@ export class PlayerAcquire {
     const elite = this.newPiece('chess', goldenId, { poolCopies: copies });
     const deployed = consumed.filter((l) => l.key && !this.board.has(l.key)).map((l) => ({ key: l.key, dir: pieceDir(l.piece) }));
     const toTile = (t) => { elite.dir = parseDir(t.dir) || 'RIGHT'; this.board.set(t.key, elite); return 'board'; };
-    const tile = mergeTile(deployed, (r, c) => this._legal(elite, r, c));
+    const tile = mergeTile(deployed, (r, c) => this._legal(elite, r, c), this.m.stage?.layout === 'multiRegion' ? this.deployMap().field : undefined);
     const where = tile ? toTile(tile) : this.stow(elite, { allowTemp: true });
     for (const it of items) this.stow(it, { allowTemp: true });
     // the returned equipment follows the auto-merge rule like any other gain ("已拥有2件同一初始装备时…自动合并")

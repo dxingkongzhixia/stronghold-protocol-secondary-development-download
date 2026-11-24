@@ -25,7 +25,25 @@
 // Deterministic for a given preview (the seed is a hash of the entries), so re-sending the same m.private never
 // reshuffles the pen.
 
+import { isMultiRegionStage, stageRegionById, resolveStageRegion } from '../../../shared/stageRegions.js';
+
 export const PEN_RECT = Object.freeze({ r0: 14, r1: 18, c0: 7, c1: 13 });
+/** Native act3 pen: the crop-derived region below a region's inventory (no legacy 19×21 transform). */
+export function nativePenRect(stage, regionId = null, field = null) {
+  if (!isMultiRegionStage(stage)) return null;
+  const inferred = field ? stage.regions.map((r) => ({ r, area: Math.max(0, Math.min(field.r1, r.battleRect.r1) - Math.max(field.r0, r.battleRect.r0) + 1) * Math.max(0, Math.min(field.c1, r.battleRect.c1) - Math.max(field.c0, r.battleRect.c0) + 1) })).sort((a, b) => b.area - a.area)[0] : null;
+  const region = stageRegionById(stage, regionId) || (inferred?.area > 0 ? inferred.r : null) || resolveStageRegion(stage, { seat: 0 });
+  const source = region?.source, origin = source?.origin;
+  if (!origin) return null;
+  if (source.crop === 'sub_01') return { r0: origin.row + 1, r1: origin.row + 5, c0: origin.col + 12, c1: origin.col + 18 };
+  if (source.crop === 'sub_03') return { r0: origin.row + 7, r1: origin.row + 11, c0: origin.col + 7, c1: origin.col + 13 };
+  return null;
+}
+/** The stage with its native pen rect as the config's enemy_place_rect (penZones / rendering). */
+export function penStage(stage, regionId = null) {
+  const rect = nativePenRect(stage, regionId);
+  return rect ? { ...stage, config: { ...stage.config, enemy_place_rect: `((${rect.r0},${rect.c0}),(${rect.r1},${rect.c1}))` } } : stage;
+}
 export const MAX_PREVIEW = 50;
 export const PER_TILE = 3;
 
@@ -72,7 +90,7 @@ export function parsePenRect(v) {
  * zone `{ anchor: [r, c], tiles: [[r, c]…] }` in row-major order (research 08 §4.2: low row first, then col).
  */
 export function penZones(stage) {
-  const rect = parsePenRect(stage?.config?.enemy_place_rect) || { ...PEN_RECT };
+  const rect = parsePenRect(stage?.config?.enemy_place_rect) || nativePenRect(stage) || { ...PEN_RECT };
   const rows = Array.isArray(stage?.rows) ? stage.rows : null;
   const legend = isObj(stage?.tiles) ? stage.tiles : {};
   const glyph = (r, c) => (rows && typeof rows[r] === 'string' ? rows[r][c] : null);
@@ -174,6 +192,8 @@ export function layoutPen(list, opts = {}) {
   const total = entries.reduce((s, e) => s + e.count, 0);
   // the index divisor of the client: totalShowCnt = min(MAX_PREVIEW_CNT, Σ count) (research 08 §4.2 step 2)
   const totalShowCnt = Math.max(1, Math.min(max, total));
+  const zoneCount = { lower: 0, upper: 0 };
+  if (opts.spacious) for (const { entry, n } of plan) zoneCount[entry.gate === 'upper' ? 'upper' : 'lower'] += n;
   const rand = rng(hashStr(sig) || 1);
   const load = new Map();              // "r,c" → figures on the tile
   const key = (t) => `${t[0]},${t[1]}`;
@@ -190,7 +210,8 @@ export function layoutPen(list, opts = {}) {
       let tile = null;
       if (len) {
         const jitter = rand() < 0.5 ? 1 : 0;
-        let idx = Math.round((k / totalShowCnt) * len) - jitter;
+        const divisor = opts.spacious ? Math.max(1, zoneCount[zoneName] - 1) : totalShowCnt;
+        let idx = Math.round((k / divisor) * (opts.spacious ? len - 1 : len)) - jitter;
         idx = Math.max(0, Math.min(len - 1, idx));
         // a full tile passes the figure on (further along the zone list, then back towards its start)
         for (let d = 0; d < len && !tile; d++) {

@@ -50,7 +50,7 @@ export const parseKey = (k) => { const [r, c] = String(k).split(',').map(Number)
 export const pieceDir = (piece) => (piece && isDir(piece.dir) ? piece.dir : DEFAULT_DIR);
 /** An intent's optional direction: undefined / null ⇒ RIGHT, a direction name ⇒ itself, anything else ⇒ null (invalid). */
 export const parseDir = (d) => (d === undefined || d === null ? DEFAULT_DIR : isDir(d) ? d : null);
-export const inField = (r, c) => Number.isInteger(r) && Number.isInteger(c) && r >= FIELD.r0 && r <= FIELD.r1 && c >= FIELD.c0 && c <= FIELD.c1;
+export const inField = (r, c, F = FIELD) => Number.isInteger(r) && Number.isInteger(c) && r >= F.r0 && r <= F.r1 && c >= F.c0 && c <= F.c1;
 
 const OBSTACLE_ROLES = new Set(['crate', 'mound']);
 const PLATFORM_ROLES = new Set(['platform']);
@@ -88,12 +88,14 @@ export function boardTileOf(field, r, c) {
  * @param {{ deviceOverrides?: Record<string, boolean>, tileOverrides?: Record<string, string>, field?: 'normal'|'bossL'|'bossR' }} [opts]
  * @returns {Map<string, 'melee'|'ranged'>} keyed by BOARD tile 'r,c' (rows 9–12, cols 2–10)
  */
-export function buildDeployMap(stage, { deviceOverrides = {}, tileOverrides = {}, field = 'normal', region = null } = {}) {
+export function buildDeployMap(stage, { deviceOverrides = {}, tileOverrides = {}, field = 'normal', rect = FIELD, region = null } = {}) {
   const native = isMultiRegionStage(stage) && region ? region : null;
-  const bounds = native?.deployRect || native?.battleRect || FIELD;
+  const bounds = native?.deployRect || rect;
   const inBounds = (r, c) => Number.isInteger(r) && Number.isInteger(c) && r >= bounds.r0 && r <= bounds.r1 && c >= bounds.c0 && c <= bounds.c1;
   /** @type {Map<string, 'melee'|'ranged'>} */
   const map = new Map();
+  Object.defineProperty(map, 'field', { value: bounds });
+  if (native) Object.defineProperty(map, 'regionId', { value: native.id });
   const rows = stage && Array.isArray(stage.rows) ? stage.rows : null;
   const legend = stage && stage.tiles && typeof stage.tiles === 'object' ? stage.tiles : {};
   const deploy = native?.deployTiles && !Object.keys(deviceOverrides || {}).length ? native.deployTiles : null;
@@ -250,9 +252,9 @@ export function boardOrder(board) {
  * @param {(r: number, c: number) => boolean} [legal]
  * @returns {{ key: string, dir?: string, r: number, c: number } | null}
  */
-export function mergeTile(tiles, legal = () => true) {
+export function mergeTile(tiles, legal = () => true, rect = FIELD) {
   const sorted = (tiles || []).map((t) => { const [r, c] = parseKey(t.key); return { ...t, r, c }; }).sort((a, b) => a.c - b.c || b.r - a.r);
-  return sorted.find((t) => inField(t.r, t.c) && legal(t.r, t.c)) || null;
+  return sorted.find((t) => inField(t.r, t.c, rect) && legal(t.r, t.c)) || null;
 }
 
 /** Index of the free slot to fill (right→left, config.economy.handFillOrder), or -1. */

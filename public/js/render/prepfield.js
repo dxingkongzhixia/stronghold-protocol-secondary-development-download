@@ -69,7 +69,7 @@ export function tilesToDisp(xf, tiles) {
     const r = Array.isArray(t) ? t[0] : t?.row, c = Array.isArray(t) ? t[1] : t?.col;
     if (!Number.isInteger(r) || !Number.isInteger(c)) continue;
     const d = xf.toDisp(r, c);
-    if (boss && (d.row < 0 || d.row > BOSS_DISP_MAX_ROW || d.col < 0 || d.col > MAX_COL)) continue;
+    if (boss && (d.row < 0 || d.row > (xf.maxRow ?? BOSS_DISP_MAX_ROW) || d.col < 0 || d.col > MAX_COL)) continue;
     out.push([d.row, d.col]);
   }
   return out;
@@ -84,16 +84,17 @@ export function tilesToDisp(xf, tiles) {
  * @param {(enemyKey: string) => any} hitAreaOf
  * @param {(x: number, y: number, a: any) => number[][]} hitTilesOf render/pick.js hitTiles
  */
-export function leaderStand(list, hitAreaOf, hitTilesOf) {
+export function leaderStand(list, hitAreaOf, hitTilesOf, rect = null) {
   if (!Array.isArray(list)) return null;
+  const bounds = rect || { r0: 0, r1: BOSS_DISP_MAX_ROW, c0: 0, c1: MAX_COL };
+  const inside = (r, c) => r >= bounds.r0 && r <= bounds.r1 && c >= bounds.c0 && c <= bounds.c1;
   const entry = list.find((e) => e && e.boss && typeof e.enemyKey === 'string' && Array.isArray(e.start)
-    && Number.isInteger(e.start[0]) && Number.isInteger(e.start[1]) && e.start[0] >= 0 && e.start[0] <= BOSS_DISP_MAX_ROW
-    && e.start[1] >= 0 && e.start[1] <= MAX_COL);
+    && Number.isInteger(e.start[0]) && Number.isInteger(e.start[1]) && inside(e.start[0], e.start[1]));
   if (!entry) return null;
   const [row, col] = entry.start;
   let area = null;
   try { area = hitAreaOf ? hitAreaOf(entry.enemyKey) : null; } catch { area = null; }
   const tiles = (typeof hitTilesOf === 'function' ? hitTilesOf(col, row, area) : [[row, col]])
-    .filter(([r, c]) => r >= 0 && r <= BOSS_DISP_MAX_ROW && c >= 0 && c <= MAX_COL);
+    .filter(([r, c]) => inside(r, c));
   return { entry, row, col, tiles };
 }

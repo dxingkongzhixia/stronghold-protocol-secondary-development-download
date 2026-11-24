@@ -35,6 +35,7 @@
 
 import { buildUniteWave } from './waves.js';
 import { layerGainRoom } from '../../shared/constants.js';
+import { act3ArenaRegion, act3UniteWave, relocateAct3Input } from '../../shared/act3BattleGeometry.js';
 
 /**
  * @param {import('./Match.js').Match} m
@@ -124,7 +125,8 @@ export function helperOrder(m, perfects, results) {
 
 /** Battle options for the unite field (without data/logger, added by the match). */
 export function uniteBattleOpts(m, plan, timeLimit) {
-  const wave = buildUniteWave(m.gd, plan.leaked, plan.helpers.length, timeLimit);
+  const rawWave = buildUniteWave(m.gd, plan.leaked, plan.helpers.length, timeLimit);
+  const wave = act3UniteWave(m.stage, act3ArenaRegion(m.stage, 'unite', 'L'), rawWave);
   const players = plan.helpers.map((ps, i) => {
     const carry = new Map();
     const r = m.lastResults.get(ps.playerId);
@@ -144,7 +146,9 @@ export function uniteBattleOpts(m, plan, timeLimit) {
     // 2 helpers: the first one meets the enemies first on the right-hand field (escaped_multi enters at col 18)
     const colOffset = plan.helpers.length > 1 && i === 0 ? 8 : 0;
     // the layers its own combat reached (bondsView, the round's pending gains; PRTS "以其阵地当前的状态") — see header
-    const input = ps.battleInput({ side: 'L', colOffset, carry, reached: true });
+    let input = ps.battleInput({ side: 'L', colOffset, carry, reached: true });
+    const arena = act3ArenaRegion(m.stage, 'unite', plan.helpers.length > 1 && i === 0 ? 'R' : 'L');
+    if (arena) input = relocateAct3Input(input, m.stageRegionFor(ps, 'normal'), arena);
     const ev = { input, kind: 'unite', round: m.round, spawns: wave.spawns };
     m.dispatch(ps, 'onBattleStart', ev);
     return ev.input && typeof ev.input === 'object' ? ev.input : input;

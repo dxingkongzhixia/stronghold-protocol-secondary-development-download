@@ -56,7 +56,7 @@ export class MatchUnite {
       modeId: this.modeId,
       round: this.round,
       stageId: this.stageId,
-      rect: { ...GEO.UNITE_RECT },
+      rect: { ...(wave.battleRect || this.stage?.battleRects?.unite || GEO.UNITE_RECT) },
       timeLimit: limit,
       players,
       spawns: this._sanitizeSpawns(wave.spawns),

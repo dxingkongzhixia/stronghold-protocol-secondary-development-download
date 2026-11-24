@@ -227,7 +227,7 @@ export class PlayerPlacement {
 
   _moveChessToBoard(loc, r, c, dir = 'RIGHT') {
     const piece = loc.piece;
-    if (!inField(r, c) || !this._legal(piece, r, c)) return fail(ERR.BAD_TILE);
+    if (!inField(r, c, (this.m.stage?.layout === 'multiRegion' ? this.deployMap().field : undefined)) || !this._legal(piece, r, c)) return fail(ERR.BAD_TILE);
     const key = tileKey(r, c);
     const occ = this.board.get(key) || null;
     if (occ === piece) return this._reorient(piece, dir);
@@ -308,7 +308,7 @@ export class PlayerPlacement {
 
   _moveTokenToBoard(loc, r, c, dir = 'RIGHT') {
     const piece = loc.piece;
-    if (!inField(r, c)) return fail(ERR.BAD_TILE);
+    if (!inField(r, c, (this.m.stage?.layout === 'multiRegion' ? this.deployMap().field : undefined))) return fail(ERR.BAD_TILE);
     const key = tileKey(r, c);
     const occ = this.board.get(key) || null;
     // a summon dragged onto its own owner swaps with it: a range-bound one must be inside the owner's range from the

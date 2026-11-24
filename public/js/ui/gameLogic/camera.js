@@ -3,6 +3,8 @@
 import { GEO, PHASE } from '../../../../shared/constants.js';
 import { BOSS_ROW_SHIFT, MAX_COL } from '../../render/prepfield.js';
 import { int, isObj } from './shared.js';
+import { fieldRegion } from '../../stageGeometry.js';
+import { isMultiRegionStage } from '../../../../shared/stageRegions.js';
 
 /** Server-owned random pairs. Seat inference is only for an older server without the field. */
 function prepPair(pub, myId) {
@@ -26,11 +28,25 @@ function prepPair(pub, myId) {
  * @param {string|null} myId
  * @returns {{ kind: 'prep'|'bossPrep', opts: { rect?: { r0: number, r1: number, c0: number, c1: number }, side: 'L'|'R' } }}
  */
-export function prepCamera(pub, myId) {
+export function prepCamera(pub, myId, native = null) {
   const normal = { kind: 'prep', opts: { rect: { ...GEO.NORMAL_RECT }, side: 'L' } };
   const r = pub?.round;
-  if (!Number.isInteger(r) || r <= 0 || !(r === pub.bossRound || r === pub.hiddenRound)) return normal;
-  const idx = prepPair(pub, myId).indexOf(myId);
+  const boss = Number.isInteger(r) && r > 0 && (r === pub.bossRound || r === pub.hiddenRound);
+  const idx = boss ? prepPair(pub, myId).indexOf(myId) : -1;
+  if (isMultiRegionStage(native?.stage)) {
+    const kind = boss ? (r === pub.hiddenRound ? 'hidden' : 'boss') : 'normal';
+    const side = boss ? (idx >= 0 ? (idx % 2 === 1 ? 'R' : 'L') : native.field?.side || null) : null;
+    const group = boss ? Math.max(0, (pub.bossPairs || []).findIndex((pair) => Array.isArray(pair) && pair.includes(myId))) : 0;
+    // The previous round's field (or a previously watched pair) is not the own preparation region.
+    // Match.stageRegionFor uses the current bossPairs group and side when relocating the formation.
+    const region = fieldRegion(native.stage, { field: boss ? null : native.field, player: boss ? null : native.player, kind, side, group });
+    const rect = region && !boss && native.field?.regionId === region.id && native.field.rect ? native.field.rect : region?.combatRect || region?.battleRect || native.field?.rect;
+    if (region || rect) return { kind: boss ? 'bossPrep' : 'prep', opts: {
+      ...(rect ? { rect: { ...rect } } : {}), side: region?.side ?? region?.source?.side ?? side ?? 'L',
+      ...(region ? { regionId: region.id } : {}), fit: true, multiRegion: true,
+    } };
+  }
+  if (!boss) return normal;
   if (idx < 0) return normal; // eliminated / unknown: no board of its own on the boss field
   return { kind: 'bossPrep', opts: { side: idx % 2 === 1 ? 'R' : 'L' } };
 }
@@ -72,8 +88,8 @@ export function teamFrameIds(pub, myId) {
  * and folded (an eliminated player's board, which shows no bar, keeps the shop camera).
  * @returns {{ kind: 'prep'|'bossPrep', opts: { rect?: object, side: 'L'|'R', shop: boolean } }}
  */
-export function prepCameraFor(pub, myId, folded = false) {
-  const c = prepCamera(pub, myId);
+export function prepCameraFor(pub, myId, folded = false, native = null) {
+  const c = prepCamera(pub, myId, native);
   return { kind: c.kind, opts: { ...c.opts, shop: !folded } };
 }
 
@@ -89,7 +105,7 @@ export function prepCameraFor(pub, myId, folded = false) {
  */
 export function foldCamera(s) {
   if (!s || !s.ownPrep || s.pen || s.busy) return null;
-  const want = prepCameraFor(s.pub, s.myId, !!s.folded);
+  const want = prepCameraFor(s.pub, s.myId, !!s.folded, s.native);
   const cur = s.current;
   if (cur && cur.kind === want.kind && (cur.opts?.shop !== false) === want.opts.shop) return null;
   return want;
@@ -110,14 +126,14 @@ export function deployFieldOf(pub, myId) {
  * The stage tile [row, col] of board tile (r, c) on deploy field `field` (server/match/board.js fieldTile): the boss
  * prep's display transform (render/prepfield.js bossPrepField: row − 7, the right half mirrored col c → 20 − c).
  */
-export function fieldTile(field, r, c) {
-  if (field !== 'bossL' && field !== 'bossR') return [r, c];
+export function fieldTile(field, r, c, stage) {
+  if (stage?.layout === 'multiRegion' || field !== 'bossL' && field !== 'bossR') return [r, c];
   return [r + BOSS_ROW_SHIFT, field === 'bossR' ? MAX_COL - c : c];
 }
 
 /** The board tile of stage tile (r, c) on deploy field `field` (server/match/board.js boardTileOf). */
-export function boardTileOf(field, r, c) {
-  if (field !== 'bossL' && field !== 'bossR') return [r, c];
+export function boardTileOf(field, r, c, stage) {
+  if (stage?.layout === 'multiRegion' || field !== 'bossL' && field !== 'bossR') return [r, c];
   return [r - BOSS_ROW_SHIFT, field === 'bossR' ? MAX_COL - c : c];
 }
 

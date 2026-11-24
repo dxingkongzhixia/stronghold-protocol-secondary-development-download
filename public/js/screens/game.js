@@ -396,6 +396,13 @@ function MatchScreen() {
   // the field the own pieces are deployed on: the own board, or the player's half of the boss field in a boss round's
   // prep (user playtest #5 item 7: legality and the legal-tile highlights read THOSE tiles, like the server)
   const deployField = deployFieldOf(pub, myId);
+  // native act3 preparation: the own 36×55 region (its field and crop) or null on every legacy / 盟约 stage
+  const nativePrep = { stage: gd.stage(pub?.stageId), field, player: meP };
+  const prepCam = prepCamera(pub, myId, nativePrep);
+  const placementField = prepCam.opts.regionId ? {
+    ...field, kind: prepCam.kind === 'bossPrep' ? 'boss' : 'normal',
+    regionId: prepCam.opts.regionId, side: prepCam.opts.side, rect: prepCam.opts.rect,
+  } : field;
   // the own pieces' records: a DIY slot the player filled is its 自选 operator (0.2.0, m.private.diy — position, range,
   // name; gameLogic/diy.js), every other chess its data record
   const ownChess = (id) => { const c = gd.chess(id); return ownDiyRecord(c, live.current.priv, { chess: data.get('chess'), backups: data.get('backups') }) || c; };
@@ -404,10 +411,10 @@ function MatchScreen() {
   // ownChess (the composed record carries the chess's identity anyway)
   const ownShown = (id) => { const c = ownChess(id); return ownStandIn(c, live.current.priv, data.get('backups')) || c; };
   const placeCtx = useMemo(() => placementContext({
-    priv, stage: gd.stage(pub?.stageId), editable, field: deployField,
+    priv, stage: nativePrep.stage, editable, field: deployField, fieldMeta: placementField, player: meP,
     getChess: (id) => { const c = gd.chess(id); return ownDiyRecord(c, priv, { chess: data.get('chess'), backups: data.get('backups') }) || c; },
     getToken: gd.token, getItem: gd.item, getEffect: gd.effect, backups: gd.backups,
-  }), [priv, pub?.stageId, editable, gd.ready, deployField]);
+  }), [priv, pub?.stageId, editable, gd.ready, deployField, placementField?.regionId]);
   live.current = { pub, priv, field, view, editable, hasPersonalChoice, placeCtx, watching, watchWho, watchingOther, home, myId, alive, spectator, detail, drawer, bondOpen, emoteOpen, settingsOpen, exitOpen, drag, facing, sel, selBusy, pen, collapsedNow: collapsed, localDone: false, canPause: false, paused };
 
   // ---- camera: every request goes through setCam, which remembers it for the pen's way back -----------------------
@@ -415,8 +422,7 @@ function MatchScreen() {
   // (research 09 §1.2: the right-hand player's board mirrored; gameLogic prepCamera). The DOM fallback view keeps the
   // own board's layout there (every coordinate the UI handles is a board coordinate either way) and draws the tiles of
   // that half (ui/fallbackField.js: the legal fence tiles are floor, not the normal field's walls; user playtest #5 item 7).
-  const prepCam = prepCamera(pub, myId);
-  const prepCamKey = `${prepCam.kind}:${prepCam.opts.side}`;
+  const prepCamKey = `${prepCam.kind}:${prepCam.opts.side}:${prepCam.opts.regionId || ''}`;
   const prepCamSeen = useRef(prepCamKey);                // the prep camera last requested
   const camRef = useRef({ kind: 'prep', opts: { rect: { ...GEO.NORMAL_RECT }, side: 'L' } });
   const penRef = useRef({ on: false, collapsed: false });
@@ -539,7 +545,7 @@ function MatchScreen() {
   // (render/prepfield.js toDisp), which is exactly gameLogic.fieldTile.
   live.current.terrainStage = ownView ? ownStage : baseStage;
   live.current.terrainTile = showPrep && (deployField === 'bossL' || deployField === 'bossR')
-    ? (row, col) => fieldTile(deployField, row, col)
+    ? (row, col) => fieldTile(deployField, row, col, ownView ? ownStage : baseStage)
     : (row, col) => [row, col];
   // a battle on screen (not the prep board, not a scouted prep board): its crates and turrets are device UNITS, found by
   // unit; everything else answers by the stage's own device entries (gameLogic.deviceTipAt / deviceInfo, #228)
@@ -575,7 +581,7 @@ function MatchScreen() {
         // the battle we just left (or whatever was stored before mount) must not be re-entered next combat;
         // an m.field that arrives during prep (the upcoming battle) is a new object and will be entered
         staleFieldRef.current = field;
-        const pc = prepCameraFor(pub, myId, shopFolded);
+        const pc = prepCameraFor(pub, myId, shopFolded, nativePrep);
         setCam(pc.kind, pc.opts);
         prepCamSeen.current = prepCamKey;
         viewModeRef.current = 'prep';
@@ -587,6 +593,7 @@ function MatchScreen() {
       if (priv) {
         view.setPrep(priv, {
           editable,
+          regionId: live.current.placeCtx.regionId,
           canPlace: (uid, target) => canPlace(live.current.placeCtx, uid, target).ok,
           // 规程's equipment is its own 5-slot area, drawn on row 8's equipment pads; 盟约 sends an empty array
           equip: Array.isArray(priv.equipHand) && priv.equipHand.length ? priv.equipHand : null,
@@ -812,7 +819,7 @@ function MatchScreen() {
     if (!view || viewModeRef.current !== 'prep' || !showPrep) return;
     if (live.current.facing) cancelFacingRef.current();
     setSel(null);
-    const pc = prepCameraFor(pub, myId, shopFolded);
+    const pc = prepCameraFor(pub, myId, shopFolded, nativePrep);
     setCam(pc.kind, pc.opts);
   }, [view, prepCamKey, showPrep]);
 
