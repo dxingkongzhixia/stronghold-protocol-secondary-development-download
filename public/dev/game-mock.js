@@ -20,6 +20,7 @@ import { settingsStore } from '/js/ui/settings.js';
 import { awayStore } from '/js/ui/matchChrome.js';
 import { GAME_FILES } from '/js/ui/gameComponents.js';
 import { PHASE, GEO } from '/shared/constants.js';
+import { isMultiRegionStage, resolveStageRegion } from '/shared/stageRegions.js';
 
 const params = new URLSearchParams(location.search);
 const SHOT = params.get('shot') === '1';
@@ -27,6 +28,8 @@ const VARIANTS = new Set((params.get('variant') || '').split(',').filter(Boolean
 // the match's stage (data/stages.json id): ?stage=act1autochess_m01 boards a stage whose own devices (crates / turrets)
 // stand on the prep field — the default act2autochess_m01 keeps its blowers and turrets off it (rows 6 / 8 / 13)
 const STAGE_ID = params.get('stage') || 'act2autochess_m01';
+/** Native act3 (36×55): the mock boards seat 0's region; every other stage keeps the legacy 19×21 rects. */
+const nativeRegionOf = (stage, seat = 0, kind = 'normal') => isMultiRegionStage(stage) ? resolveStageRegion(stage, { seat, kind }) : null;
 
 // ---- deterministic rng ----------------------------------------------------------------------------------
 let seed = 20260927;
@@ -191,6 +194,7 @@ function buildState() {
       { id: 'enemyeffect_3', name: '悬赏·飞行I', desc: '为自身<@ba.vup>下场作战</>添加1只悬赏敌人，将其击倒者获得<@ba.vup>1</>资金', iconKind: 'choice', iconId: 'icon_player_buff', counter: 1 },
     ],
     nextEnemies,
+    ...(isMultiRegionStage(stage) ? { regionId: resolveStageRegion(stage, { seat: 0 })?.id ?? null, side: 'L' } : {}),
     stats: { dmgDealt: 184230, kills: 96, leaks: 3, gold: 58, refreshes: 11, merges: 3 },
   };
   if (VARIANTS.has('loadout')) priv.loadout = mockLoadout(board, slots);
@@ -428,55 +432,57 @@ function startCombat(phase) {
     kind = phase === PHASE.HIDDEN_CORE ? 'hidden' : 'boss';
     fields = pub.players.length === 1 ? [{ fieldId: 'b1', kind, players: ['p1'], live: true }]
       : [{ fieldId: 'b1', kind, players: ['p1', 'ai_2'], live: true }, { fieldId: 'b2', kind, players: ['p3', 'p4'], live: true }];
-    rect = { ...GEO.BOSS_RECT };
+    rect = { ...(S.stage?.battleRects?.[kind] || GEO.BOSS_RECT) };
     pub.teamLp = 61;
     pub.bossHp = { hp: 1_240_000, max: 1_990_000 };
   } else if (phase === PHASE.UNITE) {
     kind = 'unite';
     fields = [{ fieldId: 'u', kind: 'unite', players: ['p1', 'ai_2'], live: true }];
-    rect = { ...GEO.UNITE_RECT };
+    rect = { ...(S.stage?.battleRects?.unite || GEO.UNITE_RECT) };
   } else {
     kind = 'normal';
     fields = pub.players.map((p) => ({ fieldId: `n:${p.playerId}`, kind: 'normal', players: [p.playerId], live: true }));
-    rect = { ...GEO.NORMAL_RECT };
+    rect = { ...(S.priv.regionId ? resolveStageRegion(S.stage, { regionId: S.priv.regionId, kind })?.battleRect : null) || S.stage?.battleRects?.normal || GEO.NORMAL_RECT };
   }
   pub.fields = fields;
   // like the server's m.public players[].fieldId (Match.fieldOf): the field each player fights on, null without one
   for (const p of pub.players) p.fieldId = fields.find((f) => f.players.includes(p.playerId))?.fieldId ?? null;
   const fieldRef = { id: fields[0].fieldId };
   const fieldId = fieldRef.id;
+  const native = isMultiRegionStage(S.stage);
   const units = [];
   let id = 1;
   const board = S.priv.board;
   for (const p of board) {
     const c = data.lookup('chess', p.id);
     const colOff = 0;
-    const r = boss ? p.row - 7 : p.row;
+    const r = native ? p.row : boss ? p.row - 7 : p.row;
     units.push({ id: id++, kind: 'op', side: 'ally', ownerId: ME, defId: p.id, name: c?.name, tier: c?.tier, golden: !!p.golden, spine: c?.charId, avatar: c?.assets?.avatar, x: p.col + colOff, y: r, facing: 1, maxHp: c?.stats?.maxHp || 1000, uid: p.uid });
   }
   if (kind !== 'normal') {
     for (const p of board.slice(0, 5)) {
       const c = data.lookup('chess', pick(S.pool).chessId);
-      const r = boss ? p.row - 7 : p.row;
+      const r = native ? p.row : boss ? p.row - 7 : p.row;
       // 联防: the second helper's board on the other half, shifted 8 columns (server unite.js); boss pairs: mirrored
-      const x = kind === 'unite' ? p.col + 8 : 20 - p.col;
-      units.push({ id: id++, kind: 'op', side: 'ally', ownerId: 'ai_2', defId: c.chessId, name: c.name, tier: c.tier, golden: false, spine: c.charId, avatar: c.assets.avatar, x, y: r, facing: kind === 'unite' ? 1 : -1, maxHp: c.stats.maxHp });
+      const x = native ? p.col + 12 : kind === 'unite' ? p.col + 8 : 20 - p.col;
+      units.push({ id: id++, kind: 'op', side: 'ally', ownerId: 'ai_2', defId: c.chessId, name: c.name, tier: c.tier, golden: false, spine: c.charId, avatar: c.assets.avatar, x, y: r, facing: native ? 1 : kind === 'unite' ? 1 : -1, maxHp: c.stats.maxHp });
     }
   }
   const enemyKeys = S.priv.nextEnemies.map((e) => e.enemyKey);
   const enemies = [];
   const nEnemy = boss ? 10 : 12;
+  const midCol = Math.round((rect.c0 + rect.c1) / 2);
   for (let i = 0; i < nEnemy; i++) {
     const key = enemyKeys[i % enemyKeys.length];
     const e = data.lookup('enemies', key);
-    const y = boss ? [2, 5, 3][i % 3] : [9, 12][i % 2];
-    const startX = boss ? (i % 2 ? 17 : 3) : kind === 'unite' ? 18 : 10; // escaped_multi: the right half's gates
-    enemies.push({ id: id++, kind: 'enemy', side: 'enemy', ownerId: ME, defId: key, name: e?.name, spine: key, avatar: key, x: startX + rnd() * 0.3, y, facing: -1, maxHp: e?.stats?.maxHp || 3000, hp: e?.stats?.maxHp || 3000, spawnAt: i * 0.9, dir: boss ? (i % 2 ? -1 : 1) : -1, dead: false });
+    const y = native ? rect.r0 + 1 + (i % 2) * Math.max(1, rect.r1 - rect.r0 - 1) : boss ? [2, 5, 3][i % 3] : [9, 12][i % 2];
+    const startX = native ? rect.c1 - 2 : boss ? (i % 2 ? 17 : 3) : kind === 'unite' ? 18 : 10; // escaped_multi: the right half's gates
+    enemies.push({ id: id++, kind: 'enemy', side: 'enemy', ownerId: ME, defId: key, name: e?.name, spine: key, avatar: key, x: startX + rnd() * 0.3, y, facing: -1, maxHp: e?.stats?.maxHp || 3000, hp: e?.stats?.maxHp || 3000, spawnAt: i * 0.9, dir: native ? -1 : boss ? (i % 2 ? -1 : 1) : -1, dead: false });
   }
   if (boss) {
     const bossRec = data.lookup('bosses', phase === PHASE.HIDDEN_CORE ? 'boss_8' : 'boss_5');
     const e = data.lookup('enemies', bossRec.enemyKey);
-    enemies.push({ id: id++, kind: 'enemy', side: 'enemy', ownerId: ME, defId: bossRec.enemyKey, name: bossRec.name, spine: bossRec.enemyKey, avatar: bossRec.enemyKey, x: 10, y: 3, facing: -1, maxHp: e?.stats?.maxHp || 1e5, hp: (e?.stats?.maxHp || 1e5) * 0.62, spawnAt: 0, dir: 0, boss: true, dead: false });
+    enemies.push({ id: id++, kind: 'enemy', side: 'enemy', ownerId: ME, defId: bossRec.enemyKey, name: bossRec.name, spine: bossRec.enemyKey, avatar: bossRec.enemyKey, x: native ? midCol : 10, y: native ? rect.r0 + 1 : 3, facing: -1, maxHp: e?.stats?.maxHp || 1e5, hp: (e?.stats?.maxHp || 1e5) * 0.62, spawnAt: 0, dir: 0, boss: true, dead: false });
   }
   // the 联防 field fights on the round's own stage, opened to both halves (server unite.js _uniteOpts; GitHub #41's
   // escaped map is not used — owner decision)
@@ -487,7 +493,7 @@ function startCombat(phase) {
     .filter((d) => d.role === 'crate' && (typeof d.active === 'boolean' ? d.active : !d.hidden)
       && d.pos[0] >= rect.r0 && d.pos[0] <= rect.r1 && d.pos[1] >= rect.c0 && d.pos[1] <= rect.c1)
     .map((d) => ({ id: id++, kind: 'device', side: 'ally', ownerId: null, defId: d.key, name: d.name, x: d.pos[1], y: d.pos[0], facing: 1, maxHp: 100, hp: 100, deadAt: null }));
-  const field = { fieldId, kind, rect, stageId: pub.stageId, units: units.map((u) => ({ ...u })) };
+  const field = { fieldId, kind, rect, stageId: pub.stageId, ...(S.priv.regionId ? { regionId: S.priv.regionId } : {}), units: units.map((u) => ({ ...u })) };
   store.patch('match', { field });
   const allyState = units.map((u) => ({ ...u, hp: u.maxHp * (0.55 + rnd() * 0.45), sp: rnd() * 20, spMax: 20 }));
   const t0 = performance.now();
@@ -742,7 +748,8 @@ async function mockRequest(t, f = {}) {
           const units = shuffle(S.pool).slice(0, 6).map((c, i) => ({ id: 900 + i, kind: 'op', side: 'ally', ownerId: who, defId: c.chessId, name: c.name, tier: c.tier, golden: i === 0, spine: c.charId, avatar: c.assets.avatar, x: [3, 4, 5, 7, 8, 5][i], y: [9, 9, 10, 11, 12, 12][i], facing: 1, maxHp: c.stats.maxHp }));
           // like server/match/match/views.js prepFieldMeta: a read-only prep board with THEIR coming enemies (the pen shows them)
           const theirs = S.priv.nextEnemies.filter((e) => e.source !== 'bounty').slice(0, 3).map((e) => ({ ...e, gate: 'upper', count: e.count + 1 }));
-          store.patch('match', { field: { fieldId: f.fieldId, kind: 'normal', rect: { ...GEO.NORMAL_RECT }, stageId: pub.stageId, units, prep: true, nextEnemies: theirs } });
+          const nativePrep = isMultiRegionStage(S.stage) ? resolveStageRegion(S.stage, { seat: 0 }) : null;
+          store.patch('match', { field: { fieldId: f.fieldId, kind: 'normal', rect: nativePrep?.battleRect || { ...GEO.NORMAL_RECT }, ...(nativePrep ? { regionId: nativePrep.id } : {}), stageId: pub.stageId, units, prep: true, nextEnemies: theirs } });
         }
       }
       return {};
@@ -837,6 +844,18 @@ async function boot() {
       ...(VARIANTS.has('spectators') ? { spectators: [{ playerId: 'sp_1', name: '观战者甲', connected: true }, { playerId: 'sp_2', name: '观战者乙', connected: false }] } : {}),
     },
   });
+  // A regulation stage lives in the version's own data directory; the mock otherwise reads the default 盟约 files and
+  // cannot find it. Install the version's files as a content set before the store loads them (dev-only).
+  if (STAGE_ID.startsWith('act3autochess_')) {
+    const base = '/data/versions/act3autochess-v3_1/';
+    const values = {};
+    await Promise.all(GAME_FILES.map(async (name) => {
+      let res = await fetch(`${base}${name}.json`).catch(() => null);
+      if (!res || !res.ok) res = await fetch(`/data/${name}.json`).catch(() => null);
+      if (res && res.ok) values[name] = await res.json();
+    }));
+    data.setContent({ id: 'dev-act3', values, overlay: null, langs: [] });
+  }
   await data.loadAll(GAME_FILES);
   installDeviceSupport();
   installAudio({ getManifest: () => data.get('assets'), subscribe: store.subscribe, getState: store.get, selectRoute, settings: settingsStore.get() });
