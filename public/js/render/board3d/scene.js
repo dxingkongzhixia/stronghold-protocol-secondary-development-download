@@ -28,6 +28,7 @@
 // The key light's shadow map is rendered only when the geometry changes (autoUpdate off).
 
 import { buildBoard, objToBoard, boxProjectUV, ROWS, COLS, DEVICE_H, AREAS } from './layout.js';
+import { act3SceneOffset } from '../../../shared/act3SceneOffset.js';
 import { surfaceUV } from './atlas.js';
 import {
   focusUniforms, makeTexture, boardMaterial, glassMaterial, decalMaterial, pipeMaterial, unlitMaterial, gateMaterial, glowMaterial,
@@ -241,8 +242,10 @@ export class BoardScene {
     // static board geometry (rebuilt by setStage / setArea) and the battle device meshes (owned by render/units.js
     // DeviceView handles: they must survive a rebuild — a camera flight between areas rebuilds mid-battle)
     this.root = new T.Group();
+    // the official scene's meshes: act3's 36×55 atlas is shifted onto the 19×21 logical frame (see setStage).
+    this.sceneRoot = new T.Group();
     this.dynamic = new T.Group();
-    this.scene.add(this.root, this.dynamic);
+    this.scene.add(this.root, this.sceneRoot, this.dynamic);
     this.stageKey = null;
     this.stage = null;
     this.scenePacks = new Map();   // stage id → official scene pack (setScenePack)
@@ -290,9 +293,11 @@ export class BoardScene {
   }
 
   _clear() {
-    for (const ch of [...this.root.children]) {
-      this.root.remove(ch);
-      ch.traverse?.((o) => { if (o.geometry) o.geometry.dispose(); });
+    for (const group of [this.root, this.sceneRoot]) {
+      for (const ch of [...group.children]) {
+        group.remove(ch);
+        ch.traverse?.((o) => { if (o.geometry) o.geometry.dispose(); });
+      }
     }
     this.meshes = {};
   }
@@ -370,6 +375,14 @@ export class BoardScene {
     this.board = board;
     const M = this.meshes = {};
     this.official = official && this._buildScene(official) ? official : null;
+    const sceneOffset = act3SceneOffset(stage.id);
+    if (this.official && sceneOffset) {
+      // the atlas blocks sit at piece-local offsets: the duo/normal block and the boss block land on the 19×21
+      // logical field's rows 9–12 / 0–6 with this shift (shared/act3SceneOffset.js).
+      this.sceneRoot.position.set(sceneOffset.x, sceneOffset.y, 0);
+    } else {
+      this.sceneRoot.position.set(0, 0, 0);
+    }
     if (!this.official) {
       this.theme = null;
       this.renderer.toneMappingExposure = LIGHTING.exposure;   // the procedural board's grade
@@ -500,7 +513,7 @@ export class BoardScene {
       for (const [part, cast] of [[parts.ground, false], [parts.props, true]]) {
         if (!part || !part.index || part.index.length === 0) continue;
         const mesh = this._sceneMesh(part, mat, order, water ? false : cast);
-        this.root.add(mesh);
+        this.sceneRoot.add(mesh);
         this.meshes[`scene${n++}`] = mesh;
       }
     }
