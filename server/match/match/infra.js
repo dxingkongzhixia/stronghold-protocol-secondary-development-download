@@ -5,6 +5,7 @@
 // Installed on Match.prototype by server/match/Match.js (a method container: never instantiated; `this` is the match).
 
 import { buildDeployMap } from '../board.js';
+import { resolveStageRegion } from '../../../shared/stageRegions.js';
 
 export class MatchInfra {
   /** Run a callback with error isolation, then flush the views. */
@@ -145,7 +146,24 @@ export class MatchInfra {
    * Pure — no PlayerState cache is touched (the read-only checker invariants.js uses it; PlayerState.deployMap caches).
    */
   deployMapFor(ps, field = this.deployFieldOf(ps)) {
-    return buildDeployMap(this.stage, { deviceOverrides: ps.deviceOverrides, tileOverrides: ps.tileOverrides, field });
+    const boss = field !== 'normal';
+    const region = this.stageRegionFor(ps, boss ? 'boss' : 'normal', field === 'bossR' ? 'R' : 'L');
+    return buildDeployMap(this.stage, {
+      deviceOverrides: ps.deviceOverrides, tileOverrides: ps.tileOverrides, field,
+      ...(region ? { region } : {}),
+    });
+  }
+
+  /**
+   * A native multi-region stage's region for this player (act3), or null on every legacy / 盟约 stage. Kept next to
+   * deployFieldOf so the region-aware prep/sim reads one function, like wsxy-source's implementation.
+   */
+  stageRegionFor(ps, kind = 'normal', side = null) {
+    if (this.sharedDefense) return null;
+    return resolveStageRegion(this.stage, {
+      regionId: ps?.regionId, ownerSlot: ps?.ownerSlot, seat: ps?.seat, side, kind,
+      group: Math.max(0, (this.bossPairs || []).findIndex((ids) => ids.includes(ps?.playerId))),
+    });
   }
 
   dispatch(ps, hook, ev = {}, opts = {}) {

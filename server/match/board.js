@@ -41,6 +41,7 @@ import { GEO } from '../../shared/constants.js';
 import { meleeOnHighGround } from '../../shared/highGround.js';
 import { DEFAULT_DIR, isDir, rotateOffset } from '../sim/dir.js';
 import { BOSS_ROW_OFFSET, COLS } from '../sim/constants.js';
+import { isMultiRegionStage } from '../../shared/stageRegions.js';
 
 export const FIELD = GEO.FIELD; // { r0: 9, r1: 12, c0: 2, c1: 10 }
 export const tileKey = (r, c) => `${r},${c}`;
@@ -87,17 +88,27 @@ export function boardTileOf(field, r, c) {
  * @param {{ deviceOverrides?: Record<string, boolean>, tileOverrides?: Record<string, string>, field?: 'normal'|'bossL'|'bossR' }} [opts]
  * @returns {Map<string, 'melee'|'ranged'>} keyed by BOARD tile 'r,c' (rows 9–12, cols 2–10)
  */
-export function buildDeployMap(stage, { deviceOverrides = {}, tileOverrides = {}, field = 'normal' } = {}) {
+export function buildDeployMap(stage, { deviceOverrides = {}, tileOverrides = {}, field = 'normal', region = null } = {}) {
+  const native = isMultiRegionStage(stage) && region ? region : null;
+  const bounds = native?.deployRect || native?.battleRect || FIELD;
+  const inBounds = (r, c) => Number.isInteger(r) && Number.isInteger(c) && r >= bounds.r0 && r <= bounds.r1 && c >= bounds.c0 && c <= bounds.c1;
   /** @type {Map<string, 'melee'|'ranged'>} */
   const map = new Map();
   const rows = stage && Array.isArray(stage.rows) ? stage.rows : null;
   const legend = stage && stage.tiles && typeof stage.tiles === 'object' ? stage.tiles : {};
-  for (let r = FIELD.r0; r <= FIELD.r1; r++) {
-    for (let c = FIELD.c0; c <= FIELD.c1; c++) {
-      const [sr, sc] = fieldTile(field, r, c);
+  const deploy = native?.deployTiles && !Object.keys(deviceOverrides || {}).length ? native.deployTiles : null;
+  const melee = new Set((deploy?.melee ?? []).map(([r, c]) => tileKey(r, c)));
+  const ranged = new Set((deploy?.rangedOnly ?? []).map(([r, c]) => tileKey(r, c)));
+  for (let r = bounds.r0; r <= bounds.r1; r++) {
+    for (let c = bounds.c0; c <= bounds.c1; c++) {
+      const [sr, sc] = native ? [r, c] : fieldTile(field, r, c);
       const line = rows && typeof rows[sr] === 'string' ? rows[sr] : null;
       let cls = null;
-      if (line) {
+      if (deploy) {
+        const k = tileKey(sr, sc);
+        if (melee.has(k)) cls = 'melee';
+        else if (ranged.has(k)) cls = 'ranged';
+      } else if (line) {
         const g = line[sc];
         const t = g != null && Object.hasOwn(legend, g) ? legend[g] : null;
         if (t) {
@@ -115,8 +126,8 @@ export function buildDeployMap(stage, { deviceOverrides = {}, tileOverrides = {}
   const devices = stage && Array.isArray(stage.devices) ? stage.devices : [];
   for (const d of devices) {
     if (!d || !Array.isArray(d.pos)) continue;
-    const [r, c] = boardTileOf(field, d.pos[0], d.pos[1]);
-    if (!inField(r, c)) continue;
+    const [r, c] = native ? d.pos : boardTileOf(field, d.pos[0], d.pos[1]);
+    if (!inBounds(r, c)) continue;
     let active;
     if (d.alias != null && deviceOverrides && Object.hasOwn(deviceOverrides, d.alias)) active = !!deviceOverrides[d.alias];
     else if (typeof d.active === 'boolean') active = d.active;
@@ -129,7 +140,7 @@ export function buildDeployMap(stage, { deviceOverrides = {}, tileOverrides = {}
   }
   for (const [k, v] of Object.entries(tileOverrides || {})) {
     const [r, c] = parseKey(k);
-    if (!inField(r, c)) continue;
+    if (!inBounds(r, c)) continue;
     if (v === 'melee' || v === 'ranged') map.set(tileKey(r, c), v);
     else if (v === 'none') map.delete(tileKey(r, c));
   }
