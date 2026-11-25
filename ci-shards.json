@@ -758,7 +758,6 @@
   "test/ui/band-skill.test.js": 1,
   "test/ui/bandDraft.test.js": 49,
   "test/ui/bond-achievement-stats.test.js": 3,
-  "test/ui/bond-audio.e2e.test.js": 1,
   "test/ui/bond-audio.test.js": 2,
   "test/ui/bond-members-stats.test.js": 1,
   "test/ui/bond-timers.test.js": 9,

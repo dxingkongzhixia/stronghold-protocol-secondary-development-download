@@ -302,7 +302,8 @@ export function chessOfTier(tier, filter = () => true) {
 export function legalTileFor(m, ps, chessId, skip = new Set()) {
   const pos = placeClass(ps, m.gd.chess(chessId));
   const map = ps.deployMap();
-  for (let r = FIELD.r1; r >= FIELD.r0; r--) for (let c = FIELD.c0; c <= FIELD.c1; c++) {
+  const bounds = map.field || FIELD;
+  for (let r = bounds.r1; r >= bounds.r0; r--) for (let c = bounds.c0; c <= bounds.c1; c++) {
     if (skip.has(tileKey(r, c)) || ps.board.has(tileKey(r, c))) continue;
     if (canPlace(map, pos, r, c)) return [r, c];
   }

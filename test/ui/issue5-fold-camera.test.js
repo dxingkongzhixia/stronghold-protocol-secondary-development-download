@@ -208,7 +208,7 @@ describe('wiring', () => {
     assert.match(game, /const shopFolded = showShop && \(pen \? penRef\.current\.collapsed : collapsed\);/);
     assert.doesNotMatch(game, /deployFold/, 'no deploy-fold zoom may come back');
     // entering prep and the boss-prep re-frame take the fold state; a fold / unfold re-frames through foldCamera
-    assert.equal((game.match(/const pc = prepCameraFor\(pub, myId, shopFolded\);/g) || []).length, 2);
+    assert.equal((game.match(/const pc = prepCameraFor\(pub, myId, shopFolded, nativePrep\);/g) || []).length, 2);
     // a hand-made fold still goes through foldCamera, still deferred while busy
     assert.match(game, /const next = foldCamera\(\{\n\s+pub, myId, folded: shopFolded, ownPrep: !!view && viewModeRef\.current === 'prep' && showPrep,\n\s+pen, busy: !!drag \|\| !!facing, current: camRef\.current,\n\s+\}\);\n\s+if \(next\) setCam\(next\.kind, \{ \.\.\.next\.opts, ms: FOLD_CAMERA_MS \}\);/);
   });

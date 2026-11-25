@@ -75,6 +75,9 @@ import { createRng, deriveSeed } from '../server/sim/rng.js';
 import { GameData } from '../server/match/gamedata.js';
 import { setupMatchWaves, buildNormalWave, buildBossWave, buildUniteWave, isFlyKey, routeByMotion, roundMods } from '../server/match/waves.js';
 import { buildDeployMap, positionClass, canPlace, ownerRangeKeys, tileKey } from '../server/match/board.js';
+import { isMultiRegionStage, resolveStageRegion, stageBattleRect } from '../shared/stageRegions.js';
+import { act3NormalWave } from '../shared/act3Routes.js';
+import { act3BossWave, act3UniteWave } from '../shared/act3BattleGeometry.js';
 import { computeBonds, bondSnapshot } from '../server/match/bondsMeta.js';
 import { Match } from '../server/match/Match.js';
 import { VirtualScheduler } from '../server/match/scheduler.js';
@@ -141,7 +144,21 @@ const DRAIN_EVERY = 3; // ticks (the match's watcher cadence)
  *   knobs for determinism probes (how often the battle is watched, hook listeners, the server's recordEvents: false);
  *   none of them may change the battle — only the digest fields that observe them (snaps, events, fx, hooks)
  */
-export function runBattle(sc, probe = {}) {
+export function runBattle(sc0, probe = {}) {
+  let sc = sc0;
+  // act3's native 36×55 stages: the golden scenarios lay units out in the seat-0 region, so the wave's template-local
+  // routes/spawns are projected onto that region here — the same boundary the match uses.
+  const stage = data.stages[sc.stageId];
+  if (isMultiRegionStage(stage)) {
+    const region = resolveStageRegion(stage, { seat: sc.players?.[0]?.seat ?? 0, side: sc.players?.[0]?.side, kind: sc.kind });
+    if (region) {
+      const wave = { templateId: sc.waveId ?? null, routes: sc.routes, spawns: sc.spawns || [], extraRoutes: sc.extraRoutes || [], overrides: sc.enemyOverrides || {} };
+      const proj = sc.kind === 'unite' ? act3UniteWave(stage, region, wave)
+        : sc.kind === 'boss' || sc.kind === 'hidden' ? act3BossWave(stage, region, wave)
+          : act3NormalWave(stage, region, wave);
+      sc = { ...sc, rect: stageBattleRect(stage, sc.players, sc.kind, region.battleRect) || region.battleRect, routes: proj.routes, spawns: proj.spawns, enemyOverrides: proj.overrides || sc.enemyOverrides };
+    }
+  }
   const snapEvery = probe.snapEvery ?? SNAP_EVERY;
   const drainEvery = probe.drainEvery ?? DRAIN_EVERY;
   const spec = buildBattleSpec({
@@ -304,19 +321,22 @@ function cursor(list) {
 const placeName = (unitList) => unitList.map((u) => u.chessId ?? u.tokenId);
 
 /** Board tiles of a deploy field's enemy ground paths (stages.json groundPaths) → number of paths through each tile. */
-function pathTraffic(stageId, field, colOffset = 0) {
+function pathTraffic(stageId, field, colOffset = 0, bounds = null) {
   const st = data.stages[stageId];
+  const native = isMultiRegionStage(st);
   const out = new Map();
   for (const [key, tiles] of Object.entries((st && st.groundPaths) || {})) {
     const [tr, tc] = key.split('->')[1].split(',').map(Number);
     let toBoard = null;
-    if (field === 'normal' && tr >= 9) toBoard = ([r, c]) => [r, c - colOffset];
+    if (native) toBoard = ([r, c]) => [r, c];
+    else if (field === 'normal' && tr >= 9) toBoard = ([r, c]) => [r, c - colOffset];
     else if (field === 'bossL' && tr < 7 && tc <= 10) toBoard = ([r, c]) => [r + 7, c];
     else if (field === 'bossR' && tr < 7 && tc > 10) toBoard = ([r, c]) => [r + 7, 20 - c];
     if (!toBoard) continue;
     for (const t of tiles) {
       const [r, c] = toBoard(t);
-      if (r >= 9 && r <= 12 && c >= 2 && c <= 10) out.set(tileKey(r, c), (out.get(tileKey(r, c)) || 0) + 1);
+      const inside = native && bounds ? r >= bounds.r0 && r <= bounds.r1 && c >= bounds.c0 && c <= bounds.c1 : r >= 9 && r <= 12 && c >= 2 && c <= 10;
+      if (inside) out.set(tileKey(r, c), (out.get(tileKey(r, c)) || 0) + 1);
     }
   }
   return out;
@@ -330,8 +350,13 @@ function pathTraffic(stageId, field, colOffset = 0) {
  * owner's range, 凯瑟琳's shields) take free tiles after the operators.
  */
 function layout(gd, stageId, wanted, { field = 'normal', colOffset = 0, max = 12, dirs = true, uid0 = 1 } = {}) {
-  const map = buildDeployMap(data.stages[stageId], { field });
-  const traffic = pathTraffic(stageId, field, colOffset);
+  const stage = data.stages[stageId];
+  const kind = field === 'bossL' || field === 'bossR' ? 'boss' : 'normal';
+  const side = field === 'bossR' ? 'R' : 'L';
+  const region = isMultiRegionStage(stage) ? resolveStageRegion(stage, { seat: 0, kind, side }) : null;
+  const map = buildDeployMap(stage, { field, ...(region ? { region } : {}) });
+  const bounds = map.field || { r0: 9, r1: 12, c0: 2, c1: 10 };
+  const traffic = pathTraffic(stageId, field, colOffset, bounds);
   const pathList = [...traffic.keys()].map((k) => k.split(',').map(Number));
   const dist = (r, c) => (pathList.length ? Math.min(...pathList.map(([pr, pc]) => Math.max(Math.abs(pr - r), Math.abs(pc - c)))) : 9);
   const used = new Set();
@@ -339,7 +364,7 @@ function layout(gd, stageId, wanted, { field = 'normal', colOffset = 0, max = 12
   const rest = [];
   const tiles = (cls) => {
     const out = [];
-    for (let r = 12; r >= 9; r--) for (let c = 2; c <= 10; c++) if (!used.has(tileKey(r, c)) && canPlace(map, cls, r, c)) out.push([r, c]);
+    for (let r = bounds.r1; r >= bounds.r0; r--) for (let c = bounds.c0; c <= bounds.c1; c++) if (!used.has(tileKey(r, c)) && canPlace(map, cls, r, c)) out.push([r, c]);
     if (cls === 'melee') return out.sort((a, b) => (traffic.get(tileKey(b[0], b[1])) || 0) - (traffic.get(tileKey(a[0], a[1])) || 0));
     const rank = (r, c) => { const d = dist(r, c); return d === 0 ? 1.5 : d; }; // beside a path first, then on it
     return out.sort((a, b) => rank(a[0], a[1]) - rank(b[0], b[1]));
@@ -385,7 +410,7 @@ function layout(gd, stageId, wanted, { field = 'normal', colOffset = 0, max = 12
       }
     }
   }
-  return { units: units.concat(tokens), rest, nextUid: uid };
+  return { units: units.concat(tokens), rest, nextUid: uid, rect: region?.battleRect || null, regionId: region?.id || null, region };
 }
 
 /** Bond snapshot of a board (bondsMeta.computeBonds over a stand-in PlayerState) with `layers` on every bond. */
@@ -1011,14 +1036,17 @@ function diyConfigs() {
  * per-player shop).
  */
 function diyLayout(stageId, wanted) {
-  const map = buildDeployMap(data.stages[stageId], { field: 'normal' });
-  const traffic = pathTraffic(stageId, 'normal', 0);
+  const stage = data.stages[stageId];
+  const region = isMultiRegionStage(stage) ? resolveStageRegion(stage, { seat: 0 }) : null;
+  const map = buildDeployMap(stage, { field: 'normal', ...(region ? { region } : {}) });
+  const bounds = map.field || { r0: 9, r1: 12, c0: 2, c1: 10 };
+  const traffic = pathTraffic(stageId, 'normal', 0, bounds);
   const pathList = [...traffic.keys()].map((k) => k.split(',').map(Number));
   const dist = (r, c) => (pathList.length ? Math.min(...pathList.map(([pr, pc]) => Math.max(Math.abs(pr - r), Math.abs(pc - c)))) : 9);
   const used = new Set();
   const tiles = (cls) => {
     const out = [];
-    for (let r = 12; r >= 9; r--) for (let c = 2; c <= 10; c++) if (!used.has(tileKey(r, c)) && canPlace(map, cls, r, c)) out.push([r, c]);
+    for (let r = bounds.r1; r >= bounds.r0; r--) for (let c = bounds.c0; c <= bounds.c1; c++) if (!used.has(tileKey(r, c)) && canPlace(map, cls, r, c)) out.push([r, c]);
     if (cls === 'melee') return out.sort((a, b) => (traffic.get(tileKey(b[0], b[1])) || 0) - (traffic.get(tileKey(a[0], a[1])) || 0));
     const rank = (r, c) => { const d = dist(r, c); return d === 0 ? 1.5 : d; };
     return out.sort((a, b) => rank(a[0], a[1]) - rank(b[0], b[1]));
