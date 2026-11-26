@@ -205,7 +205,7 @@ owner 2026-11-24 的决定：规程直接采用 wsxy-source 的原生 36×55 多
 - **手牌 / 装备 / 临时整备区**：region 的 hand / temp 行是 row 0 / row 1（cols 0–9 / 4–8），不是盟约的 row 7 / 8。`render/drag.js` 的 `pieceTile` / `tileSlot` / `isLegal` / `dragStandTile` 都接受当前区域的 `stageGeometry`，`render/app.js` 的 `slotWorld` 与拖拽控制器用 `currentGeometry()`；`ui/equipRow.js` / `ui/underframe.js` 通过 `view.prepSlots()` 取当前行的位置；`ui/gameLogic/placement.js` 的 temp 目标也按区域几何判断。盟约传入的 geometry 仍是 19×21，行为不变。
 - **场景**：每张规程地图的官方场景由 3 个 baked prefab（`<stageId>_sub_01` / `_sub_02` / `_sub_03`）在 `regions` 声明的原点处组合成 7 个实例（4 个单人角、2 个双人半场、1 个 boss 场）。`render/board3d/act3SceneTransforms.js` 负责实例、原点平移与区域可见性；`render/board3d/load.js` 的 `loadScenePack(assets, stageId, stage)` 组合 prefab；`render/board3d/scene.js` 用 `instanceRects` 只画与当前 `area` 相交的实例；`render/app.js` 调用时传入当前 stage。原生 stage 不会再加载升级前按 19×21 提交的同名单场景。
 - **素材**：30 个 `<stageId>_sub_0n` 目录（约 79 MB）在 `public/assets/local/scene/`，组名写进 `data/local-assets.committed.json`；贴图继续共用 `scene/tex`。
-- **官方特效覆盖**：`test/render/vfx-act3-roster.test.js` 遍历规程 141 个可见干员：每个都在本地客户端 `public/assets/local/fx/index.json` 有 unit、攻击 / 技能 prefab 且文件齐全。`fx/<stem>` 的软贴图层是按 `FX_OFFICIAL` 的“仅可归属的原地效果”规则生成的，未列出的干员仍由 prefab 计划播放攻击 / 技能特效；不是缺素材。
+- **官方特效 / 语音 / 立绘**：`test/render/vfx-act3-roster.test.js` 遍历规程 141 个可见干员：每个都在本地客户端 `public/assets/local/fx/index.json` 有 unit、攻击 / 技能 prefab 且文件齐全。规程新增干员的本地模型 / 头像 / 立绘 / 中文与日文战斗语音从本机客户端补齐（其中 8 个补了语音，盟约·辅助干员没有官方语音包）；`data/assets.json` 的 `audio.voice` / `audio.voiceJp` 与 `stats` 同步。`fx/<stem>` 的软贴图层按 `FX_OFFICIAL` 的“仅可归属的原地效果”规则生成，未列出的干员仍由 prefab 计划播放攻击 / 技能特效。
 - **测试**：`test/render/board3d-scene.test.js` 覆盖 3 个 prefab 组合成 7 个实例、原点平移、光照图页与“旧单场景不加载”；`test/render/stage-regions.test.js` 锁定盟约不受影响。
 
 ### 规程敌人机制核对（PRTS，2026-11-18）
