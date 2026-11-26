@@ -29,7 +29,7 @@
       "errors": {"count":0,"kinds":[]},
       "players": {
         "p1": {"killed":0,"total":50,"perfect":false,"leaks":31,"leaksUncounted":0,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}},
-        "p2": {"killed":0,"total":0,"perfect":false,"leaks":23,"leaksUncounted":0,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}}
+        "p2": {"killed":0,"total":0,"perfect":false,"leaks":22,"leaksUncounted":0,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}}
       },
       "units": [
         ["p1",1,"op","chess_char_6_04_b",1,"none",2491,0,0,0,0,0,0,0,0],
@@ -62,11 +62,11 @@
         ["-","~5","device","trap_1105_accrate",null,null,100,1,5,0,0,0,0,0,null],
         ["-","~6","device","trap_1105_accrate",null,null,100,1,6,0,0,0,0,0,null]
       ],
-      "enemies": {"enemy_1005_yokai":[4,0,4,0,0],"enemy_1006_shield_2":[14,0,14,0,0],"enemy_1043_zomsbr":[36,0,36,0,0],"enemy_9013_acstmk":[1,0,0,0,0]},
-      "hooks": [1,6,6000,0,0,0,0,0,0,54,0,0,0,0,0,0,55,54,1,0,0,0,0],
-      "events": {"cast":4,"fx":205,"leak":54,"spawn":61},
+      "enemies": {"enemy_1005_yokai":[4,0,4,0,0],"enemy_1006_shield_2":[14,0,13,0,0],"enemy_1043_zomsbr":[36,0,36,0,0],"enemy_9013_acstmk":[1,0,0,0,0]},
+      "hooks": [1,6,6000,0,0,0,0,0,0,53,0,0,0,0,0,0,55,53,1,0,0,0,0],
+      "events": {"cast":4,"fx":205,"leak":53,"spawn":61},
       "fx": {"appear":100,"disappear":100,"garrisonGrant":1,"summon":4},
-      "snaps": "283d9c85 d15c16e7 a262c8b7 412fec68 ef16d073 bef97f5b b6f613b2 f83e2d48 3c3bac58 c5409772 ccc4207f cfc05b02 644c5c71 19f88690 a1f7522e 3709eff8 12b69b92 37f78da7 3f0e28b0 1480676e"
+      "snaps": "9e0d6332 bc58e9cf b04ec5d6 1fd7c5d6 3dca0e8c a7c30409 21a6af57 cc7b3981 6144cd75 6fb845a1 f6a6ea67 3791954d 997e9c9b a0b5ca37 50b9f969 d4a790bb 3678830b 49baff28 9637716b d820c7f2"
     },
     "boss-boss_1-solo": {
       "about": "假想敌：胄 solo pool 500000: chess_char_5_05_b chess_char_5_02_b chess_char_5_03_b chess_char_5_04_b chess_char_5_06_b chess_char_5_08_b chess_char_5_10_b chess_char_5_01_b chess_char_5_07_b chess_char_5_09_b",
@@ -163,7 +163,7 @@
       "hooks": [1,6,6000,0,0,0,0,0,0,11,0,0,0,0,0,0,11,11,1,0,0,0,0],
       "events": {"fx":40,"leak":11,"spawn":17},
       "fx": {"appear":20,"disappear":20},
-      "snaps": "7fae8c68 93f2c3fa a9cdb01b fa214baa 4a1e8ea3 66517d3a b213b0d5 89e5c94d bd67b0a5 3758fce5 3d1f4a20 73104989 d0fcd0d4 701d0aee ef650a12 ff765d10 5ac49cb8 cb6642f4 e0fc545f c36ece85"
+      "snaps": "0ea0b073 95057320 ce72ad4b cf8a1383 5fb185dc 9a397cf2 d9ba3b4a bc12b1c6 87db0443 5a2c31db b89f53e0 2cbb27c6 f8e50d2e 98a619f7 69172fa1 18c4e5d1 c48774a8 72ed0cc4 897f4e2f ea00f755"
     },
     "boss-boss_2-solo": {
       "about": "假想敌：铳 solo pool 500000: chess_char_4_07_b chess_char_4_13_b chess_char_4_14_b chess_char_4_10_b chess_char_4_15_b chess_char_4_08_b chess_char_4_11_b chess_char_4_06_b chess_char_4_09_b chess_char_4_12_b token_10032_jesca2_jckshd token_10027_ironmn_pile3 token_10027_ironmn_pile3",
@@ -260,9 +260,9 @@
       ],
       "enemies": {"enemy_1166_dusbr_2":[22,0,22,0,0],"enemy_1209_sfden_2":[2,0,2,0,0],"enemy_9021_acduml":[1,0,0,0,0],"enemy_9023_acdums":[6,0,6,0,0]},
       "hooks": [1,6,6000,0,0,0,0,0,0,30,0,0,0,0,0,0,31,30,1,0,0,0,0],
-      "events": {"cast":3,"fx":164,"leak":30,"spawn":37,"status":64},
-      "fx": {"appear":56,"beam":12,"disappear":56,"explode":18,"garrisonGrant":2,"phase":6,"summon":4,"telegraph":10},
-      "snaps": "98c8c1af 51037a41 4b4e7073 e64fdec9 35c1c0d4 8d7dc11a 63108e10 998d3a4e 9a8f4e24 56644524 8f73dd27 d014bb45 23f76699 8ff0f3e2 20827338 bab2f828 18b73a7e d2769c85 177ebd2f f9232246"
+      "events": {"cast":3,"fx":168,"leak":30,"spawn":37,"status":106},
+      "fx": {"appear":56,"beam":12,"disappear":56,"explode":18,"garrisonGrant":2,"phase":6,"summon":4,"telegraph":14},
+      "snaps": "31129778 f4a5a14f d4f582f9 15a89c70 0a83a709 356eca63 e8235700 a1c2adb4 95d012de 4543668f 943e7cda 58668d84 ffe7f923 5eb80948 8529ce92 1c72a7dd e72d4074 e2c34003 c81ba265 4b6b3d64"
     },
     "boss-boss_3-solo": {
       "about": "假想敌：管 solo pool 500000: chess_char_6_15_b chess_char_6_14_b chess_char_6_16_b chess_char_6_13_b chess_char_6_09_b chess_char_6_10_b chess_char_6_11_b chess_char_6_12_b chess_char_6_17_b chess_char_6_18_b token_10069_mcnist_mcgraf",
@@ -357,7 +357,7 @@
       "hooks": [1,6,6000,0,0,0,0,0,0,46,0,0,0,0,0,0,47,46,1,0,0,0,0],
       "events": {"cast":15,"fx":196,"leak":46,"spawn":53,"status":1},
       "fx": {"appear":92,"disappear":92,"grow":1,"tentacle":6,"tide":5},
-      "snaps": "527632c8 9ecc27e4 d0dce678 691be389 66aa182f 62aed71b 61668631 57da79c9 f8e3d988 d7845215 dcbc6bab 3ddadf23 fa574dd6 23b5bf87 cb3908b3 7c52651d d1a1d38a 97c3bbb2 9c528ef3 5ed36b6c"
+      "snaps": "2a473856 d833b418 48dbdac5 26503402 51c55712 f7cd9634 a4b26020 2215c7b7 f69f8616 72c9e185 6da25e43 d856539d 41b5f3c1 7e6c7a88 0ae80064 c6c884ae 6f2b8c01 ed779885 b6ac30d0 98ec4497"
     },
     "boss-boss_4-solo": {
       "about": "盐风主教昆图斯 solo pool 500000: chess_char_5_24_b chess_char_5_19_b chess_char_4_03_b chess_char_5_20_b chess_char_5_21_b chess_char_5_23_b chess_char_5_25_b chess_char_5_26_b chess_char_4_01_b chess_char_4_02_b token_10066_closur_ourbase token_10026_bgsnow_subbow",
@@ -458,7 +458,7 @@
       "hooks": [1,6,6000,0,0,0,0,0,0,24,0,0,0,0,0,0,25,24,1,0,0,0,0],
       "events": {"fx":104,"leak":24,"spawn":31,"status":1},
       "fx": {"appear":48,"disappear":48,"telegraph":8},
-      "snaps": "783300ef c1cead7c bd5f767f abe573fe 4b516217 6bbdb716 e63964df 61c62da6 03f71d10 cb240f16 575503f9 78901ae1 5a759f2d d3a2d232 bd071ef0 a0bcda2a 079316da ab9fc527 0af7c7ef fdcac7ce"
+      "snaps": "05dfdfec 2c5c584f c36dac27 95c1ece5 8c948a65 0d0ec766 43db5220 54c247be 0a57c209 00c06ef8 c2441644 e6d93850 38c13576 579f4df9 92181035 c2de73c7 5676449b cc08c942 31b69dfe b92bc00b"
     },
     "boss-boss_6-solo": {
       "about": "阿利斯泰尔，帝国余晖 solo pool 500000: chess_char_6_04_b chess_char_6_05_b chess_char_4_24_b chess_char_4_25_b chess_char_4_26_b chess_char_4_27_b chess_char_6_01_b chess_char_6_02_b chess_char_6_03_b chess_char_6_06_b token_10017_skadi2_dedant",
@@ -554,7 +554,7 @@
       "hooks": [1,6,6000,0,0,0,0,0,0,34,0,0,0,0,0,0,35,34,1,0,0,0,0],
       "events": {"fx":136,"leak":34,"spawn":41},
       "fx": {"appear":68,"disappear":68},
-      "snaps": "c8d280a5 88650f2c f322b8d8 45ee341c 32de1a95 5dd923f2 c5aae202 2b92c6fe 6c3de8d6 bbce57de fa16dd25 f542608e e3384748 60cbf477 32dd7b19 5765c78e 7c5f0b73 bf9c2232 e96a1fd1 cb80ed7e"
+      "snaps": "2304464a c0d19b48 4ce2f0d3 f6900231 fa046045 449870d3 eac09e56 f4013fef aef76d6f be5e1a11 a9bd931c a3e86988 0d8bb392 5eafc639 e2a46311 3571c757 575cbf83 d3e88578 2a5f5603 e2f71f0c"
     },
     "boss-boss_7-solo": {
       "about": "“萨米的意志” solo pool 500000: chess_char_5_08_b chess_char_5_10_b chess_char_5_16_b chess_char_5_11_b chess_char_5_13_b chess_char_5_14_b chess_char_5_07_b chess_char_5_09_b chess_char_5_12_b chess_char_5_15_b",
@@ -612,8 +612,8 @@
       "rngDraws": 0,
       "errors": {"count":0,"kinds":[]},
       "players": {
-        "p1": {"killed":0,"total":14,"perfect":false,"leaks":10,"leaksUncounted":0,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}},
-        "p2": {"killed":0,"total":0,"perfect":false,"leaks":7,"leaksUncounted":0,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}}
+        "p1": {"killed":0,"total":14,"perfect":false,"leaks":9,"leaksUncounted":0,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}},
+        "p2": {"killed":0,"total":0,"perfect":false,"leaks":6,"leaksUncounted":0,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}}
       },
       "units": [
         ["p1",1,"op","chess_char_5_17_b",0,"uniequip_002_demkni",3003,0,0,0,0,0,0,0,0],
@@ -647,17 +647,17 @@
         ["-","~6","device","trap_1105_accrate",null,null,100,1,6,0,0,0,0,0,null]
       ],
       "enemies": {
-        "enemy_10027_vtsk": [6,0,6,0,0],
+        "enemy_10027_vtsk": [6,0,4,0,0],
         "enemy_1005_yokai": [4,0,3,0,0],
         "enemy_1222_dpvt_2": [8,0,8,0,0],
         "enemy_9013_acstmk_2": [1,0,0,0,0],
         "enemy_9014_acstma": [1,0,0,0,0],
         "enemy_9015_acstmb": [1,0,0,0,0]
       },
-      "hooks": [1,6,6000,0,0,0,0,0,0,17,0,0,0,0,0,0,21,17,1,0,0,0,0],
-      "events": {"cast":4,"fx":61,"leak":17,"spawn":27,"status":3},
+      "hooks": [1,6,6000,0,0,0,0,0,0,15,0,0,0,0,0,0,21,15,1,0,0,0,0],
+      "events": {"cast":4,"fx":61,"leak":15,"spawn":27,"status":3},
       "fx": {"appear":28,"disappear":28,"garrisonGrant":1,"summon":4},
-      "snaps": "12a515b3 cee0780e bcd95a24 93214c2e 5b61a7fb 705e35e3 77d8fe5b 59028da3 d26292ff e0c9216e 0a610810 b91ce527 407421c9 9b743bbb d2a754dc bd846d72 e0c771c3 953a6930 bd98d17c ad6cc79f"
+      "snaps": "41a9eb86 a07b35e9 b1b4be40 eb88adea 1bfab21b a722b02b e5832079 5d43e380 5e86a97b 5147ca4a 32dc9775 090e1006 1ac64082 adb76c54 86c62e03 953baa00 03718231 39207add 2750ae34 dec8441f"
     },
     "hidden-boss_8-solo": {
       "about": "假想敌：胄 solo pool 500000: chess_char_4_13_b chess_char_4_14_b chess_char_4_16_b chess_char_4_15_b chess_char_4_21_b chess_char_4_19_b chess_char_4_12_b chess_char_4_17_b chess_char_4_18_b chess_char_4_20_b token_10032_jesca2_jckshd token_10027_ironmn_pile3 token_10027_ironmn_pile3",
@@ -761,9 +761,9 @@
         "enemy_9020_actrpc": [1,1,0,0,0]
       },
       "hooks": [1,6,6000,0,0,0,0,0,3,28,0,0,0,0,0,0,28,25,1,0,0,0,0],
-      "events": {"cast":2,"die":3,"fx":383,"leak":25,"spawn":34,"status":37},
-      "fx": {"appear":48,"dash":6,"disappear":48,"garrisonGrant":2,"link":276,"phase":3},
-      "snaps": "3a9ec09b 39090c70 e17d4709 4beeadea a75c2331 4112ca34 f605c1b1 98d3cb89 96e6594b 8eb8f63e 0cd0fb9a c7f12163 8eee6c71 90cf516d 8f767db7 5a9b41f2 bd82801c 3b0a54b9 35468269 853dd268"
+      "events": {"cast":3,"die":3,"fx":545,"leak":25,"spawn":34,"status":43},
+      "fx": {"appear":48,"dash":9,"disappear":48,"garrisonGrant":2,"link":435,"phase":3},
+      "snaps": "b09d74ce be0cdbbd 01eedf65 9bd2cd10 bd01fc92 6990f815 d452a300 967180ad d07cc10b 90b09cb0 484ab514 9966fea0 d9773bd7 dc48fa41 6d571a9e 1d4d0ac5 b2ac406b e99e5b42 646d88fa bba3969f"
     },
     "hidden-boss_9-solo": {
       "about": "假想敌：铳 solo pool 500000: chess_char_6_15_b chess_char_6_16_b chess_char_6_20_b chess_char_5_02_b chess_char_5_03_b chess_char_5_04_b chess_char_6_17_b chess_char_6_18_b chess_char_6_19_b chess_char_5_01_b token_10069_mcnist_mcgraf token_10030_mlyss_wtrman",
@@ -867,7 +867,7 @@
       "hooks": [1,6,6000,0,0,0,0,0,0,28,0,0,0,0,0,0,30,28,1,0,0,0,0],
       "events": {"cast":8,"fx":177,"leak":28,"spawn":36,"status":12},
       "fx": {"appear":48,"beam":17,"disappear":48,"explode":36,"phase":20,"summon":8},
-      "snaps": "e9d2b798 b07bb1be 85083b37 e7de398a 24129aed 7f51ec74 91129a4b 9f51dcae 773e2879 ca466849 4efbc5f5 90914237 e62ca807 9ca43e5f 439fdf1e 68d87ac8 114051ee 8b87c86f 681f3584 1e24ec42"
+      "snaps": "20dc16df 80e881ec b62876f7 da4a6ade 080377bc 61d2fa03 453ced52 c07b8ed7 74e79c4d 6e9172fe 8fa80d83 5d3307c7 ecef28b8 0356e043 2b24cd31 7a095d6a f2b4a41f c5ff551b dad3d1e4 1dd218a2"
     },
     "hidden-boss_10-solo": {
       "about": "假想敌：管 solo pool 500000: chess_char_4_07_b chess_char_4_03_b chess_char_4_08_b chess_char_5_26_b chess_char_4_01_b chess_char_4_02_b chess_char_4_04_b chess_char_4_05_b chess_char_4_06_b chess_char_4_09_b token_10009_weedy_cannon",
@@ -966,7 +966,7 @@
       "hooks": [1,6,6000,0,0,0,0,0,0,28,0,0,0,0,0,0,29,28,1,0,0,0,0],
       "events": {"cast":8,"fx":113,"leak":28,"spawn":35},
       "fx": {"appear":56,"disappear":56,"garrisonGrant":1},
-      "snaps": "122ffdd8 884330ac 8154cd8e ed90c0d6 c502e90c a1be6c26 63628163 9fdd3e18 690bc8b4 25a32662 2512e39d eab42a68 1c46aa3b 296f6632 9c303905 d867fc80 380426c7 2d916729 df71bade c68186e7"
+      "snaps": "223aba85 45f9fac2 8ea4a940 552b3a60 c9b3372e a128acd8 2c0f7ff2 d29448a5 9f9ec316 a61bc854 c31537ea 07fb549a a2603319 2fa82790 31d1c436 ef38e6ad 7995459e f5abfad1 7e525705 01c76354"
     },
     "boss-boss_11-solo": {
       "about": "假想敌：械 solo pool 500000: chess_char_6_04_b chess_char_6_05_b chess_char_6_03_b chess_char_6_06_b chess_char_6_07_b chess_char_6_08_b chess_char_6_09_b chess_char_6_10_b chess_char_6_11_b chess_char_6_12_b token_10017_skadi2_dedant",
@@ -1062,7 +1062,7 @@
       "hooks": [1,6,6000,0,0,0,0,0,0,12,0,0,0,0,0,0,13,12,1,0,0,0,0],
       "events": {"fx":48,"leak":12,"spawn":19,"status":2},
       "fx": {"appear":24,"disappear":24},
-      "snaps": "e6dd9b49 e6953278 5d46dba7 99a22257 6e580829 16571549 1c9fc932 84ee3654 79eaa70d e627d5a5 451406bc 234c4b45 c10e0f75 e3c01b00 63ca5734 f312f805 2c1ba635 1b9753ad 8ee250d4 26a8ad01"
+      "snaps": "427f7881 d8f1efc5 9ea4ad08 3e65792b 29974dd9 2d4ee469 1c33e246 5057e62d 62793dd2 81a50c4e 558c8579 3eed7f22 ad64dbd6 48d4b343 11438dda 0c74c789 04a8a6c9 07c3d6a9 12ecce38 7e05217d"
     },
     "boss-boss_12-solo": {
       "about": "假想敌：茧 solo pool 500000: chess_char_5_17_b chess_char_5_16_b chess_char_5_13_b chess_char_5_14_b chess_char_5_19_b chess_char_5_15_b chess_char_5_18_b chess_char_5_20_b chess_char_5_21_b chess_char_5_23_b token_10050_monstr_prosts token_10066_closur_ourbase token_10026_bgsnow_subbow",
@@ -1162,7 +1162,7 @@
       "hooks": [1,6,6000,0,0,0,0,0,0,29,0,0,0,0,0,0,29,29,1,0,0,0,0],
       "events": {"fx":113,"leak":29,"spawn":35,"status":1},
       "fx": {"appear":56,"disappear":56,"garrisonGrant":1},
-      "snaps": "1f0bef0b 5d27f74a 247c6be7 fc184e28 4c65b94a 8cd57f72 f460bb60 b6ee96bd fa21290b c4a278f7 e0644e26 a84e4497 fbdeb8ea 7003c099 d02669f0 8bc3f97b a80417ea 1aa88a90 5b45fc5c b66c6e9f"
+      "snaps": "c9ee4d80 a6b734c3 27ef28fc 567b1592 f4ba243d 6795bcbe d62ca6ed 065f9da5 c9d36993 cb87b53f ecab86de 32cf676f fbc21da2 07041eb1 258c5158 22ed7b23 9ed6cb42 d6598db8 c8ac7534 3208dc57"
     },
     "boss-boss_13-solo": {
       "about": "假想敌：鳍 solo pool 500000: chess_char_4_21_b chess_char_4_23_b chess_char_4_19_b chess_char_4_18_b chess_char_4_20_b chess_char_4_22_b chess_char_4_24_b chess_char_4_25_b chess_char_4_26_b chess_char_4_27_b token_10003_cgbird_bird token_10003_cgbird_bird",
@@ -1222,8 +1222,8 @@
       "rngDraws": 0,
       "errors": {"count":0,"kinds":[]},
       "players": {
-        "p1": {"killed":0,"total":28,"perfect":false,"leaks":15,"leaksUncounted":0,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}},
-        "p2": {"killed":0,"total":0,"perfect":false,"leaks":13,"leaksUncounted":0,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}}
+        "p1": {"killed":0,"total":28,"perfect":false,"leaks":14,"leaksUncounted":0,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}},
+        "p2": {"killed":0,"total":0,"perfect":false,"leaks":12,"leaksUncounted":0,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}}
       },
       "units": [
         ["p1",1,"op","chess_char_6_04_b",1,"none",2491,0,0,0,0,0,0,0,0],
@@ -1256,11 +1256,11 @@
         ["-","~5","device","trap_1105_accrate",null,null,100,1,5,0,0,0,0,0,null],
         ["-","~6","device","trap_1105_accrate",null,null,100,1,6,0,0,0,0,0,null]
       ],
-      "enemies": {"enemy_10196_ubba_2":[6,0,6,0,0],"enemy_1195_sfyin":[22,0,22,0,0],"enemy_9027_acfnca":[10,8,0,0,0],"enemy_9029_acfnc_2":[1,0,0,0,0]},
-      "hooks": [1,6,6000,0,0,0,0,0,8,36,0,0,0,0,0,0,39,28,1,0,0,0,0],
-      "events": {"cast":4,"die":8,"fx":113,"leak":28,"spawn":45,"status":10},
+      "enemies": {"enemy_10196_ubba_2":[6,0,4,0,0],"enemy_1195_sfyin":[22,0,22,0,0],"enemy_9027_acfnca":[10,8,0,0,0],"enemy_9029_acfnc_2":[1,0,0,0,0]},
+      "hooks": [1,6,6000,0,0,0,0,0,8,34,0,0,0,0,0,0,39,26,1,0,0,0,0],
+      "events": {"cast":4,"die":8,"fx":113,"leak":26,"spawn":45,"status":10},
       "fx": {"appear":56,"disappear":56,"garrisonGrant":1},
-      "snaps": "78750c30 ef216f9a 21d07164 05829511 986821e7 88fe8edd ab3baf55 dfe37760 0fa269a8 3ef3edf9 cc6749a4 0fa27b8a 2acbf981 66032c06 bf734b7a bc490bd2 e04d6efd e69de4aa 0930592a 92138654"
+      "snaps": "99f96873 60ba5ce2 5a2c5f40 226b5807 69c84ef5 564e41fc 3ed8eb76 8dafe80c d9289be1 bb1d52c3 054ceecb e4cba755 40ef37d5 11aa90fd 69d56a9b 449148ed c2dfe728 120b7d3b 915c98c9 a5bc9157"
     },
     "hidden-boss_14-solo": {
       "about": "假想敌：械 solo pool 500000: chess_char_5_05_b chess_char_5_02_b chess_char_5_03_b chess_char_5_04_b chess_char_5_06_b chess_char_5_08_b chess_char_5_10_b chess_char_5_01_b chess_char_5_07_b chess_char_5_09_b",
@@ -1357,7 +1357,7 @@
       "hooks": [1,6,6000,0,0,0,0,0,0,28,0,0,0,0,0,0,29,28,1,0,0,0,0],
       "events": {"fx":112,"leak":28,"spawn":35,"status":2},
       "fx": {"appear":56,"disappear":56},
-      "snaps": "c062bde4 9c9da0c2 7cb8b995 921a35aa 252dedc9 b608ac88 f7b93993 aa83e63a ea230fe1 57de8438 fadec241 57bafd19 ade8d051 a49bd9cf 0a847fe1 eb6fa4a7 bbe5af98 2ef3c43c f7c39ef9 ebd4b5c8"
+      "snaps": "e04744e1 086dbfdc b415e214 f8afaf3e 5d8d9fcb 1ff5d156 a6b32f7b cd1de2dc 52af7de1 f41ef492 08615ea9 fba9bd1c 21bffb8f 043e7f66 e886b5c3 d518291e 53d383d8 9c6280fc cb5b9139 06865208"
     },
     "hidden-boss_15-solo": {
       "about": "假想敌：茧 solo pool 500000: chess_char_4_07_b chess_char_4_13_b chess_char_4_14_b chess_char_4_10_b chess_char_4_15_b chess_char_4_08_b chess_char_4_11_b chess_char_4_06_b chess_char_4_09_b chess_char_4_12_b token_10032_jesca2_jckshd token_10027_ironmn_pile3 token_10027_ironmn_pile3",
@@ -1456,7 +1456,7 @@
       "hooks": [1,6,6000,0,0,0,0,0,0,11,0,0,0,0,0,0,11,11,1,0,0,0,0],
       "events": {"fx":42,"leak":11,"spawn":17},
       "fx": {"appear":20,"disappear":20,"garrisonGrant":2},
-      "snaps": "2cfbbbee abe540ec 00a88ae2 993068da 1a85258a 9487a385 f68b39ec b486090c 2bdffb81 49e1184b 4f745753 861c0301 347256e0 18cea13c 4a4c26ec a7985052 d8b41e96 3d9b7e8e fbedd7ed ea2ac18b"
+      "snaps": "08aab458 b5b8a239 e261ede9 584c0a48 54d119e3 4a59d103 6e8b4915 ba428c5b baa204d4 0f871c49 2e0864e0 9dcfc60a 86955b77 27eaf3ac dbab4d73 6806e8a5 97db6591 f69eed1d abf89caa c3fd3d70"
     },
     "hidden-boss_16-solo": {
       "about": "假想敌：鳍 solo pool 500000: chess_char_6_15_b chess_char_6_14_b chess_char_6_16_b chess_char_6_13_b chess_char_6_09_b chess_char_6_10_b chess_char_6_11_b chess_char_6_12_b chess_char_6_17_b chess_char_6_18_b token_10069_mcnist_mcgraf",
@@ -1515,8 +1515,8 @@
       "rngDraws": 0,
       "errors": {"count":0,"kinds":[]},
       "players": {
-        "p1": {"killed":0,"total":26,"perfect":false,"leaks":1,"leaksUncounted":26,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}},
-        "p2": {"killed":0,"total":0,"perfect":true,"leaks":0,"leaksUncounted":0,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}}
+        "p1": {"killed":0,"total":26,"perfect":false,"leaks":1,"leaksUncounted":21,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}},
+        "p2": {"killed":0,"total":0,"perfect":true,"leaks":0,"leaksUncounted":5,"coins":0,"dmg":0,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{}}
       },
       "units": [
         ["p1",1,"op","chess_char_5_05_b",2,"uniequip_002_shu",3070,0,0,0,0,0,0,0,0],
@@ -1549,9 +1549,9 @@
       ],
       "enemies": {"enemy_1166_dusbr_2":[22,0,22,0,0],"enemy_1299_ymkilr_2":[4,0,4,0,0],"enemy_2123_dyjsww":[1,0,0,0,0],"enemy_2124_dyjsfg":[1,0,1,0,0]},
       "hooks": [1,6,6000,0,0,0,0,0,0,27,0,0,0,0,1,0,28,27,1,0,0,0,0],
-      "events": {"fx":85,"leak":27,"spawn":34,"status":24},
-      "fx": {"appear":26,"blink":6,"disappear":26,"lpLoss":26,"phase":1},
-      "snaps": "f8deb172 1f1c84cf 0071e63b bcf08e4c 57c1a229 8cb66c96 2c5c8462 06d85d3f e385dc61 d1887956 0633df61 74817e40 c8a34977 5ae3f459 ffd0750c feead0a0 87b8668e e56f984b 6bfc4de3 1f19de38"
+      "events": {"fx":61,"leak":27,"spawn":34,"status":24},
+      "fx": {"appear":14,"blink":6,"disappear":14,"lpLoss":26,"phase":1},
+      "snaps": "2118f4ac d016cd5e 2dcfbed8 bc8f2a10 fc8e3ab8 f7827d65 c4781a50 d00f63c2 1cc8ca46 31fa95c9 11a3e3a4 b895aedd a6cdd511 3899d258 55b6561b 4587007f f9a463fc 00deada4 97d83a10 3d32cd38"
     },
     "boss-boss_17-solo": {
       "about": "矩兽 solo pool 500000: chess_char_5_24_b chess_char_5_19_b chess_char_4_03_b chess_char_5_20_b chess_char_5_21_b chess_char_5_23_b chess_char_5_25_b chess_char_5_26_b chess_char_4_01_b chess_char_4_02_b token_10066_closur_ourbase token_10026_bgsnow_subbow",
@@ -1632,7 +1632,7 @@
       "hooks": [1,6,5100,0,0,0,0,0,0,10,0,0,0,0,0,0,11,10,1,0,0,0,0],
       "events": {"leak":10,"spawn":17,"status":1},
       "fx": {},
-      "snaps": "ab2cf9b8 e0035521 37def331 4cbb9d29 f995229f 554dca93 50ed3505 b8509c8a dd3bf0ea 54bb5217 b1ea0dea 67d12879 b78bec91 80bd66fd 51dfc2f6 9aede50d 14065613"
+      "snaps": "a5fce409 73a31848 9b32047b ad8599e1 f8bb8efe 2172ba53 76c22d45 07e3894a 99c87f2a d79ee157 8be579aa 9e3d70b9 627f0c51 c9cf823d f20147b6 c7ab9e4d d440a3d3"
     },
     "unite-2": {
       "about": "联防 2 helper(s), 11 leaked: chess_char_4_13_b chess_char_4_14_b chess_char_4_16_b chess_char_4_15_b chess_char_4_19_b chess_char_4_12_b chess_char_4_17_b chess_char_4_18_b token_10032_jesca2_jckshd token_10027_ironmn_pile3 token_10027_ironmn_pile3 | chess_char_4_21_b chess_char_4_23_b chess_char_4_20_b chess_char_4_22_b chess_char_4_24_b chess_char_4_25_b chess_char_4_26_b chess_char_4_27_b token_10003_cgbird_bird token_10003_cgbird_bird",
