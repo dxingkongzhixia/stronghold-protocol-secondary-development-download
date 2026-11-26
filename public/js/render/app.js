@@ -747,7 +747,10 @@ export async function createFieldView(host, options = {}) {
     return presetCamera(k, { width: sz.width, height: sz.height, padding: o.padding || defaultPadding(k, sz) }, {
       rect, side: o.side, half: !!o.half, shop: o.shop, fit: native || !!o.fit, config: stageRec?.config || null,
       rows: geometry.ROWS, cols: geometry.COLS, multiRegion: native, playableRect, inventoryRect,
-      hud: hudBands(vk, sz, { shop: o.shop !== false }), zoom: o.zoom ?? mobileZoom(),
+      hud: hudBands(vk, sz, { shop: o.shop !== false }),
+      // Native ACT3 regions are small (11×6 around the own half); the fitted 19×21 framing left the board noticeably
+      // smaller than the official. Keep the same lens/pitch, just zoom the fitted camera in (盟约 unchanged).
+      zoom: o.zoom ?? (native ? Math.max(1.2, mobileZoom()) : mobileZoom()),
     });
   }
 
