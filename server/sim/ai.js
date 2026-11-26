@@ -552,7 +552,8 @@ function legField(b, r, c, k) {
 
 const tileKey = (b, e) => {
   const r = Math.round(e.y), c = Math.round(e.x);
-  return b.grid.inBounds(r, c) ? r * COLS + c : -1;
+  // the grid's own width: a native ACT3 field is 55 columns wide, not the legacy 21
+  return b.grid.inBounds(r, c) ? r * b.grid.cols + c : -1;
 };
 
 /**
@@ -566,15 +567,16 @@ function planLeg(b, e, leg) {
     pts = [{ x: leg.c, y: leg.r }];
   } else {
     const k = tileKey(b, e);
+    const C = b.grid.cols;
     const f = legField(b, leg.r, leg.c, k);
     pts = [];
     if (f) {
       let x = k;
-      let guard = COLS * 32;
+      let guard = b.grid.rows * C;
       while (x !== f.dest && guard-- > 0) {
         x = f.next[x];
         if (x < 0) break;
-        pts.push({ x: x % COLS, y: (x / COLS) | 0 });
+        pts.push({ x: x % C, y: (x / C) | 0 });
       }
     }
     const last = pts[pts.length - 1];
@@ -582,8 +584,8 @@ function planLeg(b, e, leg) {
     // The smoothed chain is line-of-sight clear from the tile CENTRE only. An enemy re-planning off-centre (pushed,
     // released by 诱导, an obstacle change mid-segment) first steps back to its tile centre when the straight line to
     // the first waypoint would cut a tile it cannot walk (a fence corner, a crate) — else it would walk inside it.
-    if (f && (e.x !== k % COLS || e.y !== ((k / COLS) | 0)) && !straightClear(b.grid, e.x, e.y, pts[0])) {
-      pts.unshift({ x: k % COLS, y: (k / COLS) | 0 });
+    if (f && (e.x !== k % C || e.y !== ((k / C) | 0)) && !straightClear(b.grid, e.x, e.y, pts[0])) {
+      pts.unshift({ x: k % C, y: (k / C) | 0 });
     }
   }
   R.pts = pts;
@@ -615,8 +617,9 @@ function tailLength(b, e, idx) {
         const [sr, sc] = starts[i];
         len = hypot(L.r - sr, L.c - sc);
         if (e.motion !== 'FLY' && b.grid.inBounds(sr, sc)) {
-          const f = legField(b, L.r, L.c, sr * COLS + sc);
-          const fl = f ? b.grid.fieldLength(f, sr * COLS + sc) : Infinity;
+          const key = sr * b.grid.cols + sc;
+          const f = legField(b, L.r, L.c, key);
+          const fl = f ? b.grid.fieldLength(f, key) : Infinity;
           if (Number.isFinite(fl)) len = fl;
         }
       }
