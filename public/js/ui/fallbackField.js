@@ -554,13 +554,21 @@ export function createFallbackView(host, opts = {}) {
       const L = layout();
       const br = root.querySelector('.ff-board')?.getBoundingClientRect();
       if (!br) return null;
+      const g = geometry();
+      const handC0 = g.HAND_C0 ?? 0;
       let p = null;
-      if (row === GEO.HAND_ROW && col >= 0 && col < GEO.HAND_SIZE && st.mode === 'prep') p = handPos(L, col);
-      else if (row === GEO.TEMP_ROW && col >= GEO.TEMP_C0 && col < GEO.TEMP_C0 + GEO.TEMP_SIZE && st.mode === 'prep') p = tempPos(L, col - GEO.TEMP_C0);
+      if (row === g.HAND_ROW && col >= handC0 && col < handC0 + g.HAND_SIZE && st.mode === 'prep') p = handPos(L, col);
+      else if (g.TEMP_SIZE > 0 && row === g.TEMP_ROW && col >= g.TEMP_C0 && col < g.TEMP_C0 + g.TEMP_SIZE && st.mode === 'prep') p = tempPos(L, col - g.TEMP_C0);
       else if (row >= st.rect.r0 && row <= st.rect.r1 && col >= st.rect.c0 && col <= st.rect.c1) p = tilePos(L, row, col);
       if (!p) return null;
       const x0 = br.left + p.x, y0 = br.top + p.y, s = L.tile;
       return { x: x0 + s / 2, y: y0 + s / 2, s, poly: [[x0, y0], [x0 + s, y0], [x0 + s, y0 + s], [x0, y0 + s]] };
+    },
+    /** The hand / temp rows of the region on screen (the equipment / temp frames of ui/equipRow.js, ui/underframe.js). */
+    prepSlots() {
+      const g = geometry();
+      return { handRow: g.HAND_ROW, handC0: g.HAND_C0 ?? 0, handSize: g.HAND_SIZE,
+        tempRow: g.TEMP_ROW, tempC0: g.TEMP_C0, tempSize: g.TEMP_SIZE };
     },
     holdPiece(uid, tile) {
       if (tile && Number.isInteger(tile.row) && Number.isInteger(tile.col)) st.held.set(uid, { row: tile.row, col: tile.col });

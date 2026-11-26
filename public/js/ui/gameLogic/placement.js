@@ -346,9 +346,18 @@ export function canPlace(ctx, uid, target) {
   const piece = src.piece;
   const isMagic = piece.kind === 'item' && ctx.getItem(piece.id)?.itemType === 'MAGIC';
 
+  if (target.area === 'temp') {
+    // 规程's equipment area (m.private.itemStorageSlots): items only, on the region's temp row (native: row 1 of the
+    // submap). A version without the area (盟约: itemStorageSlots 0) accepts no temp target, so its behaviour is unchanged.
+    const slots = Math.min(ctx.geometry?.TEMP_SIZE ?? GEO.TEMP_SIZE, ctx.priv?.itemStorageSlots ?? 0);
+    if (piece.kind !== 'item' || !Number.isInteger(target.idx) || target.idx < 0 || target.idx >= slots) return no('BAD_TILE', t('无法放置在该位置'));
+    if (src.area === 'temp' && src.idx === target.idx) return no('ALREADY', t('位置未变化'));
+    return { ok: true, action: ctx.priv?.temp?.[target.idx] ? 'swap' : 'move' };
+  }
+
   if (target.area === 'hand') {
     const idx = target.idx;
-    if (!Number.isInteger(idx) || idx < 0 || idx >= GEO.HAND_SIZE) return no('BAD_TILE', t('无法放置在该位置'));
+    if (!Number.isInteger(idx) || idx < 0 || idx >= (ctx.geometry?.HAND_SIZE ?? GEO.HAND_SIZE)) return no('BAD_TILE', t('无法放置在该位置'));
     if (src.area === 'hand' && src.idx === idx) return no('ALREADY', t('位置未变化'));
     const occ = ctx.handAt.get(idx);
     if (!occ) return { ok: true, action: 'move' };
@@ -363,7 +372,7 @@ export function canPlace(ctx, uid, target) {
         return { ok: true, action: 'swap' };
       }
       // Withdrawal removes the operator's own summon stacks, freeing their hand slots too.
-      const free = [...Array(GEO.HAND_SIZE).keys()].some((i) => {
+      const free = [...Array(ctx.geometry?.HAND_SIZE ?? GEO.HAND_SIZE).keys()].some((i) => {
         const p = ctx.handAt.get(i)?.piece;
         return !p || (p.kind === 'token' && p.ownerUid === piece.uid);
       });

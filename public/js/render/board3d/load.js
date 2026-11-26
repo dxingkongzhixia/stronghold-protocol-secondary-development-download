@@ -5,7 +5,7 @@
 //   → { key, images: { D, N?, R?, E?, common?, commonE?, BG?, wind?, gate?, waterN?, caustics?, noise?, platform?, crate? },
 //       meshes: { crate?, box?, platform?, blower?, bgPlane?, gate: { startDown?, startUp?, startBack?, endDown?, endUp? } },
 //       tiles, uv, materials: { theme?, fx?, trap? } }
-//   const scene = await loadScenePack(assets, stageId)   // the stage's official scene (tools/local-extract/scenes.py),
+//   const scene = await loadScenePack(assets, stageId, stage)   // the stage's official scene (tools/local-extract/scenes.py),
 //   → { key, stage, doc, chunks: [{ material, lightmap, group, bounds, position, uv, uv1, normal, color, index }],
 //       groups: { name: [x0, y0, x1, y1] }, images: { tex: { name: img }, lm: [img|null] } }     null when not extracted
 //
@@ -18,6 +18,7 @@ import { idbEnabled, idbGet, idbPut } from '../../assetIdb.js';
 import { mirrorRouteUrl, mirrorCandidates } from '../../assetMirror.js';
 import { sceneRouteUrl } from '../../../../shared/scene.js';
 import { parseObj } from './obj.js';
+import { act3SceneSubIds, act3SceneInstances, act3PrefabPlacement, transformAct3SceneChunk } from './act3SceneTransforms.js';
 
 export const THREE_URL = '/vendor/three.module.js';
 
@@ -372,7 +373,7 @@ export async function sceneListed(assets, stageId) {
  * gives null (→ the procedural board). scene.json `version` stays the mesh layout (SCENE_VERSION).
  * @returns {Promise<object|null>}
  */
-export function loadScenePack(assets, stageId) {
+function loadScenePackSingle(assets, stageId) {
   if (typeof stageId !== 'string' || !stageId) return Promise.resolve(null);
   if (sceneCache.has(stageId)) return sceneCache.get(stageId);
   const pending = (async () => {
@@ -411,6 +412,69 @@ export function loadScenePack(assets, stageId) {
     if (!pack && sceneCache.get(stageId) === pending) sceneCache.delete(stageId);
     return pack;
   });
+  sceneCache.set(stageId, pending);
+  return pending;
+}
+
+/**
+ * Compose a native ACT3 stage's official scene from its three baked sub-prefabs (sub_01 / sub_02 / sub_03) at the
+ * stage-declared rigid placements. The 36×55 overview is seven instances of those three prefabs; the camera only
+ * builds the instance(s) of the player's region (scene.js `instanceRects` / `sceneInstanceVisible`). Returns null
+ * when a prefab is missing or does not carry the exporter's prefab-root origin (→ the procedural board).
+ * @param {any} stage the stage record (its `regions` name each instance's crop and origin)
+ * @param {(object|null)[]} packs the three single packs in SLOTS order
+ */
+export function composeAct3ScenePack(stage, packs) {
+  const instances = act3SceneInstances(stage);
+  if (!instances.length || packs.some((p) => !p)) return null;
+  const byId = new Map(packs.map((p) => [p.stage, p]));
+  const chunks = [], groups = {}, instanceRects = {}, materials = {}, materialLights = {}, lm = [], tex = {}, data = {};
+  const pages = new Map();
+  for (const pack of packs) {
+    const slot = pack.stage.split('_').slice(-2).join('_');
+    pages.set(pack.stage, lm.length); lm.push(...(pack.images?.lm || []));
+    Object.assign(tex, pack.images?.tex || {}); Object.assign(data, pack.images?.data || {});
+    for (const [name, info] of Object.entries(pack.doc.materials || {})) {
+      materials[`${slot}:${name}`] = info;
+      materialLights[`${slot}:${name}`] = pack.doc.light;
+    }
+  }
+  for (const instance of instances) {
+    const pack = byId.get(instance.stageId);
+    if (!pack) return null;
+    instanceRects[instance.key] = instance.rects;
+    const placement = act3PrefabPlacement(instance, pack.doc);
+    if (!placement) return null;
+    for (const c of pack.chunks) {
+      if (c.group === 'inactive') continue;
+      const next = transformAct3SceneChunk(c, placement);
+      next.lightmap = c.lightmap < 0 ? -1 : c.lightmap + pages.get(pack.stage);
+      next.material = `${instance.subId}:${c.material}`;
+      next.group = instance.key;
+      chunks.push(next);
+    }
+  }
+  Object.assign(groups, sceneGroupRects(chunks));
+  const doc = { ...packs[0].doc, stage: stage.id, materials, materialLights, lightmaps: lm.length };
+  return { key: packs.map((p) => p.key).join('|') + '#act3-root-placement-v3', stage: stage.id,
+    doc, chunks, groups, instanceRects, instances, images: { tex, data, lm, env: packs[0].images?.env || null } };
+}
+
+/**
+ * Load a stage's official scene. Native ACT3 stages (36×55 multi-region) are composed from their three sub-prefabs,
+ * so the 19×21 scene a pre-native build shipped for the same id is never drawn; every other stage keeps its own
+ * single scene. `stage` is required for ACT3 (see composeAct3ScenePack) and ignored elsewhere.
+ * @returns {Promise<object|null>}
+ */
+export function loadScenePack(assets, stageId, stage = null) {
+  const subs = act3SceneSubIds(stageId);
+  if (!subs.length) return loadScenePackSingle(assets, stageId);
+  if (!act3SceneInstances(stage).length) return Promise.resolve(null);
+  if (sceneCache.has(stageId)) return sceneCache.get(stageId);
+  const pending = Promise.all(subs.map((slot) => loadScenePackSingle(assets, `${stageId}_${slot}`)))
+    .then((packs) => composeAct3ScenePack(stage, packs))
+    .catch((err) => { console.warn('[board3d] ACT3 scene compose failed', err); return null; })
+    .then((pack) => { if (!pack && sceneCache.get(stageId) === pending) sceneCache.delete(stageId); return pack; });
   sceneCache.set(stageId, pending);
   return pending;
 }

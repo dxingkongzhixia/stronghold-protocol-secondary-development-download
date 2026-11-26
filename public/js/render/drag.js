@@ -28,11 +28,17 @@
 
 import { GEO } from '../../../shared/constants.js';
 
-/** Where a piece currently sits, as a tile. `piece.area` 'board' uses row/col; 'hand'/'temp' use idx. */
-export function pieceTile(piece) {
+/** Where a piece currently sits, as a tile. `piece.area` 'board' uses row/col; 'hand'/'temp' use idx.
+ *  `geo` is the stage geometry of the region on screen (stageGeometry): a native ACT3 region's hand/temp rows
+ *  are its own (row 0 / row 1), not the legacy 19×21 rows 7 / 8. */
+export function pieceTile(piece, geo = GEO) {
   if (!piece || typeof piece !== 'object') return null;
-  if (piece.area === 'hand' && Number.isInteger(piece.idx)) return { row: GEO.HAND_ROW, col: piece.idx };
-  if (piece.area === 'temp' && Number.isInteger(piece.idx)) return { row: GEO.TEMP_ROW, col: GEO.TEMP_C0 + piece.idx };
+  if (piece.area === 'hand' && Number.isInteger(piece.idx) && piece.idx >= 0 && piece.idx < geo.HAND_SIZE) {
+    return { row: geo.HAND_ROW, col: (geo.HAND_C0 ?? 0) + piece.idx };
+  }
+  if (piece.area === 'temp' && Number.isInteger(piece.idx) && piece.idx >= 0 && piece.idx < geo.TEMP_SIZE) {
+    return { row: geo.TEMP_ROW, col: geo.TEMP_C0 + piece.idx };
+  }
   if (Number.isInteger(piece.row) && Number.isInteger(piece.col)) return { row: piece.row, col: piece.col };
   return null;
 }
@@ -53,7 +59,8 @@ export function pieceSlot(piece) {
 export function tileSlot(tile, geo = GEO) {
   if (!tile || !Number.isInteger(tile.row) || !Number.isInteger(tile.col)) return null;
   const { row, col } = tile;
-  if (row === geo.HAND_ROW && col >= 0 && col < geo.HAND_SIZE) return { area: 'hand', idx: col };
+  const handC0 = geo.HAND_C0 ?? 0;
+  if (row === geo.HAND_ROW && col >= handC0 && col < handC0 + geo.HAND_SIZE) return { area: 'hand', idx: col - handC0 };
   if (row === geo.TEMP_ROW && col >= geo.TEMP_C0 && col < geo.TEMP_C0 + geo.TEMP_SIZE) return { area: 'temp', idx: col - geo.TEMP_C0 };
   const F = geo.FIELD;
   if (row >= F.r0 && row <= F.r1 && col >= F.c0 && col <= F.c1) return { area: 'board', row, col };
@@ -76,9 +83,9 @@ export function resolveDrop(p) {
   }
   const slot = tileSlot(tile, p.geo || GEO);
   if (!slot) return { kind: 'cancel', reason: 'notTarget' };
-  if (slot.area === 'temp') return { kind: 'cancel', reason: 'temp' };
+  if (slot.area === 'temp' && (piece?.kind !== 'item' || typeof p.canPlace !== 'function')) return { kind: 'cancel', reason: 'temp' };
   if (sameSlot(slot, from) && slot.area !== 'board') return { kind: 'cancel', reason: 'same' };
-  if (!isLegal(p.canPlace, piece, slot)) return { kind: 'cancel', reason: 'illegal' };
+  if (!isLegal(p.canPlace, piece, slot, p.geo || GEO)) return { kind: 'cancel', reason: 'illegal' };
   return { kind: 'drop', target: slot };
 }
 
@@ -93,16 +100,16 @@ export function dragStandTile(move, geo = GEO) {
   const t = move && move.legal === true ? move.target : null;
   if (!t) return null;
   if (t.area === 'board' && Number.isInteger(t.row) && Number.isInteger(t.col)) return { row: t.row, col: t.col, bench: false };
-  if (t.area === 'hand' && Number.isInteger(t.idx)) return { row: geo.HAND_ROW, col: t.idx, bench: true };
+  if (t.area === 'hand' && Number.isInteger(t.idx)) return { row: geo.HAND_ROW, col: (geo.HAND_C0 ?? 0) + t.idx, bench: true };
   return null;
 }
 
-/** Legality via the UI callback (board → (piece,row,col); hand → (piece, HAND_ROW, idx)). Throwing ⇒ illegal. */
-export function isLegal(canPlace, piece, slot) {
-  if (!slot || slot.area === 'temp' || slot.area === 'outside') return false;
+/** Legality via the UI callback (board → (piece,row,col); hand/temp → the region's row and column). Throwing ⇒ illegal. */
+export function isLegal(canPlace, piece, slot, geo = GEO) {
+  if (!slot || slot.area === 'outside' || slot.area === 'temp' && (piece?.kind !== 'item' || typeof canPlace !== 'function')) return false;
   if (typeof canPlace !== 'function') return true;
-  const row = slot.area === 'board' ? slot.row : GEO.HAND_ROW;
-  const col = slot.area === 'board' ? slot.col : slot.idx;
+  const row = slot.area === 'board' ? slot.row : slot.area === 'temp' ? geo.TEMP_ROW : geo.HAND_ROW;
+  const col = slot.area === 'board' ? slot.col : (slot.area === 'temp' ? geo.TEMP_C0 : geo.HAND_C0 ?? 0) + slot.idx;
   try { return canPlace(piece, row, col, slot) !== false; } catch { return false; }
 }
 
@@ -133,11 +140,12 @@ export function createDragController(hooks) {
   const emit = (name, payload) => { try { h.emit(name, payload); } catch (err) { console.error('[drag] listener failed', err); } };
   const draggable = (piece) => !!piece && piece.draggable !== false && piece.uid != null;
   const tileAt = (x, y) => { try { return h.pickTile(x, y); } catch { return null; } };
+  const geometry = () => typeof h.geo === 'function' ? h.geo() : h.geo || GEO;
   const pieceAt = (x, y) => { try { return h.hitPiece(x, y); } catch { return null; } };
   const overCanvas = (cx, cy) => { try { return h.isOverCanvas ? h.isOverCanvas(cx, cy) !== false : true; } catch { return true; } };
 
   function setHoverTile(tile) {
-    const slot = tile ? tileSlot(tile) : null;
+    const slot = tile ? tileSlot(tile, geometry()) : null;
     const key = tile ? `${tile.row},${tile.col}` : '';
     if (key === hoverTileKey) return;
     hoverTileKey = key;
@@ -165,8 +173,8 @@ export function createDragController(hooks) {
     st.last = e;
     const tile = tileAt(e.x, e.y);
     const over = overCanvas(e.clientX, e.clientY);
-    const slot = over && tile ? tileSlot(tile) : null;
-    const legal = !!slot && slot.area !== 'temp' && (slot.area === 'board' || !sameSlot(slot, st.from)) && isLegal(canPlace, st.piece, slot);
+    const slot = over && tile ? tileSlot(tile, geometry()) : null;
+    const legal = !!slot && (slot.area === 'board' || !sameSlot(slot, st.from)) && isLegal(canPlace, st.piece, slot, geometry());
     setHoverTile(over ? tile : null);
     emit('pieceDragMove', { uid: st.piece.uid, piece: st.piece, x: e.x, y: e.y, clientX: e.clientX, clientY: e.clientY, target: slot, legal });
   }
@@ -178,7 +186,7 @@ export function createDragController(hooks) {
     let dropped = false;
     if (!cancelled) {
       const tile = tileAt(e.x, e.y);
-      const d = resolveDrop({ piece: s.piece, from: s.from, tile, overCanvas: overCanvas(e.clientX, e.clientY), clientX: e.clientX, clientY: e.clientY, canPlace });
+      const d = resolveDrop({ piece: s.piece, from: s.from, tile, overCanvas: overCanvas(e.clientX, e.clientY), clientX: e.clientX, clientY: e.clientY, canPlace, geo: geometry() });
       if (d.kind === 'drop') {
         dropped = true;
         emit('pieceDrop', { uid: s.piece.uid, piece: s.piece, from: s.from, target: d.target });

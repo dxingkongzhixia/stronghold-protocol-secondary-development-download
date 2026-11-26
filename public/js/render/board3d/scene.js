@@ -36,6 +36,7 @@ import {
 } from './materials.js';
 import { syncThreeCamera } from '../projection.js';
 import { mergeSceneChunks, sceneMaterialKey, splitSceneProps } from './load.js';
+import { sceneInstanceVisible } from './act3SceneTransforms.js';
 import { sceneTheme } from './theme.js';
 
 /** Lighting rig (tuned against the official screenshots: bright even tops, darker sides, soft shadows). */
@@ -458,7 +459,11 @@ export class BoardScene {
     this.sceneWater = [];
     const buckets = new Map();
     for (const c of pack.chunks || []) {
-      if (c.group && !sceneGroupVisible(pack.groups?.[c.group], this.area)) continue;
+      // A composed native ACT3 scene carries one prefab instance per overview region (`instanceRects`): keep only
+      // the instance(s) the built areas overlap. Older single scenes keep their named HIDDEN@n parts.
+      if (c.group && (pack.instanceRects?.[c.group]
+        ? !sceneInstanceVisible(pack.instanceRects[c.group], this.area)
+        : !sceneGroupVisible(pack.groups?.[c.group], this.area))) continue;
       const info = infos[c.material] || null;
       const mk = sceneMaterialKey(c, info);
       let bucket = buckets.get(mk);

@@ -24,6 +24,26 @@ describe('slots & targets', () => {
     assert.equal(tileSlot({ row: 9.5, col: 3 }), null);
   });
 
+  test('a native ACT3 region keeps its own hand / temp rows (row 0 / row 1)', () => {
+    const native = { ...GEO, HAND_ROW: 0, HAND_C0: 0, HAND_SIZE: 10, TEMP_ROW: 1, TEMP_C0: 4, TEMP_SIZE: 5,
+      FIELD: { r0: 2, r1: 5, c0: 0, c1: 10 } };
+    assert.deepEqual(tileSlot({ row: 0, col: 0 }, native), { area: 'hand', idx: 0 });
+    assert.deepEqual(tileSlot({ row: 0, col: 9 }, native), { area: 'hand', idx: 9 });
+    assert.deepEqual(tileSlot({ row: 1, col: 4 }, native), { area: 'temp', idx: 0 });
+    assert.deepEqual(tileSlot({ row: 1, col: 8 }, native), { area: 'temp', idx: 4 });
+    assert.deepEqual(tileSlot({ row: 2, col: 3 }, native), { area: 'board', row: 2, col: 3 });
+    assert.equal(tileSlot({ row: 7, col: 0 }, native), null, 'the legacy hand row is not a target');
+    assert.deepEqual(pieceTile({ area: 'hand', idx: 2 }, native), { row: 0, col: 2 });
+    assert.deepEqual(pieceTile({ area: 'temp', idx: 1 }, native), { row: 1, col: 5 });
+    assert.deepEqual(pieceTile({ area: 'board', row: 3, col: 4 }, native), { row: 3, col: 4 });
+    assert.deepEqual(pieceTile({ area: 'temp', idx: 5 }, native), null, 'past the region\'s five temp slots');
+    assert.deepEqual(dragStandTile({ legal: true, target: { area: 'hand', idx: 1 } }, native), { row: 0, col: 1, bench: true });
+    assert.equal(isLegal(() => true, { kind: 'chess' }, { area: 'temp', idx: 0 }, native), false, 'temp is items only');
+    assert.equal(isLegal(() => true, { kind: 'item' }, { area: 'temp', idx: 0 }, native), true);
+    assert.deepEqual(resolveDrop({ piece: { kind: 'item' }, from: { area: 'hand', idx: 0 }, tile: { row: 1, col: 4 },
+      overCanvas: true, canPlace: () => true, geo: native }), { kind: 'drop', target: { area: 'temp', idx: 0 } });
+  });
+
   test('pieceSlot / pieceTile for hand, temp, board', () => {
     assert.deepEqual(pieceSlot({ uid: 1, area: 'hand', idx: 3 }), { area: 'hand', idx: 3 });
     assert.deepEqual(pieceTile({ uid: 1, area: 'hand', idx: 3 }), { row: GEO.HAND_ROW, col: 3 });

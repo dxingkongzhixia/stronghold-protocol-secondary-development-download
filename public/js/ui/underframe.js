@@ -161,8 +161,13 @@ export function tempRowRule(ready) {
  * @param {{ view: any, count: number, items?: number, label?: boolean, ready?: boolean }} props
  */
 export function TempRowNotice({ view, count, items = 0, label = true, ready = false }) {
-  const a = useTileScreen(view, GEO.TEMP_ROW, GEO.TEMP_C0);
-  const b = useTileScreen(view, GEO.TEMP_ROW, GEO.TEMP_C0 + GEO.TEMP_SIZE - 1);
+  // The row of the region on screen: native ACT3 regions keep it at row 1 (cols 4–8), 盟约 at row 8.
+  const slots = (() => { try { return view?.prepSlots?.() || null; } catch { return null; } })();
+  const row = Number.isInteger(slots?.tempRow) ? slots.tempRow : GEO.TEMP_ROW;
+  const c0 = Number.isInteger(slots?.tempC0) ? slots.tempC0 : GEO.TEMP_C0;
+  const size = Number.isInteger(slots?.tempSize) && slots.tempSize > 0 ? slots.tempSize : GEO.TEMP_SIZE;
+  const a = useTileScreen(view, row, c0);
+  const b = useTileScreen(view, row, c0 + size - 1);
   let rem = 100;
   try { rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 100; } catch { /* default */ }
   const vw = globalThis.innerWidth || 1920;

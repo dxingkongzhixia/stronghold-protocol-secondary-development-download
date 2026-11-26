@@ -545,6 +545,61 @@ describe('scene chunks (load.js)', () => {
       assert.equal(await loadScenePack(null, 'act2autochess_m02').catch(() => 'threw'), await loadScenePack(store, 'act2autochess_m02'), 'cached per stage');
     } finally { globalThis.fetch = original; resetBoardPack(); }
   });
+
+  test('loadScenePack: a native ACT3 stage composes its three sub-prefabs at the region origins', async () => {
+    resetBoardPack();
+    const stage = {
+      id: 'act3autochess_m01', layout: 'multiRegion',
+      regions: [
+        { id: 'solo.bottom-left', source: { crop: 'sub_01', origin: { row: 0, col: 0 } }, battleRect: { r0: 2, r1: 5, c0: 0, c1: 10 } },
+        { id: 'solo.bottom-right', source: { crop: 'sub_01', origin: { row: 0, col: 35 } }, battleRect: { r0: 2, r1: 5, c0: 35, c1: 45 } },
+        { id: 'solo.top-left', source: { crop: 'sub_01', origin: { row: 29, col: 0 } }, battleRect: { r0: 31, r1: 34, c0: 0, c1: 10 } },
+        { id: 'solo.top-right', source: { crop: 'sub_01', origin: { row: 29, col: 35 } }, battleRect: { r0: 31, r1: 34, c0: 35, c1: 45 } },
+        { id: 'duo.mid-left.L', source: { crop: 'sub_03', origin: { row: 15, col: 0 } }, battleRect: { r0: 17, r1: 20, c0: 0, c1: 10 } },
+        { id: 'duo.mid-right.L', source: { crop: 'sub_03', origin: { row: 15, col: 34 } }, battleRect: { r0: 17, r1: 20, c0: 34, c1: 44 } },
+        { id: 'boss.center.L', source: { crop: 'sub_02', origin: { row: 8, col: 17 } }, battleRect: { r0: 9, r1: 12, c0: 17, c1: 27 } },
+      ],
+    };
+    const base = fakeScene(PARTS);
+    const ids = ['sub_01', 'sub_02', 'sub_03'].map((slot) => `act3autochess_m01_${slot}`);
+    const docs = new Map(ids.map((id) => [id, { ...base.doc, stage: id, origin: { source: 'prefab root Transform', board: [0, 0, 0] } }]));
+    const urls = {};
+    for (const id of ids) {
+      urls[`${sceneGroup(id)}|scene`] = `/s/${id}.json`;
+      urls[`${sceneGroup(id)}|bin`] = `/b/${id}.bin`;
+      urls[`${sceneGroup(id)}|lm0`] = `/lm/${id}.webp`;
+    }
+    urls[`${SCENE_TEX_GROUP}|TX_A`] = '/t/TX_A.webp';
+    const fetched = [];
+    const store = { local: async () => ({ groups: {} }), localUrl: (g, n) => urls[`${g}|${n}`] || null, image: async () => ({ width: 8, height: 8 }) };
+    const original = globalThis.fetch;
+    globalThis.fetch = async (u) => {
+      fetched.push(u);
+      const id = ids.find((x) => u === `/s/${x}.json`);
+      if (id) return { ok: true, json: async () => docs.get(id) };
+      const b = ids.find((x) => u === `/b/${x}.bin`);
+      if (b) return { ok: true, arrayBuffer: async () => base.bin };
+      return { ok: false };
+    };
+    try {
+      assert.equal(await loadScenePack(store, 'act3autochess_m01'), null, 'the old single scene is never loaded without a native stage');
+      const pack = await loadScenePack(store, 'act3autochess_m01', stage);
+      assert.ok(pack, 'composed from the three prefabs');
+      assert.equal(pack.instances.length, 7, 'four solo corners, two duo fields and the boss field');
+      assert.equal(Object.keys(pack.instanceRects).length, 7);
+      assert.equal(pack.chunks.length, 7 * PARTS.length, 'every instance contributes its prefab chunks');
+      assert.equal(pack.doc.lightmaps, 3, 'one lightmap page per prefab');
+      assert.ok(pack.doc.materials['sub_01:M'] && pack.doc.materials['sub_03:W'], 'materials are namespaced by prefab');
+      const bottomRight = pack.chunks.find((c) => c.group === 'sub_01:0:35');
+      assert.equal(bottomRight.material, 'sub_01:M');
+      assert.equal(bottomRight.position[0], PARTS[0].x0 + 35, 'placed at the region origin column');
+      assert.equal(bottomRight.position[1], PARTS[0].y0 + 0, 'placed at the region origin row');
+      const topLeft = pack.chunks.find((c) => c.group === 'sub_01:29:0');
+      assert.equal(topLeft.position[1], PARTS[0].y0 + 29, 'placed at the region origin row');
+      assert.equal([...pack.chunks].find((c) => c.group === 'sub_02:8:17').lightmap, 1, 'its lightmap page follows the prefab');
+      assert.ok(!fetched.some((u) => u.includes('/s/act3autochess_m01.json')), 'the pre-native 19×21 scene is not fetched');
+    } finally { globalThis.fetch = original; resetBoardPack(); }
+  });
 });
 
 describe('scene materials', () => {

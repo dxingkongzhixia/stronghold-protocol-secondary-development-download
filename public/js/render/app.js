@@ -572,7 +572,7 @@ export async function createFieldView(host, options = {}) {
   function useOfficialScene(st) {
     const id = st && typeof st.id === 'string' ? st.id : '';
     if (!id || !board3d) return;
-    loadScenePack(assets, id).then((scene) => {
+    loadScenePack(assets, id, st).then((scene) => {
       if (scene && !destroyed && board3d && stageRec && stageRec.id === id) board3d.setScenePack(id, scene);
     }).catch(() => {});
   }
@@ -954,7 +954,7 @@ export async function createFieldView(host, options = {}) {
   function slotWorld(p) {
     const h = held.get(p.uid);
     if (h) return h;
-    const t = pieceTile(p);
+    const t = pieceTile(p, currentGeometry());
     if (!t) return null;
     return boardWorld(t.row, t.col, p.area === 'hand' || p.area === 'temp');
   }
@@ -1359,6 +1359,7 @@ export async function createFieldView(host, options = {}) {
   }
 
   const drag = createDragController({
+    geo: currentGeometry,
     hitPiece: (x, y) => pieceAt(x, y),
     pickTile: (x, y) => pickBoardTile(x, y),
     isOverCanvas: (cx, cy) => {
@@ -1440,7 +1441,7 @@ export async function createFieldView(host, options = {}) {
     dragState = { uid: p.uid, key, view: v, from: p.from, home: v._home || { x: v.x, y: v.y, z: v.z } };
     v.lift = 0.3;
     v._tween = null;
-    const t = pieceTile(p.piece);
+    const t = pieceTile(p.piece, currentGeometry());
     if (t) drawHighlight([[t.row, t.col]], 'hover', 'dragFrom');
     drawHighlight(legalTiles(p.piece), 'legal', 'legal');
   }
@@ -2348,6 +2349,12 @@ export async function createFieldView(host, options = {}) {
     stripesUnder() { return !destroyed && !board3d; },
     /** Where the prep pieces are shown: { kind: 'board'|'bossPrep', side: 'L'|'R', mirror } (render/prepfield.js). */
     prepField() { return { kind: prepXf.kind, side: prepXf.side, mirror: prepXf.mirror }; },
+    /** The hand / temp rows of the region on screen (native ACT3 regions: rows 0 / 1; 盟约: 7 / 8). */
+    prepSlots() {
+      const g = currentGeometry();
+      return { handRow: g.HAND_ROW, handC0: g.HAND_C0 ?? 0, handSize: g.HAND_SIZE,
+        tempRow: g.TEMP_ROW, tempC0: g.TEMP_C0, tempSize: g.TEMP_SIZE };
+    },
     holdPiece(uid, tile) {
       if (destroyed || !Number.isInteger(uid)) return false;
       if (!tile || !Number.isInteger(tile.row) || !Number.isInteger(tile.col)) { held.delete(uid); return true; }

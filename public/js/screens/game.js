@@ -1836,7 +1836,7 @@ function MatchScreen() {
   const cardRangeKey = cardRange ? JSON.stringify(cardRange) : '';
   // Match the renderer's range clipping; the SVG uses the same BOARD-space tileScreen projection as deployment.
   const cardRangeTiles = cardRange ? rangeTiles(cardRange.grid, cardRange.row, cardRange.col, cardRange.dir)
-    .filter(([row]) => row !== GEO.HAND_ROW && row !== GEO.TEMP_ROW) : [];
+    .filter(([row]) => row !== (placeCtx.geometry?.HAND_ROW ?? GEO.HAND_ROW) && row !== (placeCtx.geometry?.TEMP_ROW ?? GEO.TEMP_ROW)) : [];
   useEffect(() => {
     if (!view) return undefined;
     showRange(view, cardRange?.grid, cardRange?.row, cardRange?.col, cardRange?.dir, rangeStyle(SEL_RANGE, cardRange?.healing));

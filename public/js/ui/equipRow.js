@@ -13,7 +13,8 @@ import { t } from '../../../shared/i18n.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 
-/** The five equipment pads of row 8, left to right (GEO.TEMP_C0..GEO.TEMP_C0 + GEO.TEMP_SIZE − 1). */
+/** The five equipment pads in the legacy 19×21 coordinates, left to right (GEO.TEMP_C0..GEO.TEMP_C0 + GEO.TEMP_SIZE − 1).
+ *  The live pads follow the region on screen (EquipRow reads `view.prepSlots()`); this stays the fallback / test baseline. */
 export const EQUIP_SLOT_COLS = Object.freeze(Array.from({ length: GEO.TEMP_SIZE }, (_, i) => GEO.TEMP_C0 + i));
 
 /** The item of `priv.equipHand` with this uid, or null (规程 only; 盟约 has an empty area). */
@@ -38,11 +39,16 @@ export function equipTargets(priv, slotsOf = 2) {
  * @param {{ view: any, area: Array<any>|null }} props area = m.private.equipHand
  */
 export function EquipRow({ view, area }) {
-  const g0 = useTileScreen(view, GEO.TEMP_ROW, EQUIP_SLOT_COLS[0]);
-  const g1 = useTileScreen(view, GEO.TEMP_ROW, EQUIP_SLOT_COLS[1]);
-  const g2 = useTileScreen(view, GEO.TEMP_ROW, EQUIP_SLOT_COLS[2]);
-  const g3 = useTileScreen(view, GEO.TEMP_ROW, EQUIP_SLOT_COLS[3]);
-  const g4 = useTileScreen(view, GEO.TEMP_ROW, EQUIP_SLOT_COLS[4]);
+  // The pads follow the region on screen: a native ACT3 submap keeps its equipment on temp row 1 (cols 4–8), while 盟约
+  // draws row 8 (GEO.TEMP_ROW). The view exposes the rows of its current region (render/app.js prepSlots).
+  const slots = (() => { try { return view?.prepSlots?.() || null; } catch { return null; } })();
+  const row = Number.isInteger(slots?.tempRow) ? slots.tempRow : GEO.TEMP_ROW;
+  const c0 = Number.isInteger(slots?.tempC0) ? slots.tempC0 : GEO.TEMP_C0;
+  const g0 = useTileScreen(view, row, c0);
+  const g1 = useTileScreen(view, row, c0 + 1);
+  const g2 = useTileScreen(view, row, c0 + 2);
+  const g3 = useTileScreen(view, row, c0 + 3);
+  const g4 = useTileScreen(view, row, c0 + 4);
   if (!Array.isArray(area) || !area.length) return null;
   const cells = [g0, g1, g2, g3, g4];
   return html`<div class="eqrow" data-testid="equip-row" aria-hidden="true">
