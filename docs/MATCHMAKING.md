@@ -265,7 +265,7 @@
 | `public/js/screens/room.js` | 野排房不再显示「同盟密钥」，改「野排队伍 · 对局结束后自动解散」；「同盟密钥」框显示 **公开 / 仅密钥** 徽标（`room.public`） |
 | `public/js/screens/game.js` | `commitFacing` 定时器随卸载清理 |
 | `public/js/battle/runner.js` | `clear()` 保留未送达的 `b.result`（可重发） |
-| `public/js/render/spine.js` | 转场 mix 调优（`defaultMix` 0.12→0.25、`_play` mix 0.15）；慢攻速干员 `slowOp`（一击一次、不拖成慢动作）；`_sustainedSkill()` 语义标记（**原有守卫已按上游 v0.1.3 #23 撤除**，见 §15.2） |
+| `public/js/render/spine.js` | 转场按**真实秒**换算 clip 秒（默认 0.18 s、攻击 0.12 s、形态 0.12 s、技能 0.14 s；`ctx.animRate` 2× 时 ×2），高攻速压缩下限对齐官方约 0.1×，慢攻速 `slowOp` 一击一次；`_sustainedSkill()` 语义标记（**原有守卫已按上游 v0.1.3 #23 撤除**，见 §15.2） |
 | `public/js/render/units.js` | 被裁剪单位仍衰减闪光/抖动/血条残影 |
 | `public/js/render/board3d/scene.js` `materials.js` | PMREM render target 随场景销毁；`_fitShadow` 空包围盒兜底 |
 | `public/js/render/textures.js` | 缓存命中必须是**存活**纹理（被 GC 销毁的会重建） |

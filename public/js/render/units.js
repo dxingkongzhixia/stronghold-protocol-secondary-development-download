@@ -560,6 +560,7 @@ export class UnitView {
     this.bob = Math.random() * Math.PI * 2;
     this.hovered = false; this.dimmed = false; this.lift = 0;
     this.lastAtk = -1;
+    this._seededAtk = false;   // the first attack's clock starts at deployment (no real 'atk' yet)
     // #729: the sim's own interval (`UnitInfo.atkInterval`) is authoritative when present — the clip is paced over it
     // instead of the base-record guess, and a measured gap is then ignored rather than smoothed (`atkKnown`). The event
     // path (['rate', …]) only has to keep this value current.
@@ -783,7 +784,7 @@ export class UnitView {
       this._retryAt = 0;
       let actor = null;
       try {
-        actor = new SpineActor(data, entry);
+        actor = new SpineActor(data, entry, { rate: () => this.ctx.animRate?.() || 1 });
         // a local-client operator's entry was resolved from the skeleton (spineRoles.js): the view reads the same
         // roles / clip durations (the deploy Start length, dieClipDur) from here
         if (actor.entry && actor.entry !== entry) this.entry = actor.entry;
@@ -1018,6 +1019,13 @@ export class UnitView {
   sync(s, t) {
     if (!s) return;
     if (Number.isFinite(t)) this.gameT = t;
+    // An operator's attack clock starts at its deployment, before the first 'atk' event: seed it so the first swing can
+    // start its Attack_Begin wind-up like its later rhythm. One seeded prediction at most (an operator that never finds
+    // a target must not keep swinging).
+    if (!this._seededAtk && this.lastAtk < 0 && !this.isEnemy && this.info?.kind === 'op' && Number.isFinite(this.gameT)) {
+      this.lastAtk = this.gameT;
+      this._seededAtk = true;
+    }
     // the element gauge shown (b.snap `elem`): element, fill 0..1, cooldown end (game s) and length
     this.el = typeof s.el === 'string' ? s.el : null;
     this.elFill = this.el ? s.elFill || 0 : 0; this.elUntil = this.el ? s.elUntil || 0 : 0; this.elDur = this.el ? s.elDur || 0 : 0;
@@ -1318,6 +1326,7 @@ export class UnitView {
         if (r.measured) this.atkSeen = true;
       }
       this.lastAtk = now;
+      this._seededAtk = false;
     }
     this._faceAttack(target);
     if (target) {
@@ -1355,6 +1364,7 @@ export class UnitView {
     this.atkKnown = Number.isFinite(Number(this.info && this.info.atkInterval)) && Number(this.info.atkInterval) > 0;
     this.atkInterval = startAtkInterval(this.info && this.info.atkInterval, this.atkInterval);
     this.lastAtk = -1;
+    this._seededAtk = false;
     this._windUpAt = NaN;
     if (this.actor) this.actor.interval = this.atkInterval;
   }
@@ -1407,6 +1417,7 @@ export class UnitView {
     if (!(this.gameT >= next - seq.strikeSeq / seq.ts)) return;      // not yet: the wind-up would be too early
     if (a.windUp(this.atkInterval, next - this.gameT)) {
       this._windUpAt = next;
+      if (this._seededAtk) this._seededAtk = false;
       if (this.imp) this.imp.dirty = true;
     }
   }

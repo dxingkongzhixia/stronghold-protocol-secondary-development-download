@@ -127,13 +127,30 @@ describe('the rhythm wind-up (render/units.js _predictWindUp)', () => {
 });
 
 // Owner report 2026-11-28 ("the whole project's animations feel stiff, very unlike the official chibi flow"): the
-// crossfades are in CLIP seconds, which run at the battle rate (2× real). commit 7af38673b had restored them to
-// 0.12 / 0.08 / 0.06, where an idle→attack change is a hard cut; MATCHMAKING §48 and this test keep the tuned values.
-test('transitions keep the tuned crossfades (default 0.25, attack 0.2, form change 0.15)', async () => {
-  const v = await op(AMGOAT);
-  assert.equal(v.actor.spine.stateData.defaultMix, 0.25);
+// crossfades are authored in REAL seconds and converted to Spine's clip seconds at the battle rate (2×). A mix written
+// directly in clip seconds was half as long in real time (0.2 clip = 0.1 real), a hard cut.
+test('transitions are real-time at the battle rate (default 0.18 s, attack 0.12 s, form change 0.12 s)', async () => {
+  const v = await op(AMGOAT);           // the fake ctx has no animRate: rate 1
+  assert.equal(v.actor.spine.stateData.defaultMix, 0.18);
   v.actor.attack(1.2, true);
-  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.2);
+  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.12);
   v.actor._change('Idle');
-  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.15);
+  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.12);
+  // at the real battle rate (2 game s per real s) the same real transition is twice as many clip seconds
+  v.actor.rate = () => 2;
+  v.actor.mode = 'base';
+  v.actor.attack(1.2, true);
+  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.24);
+});
+
+test('an operator\'s first attack after deployment starts its Attack_Begin wind-up', async () => {
+  const v = await op(GDGLOW);
+  v.atkInterval = 1;
+  v.atkKnown = true;
+  v.sync(SAMPLE, 1);
+  assert.equal(v.lastAtk, 1, 'the deployment seeds the attack clock');
+  v.sync(SAMPLE, 1.8);
+  v._predictWindUp();
+  assert.equal(v.actor.mode, 'attack');
+  assert.equal(v.actor.current, 'Attack_Start', 'the wind-up begin, not a strike-frame start');
 });
