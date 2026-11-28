@@ -53,7 +53,15 @@ export function createAdminRoute(ctx) {
         sendError(req, res, 404, '沙盒未安装 · sandbox not installed', 'public/dev/sandbox.html 缺失（部署时未带 public/dev）');
         return;
       }
-      res.writeHead(302, { Location: `/dev/sandbox.html?unit=${unit}&s=${skill}&stage=${stage}&wave=${wave}` });
+      // The shortcut must not drop the rest of the scenario: a version (`?version=act3autochess@V3_1`) is how the
+      // admin opens 规程's data at all, and the panel's p / mod / team / e links must survive the redirect too. The
+      // token is deliberately not forwarded (the dev page needs none, and a URL must not carry it onwards).
+      const out = new URLSearchParams({ unit, s: String(skill), stage, wave });
+      for (const k of ['version', 'mix', 'elite', 'p', 'cul', 'mod', 'row', 'col', 'dir', 'e', 'boss', 'bd', 'bhp', 'team', 'hp', 'atk', 'speed', 'seed', 'nofoe']) {
+        const v = qs.get(k);
+        if (v != null && v.length <= 400) out.set(k, v);
+      }
+      res.writeHead(302, { Location: `/dev/sandbox.html?${out.toString()}` });
       res.end();
   }
 

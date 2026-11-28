@@ -125,3 +125,15 @@ describe('the rhythm wind-up (render/units.js _predictWindUp)', () => {
     assert.ok(wound >= 0.15 - 1e-9, `wind-up attack window ${wound}`);
   });
 });
+
+// Owner report 2026-11-28 ("the whole project's animations feel stiff, very unlike the official chibi flow"): the
+// crossfades are in CLIP seconds, which run at the battle rate (2× real). commit 7af38673b had restored them to
+// 0.12 / 0.08 / 0.06, where an idle→attack change is a hard cut; MATCHMAKING §48 and this test keep the tuned values.
+test('transitions keep the tuned crossfades (default 0.25, attack 0.2, form change 0.15)', async () => {
+  const v = await op(AMGOAT);
+  assert.equal(v.actor.spine.stateData.defaultMix, 0.25);
+  v.actor.attack(1.2, true);
+  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.2);
+  v.actor._change('Idle');
+  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.15);
+});

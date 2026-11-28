@@ -5,6 +5,12 @@
 // working. New: ?p= 潜能 1–6, ?cul= 练度 0–3, ?mod= 模组, ?row= &col= &dir=, ?atk=, ?seed=, ?nofoe=1, and ?e= packs the
 // spawn groups as `key:count:interval:time:route:hp:atk;…` (the operator's own dummy stream is the default).
 
+import { isMultiRegionStage, resolveStageRegion } from '../../../shared/stageRegions.js';
+import { act3NormalWave } from '../../../shared/act3Routes.js';
+
+/** A wave route is a flyer's: data writes motion 0 WALK / 1 FLY, a normalized route spells 'FLY'. */
+const motionFly = (r) => r?.motion === 'FLY' || r?.motion === 1 || /^F/i.test(String(r?.motion ?? ''));
+
 export const SPEEDS = Object.freeze([1, 2, 4, 8]);
 export const DIRS = Object.freeze(['UP', 'RIGHT', 'DOWN', 'LEFT']);
 export const SLOTS = Object.freeze({ normal: 'chess_char_6_diy1_a', elite: 'chess_char_6_diy1_b' });
@@ -194,9 +200,13 @@ export function waveSpawns(tpl) {
  */
 export function autoPlace(stage, routes = [], boss = false) {
   const set = boss ? (stage?.deployTiles?.bossLeft ?? stage?.deployTiles?.normal) : stage?.deployTiles?.normal;
-  const walkRows = new Set(routes.filter((r) => (r?.motion ?? 'WALK') === 'WALK').map((r) => r?.start?.[0]).filter((r) => r != null));
+  // data/*.json writes the motion numerically (0 WALK / 1 FLY); only a normalized route spells 'FLY'. Comparing the
+  // raw value with the string (the old code) treated every route as flying, so the lane filter never matched and the
+  // piece landed off the enemies' path — the sandbox's "the operator never attacks" on a native stage.
+  const first = routes.find((r) => !motionFly(r));
+  const walkRow = first?.start?.[0] ?? null;
   const tiles = [...(set?.melee ?? []), ...(set?.rangedOnly ?? [])];
-  const lane = tiles.filter(([r]) => walkRows.has(r));
+  const lane = walkRow == null ? [] : tiles.filter(([r]) => r === walkRow);
   const pool = lane.length ? lane : tiles;
   const mid = 6; // the p1 half runs cols 2..10; the gate is the right end
   return pool.slice().sort((a, b) => Math.abs(a[1] - mid) - Math.abs(b[1] - mid) || a[0] - b[0])[0] ?? [10, 6];
@@ -205,11 +215,14 @@ export function autoPlace(stage, routes = [], boss = false) {
 /**
  * Build the BattleSpec of the scenario.
  * @param {object} state stateFromQuery's shape (any subset)
- * @param {{ stages?: Record<string, object>, waves?: Record<string, object>, enemies?: Record<string, object>, bosses?: Record<string, object> }} ctx
- *   the loaded data files (data.get('stages') / ('waves') / ('enemies') / ('bosses')); Maps are accepted too
+ * @param {{ stages?: Record<string, object>, waves?: Record<string, object>, enemies?: Record<string, object>, bosses?: Record<string, object>,
+ *   operatorOf?: ((charId: string) => object|null)|null }} ctx
+ *   the loaded data files (data.get('stages') / ('waves') / ('enemies') / ('bosses')); Maps are accepted too.
+ *   `operatorOf` names a catalog entry with a preset `chessId` (a version-only operator: 规程's chess records), so the
+ *   unit is that chess piece instead of a 自选 slot filled with the operator.
  * @returns {object} a JSON-safe spec for createBattleFromSpec
  */
-export function buildSpec(state, { stages = {}, waves = {}, enemies = {}, bosses = {} } = {}) {
+export function buildSpec(state, { stages = {}, waves = {}, enemies = {}, bosses = {}, operatorOf = null } = {}) {
   const s = { ...DEFAULT_STATE, ...state };
   const pick = (m, k) => (m instanceof Map ? m.get(k) : m?.[k]) ?? null;
   const stage = pick(stages, s.stage);
@@ -222,6 +235,14 @@ export function buildSpec(state, { stages = {}, waves = {}, enemies = {}, bosses
   }
   if (!stage) throw new Error(`unknown stage ${s.stage}`);
   if (!wave) throw new Error(`unknown wave template ${s.wave}`);
+  // A native act3 normal field runs on one player's 5×9 region: the round's wave is authored in that region's own
+  // coordinates and the match projects it at the boundary (server/match/match/combat.js `act3NormalWave`) before it
+  // serializes the spec. Without this the sandbox spawned every enemy along the 36×55 stage's row 0 — outside the
+  // region — so no operator ever attacked and its battle could not be compared with the real one.
+  const region = !boss && isMultiRegionStage(stage) ? resolveStageRegion(stage, { seat: 0, kind: 'normal' }) : null;
+  if (region) {
+    try { wave = act3NormalWave(stage, region, { ...wave, templateId: wave.id ?? s.wave }); } catch { /* keep the raw template */ }
+  }
   const routes = wave.routes ?? [];
   const [row, col] = s.row != null && s.col != null ? [s.row, s.col] : autoPlace(stage, routes, !!boss);
 
@@ -238,16 +259,21 @@ export function buildSpec(state, { stages = {}, waves = {}, enemies = {}, bosses
     used.add(`${t[0]},${t[1]}`);
     return t;
   };
-  const unitOf = (m, uid, at) => ({
-    uid,
-    chessId: s.elite ? SLOTS.elite : SLOTS.normal,
-    diy: { charId: m.unit, skillIndex: m.skill, ...(m.module ? { uniEquipId: m.module } : {}) },
-    row: m.row ?? at[0],
-    col: m.col ?? at[1],
-    dir: m.dir || 'RIGHT',
-    potential: m.potential ?? 6,
-    cultivate: m.cultivate ?? 0,
-  });
+  const unitOf = (m, uid, at) => {
+    // a preset chess record is the real match's unit (its own skill / module / stats); every other pick is a 自选 slot
+    const preset = operatorOf?.(m.unit) ?? null;
+    const chessId = preset?.chessId ? ((s.elite && preset.goldenChessId) || preset.chessId) : (s.elite ? SLOTS.elite : SLOTS.normal);
+    return {
+      uid,
+      chessId,
+      ...(preset?.chessId ? {} : { diy: { charId: m.unit, skillIndex: m.skill, ...(m.module ? { uniEquipId: m.module } : {}) } }),
+      row: m.row ?? at[0],
+      col: m.col ?? at[1],
+      dir: m.dir || 'RIGHT',
+      potential: m.potential ?? 6,
+      cultivate: m.cultivate ?? 0,
+    };
+  };
   const units = [unitOf({ unit: s.unit, skill: s.skill, module: s.module, row, col, dir: s.dir, potential: s.potential, cultivate: s.cultivate }, 1, [row, col])];
   for (const m of (s.team ?? []).slice(0, 3)) {
     const c = cleanMember(m);
@@ -263,9 +289,9 @@ export function buildSpec(state, { stages = {}, waves = {}, enemies = {}, bosses
       ? waveSpawns(wave)
       : (() => {
         const walkers = [...new Set((wave.spawns ?? [])
-          .filter((x) => (routes[x.routeIndex]?.motion ?? 'WALK') !== 'FLY')
+          .filter((x) => !motionFly(routes[x.routeIndex]))
           .map((x) => x.enemyKey ?? x.key))];
-        const lane = routes.findIndex((r) => (r?.motion ?? 'WALK') === 'WALK' && r?.start?.[0] === row);
+        const lane = routes.findIndex((r) => !motionFly(r) && r?.start?.[0] === row);
         return walkers.length
           ? [{ enemyKey: walkers[0], time: 2, routeIndex: Math.max(0, lane), count: 18, interval: 2.4 }]
           : waveSpawns(wave);
@@ -305,6 +331,7 @@ export function buildSpec(state, { stages = {}, waves = {}, enemies = {}, bosses
     bossSpec = { poolHp, poolMax: poolHp };
   }
 
+  const regionPlayer = region ? { regionId: region.id, ownerSlot: region.ownerSlot } : {};
   return {
     fieldId: 'sandbox',
     seed: s.seed,
@@ -312,8 +339,9 @@ export function buildSpec(state, { stages = {}, waves = {}, enemies = {}, bosses
     round: 1,
     stageId: s.stage,
     waveId: wave.id ?? s.wave,
+    ...(wave.battleRect ? { rect: { ...wave.battleRect } } : {}),
     timeLimit: boss ? null : Number(wave.maxPlayTime) || 60,
-    players: [{ playerId: 'p1', side: 'L', units }],
+    players: [{ playerId: 'p1', seat: 0, side: 'L', ...regionPlayer, units }],
     routes,
     spawns,
     enemyOverrides: overrides,

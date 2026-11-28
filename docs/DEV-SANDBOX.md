@@ -10,7 +10,7 @@
 
 | 维度 | 现在（P0） |
 |---|---|
-| 干员 | `data/backups.json` 的 `diy.operators` 全部 91 个（含 4★ 原型）；按名称/职业/charId 搜索 |
+| 干员 | `data/backups.json` 的 `diy.operators` 全部 91 个（含 4★ 原型），以及当前版本 `data/chess.json` 的预设干员记录（规程的新干员是预设棋，不是自选位）；按名称/职业/charId 搜索 |
 | 技能 | 干员实际技能表（S1/S2/S3，名称 + 描述悬浮） |
 | 练度 | 精英一/二、潜能 1–6、练度 0–3、模组（按该干员可用模组列出） |
 | 站位 | 面板网格点选、战场直接点击（合法部署格）、朝向 UP/RIGHT/DOWN/LEFT |
@@ -28,6 +28,7 @@
 
 | 参数 | 含义 | 默认 |
 |---|---|---|
+| `version` | 数据版本：`act3autochess@V3_1`、`act3autochess` 或目录名 `act3autochess-v3_1`；缺省 = 盟约（`act2autochess`） | 盟约 |
 | `unit` | 干员 charId | `char_4247_oxi` |
 | `s` | 技能下标（0 = S1） | `2` |
 | `elite` | `0` = 精英一；缺省 = 精英二 | 精英二 |
@@ -49,7 +50,7 @@
 | `seed` | 随机种子（同场景可复现） | `20261103` |
 | `speed` | `1|2|4|8` | `2` |
 
-旧链接（`?unit=&s=&stage=&wave=&mix=&elite=&hp=&speed=`）全部兼容。
+旧链接（`?unit=&s=&stage=&wave=&mix=&elite=&hp=&speed=`）全部兼容；`?version=` 会一路保留在地址栏，重载后仍是同一版本。
 
 ## 3. 操作
 
@@ -59,8 +60,8 @@
 - 面板 **BOSS**：选目标（自动切到它的模板波次）；难度决定基础血池，`血池×` 把它缩到可测大小；血池实时显示在右上角
 - 面板 **干员 → 队伍**：「+ 添加当前干员」加一名队友（最多 2 人同场），可换人/换技能；位置自动避开已占格
 - 底栏：暂停 / **单步 1 秒**（暂停状态下推进 60 tick）/ 重来 / 1–8× / 复制链接
-- 右上统计：释放次数、累计伤害、场上敌人、击杀、灼燃爆发、战斗时间
-- 页面暴露 `window.__sandbox`（`battle` / `state` / `start` / `stepSecond`）供控制台调试
+- 右上统计：释放次数、累计伤害、场上敌人、击杀、灼燃爆发、战斗时间；音效行显示语音调用次数（已播放/请求）
+- 页面暴露 `window.__sandbox`（`battle` / `state` / `start` / `stepSecond`）、`__view`、`__audio`、`__battle`、`__voiceLog` 供控制台调试
 
 ## 4. 实现
 
@@ -72,8 +73,12 @@
 | `public/dev/sandbox/panels.js` | 面板 DOM 与事件（搜索、表单、网格） |
 | `test/dev/sandbox.test.js` | URL 往返、旧参数、编组、spec 字段、自动选格 |
 
-`state.js` 的 `buildSpec(state, { stages, waves, enemies, bosses })` 直接产 `server/sim/spec.js` 的 spec：
-`players[].units[]` 的 `diy`、`potential`、`cultivate`、`row/col/dir`，`spawns`、`enemyOverrides`、`boss/bossId`、`flags.startOpCooldown=0`。
+`state.js` 的 `buildSpec(state, { stages, waves, enemies, bosses, operatorOf })` 直接产 `server/sim/spec.js` 的 spec：
+`players[].units[]` 的 `diy`（或预设棋的 `chessId`）、`potential`、`cultivate`、`row/col/dir`，`spawns`、`enemyOverrides`、`boss/bossId`、`flags.startOpCooldown=0`。
+
+原生多区域地图（规程 36×55）与真实对局走同一条边界变换：`players[0].seat = 0` + `resolveStageRegion` +
+`act3NormalWave`，并把投影后的 `wave.battleRect` 作为 `rect`。没有这三步时敌人会在 stage 的第 0 行走、
+永远进不了玩家的 5×9 区域——沙盒看起来“干员不攻击”，与真实对局不一致。
 
 ## 5. BOSS 战的地图与站位
 

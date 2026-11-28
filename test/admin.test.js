@@ -357,6 +357,10 @@ test('admin sandbox: token-gated redirect to the dev sandbox with the preset par
     assert.equal(preset.headers.get('location'), '/dev/sandbox.html?unit=char_4247_oxi&s=2&stage=act1autochess_m01&wave=act1autochess_05');
     const other = await fetch(`${base}/admin/sandbox?token=testtok&unit=char_4182_oblvns&s=1&stage=act2autochess_m02&wave=act1autochess_01`, { redirect: 'manual' });
     assert.equal(other.headers.get('location'), '/dev/sandbox.html?unit=char_4182_oblvns&s=1&stage=act2autochess_m02&wave=act1autochess_01');
+    // 规程: the version is how the admin opens act3's own data; it must survive the redirect (the token must not)
+    const act3 = await fetch(`${base}/admin/sandbox?token=testtok&unit=char_4166_varkis&s=1&stage=act3autochess_m01&wave=act3autochess_05&version=act3autochess%40V3_1`, { redirect: 'manual' });
+    assert.equal(act3.headers.get('location'), '/dev/sandbox.html?unit=char_4166_varkis&s=1&stage=act3autochess_m01&wave=act3autochess_05&version=act3autochess%40V3_1');
+    assert.ok(!act3.headers.get('location').includes('token'));
     // junk params fall back to the preset instead of reaching the page
     const junk = await fetch(`${base}/admin/sandbox?token=testtok&unit=../etc&s=9&stage=x%20y&wave=`, { redirect: 'manual' });
     assert.equal(junk.headers.get('location'), '/dev/sandbox.html?unit=char_4247_oxi&s=2&stage=act1autochess_m01&wave=act1autochess_05');

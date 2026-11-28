@@ -452,7 +452,10 @@ export class SpineActor {
       const orig = typeof sp.createGraphics === 'function' ? sp.createGraphics.bind(sp) : null;
       if (orig) sp.createGraphics = (slot, att) => { const g = orig(slot, att); if (!this.clipOn && slot.clippingContainer) { slot.clippingContainer.mask = null; g.renderable = false; } return g; };
     }
-    try { this.spine.stateData.defaultMix = 0.12; } catch { /* ignore */ }
+    // transition lengths are in CLIP seconds, which run at the battle rate (2× real): a 0.25 s mix is ~0.12 s real.
+    // 0.15 s (the value this had after 7af38673b) read as a hard cut under the forced 2× speed — every idle→attack
+    // and attack→idle change snapped, which looked stiff next to the official chibi flow (owner report 2026-11-28).
+    try { this.spine.stateData.defaultMix = 0.25; } catch { /* ignore */ }
     this.base = 'idle';
     this.mode = 'base';           // base | attack | skillBegin | deploy | die | stun | change
     this.endClip = null;          // setForm's closing clip, played as a change clip once the clock reaches endAt,
@@ -596,7 +599,7 @@ export class SpineActor {
     if (this.mode !== 'change') this.stunWanted = this.mode === 'stun';
     this.frozen = false;
     this.mode = 'change';
-    this._play(clip, false, { mix: 0.08 });
+    this._play(clip, false, { mix: 0.15 });
     this.changeUntil = this.clock + this.dur(clip);
   }
 
@@ -756,7 +759,7 @@ export class SpineActor {
     // never a flash: the window always covers at least MIN_ATTACK_TAIL (see there)
     this.attackUntil = this.clock + Math.max(MIN_ATTACK_TAIL,
       lead + (single ? Math.max(0, seqDur - strikeSeq) / plan.ts : Math.max(0.45, iv * 1.4)));
-    this._playAttackAt(plan.start, plan.tsWind, !single, 0.06);
+    this._playAttackAt(plan.start, plan.tsWind, !single, 0.2);
     this.windTs = plan.ts;
     this.windUntil = this.clock + lead;
     this.wound = true;
@@ -799,7 +802,7 @@ export class SpineActor {
       // ...and a clip with no room left after its strike starts a little earlier, so the strike frame plus the floor
       // above are what plays (never a one-frame flash)
       const from = whole ? 0 : tail < MIN_ATTACK_TAIL ? Math.max(0, seqDur - MIN_ATTACK_TAIL * ts) : strikeSeq;
-      this._playAttackAt(from, ts, !single, 0.06);
+      this._playAttackAt(from, ts, !single, 0.2);
     } else if (single) {
       const e = this.spine.state.tracks[0];
       if (e) e.timeScale = ts;
@@ -989,7 +992,7 @@ export class SpineActor {
       this.skillClipOnce = false;
       if (this.has(sk.begin)) {
         this.mode = 'skillBegin';
-        this._play(sk.begin, false, { mix: 0.08 });
+        this._play(sk.begin, false, { mix: 0.15 });
         this.skillBeginUntil = this.clock + this.dur(sk.begin);
         // then the skill's own idle until an attack plays its loop (community report #23); without one, the loop
         const next = this._skillIdle() || (this.has(sk.loop) ? sk.loop : null);
@@ -1002,7 +1005,7 @@ export class SpineActor {
         // through to the base clip and show no skill animation at all (player report).
         this.mode = 'skillBegin';
         this.skillClipOnce = true;
-        this._play(sk.loop, false, { mix: 0.08 });
+        this._play(sk.loop, false, { mix: 0.15 });
         this.skillBeginUntil = this.clock + Math.max(SKILL_CLIP_MIN, this.dur(sk.loop));
       } else if (this.mode === 'base') this._play(this._baseName(), true);
     } else if (!on && sk) {
@@ -1015,7 +1018,7 @@ export class SpineActor {
       this.skillClipOnce = false;
       if (this.has(sk.end)) {
         this.mode = 'skillEnd';
-        this._play(sk.end, false, { mix: 0.08 });
+        this._play(sk.end, false, { mix: 0.15 });
         this.skillEndUntil = this.clock + this.dur(sk.end);
       } else {
         this.mode = 'base';
@@ -1129,7 +1132,7 @@ export class SpineActor {
           if (pending && this.has(sk?.end)) {
             // the skill switched off inside its own clip: its End clip closes it now
             this.mode = 'skillEnd';
-            this._play(sk.end, false, { mix: 0.08 });
+            this._play(sk.end, false, { mix: 0.15 });
             this.skillEndUntil = this.clock + this.dur(sk.end);
           } else if (once || pending || !this.has(sk?.loop)) {
             // the one-shot clip is over (or the skill has no loop clip at all): rest. A Begin clip with a queued next
