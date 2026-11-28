@@ -126,21 +126,52 @@ describe('the rhythm wind-up (render/units.js _predictWindUp)', () => {
   });
 });
 
-// Owner report 2026-11-28 ("the whole project's animations feel stiff, very unlike the official chibi flow"): the
-// crossfades are authored in REAL seconds and converted to Spine's clip seconds at the battle rate (2×). A mix written
-// directly in clip seconds was half as long in real time (0.2 clip = 0.1 real), a hard cut.
-test('transitions are real-time at the battle rate (default 0.18 s, attack 0.12 s, form change 0.12 s)', async () => {
+// Owner reports 2026-11-28: first the transitions were "stiff" (clip-second mixes were half as long in real time), then
+// after the first fix "soft, no official power". The attack itself must SNAP (0.04 s real): its wind-up Begin is only
+// 0.17–0.5 clip s, so a long fade swallowed the anticipation. Idle / form changes keep the longer real-time blend.
+test('transitions are real-time at the battle rate (idle 0.18 s, attack snap 0.04 s, form change 0.12 s)', async () => {
   const v = await op(AMGOAT);           // the fake ctx has no animRate: rate 1
   assert.equal(v.actor.spine.stateData.defaultMix, 0.18);
   v.actor.attack(1.2, true);
-  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.12);
+  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.04);
   v.actor._change('Idle');
   assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.12);
   // at the real battle rate (2 game s per real s) the same real transition is twice as many clip seconds
   v.actor.rate = () => 2;
   v.actor.mode = 'base';
   v.actor.attack(1.2, true);
-  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.24);
+  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.08);
+});
+
+test('a normal attack holds its strike frame for a couple of frames (contact accent)', async () => {
+  // a swing that starts at its strike frame holds at once
+  const v = await op(GDGLOW);
+  v.actor.clipPerAttack = false;
+  v.actor.mode = 'base';
+  v.actor.attack(1.5);
+  assert.ok(v.actor.hold > 0, 'the contact hold is armed');
+  const track = () => v.actor.spine.state.tracks[0];
+  track().trackTime = 0;
+  v.actor.spine.update = (dt) => { track().trackTime += dt; };   // the fake skeleton only needs a clock here
+  v.actor.update(0.005);
+  assert.equal(track().trackTime, 0, 'the pose does not advance during the hold');
+  v.actor.update(0.1);
+  assert.ok(track().trackTime > 0, 'and it runs on after it');
+
+  // a whole clip starting from its wind-up schedules the hold for the frame its OnAttack lands
+  const a = await op(GDGLOW), b = await op(GDGLOW);
+  for (const x of [a, b]) { x.actor.mode = 'base'; x.actor.attack(1.5); x.actor.spine.update = (dt) => { x.actor.spine.state.tracks[0].trackTime += dt; }; }
+  assert.ok(b.actor.holdAt > b.actor.clock, 'the strike is ahead');
+  a.actor.holdAt = null;                                // control: no contact hold
+  a.actor.update(0.6); b.actor.update(0.6);
+  const advanced = a.actor.spine.state.tracks[0].trackTime - b.actor.spine.state.tracks[0].trackTime;
+  assert.ok(advanced >= 0.03 - 1e-6, `the hold removed ${advanced} clip s`);
+
+  // the one-off cast (a bomb drop) has no rhythm and no hold
+  const w = await op(GDGLOW);
+  w.actor.attack(1.2, true);
+  assert.equal(w.actor.hold, 0);
+  assert.equal(w.actor.holdAt, null);
 });
 
 test('an operator\'s first attack after deployment starts its Attack_Begin wind-up', async () => {

@@ -560,6 +560,8 @@ export class UnitView {
     this._downRing = null;        // { disc, track, arc, text } sprites (text: the shared label, textures.js downLabel), built on first use
     this.alpha = 1; this.fadeIn = this.prep ? 1 : 0;
     this.lunge = 0; this.lungeDir = { x: 1, y: 0 };
+    this.recoil = 0; this.recoilDir = { x: 1, y: 0 }; this.recoilK = 0;  // the blow's pushback (tiles), render only
+    this.strike = 0;                                                       // the attacker's pose pop at its OnAttack frame
     this.flash = 0;
     this.bob = Math.random() * Math.PI * 2;
     this.hovered = false; this.dimmed = false; this.lift = 0;
@@ -1343,6 +1345,7 @@ export class UnitView {
       this.lungeDir.x = dx / len; this.lungeDir.y = dy / len;
     }
     this.lunge = 1;
+    this.strike = 1;          // a 2.5 % pose pop at the swing: the weight the 2x clip loses between key poses
     if (this.actor) this.actor.attack(this.atkInterval, once); // game seconds: the actor's clock runs in game time
     if (this.imp) this.imp.dirty = true;
   }
@@ -1431,7 +1434,24 @@ export class UnitView {
     }
   }
 
-  onHit() { this.flash = 1; }
+  /**
+   * A hit landed on this unit (fx numbers `damage`): flash, and a short pushback away from the attacker. The recoil is
+   * presentation only — it never moves the tile the unit stands on, the HP bar or the sim's position — so it reads as
+   * the blow's force without touching gameplay. A DoT / aura hit has no source and only flashes.
+   * @param {UnitView|null} src the attacker's view
+   * @param {number} amount the damage dealt (scales the push on a big hit)
+   */
+  onHit(src, amount) {
+    this.flash = 1;
+    if (!src || !Number.isFinite(src.x) || !Number.isFinite(src.y)) return;
+    const dx = this.x - src.x, dy = this.y - src.y;
+    const len = Math.hypot(dx, dy);
+    if (len > 1e-6) { this.recoilDir.x = dx / len; this.recoilDir.y = dy / len; }
+    else { this.recoilDir.x = this.visFacing; this.recoilDir.y = 0; }
+    const share = this.maxHp > 0 ? Math.min(0.5, Math.max(0, Number(amount) || 0) / this.maxHp) : 0;
+    this.recoil = 1;
+    this.recoilK = (this.isEnemy ? 0.07 : 0.03) + (this.isEnemy ? 0.16 : 0.07) * share;
+  }
 
   /**
    * A channeling skill (index root ability `Channeling*`: 伊芙利特 S3, 黄 S3, 泥岩 S3, 阿 S2, 大多数 channeling 持续技能)
@@ -1731,8 +1751,19 @@ export class UnitView {
     const lungeK = this.lunge > 0 && !(this.actor && this.spineReady) ? Math.sin(this.lunge * Math.PI) * 0.12 : 0;
     this.lunge = Math.max(0, this.lunge - dt * 5);
     const lx = this.lungeDir.x * lungeK, ly = this.lungeDir.y * lungeK;
+    // a blow pushes the model a few pixels away from its author (render only: tile, HP bar and sim position stay put)
+    const recoilK = this.recoil > 0 ? Math.sin(this.recoil * Math.PI) * this.recoilK : 0;
+    this.recoil = Math.max(0, this.recoil - dt * 8);
+    const rx = this.recoilDir.x * recoilK, ry = this.recoilDir.y * recoilK;
     let bx = p.x, by = p.y;
-    if (lungeK) { const q = cam.project(this.x + lx, this.y + ly, this.z + this.hover + this.lift, LG_P); bx = q.x; by = q.y; }
+    if (lungeK || recoilK) {
+      const q = cam.project(this.x + lx + rx, this.y + ly + ry, this.z + this.hover + this.lift, LG_P);
+      bx = q.x; by = q.y;
+    }
+    // the attacker's pose pops 2.5 % at its OnAttack frame and settles inside ~0.12 s (squash keeps the feet planted)
+    const punch = this.strike > 0 ? this.strike : 0;
+    this.strike = Math.max(0, this.strike - dt * 8);
+    this.body.scale.set(1 + 0.025 * punch, 1 - 0.015 * punch);
     this.root.position.set(bx, by);
     this.root.alpha = alpha;
     this.root.zIndex = unitDepthKey(cam, this.x, this.y, this.lift);
@@ -1741,6 +1772,8 @@ export class UnitView {
     if (this._cull(bx, by, s, dt)) {
       this.flash = Math.max(0, this.flash - dt * 6);
       this.shake = Math.max(0, this.shake - dt);
+      this.recoil = Math.max(0, this.recoil - dt * 8);
+      this.strike = Math.max(0, this.strike - dt * 8);
       this.ghostHp = this.ghostHp < this.hp ? this.hp : Math.max(this.hp, this.ghostHp - this.maxHp * dt * 0.9);
       return;
     }

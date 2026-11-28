@@ -60,6 +60,21 @@ const clampN = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
  */
 const MIN_ATTACK_TAIL = 0.15;
 
+/**
+ * Attack crossfades, REAL seconds. An attack must SNAP out of idle: the wind-up Begin clip is short (灰喉 0.167 clip s,
+ * 得克萨斯 0.5), so the old 0.12 s fade swallowed the whole anticipation and the swing read as a soft drift (owner
+ * feedback 2026-11-28: no official power, limp). The return to idle is a little longer so the recovery settles.
+ */
+const MIX_ATTACK = 0.04;
+const MIX_ATTACK_END = 0.1;
+
+/**
+ * REAL seconds the strike frame is held before the clip runs on. The official skeletons bake their weight into the key
+ * poses; a 2-frame contact hold at the OnAttack frame restores the impact the compressed 2x clip passes too quickly.
+ * [ASSUMED] the official client's own pivot is inside the clip; this is a presentation-only accent (no sim effect).
+ */
+const CONTACT_HOLD = 0.03;
+
 
 /** Longest wind-up compression (× the rhythm speed) when the look-ahead is shorter than the natural wind-up. */
 export const MAX_WIND_SPEEDUP = 2.5;
@@ -471,6 +486,8 @@ export class SpineActor {
     this.skillClipOnce = false;    // skillBegin: the skill's own clip plays once (a clip with no Begin / own Idle)
     this.skillEndPending = false;  // … and the skill turned off inside it: play its End clip / base when it ends
     this.attackUntil = 0;
+    this.hold = 0;               // CONTACT_HOLD left, in clip seconds: the strike pose is held for impact
+    this.holdAt = null;          // clock time the strike of a whole-clip swing lands (the hold starts there)
     this.clock = 0;
     this.current = '';
     this.frozen = false;
@@ -718,6 +735,10 @@ export class SpineActor {
     const { begin, bd } = this._attackSeq(c);
     const o = Math.max(0, offset);
     if (begin && o < bd) {
+      // never fade through the whole anticipation: a short Begin (灰喉 0.167 clip s) gets a proportionally shorter
+      // real blend, so its key pose still shows before the loop snaps in
+      const remainReal = Math.max(0, bd - o) / Math.max(0.1, Number(this.rate()) || 1);
+      mix = Math.min(Number(mix) || 0, remainReal * 0.35);
       this._play(begin, false, { timeScale: ts, start: o, mix });
       this._queue(c.loop, loop, ts, 0);
     } else {
@@ -766,7 +787,7 @@ export class SpineActor {
     // never a flash: the window always covers at least MIN_ATTACK_TAIL (see there)
     this.attackUntil = this.clock + Math.max(MIN_ATTACK_TAIL,
       lead + (single ? Math.max(0, seqDur - strikeSeq) / plan.ts : Math.max(0.45, iv * 1.4)));
-    this._playAttackAt(plan.start, plan.tsWind, !single, 0.12);
+    this._playAttackAt(plan.start, plan.tsWind, !single, MIX_ATTACK);
     this.windTs = plan.ts;
     this.windUntil = this.clock + lead;
     this.wound = true;
@@ -799,17 +820,23 @@ export class SpineActor {
     this.attackUntil = this.clock + Math.max(tail, MIN_ATTACK_TAIL);
     this.windUntil = null;
     this.wound = false;
+    // every swing holds its contact pose for CONTACT_HOLD: one that starts at the strike holds now, a whole clip that
+    // starts from its wind-up schedules the hold for the frame its OnAttack lands
+    this.hold = 0;
+    this.holdAt = null;
+    const whole = per && this.interval >= seqDur;
+    let atStrike = wasAttacking;
     if (!wasAttacking) {
       // not wound up (no look-ahead, e.g. a batch that arrived late): the sim already resolved the hit, so show the
       // strike frame now — unless a clip-per-attack actor's rhythm leaves room for the whole clip (interval ≥ clip):
       // then the clip plays complete from its wind-up at its own speed, the strike a little late (重犯's iron ball
       // lifts before the slam; #246 by @TsangAsuna, accepted by the owner on 2026-10-07)
-      const whole = per && this.interval >= seqDur;
       if (whole) this.attackUntil = this.clock + seqDur / ts;
       // ...and a clip with no room left after its strike starts a little earlier, so the strike frame plus the floor
       // above are what plays (never a one-frame flash)
       const from = whole ? 0 : tail < MIN_ATTACK_TAIL ? Math.max(0, seqDur - MIN_ATTACK_TAIL * ts) : strikeSeq;
-      this._playAttackAt(from, ts, !single, 0.12);
+      atStrike = from >= strikeSeq - 1e-6;
+      this._playAttackAt(from, ts, !single, MIX_ATTACK);
     } else if (single) {
       const e = this.spine.state.tracks[0];
       if (e) e.timeScale = ts;
@@ -827,6 +854,8 @@ export class SpineActor {
         }
       }
     }
+    if (!once && atStrike) this.hold = Math.max(this.hold, this._mix(CONTACT_HOLD));
+    else if (!once && whole) this.holdAt = this.clock + strikeSeq / ts;
   }
 
   /**
@@ -843,8 +872,10 @@ export class SpineActor {
     const { seqDur } = this._attackSeq(a);
     this.mode = 'attack';
     this.wound = false;
+    this.hold = 0;
+    this.holdAt = null;
     this.attackUntil = this.clock + seqDur;
-    this._playAttackAt(0, 1, false, 0.12, a);
+    this._playAttackAt(0, 1, false, MIX_ATTACK, a);
     return seqDur;
   }
 
@@ -1104,6 +1135,11 @@ export class SpineActor {
 
   update(dt) {
     this.clock += dt;
+    // a whole-clip swing reached its strike frame: hold the contact pose now
+    if (this.holdAt != null && this.clock >= this.holdAt) {
+      this.holdAt = null;
+      this.hold = Math.max(this.hold, this._mix(CONTACT_HOLD));
+    }
     if (this.endClip && this.clock >= this.endAt) {
       const clip = this.endClip;
       this.endClip = null;
@@ -1125,7 +1161,7 @@ export class SpineActor {
           // a skill with its own idle: back to that idle (its end clip is for the end of the skill, setSkill(false))
           const toSkillIdle = clip === this.roles.skill && !!this._skillIdle();
           if (clip && this.has(clip.end) && !toSkillIdle) { this._play(clip.end, false); this._queue(this._baseName(), true, 0.1); }
-          else this._play(this._baseName(), true, { mix: 0.18 });
+          else this._play(this._baseName(), true, { mix: MIX_ATTACK_END });
         }
         break;
       case 'skillBegin':
@@ -1162,13 +1198,22 @@ export class SpineActor {
         break;
       default: break;
     }
+    if (this.mode !== 'attack') { this.holdAt = null; this.hold = 0; }   // no stale hold outside a swing
     // frozen (a stun without a stun clip, a death without a death or idle clip): the pose holds — but a model frozen before
     // it was ever posed (built while its unit is stunned or dead) is posed once at the current clip's first frame, never
     // left in its setup pose, which no clip shows and the impostor box does not cover (GitHub #542: 隐现's Back model
     // stands 900 units to the right of its feet in the setup pose)
+    // the contact frame holds for CONTACT_HOLD: the pose is frozen, the clock above still runs so the attack window
+    // (and the next wind-up) stay on the sim's rhythm
+    let poseDt = dt;
+    if (this.hold > 0 && !this.frozen) {
+      const h = Math.min(poseDt, this.hold);
+      this.hold -= h;
+      poseDt -= h;
+    }
     if (!this.frozen || !this._posed) {
       try {
-        this.spine.update(this.frozen ? 0 : dt);
+        this.spine.update(this.frozen ? 0 : poseDt);
         this._posed = true;               // (a first update that threw is tried again: no setup pose left on screen)
       } catch { /* a broken skeleton must not stop the frame */ }
     }

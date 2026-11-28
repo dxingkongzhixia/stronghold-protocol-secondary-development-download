@@ -81,7 +81,7 @@ export class FxNumbers {
         this.ring(view.x, view.y, view.z || 0, 0.1, 1.1, tint, 0.3);
       }
     }
-    view.onHit?.();
+    view.onHit?.(srcView, amount);
     if (this.ctx.settings?.damageNumbers === false) return;
     // Official mode (设置「官方伤害数字」): only a sim-marked red integer. Sparks and the slash stay.
     if (this.ctx.settings?.officialDamageNumbers) {
