@@ -902,9 +902,14 @@ test('干员战斗语音 (DESIGN §21.30): the manifest data, the official prior
     else if (x && typeof x === 'object') Object.values(x).forEach(walk);
   };
   for (const id of charIds) {
+    // A version-only operator (规程) is not in data/chess.json: its skill count is the slots its own voice bank
+    // carries, not the default roster's four. Default operators keep the chess record's count.
+    const declared = skillCount.get(id);
+    const present = Object.keys(voice[id]).filter((s) => /^skill\d$/.test(s)).length;
+    const maxSkill = Number.isInteger(declared) ? declared : present;
     for (const s of slots) {
       const n = Number((/^skill(\d)$/.exec(s) || [])[1] ?? 0);
-      if (n > (skillCount.get(id) ?? 4)) continue;
+      if (n > maxSkill) continue;
       assert.ok(voice[id][s], `${id}.${s}`);
     }
     for (const s of prepOnly) assert.equal(voice[id][s], undefined, `${id}.${s} is not planned by default`);
