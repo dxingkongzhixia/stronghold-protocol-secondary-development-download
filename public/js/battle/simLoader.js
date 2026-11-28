@@ -61,6 +61,14 @@ export async function loadBrowserSim({ base = '/sim/', dataBase = '/data/', fetc
   if (missing.length) throw new Error(`simulation data unavailable: ${missing.join(', ')}`);
   const raw = {};
   SIM_DATA_FILES.forEach((n, i) => { raw[n] = deepFreeze(files[i]); });
+  // `config` is not one of the sim's own files, but the content modules detect another official version's build by
+  // `config.version` (shared/versions.js isVersionData) — and act3 reuses chess ids for other operators, so without
+  // that flag every BROWSER battle of 规程 resolved the default version's tier kit (灰喉 ran 普罗旺斯's passive kit,
+  // 陨星 ran 深靛's charge kit: wrong skills, wrong skill windows, so the official skill/attack effects never played).
+  // A room's content set carries its config among the checked values; the default page's /data/config.json has no
+  // `version`, which keeps the default content exactly as before.
+  const config = data && typeof data.config === 'object' ? structuredClone(data.config) : await fetchOnce('config');
+  if (config && typeof config === 'object') raw.config = deepFreeze(config);
   simdata.setSimData(raw);
   if (typeof support.setGameData === 'function') support.setGameData(null); // re-read through the injected data
   await installSimBounds(base, raw, data ? bounds : undefined);
