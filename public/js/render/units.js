@@ -85,6 +85,7 @@ import { UF, ANIM } from '../../../shared/constants.js';
 import { SpineActor } from './spine.js';
 import { MoteRing } from './motes.js';
 import { skillAttackMode } from './skillAttack.js';
+import { planFor } from './vfx/skills.js';
 import { startAtkInterval, nextAtkInterval, clampAtkInterval } from './attackRate.js';
 import { MANIFOLD, isManifold, manifoldCopyForm, manifoldAttackForm } from './manifold.js';
 import { diamondTexture, shadowTexture, fxAtlas, tierChip, statusTexture, itemTexture, itemIconTexture, ITEM_ICON, hudRings, ringArc, downLabel, HUD_DISC, ELEMENT_RING } from './textures.js';
@@ -227,6 +228,8 @@ export const SLIDE_FRICTION = 1;
  * `CharacterAnimator.OnFinish`, when the finish state ends — docs/research/14-death-animations.md).
  */
 const DIE_FADE_TAIL = 0.55;
+/** Real seconds a model takes to turn through the mirror axis (an enemy changing lane, a target behind it). */
+const FLIP_TWEEN_S = 0.06;
 /**
  * Longest Die clip a death plays out (s): the longest enemy Die clip of data/assets.json is 盐风主教昆图斯's 7.97 s (234
  * enemy Die clips; the old 1.6 s cap cut 25 of them short — the bosses' most), and the official client plays its clip
@@ -531,6 +534,7 @@ export class UnitView {
     this.hasDir = !this.isEnemy && typeof info.dir === 'string' && DIRS.includes(info.dir.toUpperCase());
     this.facing = this.dir === 'LEFT' ? -1 : 1;
     this.visFacing = this.isEnemy ? -1 : this.facing;
+    this._flipShown = this.visFacing; // drawn facing, eased over FLIP_TWEEN_S (the model is not cut by a single-frame flip)
     this.hp = Number(info.maxHp) || 1; this.maxHp = Number(info.maxHp) || 1; this.ghostHp = this.hp;
     this.sp = 0; this.spMax = 0;
     this.ammo = null;             // [rounds left, rounds in the magazine] while an ammo skill runs (sync; b.snap `ammo`)
@@ -561,6 +565,8 @@ export class UnitView {
     this.hovered = false; this.dimmed = false; this.lift = 0;
     this.lastAtk = -1;
     this._seededAtk = false;   // the first attack's clock starts at deployment (no real 'atk' yet)
+    this._channelKey = null;
+    this._channeling = false;
     // #729: the sim's own interval (`UnitInfo.atkInterval`) is authoritative when present — the clip is paced over it
     // instead of the base-record guess, and a measured gap is then ignored rather than smoothed (`atkKnown`). The event
     // path (['rate', …]) only has to keep this value current.
@@ -789,6 +795,7 @@ export class UnitView {
         // roles / clip durations (the deploy Start length, dieClipDur) from here
         if (actor.entry && actor.entry !== entry) this.entry = actor.entry;
         actor.setSkillIndex(this.skillIndex ?? undefined);
+        if (this.info.kind === 'op' && !this.isEnemy && (this.flags & UF.SKILL)) actor.clipPerAttack = this._isChanneling();
         // Query at attack time: late index loads, skill slots and facing changes need no new model or request.
         actor.skillAttackMode = () => {
           // [ASSUMED] §34.31's cast heuristic is for operators; enemy abilities and token controllers keep their roles.
@@ -1200,7 +1207,8 @@ export class UnitView {
 
   /** The model's horizontal draw sign: −1 when it is drawn mirrored (facing left; an enemy's own quirks applied). */
   modelFlip() {
-    return (this.isEnemy ? (ENEMY_MODEL_FACES_LEFT ? -this.visFacing : this.visFacing) : this.visFacing) * (this.mirrorX ? -1 : 1);
+    const f = this._flipShown ?? this.visFacing;
+    return (this.isEnemy ? (ENEMY_MODEL_FACES_LEFT ? -f : f) : f) * (this.mirrorX ? -1 : 1);
   }
 
   /**
@@ -1255,6 +1263,7 @@ export class UnitView {
     this.hasDir = true;
     this.facing = d === 'LEFT' ? -1 : 1;
     this.visFacing = this.facing;
+    this._flipShown = this.facing; // the prep wheel snaps, it is not a combat turn
     if (this.imp) this.imp.dirty = true;
     this._syncModel();
   }
@@ -1424,9 +1433,35 @@ export class UnitView {
 
   onHit() { this.flash = 1; }
 
+  /**
+   * A channeling skill (index root ability `Channeling*`: 伊芙利特 S3, 黄 S3, 泥岩 S3, 阿 S2, 大多数 channeling 持续技能)
+   * keeps its loop at the clip's own speed: the official client does not stretch/compress it to the attack interval.
+   * The actor then plays each attack clip once (`clipPerAttack`) instead of looping it at `seqDur / interval`.
+   */
+  _isChanneling() {
+    if (this.info?.kind !== 'op' || this.isEnemy) return false;
+    const idx = this.ctx.skillAttackIndex?.();
+    const rec = this.ctx.lookupDef?.(this.info);
+    if (!idx || !rec) return false;
+    const slot = Number.isInteger(this.skillIndex) ? this.skillIndex
+      : Number.isInteger(this.info?.skillIndex) ? this.info.skillIndex : 0;
+    const key = `${this.info.spine || this.info.defId}|${slot}`;
+    if (this._channelKey === key) return this._channeling;
+    try {
+      const p = planFor(idx, { info: this.info, rec });
+      this._channeling = /^Channeling/i.test(String(p?.plan?.rootAbility || p?.plan?.rootClass || ''));
+    } catch { this._channeling = false; }
+    this._channelKey = key;
+    return this._channeling;
+  }
+
   setSkill(on) {
     if (on) this.statuses.add('skill'); else this.statuses.delete('skill');
-    if (this.actor) this.actor.setSkill(on);
+    if (this.actor) {
+      this.actor.setSkill(on);
+      // channeling: keep the clip's own speed (no attack-interval compression)
+      if (this.info?.kind === 'op' && !this.isEnemy) this.actor.clipPerAttack = !!on && this._isChanneling();
+    }
     // a cast whose animation only the Front model has: turn that model round now, the Back one after the clip (or its
     // End) played out — _skillFacesFront / _faceHold
     if (this._skillFacesFront()) {
@@ -1709,7 +1744,12 @@ export class UnitView {
       this.ghostHp = this.ghostHp < this.hp ? this.hp : Math.max(this.hp, this.ghostHp - this.maxHp * dt * 0.9);
       return;
     }
-    const flip = (this.isEnemy ? (ENEMY_MODEL_FACES_LEFT ? -this.visFacing : this.visFacing) : this.visFacing) * (this.mirrorX ? -1 : 1);
+    // ease the mirror over FLIP_TWEEN_S instead of cutting the model through a one-frame sign flip
+    const fTarget = this.visFacing;
+    const fStep = FLIP_TWEEN_S > 0 ? dt / FLIP_TWEEN_S : 1;
+    const fDiff = fTarget - this._flipShown;
+    this._flipShown = Math.abs(fDiff) <= fStep ? fTarget : this._flipShown + Math.sign(fDiff) * fStep;
+    const flip = (this.isEnemy ? (ENEMY_MODEL_FACES_LEFT ? -this._flipShown : this._flipShown) : this._flipShown) * (this.mirrorX ? -1 : 1);
     // an attack's wind-up starts on the unit's own rhythm (only a drawn unit: a culled one is not animated at all)
     this._predictWindUp();
 
