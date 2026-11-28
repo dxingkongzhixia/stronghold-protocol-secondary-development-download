@@ -128,6 +128,13 @@ export class FxLibrary {
         if (g && isObj(g['fx/prefabs']) && Object.keys(g['fx/prefabs']).length) groups = { fx: g.fx || {}, 'fx/prefabs': g['fx/prefabs'], 'fx/tex': g['fx/tex'] || {}, 'fx/mesh': g['fx/mesh'] || {} };
       }
       this.groups = groups && isObj(groups['fx/prefabs']) ? groups : null;
+      // The extraction's version tag, appended to every official fx URL: /assets/ is cache-first in the service
+      // worker and served `max-age=86400`, so a browser that cached index.json/prefabs from an older extraction kept
+      // resolving an operator the extraction has since added (or whose prefabs changed) as "no official effect" and
+      // fell back to procedural fx. The list itself is no-cache; its client stamp / prefab count busts the rest.
+      const fi = this.groups?.fx?.index;
+      this.versionTag = [list?.client, list?.count, fi?.version, fi?.prefabs]
+        .filter((v) => v != null && v !== '').map(String).join('.') || null;
       // computed once: the full set lists ~4,000 prefabs and `available` is read for every event
       this._available = false;
       if (this.groups) for (const _k in this.groups['fx/prefabs']) { this._available = true; break; }
@@ -154,7 +161,10 @@ export class FxLibrary {
   url(group, key) {
     if (group === 'fx/mesh' && this.pluginMesh.has(key)) return this.pluginMesh.get(key);
     const e = this.groups?.[group]?.[key];
-    return isObj(e) && typeof e.path === 'string' ? e.path : null;
+    if (!isObj(e) || typeof e.path !== 'string') return null;
+    const tag = this.versionTag;
+    if (!tag || !group.startsWith('fx')) return e.path;
+    return `${e.path}${e.path.includes('?') ? '&' : '?'}v=${encodeURIComponent(tag)}`;
   }
 
   has(key) { const k = String(key || '').toLowerCase(); return this.descs.has(k) || !!this.url('fx/prefabs', k); }

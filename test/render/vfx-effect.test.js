@@ -251,6 +251,21 @@ describe('library', () => {
     assert.equal(await empty.init(), false);
     assert.equal(listHasEffects({ groups: {} }), false);
   });
+
+  test('the extraction version tags every official fx URL (a stale /assets cache cannot serve an older index)', async () => {
+    const list = {
+      client: '26-11-13', count: 9,
+      groups: { fx: { index: { path: '/i.json', version: 3, prefabs: 7 } }, 'fx/prefabs': { a_key: { path: '/p/a.json' } }, 'fx/tex': {}, 'fx/mesh': {} },
+    };
+    const lib = new FxLibrary({ list, fetch: async () => ({ ok: false }) });
+    await lib.init();
+    assert.equal(lib.url('fx/prefabs', 'a_key'), '/p/a.json?v=26-11-13.9.3.7');
+    assert.equal(lib.url('fx', 'index'), '/i.json?v=26-11-13.9.3.7');
+    // a list without a version tag (an older extraction / a unit fixture) keeps the exact path
+    const old = new FxLibrary({ list: { groups: { fx: { index: { path: '/i.json' } }, 'fx/prefabs': { a_key: { path: '/p/a.json' } } } }, fetch: async () => ({ ok: false }) });
+    await old.init();
+    assert.equal(old.url('fx/prefabs', 'a_key'), '/p/a.json');
+  });
 });
 
 test('官方特效: auto is 完整 on a desktop and 精简 on touch; nothing without effects', () => {
