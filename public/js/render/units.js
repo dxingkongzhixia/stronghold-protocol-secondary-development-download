@@ -83,6 +83,7 @@
 
 import { UF, ANIM } from '../../../shared/constants.js';
 import { SpineActor } from './spine.js';
+import { spineMixFor } from './spineMix.js';
 import { MoteRing } from './motes.js';
 import { skillAttackMode } from './skillAttack.js';
 import { planFor } from './vfx/skills.js';
@@ -781,6 +782,12 @@ export class UnitView {
   _acquireSpine(entry, id, retry = false) {
     const a = this.ctx.assets;
     this.entry = entry;
+    // official Spine mix table (public/js/render/spineMix.js): attached to the manifest entry once. Local-client
+    // models and skins are not covered by this table and keep the renderer's fallback.
+    if (!entry.local && !this.info.skin) {
+      const mix = spineMixFor(id, this.entryBack);
+      if (mix && !entry.mix) entry.mix = mix;
+    }
     const req = this._spineReq = (this._spineReq || 0) + 1;
     this._spineBusy = true;
     this._spineHidden = !!globalThis.document?.hidden;
@@ -792,7 +799,14 @@ export class UnitView {
       this._retryAt = 0;
       let actor = null;
       try {
-        actor = new SpineActor(data, entry, { rate: () => this.ctx.animRate?.() || 1 });
+        actor = new SpineActor(data, entry, {
+          rate: () => this.ctx.animRate?.() || 1,
+          // official normal attacks lead with Begin only on the first attack of an engagement (operators; enemies and
+          // tokens keep their existing per-attack clip)
+          beginOnce: this.info.kind === 'op' && !this.isEnemy,
+          // non-official presentation accents (contact hold) stay off unless explicitly enabled for A/B
+          impactAccents: () => this.ctx.settings?.spineImpactAccents === true,
+        });
         // a local-client operator's entry was resolved from the skeleton (spineRoles.js): the view reads the same
         // roles / clip durations (the deploy Start length, dieClipDur) from here
         if (actor.entry && actor.entry !== entry) this.entry = actor.entry;
@@ -1345,7 +1359,8 @@ export class UnitView {
       this.lungeDir.x = dx / len; this.lungeDir.y = dy / len;
     }
     this.lunge = 1;
-    this.strike = 1;          // a 2.5 % pose pop at the swing: the weight the 2x clip loses between key poses
+    // non-official pose pop, opt-in (settings.spineImpactAccents; off by default for the official base)
+    this.strike = this.ctx.settings?.spineImpactAccents === true ? 1 : 0;
     if (this.actor) this.actor.attack(this.atkInterval, once); // game seconds: the actor's clock runs in game time
     if (this.imp) this.imp.dirty = true;
   }
@@ -1443,6 +1458,8 @@ export class UnitView {
    */
   onHit(src, amount) {
     this.flash = 1;
+    // the pushback is a presentation accent, not official data; keep it off unless explicitly enabled
+    if (this.ctx.settings?.spineImpactAccents !== true) return;
     if (!src || !Number.isFinite(src.x) || !Number.isFinite(src.y)) return;
     const dx = this.x - src.x, dy = this.y - src.y;
     const len = Math.hypot(dx, dy);
@@ -1760,10 +1777,15 @@ export class UnitView {
       const q = cam.project(this.x + lx + rx, this.y + ly + ry, this.z + this.hover + this.lift, LG_P);
       bx = q.x; by = q.y;
     }
-    // the attacker's pose pops 2.5 % at its OnAttack frame and settles inside ~0.12 s (squash keeps the feet planted)
-    const punch = this.strike > 0 ? this.strike : 0;
-    this.strike = Math.max(0, this.strike - dt * 8);
-    this.body.scale.set(1 + 0.025 * punch, 1 - 0.015 * punch);
+    // the attacker's pose pop is a presentation accent (off by default); when enabled it settles inside ~0.12 s
+    if (this.ctx.settings?.spineImpactAccents === true) {
+      const punch = this.strike > 0 ? this.strike : 0;
+      this.strike = Math.max(0, this.strike - dt * 8);
+      this.body.scale.set(1 + 0.025 * punch, 1 - 0.015 * punch);
+    } else {
+      this.strike = 0;
+      if (this.body.scale.x !== 1 || this.body.scale.y !== 1) this.body.scale.set(1, 1);
+    }
     this.root.position.set(bx, by);
     this.root.alpha = alpha;
     this.root.zIndex = unitDepthKey(cam, this.x, this.y, this.lift);

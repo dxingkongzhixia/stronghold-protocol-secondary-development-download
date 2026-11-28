@@ -265,8 +265,8 @@
 | `public/js/screens/room.js` | 野排房不再显示「同盟密钥」，改「野排队伍 · 对局结束后自动解散」；「同盟密钥」框显示 **公开 / 仅密钥** 徽标（`room.public`） |
 | `public/js/screens/game.js` | `commitFacing` 定时器随卸载清理 |
 | `public/js/battle/runner.js` | `clear()` 保留未送达的 `b.result`（可重发） |
-| `public/js/render/spine.js` | 转场按**真实秒**换算 clip 秒（待机 0.18 s、**攻击起手 0.04 s 快切**、攻击收尾 0.1 s、形态 0.12 s、技能 0.14 s；`ctx.animRate` 2× 时 ×2），攻击起手淡入不超过剩余 `Attack_Begin` 的 35%（短抬手不被吞掉）；命中帧 `CONTACT_HOLD` 0.03 s 定身；高攻速压缩下限对齐官方约 0.1×，慢攻速 `slowOp` 一击一次；channeling 技能（index root `Channeling*`）按原速播、不压缩；模型转向 60 ms 缓动；`_sustainedSkill()` 语义标记（**原有守卫已按上游 v0.1.3 #23 撤除**，见 §15.2） |
-| `public/js/render/units.js` | 受击 `onHit`：闪白 + 朝攻击者反方向 0.03–0.1 格的**受击退让**（仅表现，不动格子/血条/模拟位置）；出手 `strike` 帧 2.5% 缩放弹跳；两者均衰减约 0.12 s |
+| `public/js/render/spine.js` | 转场按客户端 `SkeletonDataAsset` 的 **defaultMix + from→to pair**（clip 秒，2× 下真实时长减半）：197/221 干员默认 **0（硬切）**，24 个有官方淡入（0.1 / 0.2 / 0.333，见 `docs/research/15-spine-animation-ab.md`）；普攻 `Attack_Begin` 只在**首次攻击**播放（`_onlyPlayBeginAnimWhenFirstAttack`），之后直接循环，移动/眩晕/技能结束/超过 1.6×间隔视为新交战；高攻速压缩下限对齐官方 0.1×；channeling 技能按原速播；模型转向 60 ms 缓动；`_sustainedSkill()` 语义标记（**原有守卫已按上游 v0.1.3 #23 撤除**，见 §15.2） |
+| `public/js/render/units.js` | 无官方表的模型（2 个缺表干员、敌人、召唤物、本地模型、皮肤）保留原真实秒 fallback；受击闪白保留；定身/2.5% 缩放/受击退让是**非官方表现增强**，默认关闭，`settings.spineImpactAccents` 可开 |
 | `public/js/render/units.js` | 被裁剪单位仍衰减闪光/抖动/血条残影 |
 | `public/js/render/board3d/scene.js` `materials.js` | PMREM render target 随场景销毁；`_fitShadow` 空包围盒兜底 |
 | `public/js/render/textures.js` | 缓存命中必须是**存活**纹理（被 GC 销毁的会重建） |

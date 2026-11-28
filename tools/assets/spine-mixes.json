@@ -1,0 +1,2381 @@
+{
+  "about": "Official Spine transition mixes, read from the local client (chararts/<charId>.ab: Front/Back SkeletonGraphic.skeletonDataAsset -> its SkeletonDataAsset defaultMix + fromAnimation/toAnimation/duration). Values are CLIP seconds. A model absent here has no official table and the renderer keeps its own fallback. Generated with UnityPy + aklz4; see docs/research/15-spine-animation-ab.md.",
+  "client": "26-10-20-11-10-38-04170990+26-11-06-12-42-25-70182449",
+  "models": {
+    "char_003_kalts": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_010_chen": {
+      "front": {
+        "default": 0.1,
+        "pairs": {
+          "Skill_3->Skill_End_3": 0
+        }
+      },
+      "back": {
+        "default": 0.1,
+        "pairs": {}
+      }
+    },
+    "char_017_huang": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1013_chen2": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Skill_1_Idle->Attack": 0.1,
+          "Skill_1_Idle->Idle": 0.1,
+          "Skill_1_Loop->Attack": 0.1,
+          "Skill_1_Loop->Idle": 0.1,
+          "Skill_1_Loop_Down->Attack": 0.1,
+          "Skill_1_Loop_Down->Idle": 0.1,
+          "Skill_Idle->Attack": 0.1,
+          "Skill_Idle->Idle": 0.1,
+          "Skill_Loop->Attack": 0.1,
+          "Skill_Loop->Idle": 0.1,
+          "Skill_Loop_Down->Attack": 0.1,
+          "Skill_Loop_Down->Idle": 0.1
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1014_nearl2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1015_aglna2": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Skill_3_Idle->Skill_3_Move": 0.1,
+          "Skill_3_Loop->Skill_3_Idle": 0.1,
+          "Skill_3_Loop->Skill_3_Move": 0.2,
+          "Skill_3_Move->Skill_3_Idle": 0.1,
+          "Skill_3_Move->Skill_3_Loop": 0.1
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Skill_3_Idle->Skill_3_Move": 0.1,
+          "Skill_3_Loop->Skill_3_Idle": 0.1,
+          "Skill_3_Loop->Skill_3_Move": 0.2,
+          "Skill_3_Move->Skill_3_Idle": 0.1,
+          "Skill_3_Move->Skill_3_Loop": 0.1
+        }
+      }
+    },
+    "char_1016_agoat2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1019_siege2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1020_reed2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1021_kroos2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1023_ghost2": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Die_B->Idle_B": 0.2,
+          "Die_B_2->Idle_B": 0.2,
+          "Idle_B->Die_B": 0.2,
+          "Idle_B->Die_B_2": 0.2
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1026_gvial2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1027_greyy2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1028_texas2": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Attack->Idle": 0.1
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Attack->Idle": 0.1
+        }
+      }
+    },
+    "char_102_texas": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Attack_Loop->Idle": 0.2,
+          "Idle->Attack_Loop": 0.2
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Attack_Loop->Idle": 0.2,
+          "Idle->Attack_Loop": 0.2
+        }
+      }
+    },
+    "char_1031_slent2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1032_excu2": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Attack_A->Idle": 0.2,
+          "Attack_B->Idle": 0.2,
+          "Attack_Down_A->Idle": 0.2,
+          "Attack_Down_B->Idle": 0.2,
+          "Idle->Attack_A": 0.2,
+          "Idle->Attack_B": 0.2,
+          "Idle->Attack_Down_A": 0.2,
+          "Idle->Attack_Down_B": 0.2
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Attack_A->Idle": 0.2,
+          "Attack_B->Idle": 0.2,
+          "Idle->Attack_A": 0.2,
+          "Idle->Attack_B": 0.2
+        }
+      }
+    },
+    "char_1033_swire2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1034_jesca2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1035_wisdel": {
+      "front": {
+        "default": 0.1,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0.1,
+        "pairs": {}
+      }
+    },
+    "char_1038_whitw2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1039_thorn2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_103_angel": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Attack->Idle": 0.2,
+          "Idle->Attack": 0.2
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Attack->Idle": 0.2,
+          "Idle->Attack": 0.2
+        }
+      }
+    },
+    "char_1040_blaze2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1041_angel2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1042_phatm2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1043_leizi2": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Skill_1_Begin->Skill_1_End": 0.2,
+          "Skill_2_Begin->Skill_2_End": 0.2,
+          "Skill_3_Begin->Skill_3_End": 0.2
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Skill_1_Begin->Skill_1_End": 0.2,
+          "Skill_2_Begin->Skill_2_End": 0.2,
+          "Skill_3_Begin->Skill_3_End": 0.2
+        }
+      }
+    },
+    "char_1044_hsgma2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1045_svash2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1046_sbell2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1047_halo2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1050_chen3": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1051_headb2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1052_kalts2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_107_liskam": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Attack_Loop->Idle": 0.1,
+          "Idle->Attack_Loop": 0.1
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Attack_Loop->Idle": 0.1,
+          "Idle->Attack_Loop": 0.1
+        }
+      }
+    },
+    "char_108_silent": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_112_siege": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_113_cqbw": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_122_beagle": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_126_shotst": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_127_estell": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_128_plosis": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Idle->Skill_Loop": 0.2,
+          "Skill_Loop->Idle": 0.333
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Idle->Skill_Loop": 0.2,
+          "Skill_Loop->Idle": 0.333
+        }
+      }
+    },
+    "char_130_doberm": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_134_ifrit": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Skill_2_Loop->Idle": 0.2,
+          "Skill_Down_2_Loop->Idle": 0.2
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Skill_2_Loop->Idle": 0.2
+        }
+      }
+    },
+    "char_136_hsguma": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_140_whitew": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_143_ghost": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_145_prove": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_147_shining": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_1502_crosly": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_150_snakek": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_171_bldsk": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_172_svrash": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_173_slchan": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_174_slbell": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_179_cgbird": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_180_amgoat": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_181_flower": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_183_skgoat": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_188_helage": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_196_sunbr": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_197_poca": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_199_yak": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_2012_typhon": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_2013_cerber": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_2014_nian": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_2015_dusk": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_2023_ling": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_2024_chyue": {
+      "front": {
+        "default": 0.1,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0.1,
+        "pairs": {}
+      }
+    },
+    "char_2025_shu": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_2026_yu": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_2027_wang": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_202_demkni": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_206_gnosis": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_213_mostma": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_222_bpipe": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Idle->Skill_2_Loop": 0.1,
+          "Idle->Skill_2_Loop_Down": 0.1,
+          "Skill_2_Loop->Idle": 0.1,
+          "Skill_2_Loop_Down->Idle": 0.1
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Idle->Skill_2_Loop": 0.1,
+          "Skill_2_Loop->Idle": 0.1
+        }
+      }
+    },
+    "char_225_haak": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_237_gravel": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_245_cello": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_248_mgllan": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_249_mlyss": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_250_phatom": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_253_greyy": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_254_vodfox": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_258_podego": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_263_skadi": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Attack->Idle": 0.2,
+          "Idle->Attack": 0.2
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_264_f12yin": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_279_excu": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_290_vigna": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_291_aglina": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Start->Idle_Charge": 0.2
+        }
+      }
+    },
+    "char_293_thorns": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_294_ayer": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_300_phenxi": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_306_leizi": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_308_swire": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_311_mudrok": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_322_lmlee": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_332_archet": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_337_utage": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_340_shwaz": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_341_sntlla": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_344_beewax": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_350_surtr": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_358_lisa": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_362_saga": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_373_lionhd": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_377_gdglow": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_381_bubble": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_388_mint": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_391_rosmon": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4009_irene": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_400_weedy": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4010_etlchi": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4011_lessng": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4013_kjera": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4016_kazema": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4026_vulpis": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4027_heyak": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4036_forcer": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Attack_Loop->Skill": 0.2,
+          "Attack_Loop_Down->Skill": 0.2,
+          "Idle->Skill": 0.2,
+          "Skill->Attack_Loop": 0.2,
+          "Skill->Attack_Loop_Down": 0.2
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Attack_Loop->Skill": 0.2,
+          "Idle->Skill": 0.2,
+          "Skill->Attack_Loop": 0.2
+        }
+      }
+    },
+    "char_4037_demetr": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4039_horn": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Idle->Skill_2_A_Loop": 0.2,
+          "Idle->Skill_2_B_Loop": 0.2,
+          "Skill_3_A_Loop->Skill_Down_3_Idle": 0.3,
+          "Skill_Down_3_Idle->Skill_3_A_Loop": 0.3
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4040_rockr": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4042_lumen": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4046_ebnhlz": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4048_doroth": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Attack->Idle_2": 0.2,
+          "Idle->Attack_2": 0.2,
+          "Idle->Idle_2": 0.2,
+          "Idle_2->Attack_2": 0.2
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Attack->Idle_2": 0.2,
+          "Idle->Attack_2": 0.2,
+          "Idle->Idle_2": 0.2,
+          "Idle_2->Attack_2": 0.2
+        }
+      }
+    },
+    "char_4051_akkord": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4054_malist": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4055_bgsnow": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4056_titi": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4058_pepe": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4064_mlynar": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4065_judge": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4072_ironmn": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4079_haini": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4080_lin": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4082_qiubai": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4087_ines": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4088_hodrer": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4098_vvana": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4100_caper": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4114_harold": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4116_blkkgt": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4117_ray": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Attack_Down_Loop->Attack_Loop": 0.1,
+          "Attack_Loop->Attack_Down_Loop": 0.1,
+          "Idle->Down_Reload_Begin": 0.1,
+          "Idle->Reload_Begin": 0.1,
+          "Skill_2_Loop->Skill_Down_2_Idle": 0.1,
+          "Skill_2_Loop->Skill_Down_2_Loop": 0.1,
+          "Skill_2_Loop->Skill_Down_2_Reload_Begin": 0.1,
+          "Skill_3_Begin->Skill_3_Reload_Loop": 0.1,
+          "Skill_3_Loop->Skill_Down_3_Loop": 0.1,
+          "Skill_3_Loop->Skill_Down_3_Reload_Begin": 0.1,
+          "Skill_3_Reload_End->Skill_3_Reload_Break": 0.1,
+          "Skill_Down_2_Idle->Skill_2_Loop": 0.1,
+          "Skill_Down_2_Loop->Skill_2_Loop": 0.1,
+          "Skill_Down_3_Begin->Skill_Down_3_Reload_Loop": 0.1,
+          "Skill_Down_3_Idle->Skill_3_Loop": 0.1,
+          "Skill_Down_3_Loop->Skill_3_Loop": 0.1,
+          "Skill_Down_3_Reload_End->Skill_Down_3_Reload_Break": 0.1
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Idle->Reload_Begin": 0.1
+        }
+      }
+    },
+    "char_4121_zuole": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4122_grabds": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4132_ascln": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4133_logos": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4134_cetsyr": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4137_udflow": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4138_narant": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4139_papyrs": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4145_ulpia": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4146_nymph": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4148_philae": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4151_tinman": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4162_cathy": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4163_rosesa": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_416_zumama": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4179_monstr": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4182_oblvns": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4191_tippi": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4193_lemuen": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4194_rmixer": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4195_radian": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4196_reckpr": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4202_haruka": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4204_mantra": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4207_branch": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_420_flamtl": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4211_snhunt": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4212_nasti": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4217_makoto": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_421_crow": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4226_veen": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4229_aphris": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4230_mcnist": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4231_clemnt": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4234_pedro": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4235_thumpy": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_423_blemsh": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4244_tocka": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4246_dminon": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_4247_oxi": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_426_billro": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_427_vigil": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_430_fartth": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_431_ashlok": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_437_mizuki": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_440_pinecn": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_446_aroma": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_450_necras": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_469_indigo": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Idle->Attack": 0.1,
+          "Idle->Attack_Charge": 0.1,
+          "Start->Attack_Charge": 0.1
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Idle->Attack": 0.1,
+          "Idle->Attack_Charge": 0.1,
+          "Start->Attack_Charge": 0.1
+        }
+      }
+    },
+    "char_472_pasngr": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_474_glady": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Skill_2_Begin->Attack": 0.1,
+          "Skill_2_Begin->Idle": 0.1,
+          "Skill_2_End->Attack": 0.1,
+          "Skill_2_End->Idle": 0.1,
+          "Skill_2_Idle->Attack": 0.1,
+          "Skill_2_Idle->Idle": 0.1,
+          "Skill_2_Loop->Attack": 0.1,
+          "Skill_2_Loop->Idle": 0.1
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Skill_2_Begin->Attack": 0.1,
+          "Skill_2_Begin->Idle": 0.1,
+          "Skill_2_End->Attack": 0.1,
+          "Skill_2_End->Idle": 0.1,
+          "Skill_2_Idle->Attack": 0.1,
+          "Skill_2_Idle->Idle": 0.1,
+          "Skill_2_Loop->Attack": 0.1,
+          "Skill_2_Loop->Idle": 0.1
+        }
+      }
+    },
+    "char_479_sleach": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_485_pallas": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_486_takila": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_491_humus": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_494_vendla": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_496_wildmn": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_498_inside": {
+      "front": {
+        "default": 0,
+        "pairs": {
+          "Skill_1_Idle->Attack_Begin": 0.1,
+          "Skill_1_Idle->Idle": 0.1,
+          "Skill_1_Loop->Attack_Begin": 0.1,
+          "Skill_1_Loop->Idle": 0.1,
+          "Skill_2_Idle->Attack_Begin": 0.1,
+          "Skill_2_Idle->Idle": 0.1,
+          "Skill_2_Loop->Attack_Begin": 0.1,
+          "Skill_2_Loop->Idle": 0.1,
+          "Skill_Down_1_Loop->Attack_Begin": 0.1,
+          "Skill_Down_1_Loop->Idle": 0.1,
+          "Skill_Down_2_Loop->Attack_Begin": 0.1,
+          "Skill_Down_2_Loop->Idle": 0.1
+        }
+      },
+      "back": {
+        "default": 0,
+        "pairs": {
+          "Skill_1_Idle->Attack_Begin": 0.1,
+          "Skill_1_Idle->Idle": 0.1,
+          "Skill_1_Loop->Attack_Begin": 0.1,
+          "Skill_1_Loop->Idle": 0.1,
+          "Skill_2_Idle->Attack_Begin": 0.1,
+          "Skill_2_Idle->Idle": 0.1,
+          "Skill_2_Loop->Attack_Begin": 0.1,
+          "Skill_2_Loop->Idle": 0.1
+        }
+      }
+    },
+    "char_600_cpione": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_601_cguard": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_602_cdfend": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_603_csnipe": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_604_ccast": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_605_cmedic": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_606_csuppo": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_607_cspec": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_608_acpion": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_609_acguad": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_610_acfend": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_611_acnipe": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_612_accast": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_613_acmedc": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_614_acsupo": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_615_acspec": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_616_pithst": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    },
+    "char_617_sharp2": {
+      "front": {
+        "default": 0,
+        "pairs": {}
+      },
+      "back": {
+        "default": 0,
+        "pairs": {}
+      }
+    }
+  }
+}

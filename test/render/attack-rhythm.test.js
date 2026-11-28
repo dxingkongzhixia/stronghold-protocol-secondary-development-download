@@ -126,26 +126,53 @@ describe('the rhythm wind-up (render/units.js _predictWindUp)', () => {
   });
 });
 
-// Owner reports 2026-11-28: first the transitions were "stiff" (clip-second mixes were half as long in real time), then
-// after the first fix "soft, no official power". The attack itself must SNAP (0.04 s real): its wind-up Begin is only
-// 0.17–0.5 clip s, so a long fade swallowed the anticipation. Idle / form changes keep the longer real-time blend.
-test('transitions are real-time at the battle rate (idle 0.18 s, attack snap 0.04 s, form change 0.12 s)', async () => {
-  const v = await op(AMGOAT);           // the fake ctx has no animRate: rate 1
-  assert.equal(v.actor.spine.stateData.defaultMix, 0.18);
-  v.actor.attack(1.2, true);
-  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.04);
-  v.actor._change('Idle');
-  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.12);
-  // at the real battle rate (2 game s per real s) the same real transition is twice as many clip seconds
-  v.actor.rate = () => 2;
-  v.actor.mode = 'base';
-  v.actor.attack(1.2, true);
-  assert.equal(v.actor.spine.state.tracks[0].mixDuration, 0.08);
+// Owner reports 2026-11-28: transitions first felt stiff, then (after guessed real-second fades) soft. The official
+// chararts SkeletonDataAssets settle it: defaultMix 0 for most models, with a few authored from -> to pairs in CLIP
+// seconds (tools/assets/spine-mixes.json). Texas 0.2, Angel 0.2, Liskarm 0.1; everything else hard-cuts.
+test('official mix tables: default 0, authored pairs in clip seconds', async () => {
+  const plain = await op(AMGOAT);       // an operator with the official table, default 0
+  assert.equal(plain.actor.mixTable?.default, 0);
+  assert.equal(plain.actor.spine.stateData.defaultMix, 0);
+  plain.actor.mode = 'base';
+  plain.actor.attack(1.2, true);
+  assert.equal(plain.actor.spine.state.tracks[0].mixDuration, 0, 'official default is a hard cut');
+
+  const texas = await op('char_102_texas');
+  const loop = texas.actor.roles.attack.loop;
+  texas.actor.mode = 'base';
+  texas.actor._play(loop, true);        // Idle -> Attack_Loop
+  assert.equal(texas.actor.spine.state.tracks[0].mixDuration, 0.2);
+  texas.actor._play('Idle', true);      // Attack_Loop -> Idle
+  assert.equal(texas.actor.spine.state.tracks[0].mixDuration, 0.2);
+  // official values are clip seconds, not real seconds: 2x playback does not double them
+  texas.actor.rate = () => 2;
+  texas.actor._play(loop, true);
+  assert.equal(texas.actor.spine.state.tracks[0].mixDuration, 0.2);
+  // an attack's End clip is not named in the table; its return to Idle uses the authored loop -> Idle pair
+  assert.equal(texas.actor._officialMix('Attack_End', 'Idle'), 0.2);
+
+  const angel = await op('char_103_angel');
+  angel.actor.mode = 'base';
+  angel.actor._play('Attack', false);   // Idle -> Attack
+  assert.equal(angel.actor.spine.state.tracks[0].mixDuration, 0.2);
+
+  const liskarm = await op('char_107_liskam');
+  liskarm.actor.mode = 'base';
+  liskarm.actor._play(liskarm.actor.roles.attack.loop, true);   // Idle -> Attack_Loop
+  assert.equal(liskarm.actor.spine.state.tracks[0].mixDuration, 0.1);
+
+  // a model with no official table keeps the renderer's real-second fallback
+  const local = await op(AMGOAT);
+  local.actor.mixTable = null;
+  local.actor.mode = 'base';
+  local.actor._play('Idle', true);
+  assert.equal(local.actor.spine.state.tracks[0].mixDuration, 0.18);
 });
 
 test('a normal attack holds its strike frame for a couple of frames (contact accent)', async () => {
   // a swing that starts at its strike frame holds at once
   const v = await op(GDGLOW);
+  v.ctx.settings.spineImpactAccents = true;
   v.actor.clipPerAttack = false;
   v.actor.mode = 'base';
   v.actor.attack(1.5);
@@ -160,7 +187,12 @@ test('a normal attack holds its strike frame for a couple of frames (contact acc
 
   // a whole clip starting from its wind-up schedules the hold for the frame its OnAttack lands
   const a = await op(GDGLOW), b = await op(GDGLOW);
-  for (const x of [a, b]) { x.actor.mode = 'base'; x.actor.attack(1.5); x.actor.spine.update = (dt) => { x.actor.spine.state.tracks[0].trackTime += dt; }; }
+  for (const x of [a, b]) {
+    x.ctx.settings.spineImpactAccents = true;
+    x.actor.mode = 'base';
+    x.actor.attack(1.5);
+    x.actor.spine.update = (dt) => { x.actor.spine.state.tracks[0].trackTime += dt; };
+  }
   assert.ok(b.actor.holdAt > b.actor.clock, 'the strike is ahead');
   a.actor.holdAt = null;                                // control: no contact hold
   a.actor.update(0.6); b.actor.update(0.6);
@@ -184,4 +216,21 @@ test('an operator\'s first attack after deployment starts its Attack_Begin wind-
   v._predictWindUp();
   assert.equal(v.actor.mode, 'attack');
   assert.equal(v.actor.current, 'Attack_Start', 'the wind-up begin, not a strike-frame start');
+});
+
+test('official begin-once: later attacks skip Begin, and moving ends the engagement', async () => {
+  const v = await op(GDGLOW);
+  assert.equal(v.actor.beginOnce, true, 'operator normal attacks');
+  v.actor.beginUsed = false;
+  v.actor.mode = 'base'; v.actor.current = 'Idle'; v.actor.wound = false;
+  assert.equal(v.actor.windUp(1.5, 0.2), true);
+  assert.equal(v.actor.current, 'Attack_Start', 'the first attack leads with Begin');
+  v.actor.beginUsed = true;
+  v.actor.mode = 'base'; v.actor.current = 'Idle'; v.actor.wound = false;
+  const ahead = v.actor.attackAhead(1.5);
+  assert.ok(ahead && ahead.bd === 0, 'the loop strike is still predicted without Begin');
+  assert.equal(v.actor.windUp(1.5, 0.2), true);
+  assert.equal(v.actor.current, v.actor.roles.attack.loop, 'the next attack goes straight to the loop');
+  v.actor.setBase('move');
+  assert.equal(v.actor.beginUsed, false, 'moving starts a new engagement');
 });

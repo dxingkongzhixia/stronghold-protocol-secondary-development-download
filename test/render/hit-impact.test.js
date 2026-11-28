@@ -44,6 +44,7 @@ const SAMPLE = { x: 5, y: 9, z: 0, hp: 1000, maxHp: 1000, sp: 0, spMax: 1, flags
 describe('hit impact feedback', () => {
   test('a hit flashes and pushes away from its author, scaled by the damage', async () => {
     const v = await op(GDGLOW);
+    v.ctx.settings.spineImpactAccents = true;
     const src = { x: 3, y: 9 };                         // the attacker is to the LEFT: the push goes right
     v.onHit(src, 20);
     assert.equal(v.flash, 1);
@@ -61,8 +62,19 @@ describe('hit impact feedback', () => {
     assert.equal(v.x, 5);
   });
 
+  test('the impact accents are off by default (official base)', async () => {
+    const v = await op(GDGLOW);
+    v.onHit({ x: 3, y: 9 }, 20);
+    assert.equal(v.flash, 1);
+    assert.equal(v.recoil, 0, 'no pushback unless enabled');
+    v.sync(SAMPLE, 1);
+    v.onAttack(null, 1, 'arrow');
+    assert.equal(v.strike, 0, 'no pose pop unless enabled');
+  });
+
   test('a source-less hit (a DoT / aura tick) only flashes', async () => {
     const v = await op(GDGLOW);
+    v.ctx.settings.spineImpactAccents = true;
     v.onHit(null, 30);
     assert.equal(v.flash, 1);
     assert.equal(v.recoil, 0);
@@ -70,6 +82,7 @@ describe('hit impact feedback', () => {
 
   test('the attacker pops at its OnAttack frame and settles', async () => {
     const v = await op(GDGLOW);
+    v.ctx.settings.spineImpactAccents = true;
     v.sync(SAMPLE, 1);
     assert.equal(v.strike, 0);
     v.onAttack(null, 1, 'arrow');
@@ -85,8 +98,10 @@ describe('hit impact feedback', () => {
 
   test('an enemy gets the heavier push, an operator the lighter one', async () => {
     const ally = await op(GDGLOW);
+    ally.ctx.settings.spineImpactAccents = true;
     ally.onHit({ x: 3, y: 9 }, 0);
     const ctx = fakeViewCtx(fake.P, { assets: store(), cam });
+    ctx.settings.spineImpactAccents = true;
     const enemy = new UnitView(ctx, { id: 2, side: 'enemy', kind: 'enemy', defId: 'enemy_1000_gopro', spine: 'enemy_1000_gopro', x: 8, y: 9, maxHp: 1000 });
     enemy.onHit({ x: 3, y: 9 }, 0);
     assert.ok(enemy.recoilK > ally.recoilK, `enemy ${enemy.recoilK} vs ally ${ally.recoilK}`);

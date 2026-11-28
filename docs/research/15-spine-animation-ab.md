@@ -1,0 +1,129 @@
+# 15 · 官方 Spine 动画转场与攻击节奏（从客户端 AB 直接读取）
+
+Owner question (2026-11-28): "你是按官方的改的？" — the answer is now split into what is read from the client
+[DATA], what is inferred from field names / public mechanics notes [STRONG], and what is **not** official
+(presentation accents). This note records the extraction so the numbers can be checked and re-run.
+
+## 0. TL;DR
+
+1. **Official transitions are mostly hard cuts.** 197 of 221 default operators have `defaultMix = 0` and no custom
+   pair. Only **24** have authored `from → to` mixes, in **clip seconds** (0.1 / 0.2 / 0.333).
+2. **`SkeletonGraphic.timeScale = 1.0`** on every inspected battle graphic; the battle **Front / Back** models point
+   at `char_<id>_SkeletonData`, which is the asset that carries the mixed pairs. The extra `Spine` object points at
+   `build_<id>_SkeletonData`, which has no custom pairs.
+3. **Normal attacks are `_timeMode = 0`** (FROM_ATTACK_SPEED) in all 629 extracted normal-attack abilities;
+   `_preDelay = 0` in 625. `_maxAnimScale` is the maximum **stretch / slowdown** (1.0, 2.0, …), not a speed-up cap;
+   the public mechanics note gives the speed-up floor as **0.1×**.
+4. **`_onlyPlayBeginAnimWhenFirstAttack = 1` in 98 of 107** begin-animation configs. Official normal attacks lead
+   with `Attack_Begin` only on the first attack of an engagement; later attacks start at the loop.
+5. The renderer now uses the 219 extracted default-operator tables (`public/js/render/spineMix.js`) and plays the
+   normal-attack Begin only on the first attack. The non-official impact accents (contact hold / pose pop / recoil)
+   are **off by default** (`settings.spineImpactAccents`, hidden A/B switch).
+
+## 1. Method [DATA]
+
+Source: a local Windows client bundle tree
+`.cache/client-bundles/<client>+<res>/Windows/chararts/*.ab` and `.../charpack/*.ab`.
+The bundles use the LZ4AK variant; `tools/local-extract/aklz4.py` registers the decoder, then UnityPy 1.25.4 reads
+the objects.
+
+For an operator `charId`:
+
+- Load `chararts/<charId>.ab`.
+- Find the `SkeletonGraphic` components (`m_Script.m_PathID = 175525945580115722`) on the `Front` and `Back`
+  GameObjects.
+- Resolve each `skeletonDataAsset` PPtr to its `SkeletonDataAsset` (`defaultMix`, `fromAnimation`, `toAnimation`,
+  `duration`).
+- Record the values only for the Front / Back asset; do not use the `build_*` asset behind the `Spine` object
+  (it has no authored pairs).
+
+The same bundles' `charpack/<charId>.ab` hold the ability components: `_timeMode`, `_preDelay`, `_maxAnimScale`,
+`_minAnimScale`, `_beginAnim`, `_oneshotAnim`, `_endAnim`, `_onlyPlayBeginAnimWhenFirstAttack`,
+`_recalculatePlaybackSpeed`, `_convertCastEndToAttachFinish`.
+
+The output is `tools/assets/spine-mixes.json` (source data, 219 models) and the generated
+`public/js/render/spineMix.js` (runtime table). The runtime imports the generated module directly; `data/assets.json`
+is untouched, so a machine without the client bundles still builds and runs.
+
+## 2. Mix table [DATA]
+
+| Measure | Value |
+|---|---|
+| Default operators in `data/assets.json` | 221 |
+| Extracted mix tables | 219 |
+| No client table (renderer fallback) | `char_1012_skadi2`, `char_4228_closur` |
+| `defaultMix = 0`, no pairs | 197 / 221 |
+| Authored mixes | 24 / 221 |
+| All `SkeletonDataAsset` values (including skins) | 1363 × 0.0, 7 × 0.1, 2 × 0.2 |
+| All `SkeletonGraphic.timeScale` | 1.0 (1372) |
+| Assets with any `from`/`to` pair | 58 |
+
+Representative authored pairs:
+
+| operator | pair | clip seconds |
+|---|---|---|
+| `char_102_texas` 得克萨斯 | `Idle -> Attack_Loop`, `Attack_Loop -> Idle` | 0.2 |
+| `char_103_angel` 能天使 | `Idle -> Attack`, `Attack -> Idle` | 0.2 |
+| `char_107_liskam` 临光 | `Idle -> Attack_Loop`, `Attack_Loop -> Idle` | 0.1 |
+| `char_1013_chen2` 陈2 | `Skill_Loop/Skill_1_Loop -> Idle/Attack` | 0.1 |
+| `char_134_ifrit` 伊芙利特 | `Skill_2_Loop -> Idle` (Front also `Skill_Down_2_Loop`) | 0.2 |
+| `char_1015_aglna2` 安洁莉娜2 | `Skill_3_Loop ↔ Skill_3_Move` | 0.1 / 0.2 |
+| `char_1023_ghost2` 幽灵鲨2 | `Idle_B ↔ Die_B` | 0.2 |
+| `char_128_plosis` 白面鸮 | `Idle -> Skill_Loop` 0.2, `Skill_Loop -> Idle` 0.333 | 0.2 / 0.333 |
+
+The values are **clip seconds**. In the 2× battle the clip clock runs twice as fast, so a 0.2 clip mix is 0.1 real
+seconds — the renderer must not multiply these values by the battle rate.
+
+## 3. Normal-attack ability fields [DATA]
+
+629 normal-attack abilities (`_animKey = 'Attack'`):
+
+| Field | Distribution |
+|---|---|
+| `_timeMode` | 629 × 0 (FROM_ATTACK_SPEED) |
+| `_preDelay` | 625 × 0; 2 × 0.2, 1 × 0.5, 1 × 0.533 |
+| `_maxAnimScale` | 1.0 ×424, -1 ×124, 2.0 ×41, 1.1 ×27, 1.5 ×6, 1.2 ×4, 1.3 ×3 |
+| `_minAnimScale` (only some abilities carry it) | -1 ×107, 1.0 ×1 |
+| `_beginAnim` configs | 107, of which `_onlyPlayBeginAnimWhenFirstAttack = 1`: 98 |
+| `_beginAnim` names | `Attack_Begin` ×67, `Attack_Pre` ×2, `Attack_Start` ×2, the rest skill/reload begins |
+| `_oneshotAnim` names | `Attack_Loop` ×43, `Attack` ×19, `Attack_A/B/C` ×11, the rest skill loops |
+| `_endAnim` | empty ×106, `Skill_End` ×1 |
+| `_recalculatePlaybackSpeed` (cast abilities) | 0 ×1241, 1 ×2 |
+| `_convertCastEndToAttachFinish` | 0 ×1216, 1 ×27 |
+| `_preDelayFactor` | 0 ×1241, 1.16 ×2 |
+
+`_maxAnimScale` is the maximum **stretch** (slower than 1×) for a slow attack; the public mechanics note says a
+FROM_ATTACK_SPEED animation may stretch up to `maxAnimScale` and shrink down to **0.1×**. It is not an upper
+speed-up cap. `-1` is a “not set / class default” value in this dump and is not treated as a number.
+
+## 4. What the renderer now does
+
+- `public/js/render/spineMix.js`: the 219-model official table. A model in `OFFICIAL_SPINE_MIX` with no
+  `SPINE_MIXES` entry is `{ default: 0, pairs: {} }` — a hard cut.
+- `SpineActor._officialMix(from, to)`: exact pair in clip seconds, else `default`. An attack's `End` clip is not in
+  the table; `Attack_End -> Idle` falls back to the authored `Attack_Loop -> Idle` pair so Texas / Liskarm keep their
+  official fade.
+- `SpineActor.beginOnce` (operators): `Attack_Begin` plays on the first attack of an engagement. Later attacks skip
+  it; `attackAhead` still predicts the loop's strike. Moving, a stun, a skill ending, a redeploy / death / revive,
+  or a stale gap (`> 1.6 × interval`) starts a new engagement.
+- Models with no table (the two missing operators, enemies, tokens, local-client models, skins) keep the renderer's
+  previous real-second fallback. This is why the change is data-driven rather than a global switch.
+- `settings.spineImpactAccents` (default false) gates the non-official contact hold / pose pop / recoil.
+
+## 5. Evidence levels and open gaps
+
+**[DATA]** the numbers in §2 and §3; Front/Back → `char_*_SkeletonData` PPtrs; `timeScale` 1.0.
+
+**[STRONG]** the runtime uses these tables as-is: the Front/Back graphics reference the mixed asset, and
+`SkeletonDataAsset.defaultMix` is the Spine runtime's `AnimationStateData.DefaultMix` input. The field names
+`_onlyPlayBeginAnimWhenFirstAttack`, `_timeMode`, `_preDelay`, `_maxAnimScale` match the public mechanics note
+("FROM_ATTACK_SPEED, stretch up to maxAnimScale, shrink to 0.1, channeling loops at default speed").
+
+**[NOT VERIFIED]** the `CharacterAnimator` code path that consumes the ability fields was not disassembled here, so
+we cannot exclude a runtime override of `defaultMix`. The exact reset condition for “first attack” is inferred
+(engagement ends on move / stun / skill end / stale gap), not read from code. `Attack_End` usage for normal attacks
+is also inferred; the official `_endAnim` is empty for 106/107 begin configs. Two operators have no extractable
+Front/Back table and keep the fallback.
+
+**[NOT OFFICIAL]** the previous 0.18 s idle / 0.04 s attack guesses, the 0.03 s contact hold, the 2.5 % pose pop and
+the hit recoil. They remain opt-in only.

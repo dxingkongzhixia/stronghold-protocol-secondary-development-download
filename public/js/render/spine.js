@@ -455,6 +455,15 @@ export class SpineActor {
     this.entry = entry;
     this.roles = entry.anims || {};
     this.durations = entry.animations || {};
+    // Official transition table (tools/assets/spine-mixes.json through fetch-assets -> entry.mix): values are CLIP
+    // seconds. `null` = this model has no official table, so the renderer keeps its own real-second fallback.
+    this.mixTable = entry.mix && typeof entry.mix === 'object' ? entry.mix : null;
+    // Official normal attacks play their wind-up Begin only on the first attack of an engagement (_onlyPlayBeginAnimWhenFirstAttack).
+    this.beginOnce = opts.beginOnce === true;
+    this.beginUsed = false;
+    this.lastAttackAt = -Infinity;
+    // Presentation accents (contact hold / pose pop / recoil) are NOT official; they are opt-in for A/B comparison.
+    this.impactAccents = typeof opts.impactAccents === 'function' ? opts.impactAccents : () => opts.impactAccents === true;
     this.spine = new P.spine.Spine(spineData);
     this.spine.autoUpdate = false;
     this.names = new Set((spineData.animations || []).map((a) => a.name));
@@ -471,9 +480,9 @@ export class SpineActor {
       const orig = typeof sp.createGraphics === 'function' ? sp.createGraphics.bind(sp) : null;
       if (orig) sp.createGraphics = (slot, att) => { const g = orig(slot, att); if (!this.clipOn && slot.clippingContainer) { slot.clippingContainer.mask = null; g.renderable = false; } return g; };
     }
-    // The official transition is about 0.2 real seconds. defaultMix is a fallback only (every _play sets its own
-    // rate-aware mix); keeping it in clip seconds keeps direct state changes sane too.
-    try { this.spine.stateData.defaultMix = 0.18 * this.rate(); } catch { /* ignore */ }
+    // defaultMix is a fallback only (every _play resolves its own mix). With an official table it is that table's
+    // default (clip seconds, 0 for most models); without one the renderer keeps its real-second idle fallback.
+    try { this.spine.stateData.defaultMix = this.mixTable ? (Number(this.mixTable.default) || 0) : 0.18 * this.rate(); } catch { /* ignore */ }
     this.base = 'idle';
     this.mode = 'base';           // base | attack | skillBegin | deploy | die | stun | change
     this.endClip = null;          // setForm's closing clip, played as a change clip once the clock reaches endAt,
@@ -619,7 +628,7 @@ export class SpineActor {
     if (this.mode !== 'change') this.stunWanted = this.mode === 'stun';
     this.frozen = false;
     this.mode = 'change';
-    this._play(clip, false, { mix: 0.12 });
+    this._play(clip, false, { fallback: 0.12 });
     this.changeUntil = this.clock + this.dur(clip);
   }
 
@@ -650,14 +659,39 @@ export class SpineActor {
   /** A transition in REAL seconds → Spine's clip seconds at the current battle rate. */
   _mix(seconds) { return Math.max(0, Number(seconds) || 0) * Math.max(0.1, Number(this.rate()) || 1); }
 
-  _play(name, loop, { timeScale = 1, mix, track = 0, start = 0 } = {}) {
+  /**
+   * The official mix (`from -> to`) in CLIP seconds, or null when this model has no official table. The table's
+   * `default` is the fallback for every pair it does not name (0 for most models: the official client hard-cuts).
+   * An attack's End clip is not in the official table; the authored pair is loop -> target, so use it for end -> target.
+   */
+  _officialMix(from, to) {
+    const t = this.mixTable;
+    if (!t) return null;
+    const pairs = t.pairs || {};
+    const exact = pairs[`${from}->${to}`];
+    if (Number.isFinite(exact)) return exact;
+    const atk = this.roles.attack;
+    if (atk && atk.end && atk.loop && from === atk.end) {
+      const viaLoop = pairs[`${atk.loop}->${to}`];
+      if (Number.isFinite(viaLoop)) return viaLoop;
+    }
+    return Number.isFinite(t.default) ? t.default : 0;
+  }
+
+  /** `undefined` = official table if present, else the real-second fallback; 0 = hard cut; a number = fallback seconds. */
+  _transitionMix(name, mix, fallback) {
+    if (mix !== undefined) return mix === 0 ? 0 : this._mix(mix);
+    const official = this._officialMix(this.current, name);
+    return official !== null ? official : this._mix(fallback);
+  }
+
+  _play(name, loop, { timeScale = 1, mix, track = 0, start = 0, fallback = 0.18 } = {}) {
     if (!this.has(name)) return false;
     const st = this.spine.state;
     const e = st.setAnimation(track, name, loop);
     if (e) {
       e.timeScale = timeScale;
-      // every call names a REAL transition: undefined = the default idle↔idle blend, 0 = no blend.
-      e.mixDuration = this._mix(mix === undefined ? 0.18 : mix);
+      e.mixDuration = this._transitionMix(name, mix, fallback);
       if (start) e.trackTime = start;
     }
     this.current = name;
@@ -665,10 +699,10 @@ export class SpineActor {
     return true;
   }
 
-  _queue(name, loop, timeScale = 1, mix = 0.06) {
+  _queue(name, loop, timeScale = 1, mix, fallback = 0.06) {
     if (!this.has(name)) return false;
     const e = this.spine.state.addAnimation(0, name, loop, 0);
-    if (e) { e.timeScale = timeScale; e.mixDuration = this._mix(mix); }
+    if (e) { e.timeScale = timeScale; e.mixDuration = this._transitionMix(name, mix, fallback); }
     this._applied = false;
     return true;
   }
@@ -683,11 +717,13 @@ export class SpineActor {
     if (this.mode === 'stun') this._leaveStun();
     if (b === this.base && this.mode !== 'stun') return;
     this.base = b;
+    if (b === 'move') this._resetAttackBegin();     // moving ends the attack engagement; the next attack leads with Begin
     if (this.mode === 'base') this._play(this._baseName(), true);
   }
 
   _enterStun() {
     if (this.mode === 'stun') return;
+    this._resetAttackBegin();
     this.mode = 'stun';
     const s = this.roles.stun;
     if (s && this.has(s.loop)) {
@@ -711,12 +747,15 @@ export class SpineActor {
    * it did before the wind-up existed).
    * @param {any} clip an attack clip ({ begin, loop, end })
    */
+  /** The next normal attack starts a new engagement: its official Begin plays again. */
+  _resetAttackBegin() { this.beginUsed = false; this.lastAttackAt = -Infinity; }
+
   _attackSeq(clip, out = null) {
     const loopDur = this.dur(clip.loop);
     const hit = this._hitTime(clip.loop, loopDur);
     // the wind-up is the unit's OWN attack clip's begin — a skill's own Begin is the skill's activation (setSkill), not
     // a per-attack pose, so a skill-driven attack clip (clip !== roles.attack) adds none
-    const begin = clip === this.roles.attack && this.has(clip.begin) ? clip.begin : null;
+    const begin = clip === this.roles.attack && !(this.beginOnce && this.beginUsed) && this.has(clip.begin) ? clip.begin : null;
     const bd = begin ? this.dur(begin) : 0;
     const o = out || { begin: null, bd: 0, loopDur: 0, hit: 0, seqDur: 0, strikeSeq: 0 };
     o.begin = begin; o.bd = bd; o.loopDur = loopDur; o.hit = hit;
@@ -729,20 +768,17 @@ export class SpineActor {
    * plays from `offset` and the `loop` is queued after it, or — an offset past the begin (a wind-up shorter than it, a
    * late attack) — the `loop` starts inside itself.
    */
-  _playAttackAt(offset, ts, loop, mix, clip = null) {
+  _playAttackAt(offset, ts, loop, mix, clip = null, fallback = MIX_ATTACK) {
     const c = clip || this._attackClip();
     if (!c) return;
     const { begin, bd } = this._attackSeq(c);
     const o = Math.max(0, offset);
     if (begin && o < bd) {
-      // never fade through the whole anticipation: a short Begin (灰喉 0.167 clip s) gets a proportionally shorter
-      // real blend, so its key pose still shows before the loop snaps in
-      const remainReal = Math.max(0, bd - o) / Math.max(0.1, Number(this.rate()) || 1);
-      mix = Math.min(Number(mix) || 0, remainReal * 0.35);
-      this._play(begin, false, { timeScale: ts, start: o, mix });
+      this.beginUsed = true;           // the official Begin is consumed by this engagement
+      this._play(begin, false, { timeScale: ts, start: o, mix, fallback });
       this._queue(c.loop, loop, ts, 0);
     } else {
-      this._play(c.loop, loop, { timeScale: ts, start: bd ? o - bd : o, mix });
+      this._play(c.loop, loop, { timeScale: ts, start: bd ? o - bd : o, mix, fallback });
     }
   }
 
@@ -756,7 +792,8 @@ export class SpineActor {
     const clip = this._attackClip();
     if (!clip) return null;
     const o = this._attackSeq(clip, this._ahead || (this._ahead = { begin: null, bd: 0, loopDur: 0, hit: 0, seqDur: 0, strikeSeq: 0, ts: 1 }));
-    if (!(o.bd > 0) || !(o.strikeSeq > 0)) return null;
+    // after the first attack the official Begin is spent: predict the loop's own strike (bd 0) instead of giving up
+    if (!(o.strikeSeq > 0) || (!(o.bd > 0) && !(this.beginOnce && this.has(clip.begin)))) return null;
     const iv = clampN(Number.isFinite(interval) && interval > 0 ? interval : this.interval, 0.08, 8);
     o.ts = this.clipPerAttack ? clampN(o.seqDur / Math.min(iv, o.seqDur), 1, 4) : clampN(o.seqDur / iv, 0.1, 4);
     return o;
@@ -769,6 +806,9 @@ export class SpineActor {
    */
   windUp(interval, lead, once = false) {
     if (this.dead || this.mode === 'stun' || this.mode === 'die' || this.mode === 'change' || !(lead >= 0)) return false;
+    // a new engagement after a gap is the first attack again (official begin-once is per continuous attack state)
+    if (!once && this.beginOnce && this.beginUsed && Number.isFinite(interval) && interval > 0
+      && this.clock - this.lastAttackAt > interval * 1.6) this.beginUsed = false;
     const clip = this._attackClip();
     if (!clip) return false;
     const single = once || this.clipPerAttack;
@@ -787,10 +827,11 @@ export class SpineActor {
     // never a flash: the window always covers at least MIN_ATTACK_TAIL (see there)
     this.attackUntil = this.clock + Math.max(MIN_ATTACK_TAIL,
       lead + (single ? Math.max(0, seqDur - strikeSeq) / plan.ts : Math.max(0.45, iv * 1.4)));
-    this._playAttackAt(plan.start, plan.tsWind, !single, MIX_ATTACK);
+    this._playAttackAt(plan.start, plan.tsWind, !single, undefined);
     this.windTs = plan.ts;
     this.windUntil = this.clock + lead;
     this.wound = true;
+    this.lastAttackAt = this.clock;
     return true;
   }
 
@@ -801,9 +842,11 @@ export class SpineActor {
   attack(interval, once = false) {
     if (this.dead || this.mode === 'stun' || this.mode === 'die' || this.mode === 'change') return;   // a form change plays out
     if (!once) this.interval = clampN(Number.isFinite(interval) && interval > 0 ? interval : this.interval, 0.08, 8);
+    // a new engagement after a gap is the first attack again
+    if (!once && this.beginOnce && this.beginUsed && this.clock - this.lastAttackAt > this.interval * 1.6) this.beginUsed = false;
     const clip = this._attackClip();
     if (!clip) return;
-    const { bd, loopDur, hit, seqDur, strikeSeq } = this._attackSeq(clip);
+    const { loopDur, hit, seqDur, strikeSeq } = this._attackSeq(clip);
     const per = this.clipPerAttack && !once;
     // a slow operator (its attack interval outlasts the clip) plays the clip ONCE at its own speed, then goes back to
     // its resting state — stretching one swing over the whole interval read as a slow-motion slide (feedback)
@@ -812,7 +855,7 @@ export class SpineActor {
     // clip per attack: its own speed (ts 1), faster only when the attacks come quicker than the clip
     const ts = once || slowOp ? 1 : per ? clampN(seqDur / Math.min(this.interval, seqDur), 1, 4) : clampN(seqDur / this.interval, 0.1, 4);
     // (a clip-per-attack actor still playing the previous attack's clip was not wound up for this one)
-    const playing = this.current === clip.loop || (bd > 0 && this.current === clip.begin);
+    const playing = this.current === clip.loop || (this.has(clip.begin) && this.current === clip.begin);
     const wasAttacking = this.mode === 'attack' && playing && (!(per || slowOp) || this.wound);
     // the swing after the strike (a clip whose OnAttack frame is the loop's last gets a floor: see MIN_ATTACK_TAIL)
     const tail = Math.max(0, seqDur - strikeSeq) / ts;
@@ -836,7 +879,7 @@ export class SpineActor {
       // above are what plays (never a one-frame flash)
       const from = whole ? 0 : tail < MIN_ATTACK_TAIL ? Math.max(0, seqDur - MIN_ATTACK_TAIL * ts) : strikeSeq;
       atStrike = from >= strikeSeq - 1e-6;
-      this._playAttackAt(from, ts, !single, MIX_ATTACK);
+      this._playAttackAt(from, ts, !single, undefined);
     } else if (single) {
       const e = this.spine.state.tracks[0];
       if (e) e.timeScale = ts;
@@ -854,8 +897,10 @@ export class SpineActor {
         }
       }
     }
-    if (!once && atStrike) this.hold = Math.max(this.hold, this._mix(CONTACT_HOLD));
-    else if (!once && whole) this.holdAt = this.clock + strikeSeq / ts;
+    if (this.impactAccents() && !once && atStrike) this.hold = Math.max(this.hold, this._mix(CONTACT_HOLD));
+    else if (this.impactAccents() && !once && whole) this.holdAt = this.clock + strikeSeq / ts;
+    this.lastAttackAt = this.clock;
+    if (clip === this.roles.attack && this.beginOnce) this.beginUsed = true;
   }
 
   /**
@@ -875,7 +920,7 @@ export class SpineActor {
     this.hold = 0;
     this.holdAt = null;
     this.attackUntil = this.clock + seqDur;
-    this._playAttackAt(0, 1, false, MIX_ATTACK, a);
+    this._playAttackAt(0, 1, false, undefined, a);
     return seqDur;
   }
 
@@ -1025,16 +1070,17 @@ export class SpineActor {
     // a skill that ends as the unit (re)deploys — 乌尔比安's 【返回】 is a 【移动】 (sim Battle.moveRedeploy) right before
     // his S3's 'skill' off event — lets the deploy clip play out (then the plain idle) instead of cutting it with the End
     if (!on && this.mode === 'deploy') return;
+    if (!on) this._resetAttackBegin();      // the next normal attack after a skill leads with Begin again
     if (on && sk) {
       this.skillEndPending = false;
       this.skillClipOnce = false;
       if (this.has(sk.begin)) {
         this.mode = 'skillBegin';
-        this._play(sk.begin, false, { mix: 0.14 });
+        this._play(sk.begin, false, { fallback: 0.14 });
         this.skillBeginUntil = this.clock + this.dur(sk.begin);
         // then the skill's own idle until an attack plays its loop (community report #23); without one, the loop
         const next = this._skillIdle() || (this.has(sk.loop) ? sk.loop : null);
-        if (next) this._queue(next, true, 0.08);
+        if (next) this._queue(next, true, 1, undefined, 0.08);
       } else if (!this.has(sk.idle) && this.has(sk.loop) && sk.via !== 'attack' && sk.loop !== this.roles.attack?.loop && !this._skillIsBuffOnly()) {
         // No Begin and no own Idle: the skill's clip IS its animation (德克萨斯 剑雨 — anims.skill {begin:null,
         // loop:'Skill', end:null}, the 2.17 s clip; 58 instant skills in all). Play it once for its own length. An
@@ -1043,7 +1089,7 @@ export class SpineActor {
         // through to the base clip and show no skill animation at all (player report).
         this.mode = 'skillBegin';
         this.skillClipOnce = true;
-        this._play(sk.loop, false, { mix: 0.14 });
+        this._play(sk.loop, false, { fallback: 0.14 });
         this.skillBeginUntil = this.clock + Math.max(SKILL_CLIP_MIN, this.dur(sk.loop));
       } else if (this.mode === 'base') this._play(this._baseName(), true);
     } else if (!on && sk) {
@@ -1056,7 +1102,7 @@ export class SpineActor {
       this.skillClipOnce = false;
       if (this.has(sk.end)) {
         this.mode = 'skillEnd';
-        this._play(sk.end, false, { mix: 0.14 });
+        this._play(sk.end, false, { fallback: 0.14 });
         this.skillEndUntil = this.clock + this.dur(sk.end);
       } else {
         this.mode = 'base';
@@ -1067,6 +1113,7 @@ export class SpineActor {
 
   deploy(timeScale = 1) {
     if (this.dead) return;
+    this._resetAttackBegin();
     const d = this.roles.deploy;
     if (this.has(d) && d !== this.roles.idle) {
       this.mode = 'deploy';
@@ -1095,13 +1142,14 @@ export class SpineActor {
    */
   die() {
     if (this.dead) return 0;
+    this._resetAttackBegin();
     this.dead = true;
     this.frozen = false;
     this.mode = 'die';
     const d = this.dieClip();
-    if (d) { this._play(d, false, { mix: 0.05 }); return this.dur(d); }
+    if (d) { this._play(d, false, { fallback: 0.05 }); return this.dur(d); }
     const idle = this.has(this.roles.idle) ? this.roles.idle : this.has('Idle') ? 'Idle' : null;
-    if (idle) this._play(idle, false, { mix: 0.1, timeScale: 0 });
+    if (idle) this._play(idle, false, { fallback: 0.1, timeScale: 0 });
     else this.frozen = true;
     return 0;
   }
@@ -1128,6 +1176,7 @@ export class SpineActor {
   revive() {
     this.dead = false;
     this.frozen = false;
+    this._resetAttackBegin();
     this.mode = 'base';
     this.skillOn = false;
     this._play(this._baseName(), true);
@@ -1160,8 +1209,8 @@ export class SpineActor {
           const clip = this._attackClip() || this.roles.attack;
           // a skill with its own idle: back to that idle (its end clip is for the end of the skill, setSkill(false))
           const toSkillIdle = clip === this.roles.skill && !!this._skillIdle();
-          if (clip && this.has(clip.end) && !toSkillIdle) { this._play(clip.end, false); this._queue(this._baseName(), true, 0.1); }
-          else this._play(this._baseName(), true, { mix: MIX_ATTACK_END });
+          if (clip && this.has(clip.end) && !toSkillIdle) { this._play(clip.end, false, { fallback: 0.1 }); this._queue(this._baseName(), true, 1, undefined, 0.1); }
+          else this._play(this._baseName(), true, { fallback: MIX_ATTACK_END });
         }
         break;
       case 'skillBegin':
@@ -1175,7 +1224,7 @@ export class SpineActor {
           if (pending && this.has(sk?.end)) {
             // the skill switched off inside its own clip: its End clip closes it now
             this.mode = 'skillEnd';
-            this._play(sk.end, false, { mix: 0.14 });
+            this._play(sk.end, false, { fallback: 0.14 });
             this.skillEndUntil = this.clock + this.dur(sk.end);
           } else if (once || pending || !this.has(sk?.loop)) {
             // the one-shot clip is over (or the skill has no loop clip at all): rest. A Begin clip with a queued next
