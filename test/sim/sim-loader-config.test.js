@@ -28,3 +28,14 @@ test('loadBrowserSim keeps a content set\'s config so the version kits resolve (
   assert.equal(def.charId, 'char_367_swllow');
   assert.equal(officialKitKey(def, loaded.raw), 'char_367_swllow');
 });
+
+test('a real version room (values without config.json, only its version id) keeps the flag too', async () => {
+  const base = new URL('../../server/sim/', import.meta.url).href;
+  const values = { ...ACT3 };
+  delete values.config;
+  const loaded = await loadBrowserSim({ base, data: values, version: 'act3autochess@V3_1' });
+  assert.equal(loaded.raw.config?.version?.id, 'act3autochess@V3_1');
+  const def = loaded.ds.getChess('chess_char_1_17_a', { skillIndex: 0 });
+  assert.equal(def.charId, 'char_219_meteo');
+  assert.equal(officialKitKey(def, loaded.raw), 'char_219_meteo');
+});

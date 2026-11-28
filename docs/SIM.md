@@ -1649,8 +1649,9 @@ internal field, event, projectile queue or rendered frame. Verification results 
 ## 12. Data notes (simdata.js)
 
 Defs are normalised from data/*.json (DATA.md) with research JSON as a fallback on the Node default source; the browser
-source (`setSimData`) has no research fallback. `loadBrowserSim` also carries the content set's `config` (not one of
-`SIM_DATA_FILES`, which is what the battle itself reads): `isVersionData` checks `config.version`, and act3 reuses chess
+source (`setSimData`) has no research fallback. `loadBrowserSim` also carries the content set's `config` — or its
+`version` id when the checked values do not list `config.json` (not one of `SIM_DATA_FILES`, which is what the battle
+itself reads): `isVersionData` checks `config.version`, and act3 reuses chess
 ids for other operators — without it a browser battle resolved the DEFAULT version's tier kit (`chess_char_1_07_a` =
 普罗旺斯's passive kit instead of 灰喉's S2, `chess_char_1_17_a` = 深靛's charge kit instead of 陨星's S1), so their
 official skill windows and effects never played. `test/sim/sim-loader-config.test.js` guards it. Chess: `stats {maxHp, atk, def, res, aspd,

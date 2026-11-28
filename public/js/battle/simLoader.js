@@ -25,7 +25,7 @@ function deepFreeze(root) {
  * fetches instead, exactly as before.
  */
 let loadedScripts = false, loadedTraits = false, traitInstaller = null;
-export async function loadBrowserSim({ base = '/sim/', dataBase = '/data/', fetchFn = (...a) => globalThis.fetch(...a), data = null, cs = null, bounds = null,
+export async function loadBrowserSim({ base = '/sim/', dataBase = '/data/', fetchFn = (...a) => globalThis.fetch(...a), data = null, cs = null, bounds = null, version = null,
   scripts = [], keel = null, hashInput = null, nativeVerified = false, deferScripts = false, traitRuntimeVerified = null, reuse = null,
   reuseOwner = null } = {}) {
   // The page's store holds the original content only while `reuseOwner()` returns null: a room's content set may
@@ -67,7 +67,12 @@ export async function loadBrowserSim({ base = '/sim/', dataBase = '/data/', fetc
   // 陨星 ran 深靛's charge kit: wrong skills, wrong skill windows, so the official skill/attack effects never played).
   // A room's content set carries its config among the checked values; the default page's /data/config.json has no
   // `version`, which keeps the default content exactly as before.
-  const config = data && typeof data.config === 'object' ? structuredClone(data.config) : await fetchOnce('config');
+  // A content set's `contentFor` carries the version id beside its values (public/js/content.js), while the checked
+  // values themselves may not list `config.json`: keep the flag from either. (The sandbox passes the full config, a
+  // real version room only needs the id — the sim's version detection reads no other field.)
+  const vid = (data && typeof data.version === 'string' && data.version) || (typeof version === 'string' && version ? version : null);
+  const config = data && typeof data.config === 'object' ? structuredClone(data.config)
+    : (vid ? { version: { id: vid } } : await fetchOnce('config'));
   if (config && typeof config === 'object') raw.config = deepFreeze(config);
   simdata.setSimData(raw);
   if (typeof support.setGameData === 'function') support.setGameData(null); // re-read through the injected data
