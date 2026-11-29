@@ -87,6 +87,7 @@ import { spineMixFor } from './spineMix.js';
 import { spinePacingFor } from './spinePacing.js';
 import { spineRoleOverrideFor } from './spineRoleData.js';
 import { spineTransitionRolesFor } from './spineTransitionRoles.js';
+import { strikeSlotFor } from './spineStrikeSlots.js';
 import { MoteRing } from './motes.js';
 import { skillAttackMode } from './skillAttack.js';
 import { planFor } from './vfx/skills.js';
@@ -800,6 +801,10 @@ export class UnitView {
       const transitions = spineTransitionRolesFor(id);
       if (transitions && !entry.transitionRoles) entry.transitionRoles = transitions;
     }
+    if (!entry.local) {
+      const strike = strikeSlotFor(id);
+      if (strike && !entry.strikeSlots) entry.strikeSlots = strike;
+    }
     const req = this._spineReq = (this._spineReq || 0) + 1;
     this._spineBusy = true;
     this._spineHidden = !!globalThis.document?.hidden;
@@ -1471,7 +1476,9 @@ export class UnitView {
   _strikeClip(index) {
     if (!Number.isInteger(index) || index < 0) return null;
     const c = this.actor?.entry?.anims?.skills?.[String(index)];
-    return c && c.strike ? c : null;
+    if (c && c.strike) return c;
+    const clip = this.actor?.entry?.strikeSlots?.[index];
+    return clip ? { begin: null, loop: clip, end: null, strike: true, index } : null;
   }
 
   /** The strike clip of the cast this attack (at `now`) makes (every target's 'atk' of that tick); null otherwise. */
@@ -1484,6 +1491,8 @@ export class UnitView {
   /** The clip of an attack-turn cast: `anims.skills[slot]`, else the primary skill; null when the ability names none. */
   _turnClip(index, clip) {
     if (!(clip > 0) || !this.actor) return null;
+    const strike = this._strikeClip(index);
+    if (strike) return strike;
     const an = this.actor.entry?.anims || {};
     const c = an.skills?.[String(index)] || an.skill;
     return c && this.actor.has?.(c.loop) ? c : null;

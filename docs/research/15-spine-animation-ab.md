@@ -122,6 +122,9 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
   the full generic transition-clip dispatcher is not needed yet.
 - Models with no table (the two missing operators, enemies, tokens, local-client models, skins) keep the renderer's
   previous real-second fallback. This is why the change is data-driven rather than a global switch.
+- `public/js/render/spineStrikeSlots.js`: the three upstream attack-class skill slots (`enemy_1516_jakill`
+  `C1_Skill`/`C2_Skill`, `enemy_9019_actrpb` `Skill_b`, `enemy_9020_actrpc` `Skill_c`). `UnitView._strikeClip` reads
+  them when `entry.anims.skills` has no slot, and the cast look-ahead / `onAttack` play them in place of the attack.
 - `settings.spineImpactAccents` (default false) gates the non-official contact hold / pose pop / recoil.
 
 ## 5. Evidence levels and open gaps
@@ -167,6 +170,7 @@ This change ports those missing pieces (`render/app/windup.js`, `castStrike`, `o
 `skillBeginPending`, `windSkip` / `windCastLeft`). Our official mix table and begin-once remain ours: they are
 stronger evidence than upstream's fixed values, and the two mechanisms compose.
 
-Still open: the **data** side of strike slots. The upstream resolver marks only a few enemies' skill slots
-(`WARDEN_SKILLS`, `enemy_9019_actrpb`, `enemy_9020_actrpc`) `strike: true`; our `data/assets.json` has no such
-fields, so the new path is dormant until those roles are regenerated (a manifest rebuild with the full asset tree).
+The **data** side of strike slots is now carried by `public/js/render/spineStrikeSlots.js` for the three upstream
+entries: `enemy_1516_jakill` (`C1_Skill` / `C2_Skill`), `enemy_9019_actrpb` (`Skill_b`) and `enemy_9020_actrpc`
+(`Skill_c`). Their manifests have no `anims.skills` map, so the renderer supplies the slots; a `cast` in the attack's
+tick or turn now plays the slot clip through `castStrike` / `onCast` / `windUpCast`.
