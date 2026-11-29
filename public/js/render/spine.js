@@ -860,8 +860,10 @@ export class SpineActor {
     const clip = this._attackClip();
     if (!clip) return null;
     const o = this._attackSeq(clip, this._ahead || (this._ahead = { begin: null, bd: 0, loopDur: 0, hit: 0, seqDur: 0, strikeSeq: 0, ts: 1 }));
-    // after the first attack the official Begin is spent: predict the loop's own strike (bd 0) instead of giving up
-    if (!(o.strikeSeq > 0) || (!(o.bd > 0) && !(this.beginOnce && this.has(clip.begin)))) return null;
+    // predict a strike in any attack clip: a model with no Attack_Begin still has a pre-strike wind-up inside its
+    // Attack loop (upstream winds those up too); after the first attack an official Begin is spent (bd 0) and the loop's
+    // own strike is predicted instead of giving up
+    if (!(o.strikeSeq > 0)) return null;
     const iv = clampN(Number.isFinite(interval) && interval > 0 ? interval : this.interval, 0.08, 8);
     o.ts = this.clipPerAttack
       ? clampN(o.seqDur / iv, 1 / this.maxAnimScale, 4)

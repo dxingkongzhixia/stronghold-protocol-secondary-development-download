@@ -104,8 +104,10 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
   the table; `Attack_End -> Idle` falls back to the authored `Attack_Loop -> Idle` pair so Texas / Liskarm keep their
   official fade.
 - `SpineActor.beginOnce` (operators): `Attack_Begin` plays on the first attack of an engagement. Later attacks skip
-  it; `attackAhead` still predicts the loop's strike. Moving, a stun, a skill ending, a redeploy / death / revive,
-  or a stale gap (`> 1.6 × interval`) starts a new engagement.
+  it; `attackAhead` still predicts the loop's strike. A model with **no** Begin also predicts its loop's pre-strike
+  wind-up (upstream's look-ahead does this; the old code gave up), so the strike frame lands on the event and a
+  `preDelay` can be honoured. Moving, a stun, a skill ending, a redeploy / death / revive, or a stale gap
+  (`> 1.6 × interval`) starts a new engagement.
 - `public/js/render/spinePacing.js`: the extracted `_maxAnimScale` of 176 default operators (18 above 1). `SpineActor`
   keeps `timeScale >= 1 / maxScale`, so a slow attack stretches up to the official cap; the `attackAhead` rhythm uses
   the same floor. A model without the table keeps `maxScale = 1` (no stretch). `preDelay` now makes the wind-up wait

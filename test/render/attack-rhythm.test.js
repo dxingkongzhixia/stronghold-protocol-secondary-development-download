@@ -19,7 +19,7 @@ import { spineEntry, hasBackSpine } from '../../public/js/assets.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const assets = JSON.parse(readFileSync(path.join(ROOT, 'data/assets.json'), 'utf8'));
 const GDGLOW = 'char_377_gdglow';   // her attack IS the begin → loop → end sequence
-const AMGOAT = 'char_180_amgoat';   // a plain `Attack`, no begin — nothing to predict
+const AMGOAT = 'char_180_amgoat';   // a plain Attack, no Begin: the loop's own pre-strike wind-up is predicted   // a plain `Attack`, no begin — nothing to predict
 
 let fake, UnitView;
 before(async () => {
@@ -71,7 +71,8 @@ describe('the rhythm wind-up (render/units.js _predictWindUp)', () => {
     assert.ok(Math.abs(seq.strikeSeq - 0.6) < 1e-6, `strikeSeq ${seq.strikeSeq}`);
     assert.equal(seq.ts, 1);
     const plain = await op(AMGOAT);
-    assert.equal(plain.actor.attackAhead(1.5), null, 'no begin ⇒ nothing to predict');
+    const loopSeq = plain.actor.attackAhead(1.5);
+    assert.ok(loopSeq && loopSeq.bd === 0 && loopSeq.strikeSeq > 0, 'no Begin: predict the loop strike');
   });
 
   test('a rhythmically attacking unit starts its wind-up begin early; the real atk does not restart it', async () => {
@@ -103,11 +104,11 @@ describe('the rhythm wind-up (render/units.js _predictWindUp)', () => {
     assert.notEqual(v.actor.mode, 'attack', 'no wind-up from a stale rhythm');
   });
 
-  test('a unit whose attack has no begin never winds up from the rhythm', async () => {
+  test('a loop-only attack also winds up from the rhythm (its pre-strike wind-up)', async () => {
     const v = await op(AMGOAT);
     v.lastAtk = 0; v.atkInterval = 1.5;
     run(v, 1.4);
-    assert.notEqual(v.actor.mode, 'attack', 'nothing to predict without a begin');
+    assert.equal(v.actor.mode, 'attack', 'the loop starts before its own strike frame');
   });
 
   test('an attack never ends in the same frame it starts: the strike keeps a visible tail', async () => {
