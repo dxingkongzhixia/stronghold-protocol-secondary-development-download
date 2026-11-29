@@ -202,3 +202,85 @@ The **data** side is now carried by `spineStrikeSlots.js` and the fuller `spineE
 prefabs). Their manifests either have no `anims.skills` map or resolve the numbered names wrongly, so the renderer
 supplies the official slots; a `cast` in the attack's tick or turn now plays the slot clip through `castStrike` /
 `onCast` / `windUpCast`, and a normal skill cast swaps the actor's role set to the slot's begin/loop/end.
+
+## 7. 后续工作（当前版本并不完善）
+
+这轮不是“完成态”：它把能从当前客户端 bundle 直接取证的主要层接上了，但仍有明确缺口。下面按优先级记录。
+
+### 7.1 已完成 / 已有数据
+
+| 层 | 覆盖 |
+|---|---|
+| 官方 mix 表（`spineMix.js`） | 219 个默认干员；197 个默认硬切，24 个有 pair |
+| 攻击角色覆盖（`spineRoleData.js`） | 193 个干员；26 个显式 begin/end |
+| `_mixSettings` 缺角色（`spineTransitionRoles.js`） | 10 个模型 |
+| 攻击/形态倍速（`spineAnimationSpeeds.js`） | 4 个干员、6 个 clip |
+| 普攻 `_preDelay`（`spinePacing.js`） | 4 个干员 |
+| 技能攻击 `_preDelay`（`spineSkillPreDelays.js`） | 5 个干员（雷子的 begin/end 不用于攻击循环） |
+| 技能 `_timeMode`（`spineSkillTimeModes.js`） | 13 个 clip；当前全部是 Begin/End，没有攻击循环 |
+| 敌方技能槽（`spineEnemySkills.js`） | 12 个上游手工 prefab |
+| 敌方技能槽自动补齐（`spineEnemySkillsAuto.js`） | 59 个敌人、82 个槽位；44 个 ability 的 `animKey` 为空，仍回退 |
+| 敌方整套角色（`spineEnemyRoles.js`） | 囚犯 `enemy_1116_liprr` / `_2` 的灰色 `*3` 套 |
+
+### 7.2 明确未完成 / 有风险
+
+1. **敌方技能覆盖仍有 190 个敌人没有自动槽位**
+   `data/enemies.json` 有技能列表的敌人，`fx/index.json` 只有 59 个能映射；其余 44 个 ability 的 `animKey` 为空，
+   以及没有索引的敌人，仍走 manifest 的名字解析。下一步应把 `enm_pfb_*.ab` 的 `Graphic._animations` 作为第二来源。
+
+2. **自动槽位不推断 `strike` / `via`**
+   自动表只填 `loop`，不猜 `strike`。目前只有上游手写的 3 个 strike 条目。其他 `RangedAttack` /
+   `MultiMeleeAttack` 是否应在攻击 tick 直接播技能 clip，需要逐 prefab 验证；不能按 class 一刀切。
+
+3. **`_mixSettings` 通用调度器仍未实现**
+   现在只补了 10 个缺失/不同的 begin/end。真正的通用调度器会和现有 `setSkill`、`beginOnce`、`Attack_End`
+   重复播放；另一个已知规则 `char_322_lmlee Skill_3_Loop -> Skill_End` 的 clip 在 skeleton 里不存在，必须保留
+   现有 `Skill_3_End`。要做只能做成默认关闭的 A/B。
+
+4. **`timeMode` 目前没有实际攻击循环可验证**
+   13 个非零项全是 Begin/End；运行时已支持“非零则原速播”，但当前 roster 看不到效果。未来版本/内容集若把
+   非零 `timeMode` 放到循环上，需要重新验证 `attackAhead` / `windUp` / `attackUntil` 的边界。
+
+5. **`preDelay` 只接了普攻和技能攻击循环**
+   技能 Begin/End 的 `_preDelay`（主要雷子）没有接；官方 `_preDelay` 有时就是 Begin clip 的长度，直接延迟会
+   错位，需要逐技能确认后再做。
+
+6. **`Attack_End` 仍是推断**
+   官方 `_endAnim` 在 106/107 个抬手配置里为空；我们仍会在攻击窗口结束时播 skeleton 的 `Attack_End`。
+   对 26 个显式有 `Attack_End` 的模型是对的，但不能证明所有模型都该播。需要官方动画控制器代码或逐模型对照。
+
+7. **`_animations.loop` / `ignoreMissing` 未应用**
+   速度已应用，`loop` 标志没有单独接；`Skill_*_Loop` 的 loop=0/1 差异目前靠状态机覆盖，未逐条验证。
+
+8. **旧版 / 本地模型 / 皮肤没有官方表**
+   `spineMix`、`pacing`、`roleOverride`、`enemySkills` 只对默认 web 模型生效；本地客户端模型、皮肤、旧版模型
+   仍走各自的 fallback。需要按内容集/皮肤补数据，不能全局套默认 roster。
+
+9. **没有官方运行时覆盖的证据**
+   `CharacterAnimator` 是否在运行时覆盖 `defaultMix` / `timeScale` 仍未反编译确认；当前结论是“资产数据 + 公开
+   机制说明”的强推断，不是 1:1 代码复刻。
+
+10. **视觉回归是手动的**
+    golden 只覆盖模拟；动画手感仍靠实际对局/录像。没有自动的“官方逐帧对比”基线，后续每次调参都需要 owner
+   实际看。
+
+### 7.3 建议顺序
+
+1. **敌方 prefab 全量审计**：从 `enm_pfb_*.ab` 的 `Graphic._animations` 补 190 个敌人的技能/整套角色；
+   先 boss/精英，再普通杂兵。
+2. **strike 扩展**：只对 sim 在攻击 `before` hook 里 cast 的 ability 推断 `strike`，逐 prefab 验证，不按 class 批处理。
+3. **`_mixSettings` A/B 调度器**：默认关闭，只接管现有显式路径没覆盖的 source→target；用测试保证不重复播放。
+4. **`Attack_End` 与 `_endAnim` 对照**：优先找有 `_endAnim` 的模型，逐步决定是否保留 skeleton end clip。
+5. **`timeMode` 实战验证**：等内容集出现循环非零 timeMode 时再接。
+6. **视觉基线**：录一段官方/本地的同干员攻击，做人工帧对比，至少覆盖有 begin/end、无 begin、channeling 三类。
+
+### 7.4 验收口径
+
+每次改动画层都应至少满足：
+
+- `npm test` 全绿、`npm run test:golden` 16/16；
+- 新增数据表有“数据一致性 + 缺失 clip 回退”测试；
+- 不改变 `data/assets.json` 的默认数据（除非单独的数据提交并说明）；
+- 不改变盟约默认数据/golden；
+- 本地运行树同步后 `healthz` 200；
+- owner 实际对局确认起手/命中/收尾，而不是只看单测。
