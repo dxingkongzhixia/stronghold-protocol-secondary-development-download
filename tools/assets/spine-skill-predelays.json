@@ -1,0 +1,24 @@
+{
+  "about": "Official charpack skill-attack _preDelay by animation clip name (seconds). Only non-zero values. The renderer uses a skill attack clip's pre-delay instead of the normal-attack one while the skill is on.",
+  "client": "26-10-20-11-10-38-04170990+26-11-06-12-42-25-70182449",
+  "models": {
+    "char_1043_leizi2": {
+      "Skill_1_End": 0.1,
+      "Skill_2_End": 0.133,
+      "Skill_3_End": 0.133,
+      "Skill_1_Begin": 0.133
+    },
+    "char_107_liskam": {
+      "Skill": 0.333
+    },
+    "char_196_sunbr": {
+      "Skill": 0.533
+    },
+    "char_4027_heyak": {
+      "Skill_3_Loop": 0.5
+    },
+    "char_4202_haruka": {
+      "Skill_3_Loop_A": 0.2
+    }
+  }
+}

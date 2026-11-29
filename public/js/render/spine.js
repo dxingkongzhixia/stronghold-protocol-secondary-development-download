@@ -465,6 +465,7 @@ export class SpineActor {
     // official attack pre-delay: wait this long before starting the wind-up, then compress the wind-up enough to keep
     // the strike on the event (render/units.js passes only the remaining lead; the plan does the alignment).
     this.preDelay = Math.max(0, Number(entry.pacing?.preDelay) || 0);
+    this.skillPreDelays = entry.skillPreDelays || null;   // official skill-attack _preDelay by clip name
     // official per-clip base speeds (chararts _animations.speed): a clip's timeScale is multiplied by this, and its
     // duration/window is duration / speed
     this.animationSpeeds = entry.animationSpeeds || null;
@@ -715,6 +716,15 @@ export class SpineActor {
   /** A clip's effective duration at its official base speed, in clip seconds at 1x. */
   _clipDur(name) { return this.dur(name) / this._clipSpeed(name); }
 
+  /** The official pre-delay for this attack clip: a skill's own while its skill is on, else the normal-attack one. */
+  _attackPreDelay(clip) {
+    if (this.skillOn && clip && this.skillPreDelays) {
+      const v = this.skillPreDelays[clip.loop];
+      if (Number.isFinite(v) && v > 0) return v;
+    }
+    return this.preDelay;
+  }
+
   /**
    * The official mix (`from -> to`) in CLIP seconds, or null when this model has no official table. The table's
    * `default` is the fallback for every pair it does not name (0 for most models: the official client hard-cuts).
@@ -894,7 +904,7 @@ export class SpineActor {
     // event. Cap it at 75% of the natural window so a large pre-delay never removes the wind-up entirely.
     const tsBase = this.clipPerAttack ? clampN(seqDur / iv, 1 / this.maxAnimScale, 4) : clampN(seqDur / iv, 0.1, 4);
     const window = strikeSeq / tsBase;
-    const pre = once ? 0 : Math.min(this.preDelay, window * 0.75);
+    const pre = once ? 0 : Math.min(this._attackPreDelay(clip), window * 0.75);
     if (pre > 0 && lead > window - pre) return false;
     // clip per attack: its own speed, sped up only when the attacks come quicker than the clip (the sequence, begin
     // included, is one attack)

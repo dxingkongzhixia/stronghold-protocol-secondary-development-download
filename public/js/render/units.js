@@ -89,6 +89,7 @@ import { spineRoleOverrideFor } from './spineRoleData.js';
 import { spineTransitionRolesFor } from './spineTransitionRoles.js';
 import { strikeSlotFor } from './spineStrikeSlots.js';
 import { spineAnimationSpeedsFor } from './spineAnimationSpeeds.js';
+import { spineSkillPreDelaysFor } from './spineSkillPreDelays.js';
 import { MoteRing } from './motes.js';
 import { skillAttackMode } from './skillAttack.js';
 import { planFor } from './vfx/skills.js';
@@ -803,6 +804,8 @@ export class UnitView {
       if (transitions && !entry.transitionRoles) entry.transitionRoles = transitions;
       const speeds = spineAnimationSpeedsFor(id);
       if (speeds && !entry.animationSpeeds) entry.animationSpeeds = speeds;
+      const skillPre = spineSkillPreDelaysFor(id);
+      if (skillPre && !entry.skillPreDelays) entry.skillPreDelays = skillPre;
     }
     if (!entry.local) {
       const strike = strikeSlotFor(id);

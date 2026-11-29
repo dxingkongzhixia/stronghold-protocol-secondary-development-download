@@ -54,6 +54,11 @@ test('an official pre-delay waits before the wind-up and still starts it', () =>
   assert.equal(a.windUp(2, 1.23), false, 'too early: the official pre-delay has not elapsed');
   assert.equal(a.windUp(2, 0.59), true, 'the wind-up starts after the pre-delay');
   assert.equal(a.current, 'Attack_Start');
+
+  a.skillPreDelays = { Skill: 0.3 };
+  a.skillOn = true;
+  assert.equal(a._attackPreDelay({ loop: 'Skill' }), 0.3, 'a skill attack uses its own pre-delay');
+  assert.equal(a._attackPreDelay({ loop: 'Attack' }), 0.2, 'a normal attack falls back to the normal pre-delay');
 });
 
 test('a fast Attack_Begin shortens the attack sequence and its start offset', () => {
