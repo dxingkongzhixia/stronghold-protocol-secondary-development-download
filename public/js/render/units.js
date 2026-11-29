@@ -86,6 +86,7 @@ import { SpineActor } from './spine.js';
 import { spineMixFor } from './spineMix.js';
 import { spinePacingFor } from './spinePacing.js';
 import { spineRoleOverrideFor } from './spineRoleData.js';
+import { spineTransitionRolesFor } from './spineTransitionRoles.js';
 import { MoteRing } from './motes.js';
 import { skillAttackMode } from './skillAttack.js';
 import { planFor } from './vfx/skills.js';
@@ -796,6 +797,8 @@ export class UnitView {
       if (pacing && !entry.pacing) entry.pacing = pacing;
       const roles = spineRoleOverrideFor(id);
       if (roles && !entry.roleOverride) entry.roleOverride = roles;
+      const transitions = spineTransitionRolesFor(id);
+      if (transitions && !entry.transitionRoles) entry.transitionRoles = transitions;
     }
     const req = this._spineReq = (this._spineReq || 0) + 1;
     this._spineBusy = true;

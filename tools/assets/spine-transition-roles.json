@@ -1,0 +1,64 @@
+{
+  "about": "Official chararts DefaultSkin _mixSettings transition clips that fill a missing Attack begin/end or skill-slot begin/end in data/assets.json (source -> target plays mixAnimName). Only clips the manifest roles lack are listed; all values are skeleton clip names. Generated with UnityPy + aklz4.",
+  "client": "26-10-20-11-10-38-04170990+26-11-06-12-42-25-70182449",
+  "models": {
+    "char_1046_sbell2": {
+      "attack": {
+        "end": "Skill_2_End",
+        "begin": "Skill_2_Begin"
+      }
+    },
+    "char_2012_typhon": {
+      "skills": {
+        "1": {
+          "begin": "Skill_2_1_Begin",
+          "end": "Skill_2_1_End"
+        }
+      }
+    },
+    "char_344_beewax": {
+      "attack": {
+        "end": "Skill_End"
+      }
+    },
+    "char_388_mint": {
+      "attack": {
+        "end": "Skill_1_End"
+      }
+    },
+    "char_4064_mlynar": {
+      "attack": {
+        "end": "Skill_1_End"
+      }
+    },
+    "char_4098_vvana": {
+      "skills": {
+        "2": {
+          "end": "Skill_3_End_A"
+        }
+      }
+    },
+    "char_4121_zuole": {
+      "attack": {
+        "end": "Attack_End"
+      }
+    },
+    "char_4133_logos": {
+      "skills": {
+        "0": {
+          "end": "Skill_1_End"
+        }
+      }
+    },
+    "char_426_billro": {
+      "attack": {
+        "end": "Skill_End"
+      }
+    },
+    "char_486_takila": {
+      "attack": {
+        "end": "Skill_1_End"
+      }
+    }
+  }
+}

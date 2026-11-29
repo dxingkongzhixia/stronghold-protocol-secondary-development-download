@@ -9,6 +9,7 @@ import { installFakePixi } from './fakepixi.js';
 import { SpineActor } from '../../public/js/render/spine.js';
 import { spineEntry } from '../../public/js/assets.js';
 import { SPINE_ROLE_OVERRIDES, spineRoleOverrideFor } from '../../public/js/render/spineRoleData.js';
+import { spineTransitionRolesFor } from '../../public/js/render/spineTransitionRoles.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const assets = JSON.parse(readFileSync(path.join(ROOT, 'data/assets.json'), 'utf8'));
@@ -33,4 +34,15 @@ test('the official Attack roles are applied only when the skeleton has the clip'
   assert.equal(a.roles.attack.begin, 'Attack_Begin');
   assert.equal(a.roles.attack.end, 'Attack_End');
   assert.equal(a.has('Attack_Begin'), true);
+  a.setSkillIndex(0);
+  assert.equal(a.roles.attack.begin, 'Attack_Begin', 'the override survives _applyRoles');
+});
+
+test('a _mixSettings transition clip fills a missing attack begin/end', () => {
+  const entry = spineEntry(assets, 'char_1046_sbell2', { back: false });
+  entry.transitionRoles = spineTransitionRolesFor('char_1046_sbell2');
+  const data = { animations: Object.keys(entry.animations || {}).map((name) => ({ name })) };
+  const a = new SpineActor(data, entry);
+  assert.equal(a.roles.attack.begin, 'Skill_2_Begin');
+  assert.equal(a.roles.attack.end, 'Skill_2_End');
 });

@@ -471,16 +471,11 @@ export class SpineActor {
     this.spine = new P.spine.Spine(spineData);
     this.spine.autoUpdate = false;
     this.names = new Set((spineData.animations || []).map((a) => a.name));
-    // official chararts _animations can name an Attack_Begin / Attack_Start / Attack_Pre and an Attack_End that the
-    // generic resolver missed (斯卡蒂, 陈, 左乐, 临光2 …). Apply only clips the skeleton actually has.
-    const roleOverride = entry.roleOverride;
-    if (roleOverride && this.roles.attack) {
-      const a = { ...this.roles.attack };
-      if (roleOverride.begin && this.names.has(roleOverride.begin)) a.begin = roleOverride.begin;
-      if (roleOverride.loop && this.names.has(roleOverride.loop)) a.loop = roleOverride.loop;
-      if (roleOverride.end && this.names.has(roleOverride.end)) a.end = roleOverride.end;
-      this.roles = { ...this.roles, attack: a };
-    }
+    // official chararts _animations / _mixSettings can name an Attack_Begin / Attack_Start / Attack_Pre, an
+    // Attack_End or a skill slot's begin/end that the generic resolver missed. Patch the entry once so _applyRoles
+    // (the skill slot / Run cycle / forms) keeps the overrides too.
+    this.officialAnims = this._patchedRoles(this.entry.anims || {});
+    this.roles = this.officialAnims;
     /**
      * Clipping attachments render as stencil masks (≈1.5 ms of GPU each per frame on tiled GPUs): such skeletons
      * are drawn through the impostor atlas while clipping is on, and clipping is switched off when too many of them
@@ -564,9 +559,42 @@ export class SpineActor {
     this._applyRoles();
   }
 
+  /** The manifest roles with the official Attack / skill-slot begin/end overrides the skeleton actually has. */
+  _patchedRoles(anims) {
+    const out = { ...anims };
+    const roleOverride = this.entry?.roleOverride;
+    if (roleOverride && out.attack) {
+      const a = { ...out.attack };
+      if (roleOverride.begin && this.names.has(roleOverride.begin)) a.begin = roleOverride.begin;
+      if (roleOverride.loop && this.names.has(roleOverride.loop)) a.loop = roleOverride.loop;
+      if (roleOverride.end && this.names.has(roleOverride.end)) a.end = roleOverride.end;
+      out.attack = a;
+    }
+    const tr = this.entry?.transitionRoles;
+    if (tr?.attack && out.attack) {
+      const a = { ...out.attack };
+      if (tr.attack.begin && this.names.has(tr.attack.begin)) a.begin = tr.attack.begin;
+      if (tr.attack.end && this.names.has(tr.attack.end)) a.end = tr.attack.end;
+      out.attack = a;
+    }
+    if (tr?.skills && out.skills) {
+      const skills = { ...out.skills };
+      for (const [slot, patch] of Object.entries(tr.skills)) {
+        const c = skills[slot];
+        if (!c || !patch) continue;
+        const next = { ...c };
+        if (patch.begin && this.names.has(patch.begin)) next.begin = patch.begin;
+        if (patch.end && this.names.has(patch.end)) next.end = patch.end;
+        skills[slot] = next;
+      }
+      out.skills = skills;
+    }
+    return out;
+  }
+
   /** The unit's own roles (the manifest's, its skill slot's clip and the Run cycle applied) under the form in force. */
   _applyRoles() {
-    const anims = this.entry?.anims || {};
+    const anims = this.officialAnims || this.entry?.anims || {};
     const clip = Number.isInteger(this.skillIndex) && anims.skills ? anims.skills[String(this.skillIndex)] : null;
     const run = this.runMode && anims.run ? anims.run : null;
     const base = clip || run ? { ...anims } : anims;
@@ -577,7 +605,7 @@ export class SpineActor {
   }
 
   /** The unit's own roles: the manifest's with its skill slot's clip (setSkillIndex) and Run cycle — what a form ends in. */
-  _baseRoles() { return this.baseRoles || this.entry?.anims || {}; }
+  _baseRoles() { return this.baseRoles || this.officialAnims || this.entry?.anims || {}; }
 
   /**
    * Another clip set of the same skeleton — an enemy's mode (render/units.js FORMS: 掠海漂移体's 爬行模式 plays its *_02
