@@ -483,6 +483,9 @@ export class SpineActor {
     // Attack_End or a skill slot's begin/end that the generic resolver missed. Patch the entry once so _applyRoles
     // (the skill slot / Run cycle / forms) keeps the overrides too.
     this.officialAnims = this._patchedRoles(this.entry.anims || {});
+    if (this.entry.fullRoles) {
+      this.officialAnims = { ...this.officialAnims, ...this._filterRoles(this.entry.fullRoles) };
+    }
     this.roles = this.officialAnims;
     /**
      * Clipping attachments render as stencil masks (≈1.5 ms of GPU each per frame on tiled GPUs): such skeletons
@@ -565,6 +568,22 @@ export class SpineActor {
   setRunMode(on) {
     this.runMode = !!on;
     this._applyRoles();
+  }
+
+  /** A whole-role set with every clip checked against the skeleton (an override never points at a missing clip). */
+  _filterRoles(roles) {
+    const out = {};
+    for (const [key, v] of Object.entries(roles)) {
+      if (typeof v === 'string') {
+        if (this.names.has(v)) out[key] = v;
+      } else if (v && typeof v === 'object' && typeof v.loop === 'string') {
+        if (!this.names.has(v.loop)) continue;
+        if (v.begin && !this.names.has(v.begin)) continue;
+        if (v.end && !this.names.has(v.end)) continue;
+        out[key] = v;
+      }
+    }
+    return out;
   }
 
   /** The manifest roles with the official Attack / skill-slot begin/end overrides the skeleton actually has. */

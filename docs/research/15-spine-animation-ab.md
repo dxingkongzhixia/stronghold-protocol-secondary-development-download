@@ -140,6 +140,9 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
   before the manifest's name-resolved slots. It fixes cases where `Skill_n` does not mean slot n-1 (泥岩 slot 0
   `Skill_2` / slot 1 `Skill_1`, 昆图斯' ten Tidewater/Rockfall/SummonTentac/Doom slots, 「自在」's two ShieldBurst
   forms, etc.) and carries the strike flags. Slots whose clip the skeleton lacks are ignored in `_applyRoles`.
+- `public/js/render/spineEnemyRoles.js`: the prisoners' whole role set (`enemy_1116_liprr` / `_2`): the prefab starts
+  on the grey `Idle3` / `Attack3` / `Die3` / `Move3` collar set, not the name-resolved red set. A whole-role override
+  is filtered clip by clip; a missing clip leaves the manifest role in place.
 - `public/js/render/spineAnimationSpeeds.js`: the official `_animations.speed` multipliers (4 default operators, 6
   clips: `char_017_huang` `Skill_2_Begin` 1.75, `char_173_slchan` `Skill_Start`/`Skill_End` 2,
   `char_350_surtr` `Skill_3_Loop` 1.3, `char_358_lisa` `Skill2` 1.3).
