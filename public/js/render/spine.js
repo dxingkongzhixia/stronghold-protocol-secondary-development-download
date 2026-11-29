@@ -462,6 +462,9 @@ export class SpineActor {
     // official normal-attack pacing: _maxAnimScale is the longest STRETCH (slowdown), so timeScale >= 1/maxScale;
     // models without the table keep 1 (no stretch, the renderer's previous behaviour)
     this.maxAnimScale = Math.max(1, Number(entry.pacing?.maxScale) || 1);
+    // official per-clip base speeds (chararts _animations.speed): a clip's timeScale is multiplied by this, and its
+    // duration/window is duration / speed
+    this.animationSpeeds = entry.animationSpeeds || null;
     // Official normal attacks play their wind-up Begin only on the first attack of an engagement (_onlyPlayBeginAnimWhenFirstAttack).
     this.beginOnce = opts.beginOnce === true;
     this.beginUsed = false;
@@ -673,7 +676,7 @@ export class SpineActor {
     this.frozen = false;
     this.mode = 'change';
     this._play(clip, false, { fallback: 0.12 });
-    this.changeUntil = this.clock + this.dur(clip);
+    this.changeUntil = this.clock + this._clipDur(clip);
   }
 
   has(name) { return !!name && this.names.has(name); }
@@ -702,6 +705,12 @@ export class SpineActor {
 
   /** A transition in REAL seconds → Spine's clip seconds at the current battle rate. */
   _mix(seconds) { return Math.max(0, Number(seconds) || 0) * Math.max(0.1, Number(this.rate()) || 1); }
+
+  /** The official base speed of a clip (chararts _animations.speed), 1 when absent. */
+  _clipSpeed(name) { return (this.animationSpeeds && this.animationSpeeds[name]) || 1; }
+
+  /** A clip's effective duration at its official base speed, in clip seconds at 1x. */
+  _clipDur(name) { return this.dur(name) / this._clipSpeed(name); }
 
   /**
    * The official mix (`from -> to`) in CLIP seconds, or null when this model has no official table. The table's
@@ -734,7 +743,7 @@ export class SpineActor {
     const st = this.spine.state;
     const e = st.setAnimation(track, name, loop);
     if (e) {
-      e.timeScale = timeScale;
+      e.timeScale = timeScale * this._clipSpeed(name);
       e.mixDuration = this._transitionMix(name, mix, fallback);
       if (start) e.trackTime = start;
     }
@@ -746,7 +755,7 @@ export class SpineActor {
   _queue(name, loop, timeScale = 1, mix, fallback = 0.06) {
     if (!this.has(name)) return false;
     const e = this.spine.state.addAnimation(0, name, loop, 0);
-    if (e) { e.timeScale = timeScale; e.mixDuration = this._transitionMix(name, mix, fallback); }
+    if (e) { e.timeScale = timeScale * this._clipSpeed(name); e.mixDuration = this._transitionMix(name, mix, fallback); }
     this._applied = false;
     return true;
   }
@@ -787,7 +796,7 @@ export class SpineActor {
       const sk = this.roles.skill;
       this.mode = 'skillBegin';
       this._play(sk.begin, false, { fallback: 0.08 });
-      this.skillBeginUntil = this.clock + this.dur(sk.begin);
+      this.skillBeginUntil = this.clock + this._clipDur(sk.begin);
       if (this.has(sk.loop)) this._queue(sk.loop, true);
       return;
     }
@@ -806,12 +815,12 @@ export class SpineActor {
   _resetAttackBegin() { this.beginUsed = false; this.lastAttackAt = -Infinity; }
 
   _attackSeq(clip, out = null) {
-    const loopDur = this.dur(clip.loop);
-    const hit = this._hitTime(clip.loop, loopDur);
+    const loopDur = this._clipDur(clip.loop);
+    const hit = this._hitTime(clip.loop, this.dur(clip.loop)) / this._clipSpeed(clip.loop);
     // the wind-up is the unit's OWN attack clip's begin — a skill's own Begin is the skill's activation (setSkill), not
     // a per-attack pose, so a skill-driven attack clip (clip !== roles.attack) adds none
     const begin = clip === this.roles.attack && !(this.beginOnce && this.beginUsed) && this.has(clip.begin) ? clip.begin : null;
-    const bd = begin ? this.dur(begin) : 0;
+    const bd = begin ? this._clipDur(begin) : 0;
     const o = out || { begin: null, bd: 0, loopDur: 0, hit: 0, seqDur: 0, strikeSeq: 0 };
     o.begin = begin; o.bd = bd; o.loopDur = loopDur; o.hit = hit;
     o.seqDur = bd + loopDur; o.strikeSeq = bd + hit;
@@ -830,10 +839,11 @@ export class SpineActor {
     const o = Math.max(0, offset);
     if (begin && o < bd) {
       this.beginUsed = true;           // the official Begin is consumed by this engagement
-      this._play(begin, false, { timeScale: ts, start: o, mix, fallback });
+      this._play(begin, false, { timeScale: ts, start: o * this._clipSpeed(begin), mix, fallback });
       this._queue(c.loop, loop, ts, 0);
     } else {
-      this._play(c.loop, loop, { timeScale: ts, start: bd ? o - bd : o, mix, fallback });
+      const start = bd ? o - bd : o;
+      this._play(c.loop, loop, { timeScale: ts, start: start * this._clipSpeed(c.loop), mix, fallback });
     }
   }
 
@@ -908,7 +918,7 @@ export class SpineActor {
     if (!once && this.beginOnce && this.beginUsed && this.clock - this.lastAttackAt > this.interval * 1.6) this.beginUsed = false;
     const clip = this._attackClip();
     if (!clip) return;
-    const { loopDur, hit, seqDur, strikeSeq } = this._attackSeq(clip);
+    const { hit, seqDur, strikeSeq } = this._attackSeq(clip);
     const per = this.clipPerAttack && !once;
     // a slow operator (its attack interval outlasts the clip) plays the clip ONCE at its own speed, then goes back to
     // its resting state — stretching one swing over the whole interval read as a slow-motion slide (feedback)
@@ -944,17 +954,20 @@ export class SpineActor {
       this._playAttackAt(from, ts, !single, undefined);
     } else if (single) {
       const e = this.spine.state.tracks[0];
-      if (e) e.timeScale = ts;
+      if (e) e.timeScale = ts * this._clipSpeed(e.animation?.name);
     } else {
       const e = this.spine.state.tracks[0];
       if (e) {
-        e.timeScale = ts;
+        const speed = this._clipSpeed(e.animation?.name);
+        e.timeScale = ts * speed;
         // Preserve operator hit-phase correction when a coarse/batched update crossed windUntil.
-        // This adjusts the prepared single clip; it does not start another visual swing.
+        // This adjusts the prepared single clip; it does not start another visual swing. Track time is in clip
+        // seconds, the effective `hit`/`loopDur` are at the clip's official speed.
         if (!once && !per) {
-          const t = e.trackTime % loopDur;
-          let d = hit - t;
-          if (d > loopDur / 2) d -= loopDur; else if (d < -loopDur / 2) d += loopDur;
+          const rawLoop = this.dur(clip.loop);
+          const t = e.trackTime % rawLoop;
+          let d = hit * speed - t;
+          if (d > rawLoop / 2) d -= rawLoop; else if (d < -rawLoop / 2) d += rawLoop;
           e.trackTime += d * 0.8;
         }
       }
@@ -1153,7 +1166,7 @@ export class SpineActor {
       if (this.has(sk.begin)) {
         this.mode = 'skillBegin';
         this._play(sk.begin, false, { fallback: 0.14 });
-        this.skillBeginUntil = this.clock + this.dur(sk.begin);
+        this.skillBeginUntil = this.clock + this._clipDur(sk.begin);
         // then the skill's own idle until an attack plays its loop (community report #23); without one, the loop
         const next = this._skillIdle() || (this.has(sk.loop) ? sk.loop : null);
         if (next) this._queue(next, true, 1, undefined, 0.08);
@@ -1166,7 +1179,7 @@ export class SpineActor {
         this.mode = 'skillBegin';
         this.skillClipOnce = true;
         this._play(sk.loop, false, { fallback: 0.14 });
-        this.skillBeginUntil = this.clock + Math.max(SKILL_CLIP_MIN, this.dur(sk.loop));
+        this.skillBeginUntil = this.clock + Math.max(SKILL_CLIP_MIN, this._clipDur(sk.loop));
       } else if (this.mode === 'base') this._play(this._baseName(), true);
     } else if (!on && sk) {
       // an instant skill switches off while its own one-shot clip runs: let the clip finish — the state machine plays
@@ -1179,7 +1192,7 @@ export class SpineActor {
       if (this.has(sk.end)) {
         this.mode = 'skillEnd';
         this._play(sk.end, false, { fallback: 0.14 });
-        this.skillEndUntil = this.clock + this.dur(sk.end);
+        this.skillEndUntil = this.clock + this._clipDur(sk.end);
       } else {
         this.mode = 'base';
         this._play(this._baseName(), true);
@@ -1195,7 +1208,7 @@ export class SpineActor {
       this.mode = 'deploy';
       this._play(d, false, { mix: 0, timeScale });
       this.deployAt = this.clock;
-      this.deployUntil = this.clock + this.dur(d) / timeScale;
+      this.deployUntil = this.clock + this._clipDur(d) / timeScale;
     }
   }
 
@@ -1223,7 +1236,7 @@ export class SpineActor {
     this.frozen = false;
     this.mode = 'die';
     const d = this.dieClip();
-    if (d) { this._play(d, false, { fallback: 0.05 }); return this.dur(d); }
+    if (d) { this._play(d, false, { fallback: 0.05 }); return this._clipDur(d); }
     const idle = this.has(this.roles.idle) ? this.roles.idle : this.has('Idle') ? 'Idle' : null;
     if (idle) this._play(idle, false, { fallback: 0.1, timeScale: 0 });
     else this.frozen = true;
@@ -1275,7 +1288,7 @@ export class SpineActor {
       // a compressed wind-up reached its strike frame: back to the rhythm speed (attack() also does it)
       this.windUntil = null;
       const e = this.spine.state.tracks[0];
-      if (e && this.mode === 'attack') e.timeScale = this.windTs;
+      if (e && this.mode === 'attack') e.timeScale = this.windTs * this._clipSpeed(e.animation?.name);
     }
     switch (this.mode) {
       case 'attack':
@@ -1309,7 +1322,7 @@ export class SpineActor {
             // the skill switched off inside its own clip: its End clip closes it now
             this.mode = 'skillEnd';
             this._play(sk.end, false, { fallback: 0.14 });
-            this.skillEndUntil = this.clock + this.dur(sk.end);
+            this.skillEndUntil = this.clock + this._clipDur(sk.end);
           } else if (once || pending || !this.has(sk?.loop)) {
             // the one-shot clip is over (or the skill has no loop clip at all): rest. A Begin clip with a queued next
             // clip (the loop, or the skill's own idle) needs no play here — it is already on the track

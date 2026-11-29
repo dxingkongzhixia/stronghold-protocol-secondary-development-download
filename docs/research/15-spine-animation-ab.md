@@ -125,6 +125,11 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
 - `public/js/render/spineStrikeSlots.js`: the three upstream attack-class skill slots (`enemy_1516_jakill`
   `C1_Skill`/`C2_Skill`, `enemy_9019_actrpb` `Skill_b`, `enemy_9020_actrpc` `Skill_c`). `UnitView._strikeClip` reads
   them when `entry.anims.skills` has no slot, and the cast look-ahead / `onAttack` play them in place of the attack.
+- `public/js/render/spineAnimationSpeeds.js`: the official `_animations.speed` multipliers (4 default operators, 6
+  clips: `char_017_huang` `Skill_2_Begin` 1.75, `char_173_slchan` `Skill_Start`/`Skill_End` 2,
+  `char_350_surtr` `Skill_3_Loop` 1.3, `char_358_lisa` `Skill2` 1.3).
+  `SpineActor._play`/`_queue` multiply the clip timeScale by it and use `duration / speed` for every window
+  (attack sequence, skill begin/end, deploy, change, die).
 - `settings.spineImpactAccents` (default false) gates the non-official contact hold / pose pop / recoil.
 
 ## 5. Evidence levels and open gaps
