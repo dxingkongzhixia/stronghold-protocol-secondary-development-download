@@ -466,6 +466,7 @@ export class SpineActor {
     // the strike on the event (render/units.js passes only the remaining lead; the plan does the alignment).
     this.preDelay = Math.max(0, Number(entry.pacing?.preDelay) || 0);
     this.skillPreDelays = entry.skillPreDelays || null;   // official skill-attack _preDelay by clip name
+    this.skillTimeModes = entry.skillTimeModes || null;   // official skill _timeMode by clip name (1/2 = own speed)
     // official per-clip base speeds (chararts _animations.speed): a clip's timeScale is multiplied by this, and its
     // duration/window is duration / speed
     this.animationSpeeds = entry.animationSpeeds || null;
@@ -716,6 +717,15 @@ export class SpineActor {
   /** A clip's effective duration at its official base speed, in clip seconds at 1x. */
   _clipDur(name) { return this.dur(name) / this._clipSpeed(name); }
 
+  /** The official _timeMode of this skill attack clip (0 FROM_ATTACK_SPEED, 1 FROM_ANIMATION, 2 SPECIFIED). */
+  _attackTimeMode(clip) {
+    if (this.skillOn && clip && this.skillTimeModes) {
+      const v = this.skillTimeModes[clip.loop];
+      if (Number.isInteger(v) && v > 0) return v;
+    }
+    return 0;
+  }
+
   /** The official pre-delay for this attack clip: a skill's own while its skill is on, else the normal-attack one. */
   _attackPreDelay(clip) {
     if (this.skillOn && clip && this.skillPreDelays) {
@@ -875,9 +885,11 @@ export class SpineActor {
     // own strike is predicted instead of giving up
     if (!(o.strikeSeq > 0)) return null;
     const iv = clampN(Number.isFinite(interval) && interval > 0 ? interval : this.interval, 0.08, 8);
-    o.ts = this.clipPerAttack
-      ? clampN(o.seqDur / iv, 1 / this.maxAnimScale, 4)
-      : clampN(o.seqDur / iv, 0.1, 4);
+    o.ts = this._attackTimeMode(clip) !== 0
+      ? 1
+      : this.clipPerAttack
+        ? clampN(o.seqDur / iv, 1 / this.maxAnimScale, 4)
+        : clampN(o.seqDur / iv, 0.1, 4);
     return o;
   }
 
@@ -900,15 +912,17 @@ export class SpineActor {
     const { seqDur, strikeSeq } = this._attackSeq(clip);
     // a one-off cast plays at the clip's own speed (one loop per clip length), whatever the attack rhythm
     const iv = once ? seqDur : clampN(Number.isFinite(interval) && interval > 0 ? interval : this.interval, 0.08, 8);
+    // FROM_ANIMATION / SPECIFIED skills play at the clip's own speed, not the attack interval.
+    const locked = this._attackTimeMode(clip) !== 0;
     // official pre-delay: the wind-up waits, then compresses into the remaining lead so the strike still lands on the
     // event. Cap it at 75% of the natural window so a large pre-delay never removes the wind-up entirely.
-    const tsBase = this.clipPerAttack ? clampN(seqDur / iv, 1 / this.maxAnimScale, 4) : clampN(seqDur / iv, 0.1, 4);
+    const tsBase = locked ? 1 : this.clipPerAttack ? clampN(seqDur / iv, 1 / this.maxAnimScale, 4) : clampN(seqDur / iv, 0.1, 4);
     const window = strikeSeq / tsBase;
     const pre = once ? 0 : Math.min(this._attackPreDelay(clip), window * 0.75);
     if (pre > 0 && lead > window - pre) return false;
     // clip per attack: its own speed, sped up only when the attacks come quicker than the clip (the sequence, begin
-    // included, is one attack)
-    const plan = windUpPlan(seqDur, strikeSeq, iv, lead, this.clipPerAttack ? 1 / this.maxAnimScale : 0.1);
+    // included, is one attack). A non-zero timeMode is always its own speed.
+    const plan = windUpPlan(seqDur, strikeSeq, locked ? seqDur : iv, lead, locked ? 1 : this.clipPerAttack ? 1 / this.maxAnimScale : 0.1);
     if (!(strikeSeq > 0) || lead * plan.ts > strikeSeq + 1e-6) return false;
     if (!once) this.interval = iv;
     this.mode = 'attack';
@@ -945,8 +959,9 @@ export class SpineActor {
     // its resting state — stretching one swing over the whole interval read as a slow-motion slide (feedback)
     const slowOp = !once && !per && seqDur < this.interval;
     const single = once || per || slowOp;
-    // clip per attack: its own speed (ts 1), faster only when the attacks come quicker than the clip
-    const ts = once || slowOp ? 1 : per ? clampN(seqDur / this.interval, 1 / this.maxAnimScale, 4) : clampN(seqDur / this.interval, 0.1, 4);
+    // FROM_ANIMATION / SPECIFIED skills play at their own speed; otherwise the clip is paced over the attack interval.
+    const locked = this._attackTimeMode(clip) !== 0;
+    const ts = locked ? 1 : once || slowOp ? 1 : per ? clampN(seqDur / this.interval, 1 / this.maxAnimScale, 4) : clampN(seqDur / this.interval, 0.1, 4);
     // (a clip-per-attack actor still playing the previous attack's clip was not wound up for this one)
     const playing = this.current === clip.loop || (this.has(clip.begin) && this.current === clip.begin);
     const wasAttacking = this.mode === 'attack' && playing && (!(per || slowOp) || this.wound);

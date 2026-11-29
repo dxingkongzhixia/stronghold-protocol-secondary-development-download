@@ -59,6 +59,26 @@ test('an official pre-delay waits before the wind-up and still starts it', () =>
   a.skillOn = true;
   assert.equal(a._attackPreDelay({ loop: 'Skill' }), 0.3, 'a skill attack uses its own pre-delay');
   assert.equal(a._attackPreDelay({ loop: 'Attack' }), 0.2, 'a normal attack falls back to the normal pre-delay');
+
+});
+
+test('FROM_ANIMATION / SPECIFIED skill attacks play at their own speed', () => {
+  const entry = {
+    animations: { Idle: 1, Skill: 1 },
+    hits: { Skill: [0.5] },
+    skillTimeModes: { Skill: 1 },
+    anims: {
+      idle: 'Idle', deploy: 'Idle', die: null, move: null, stun: null,
+      attack: { begin: null, loop: 'Skill', end: null },
+    },
+  };
+  const a = new SpineActor({ animations: Object.keys(entry.animations).map((name) => ({ name })) }, entry);
+  a.clipPerAttack = true;
+  a.skillOn = true;
+  a.strike = { begin: null, loop: 'Skill', end: null };
+  assert.equal(a._attackTimeMode(a._attackClip()), 1);
+  a.attack(2);
+  assert.equal(a.spine.state.tracks[0].timeScale, 1, 'not compressed over the 2 s interval');
 });
 
 test('a fast Attack_Begin shortens the attack sequence and its start offset', () => {
