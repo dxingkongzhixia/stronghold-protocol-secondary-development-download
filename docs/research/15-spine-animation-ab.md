@@ -108,8 +108,9 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
   or a stale gap (`> 1.6 × interval`) starts a new engagement.
 - `public/js/render/spinePacing.js`: the extracted `_maxAnimScale` of 176 default operators (18 above 1). `SpineActor`
   keeps `timeScale >= 1 / maxScale`, so a slow attack stretches up to the official cap; the `attackAhead` rhythm uses
-  the same floor. A model without the table keeps `maxScale = 1` (no stretch). `preDelay` / `timeMode` are recorded
-  but not applied yet.
+  the same floor. A model without the table keeps `maxScale = 1` (no stretch). `preDelay` now makes the wind-up wait
+  (capped at 75% of its natural window) before compressing into the remaining lead, so the strike still lands on the
+  `atk` event; `timeMode` is recorded but not applied yet.
 - `public/js/render/spineRoleData.js`: the official `chararts/DefaultSkin._animations` Attack role mapping
   (`Attack_Begin` / `Attack_Start` / `Attack_Pre` -> `Attack` / `Attack_Loop` -> `Attack_End`), 193 default operators,
   26 with an explicit begin or end. `SpineActor` applies an override only when the skeleton has the clip, fixing
@@ -148,8 +149,8 @@ we cannot exclude a runtime override of `defaultMix`. The exact reset condition 
 (engagement ends on move / stun / skill end / stale gap), not read from code. `Attack_End` usage for normal attacks
 is also inferred; the official `_endAnim` is empty for 106/107 begin configs. Two operators have no extractable
 Front/Back table and keep the fallback. The `_maxAnimScale` table covers 176 of 221 default operators (the other 45
-have no charpack normal-attack component on this client and keep 1×); `_preDelay` / `timeMode` are read but not
-applied yet.
+have no charpack normal-attack component on this client and keep 1×); `_preDelay` is applied to the wind-up wait,
+`timeMode` is read but not applied yet.
 
 **[NOT OFFICIAL]** the previous 0.18 s idle / 0.04 s attack guesses, the 0.03 s contact hold, the 2.5 % pose pop and
 the hit recoil. They remain opt-in only.

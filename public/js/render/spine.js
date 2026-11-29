@@ -462,6 +462,9 @@ export class SpineActor {
     // official normal-attack pacing: _maxAnimScale is the longest STRETCH (slowdown), so timeScale >= 1/maxScale;
     // models without the table keep 1 (no stretch, the renderer's previous behaviour)
     this.maxAnimScale = Math.max(1, Number(entry.pacing?.maxScale) || 1);
+    // official attack pre-delay: wait this long before starting the wind-up, then compress the wind-up enough to keep
+    // the strike on the event (render/units.js passes only the remaining lead; the plan does the alignment).
+    this.preDelay = Math.max(0, Number(entry.pacing?.preDelay) || 0);
     // official per-clip base speeds (chararts _animations.speed): a clip's timeScale is multiplied by this, and its
     // duration/window is duration / speed
     this.animationSpeeds = entry.animationSpeeds || null;
@@ -885,6 +888,12 @@ export class SpineActor {
     const { seqDur, strikeSeq } = this._attackSeq(clip);
     // a one-off cast plays at the clip's own speed (one loop per clip length), whatever the attack rhythm
     const iv = once ? seqDur : clampN(Number.isFinite(interval) && interval > 0 ? interval : this.interval, 0.08, 8);
+    // official pre-delay: the wind-up waits, then compresses into the remaining lead so the strike still lands on the
+    // event. Cap it at 75% of the natural window so a large pre-delay never removes the wind-up entirely.
+    const tsBase = this.clipPerAttack ? clampN(seqDur / iv, 1 / this.maxAnimScale, 4) : clampN(seqDur / iv, 0.1, 4);
+    const window = strikeSeq / tsBase;
+    const pre = once ? 0 : Math.min(this.preDelay, window * 0.75);
+    if (pre > 0 && lead > window - pre) return false;
     // clip per attack: its own speed, sped up only when the attacks come quicker than the clip (the sequence, begin
     // included, is one attack)
     const plan = windUpPlan(seqDur, strikeSeq, iv, lead, this.clipPerAttack ? 1 / this.maxAnimScale : 0.1);

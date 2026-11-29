@@ -38,6 +38,24 @@ test('the official base speeds are applied to timeScale and the window duration'
   assert.ok(Math.abs((a.skillBeginUntil - a.clock) - raw / 2) < 1e-9, 'the window uses duration / speed');
 });
 
+test('an official pre-delay waits before the wind-up and still starts it', () => {
+  const entry = {
+    animations: { Idle: 1, Attack_Start: 0.3, Attack: 1, Attack_End: 0.3 },
+    hits: { Attack: [0.5] },
+    pacing: { preDelay: 0.2, maxScale: 1 },
+    anims: {
+      idle: 'Idle', deploy: 'Idle', die: null, move: null, stun: null,
+      attack: { begin: 'Attack_Start', loop: 'Attack', end: 'Attack_End' },
+    },
+  };
+  const a = new SpineActor({ animations: Object.keys(entry.animations).map((name) => ({ name })) }, entry);
+  a.clipPerAttack = true;
+  // seqDur 1.3, strikeSeq 0.8, ts 1.3 / 2 = 0.65 -> window 1.23; pre 0.2 -> starts at lead <= 1.03
+  assert.equal(a.windUp(2, 1.23), false, 'too early: the official pre-delay has not elapsed');
+  assert.equal(a.windUp(2, 0.59), true, 'the wind-up starts after the pre-delay');
+  assert.equal(a.current, 'Attack_Start');
+});
+
 test('a fast Attack_Begin shortens the attack sequence and its start offset', () => {
   const entry = {
     animations: { Idle: 1, Attack_Start: 2, Attack: 1, Attack_End: 0.5 },
