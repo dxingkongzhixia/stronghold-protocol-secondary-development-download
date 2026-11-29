@@ -93,6 +93,7 @@ import { spineSkillPreDelaysFor } from './spineSkillPreDelays.js';
 import { spineSkillTimeModesFor } from './spineSkillTimeModes.js';
 import { enemySkillsFor } from './spineEnemySkills.js';
 import { enemyRolesFor } from './spineEnemyRoles.js';
+import { enemySkillsAutoFor } from './spineEnemySkillsAuto.js';
 import { MoteRing } from './motes.js';
 import { skillAttackMode } from './skillAttack.js';
 import { planFor } from './vfx/skills.js';
@@ -816,7 +817,7 @@ export class UnitView {
       const strike = strikeSlotFor(id);
       if (strike && !entry.strikeSlots) entry.strikeSlots = strike;
     }
-    const enemySkills = enemySkillsFor(id);
+    const enemySkills = enemySkillsFor(id) || enemySkillsAutoFor(id);
     if (enemySkills && !entry.enemySkills) entry.enemySkills = enemySkills;
     const enemyRoles = enemyRolesFor(id);
     if (enemyRoles && !entry.fullRoles) entry.fullRoles = enemyRoles;

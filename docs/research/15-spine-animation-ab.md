@@ -140,6 +140,10 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
   before the manifest's name-resolved slots. It fixes cases where `Skill_n` does not mean slot n-1 (泥岩 slot 0
   `Skill_2` / slot 1 `Skill_1`, 昆图斯' ten Tidewater/Rockfall/SummonTentac/Doom slots, 「自在」's two ShieldBurst
   forms, etc.) and carries the strike flags. Slots whose clip the skeleton lacks are ignored in `_applyRoles`.
+- `public/js/render/spineEnemySkillsAuto.js` (59 enemies, 82 slots): for the rest, `data/enemies.json`
+  `skills[slot].prefabKey` -> `public/assets/local/fx/index.json` `units[id].skills[key].abilities[0].animKey`. The
+  hardcoded upstream entries above win where present (they add `via` / `strike` / extra slots the auto pass cannot know);
+  the auto table fills the remaining enemy prefabs instead of falling back to the manifest's name-resolved slot.
 - `public/js/render/spineEnemyRoles.js`: the prisoners' whole role set (`enemy_1116_liprr` / `_2`): the prefab starts
   on the grey `Idle3` / `Attack3` / `Die3` / `Move3` collar set, not the name-resolved red set. A whole-role override
   is filtered clip by clip; a missing clip leaves the manifest role in place.
