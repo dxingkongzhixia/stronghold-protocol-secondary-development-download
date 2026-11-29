@@ -70,6 +70,20 @@ test('a model without a begin is untouched (seqDur === loopDur, the wind-up star
   assert.ok(Math.abs(b.attackUntil - b.clock) > 0.9, 'the loop alone');
 });
 
+test('official maxAnimScale stretches a slow attack up to its cap, never past it', () => {
+  const a = actor(false);
+  a.maxAnimScale = 2;                 // the client's _maxAnimScale: up to 2x slower
+  a.attack(2);                        // 1 s clip over a 2 s interval
+  assert.equal(a.spine.state.tracks[0].timeScale, 0.5);
+  const b = actor(false);
+  b.maxAnimScale = 1;                 // no table / maxScale 1: no stretch
+  b.attack(2);
+  assert.equal(b.spine.state.tracks[0].timeScale, 1);
+  const p = actor(true);              // a begin makes attackAhead predictable
+  p.maxAnimScale = 2;
+  assert.equal(p.attackAhead(2).ts, 1.3 / 2, 'the predicted rhythm uses the same floor');
+});
+
 test('castStrike swaps in an attack-class skill clip, and the wind-up publishes the cast skip/left', () => {
   const a = actor(false);
   a.castStrike({ begin: null, loop: 'Attack_End', end: null });

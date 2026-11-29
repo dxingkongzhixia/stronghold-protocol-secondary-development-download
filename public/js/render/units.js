@@ -84,6 +84,7 @@
 import { UF, ANIM } from '../../../shared/constants.js';
 import { SpineActor } from './spine.js';
 import { spineMixFor } from './spineMix.js';
+import { spinePacingFor } from './spinePacing.js';
 import { MoteRing } from './motes.js';
 import { skillAttackMode } from './skillAttack.js';
 import { planFor } from './vfx/skills.js';
@@ -790,6 +791,8 @@ export class UnitView {
     if (!entry.local && !this.info.skin) {
       const mix = spineMixFor(id, this.entryBack);
       if (mix && !entry.mix) entry.mix = mix;
+      const pacing = spinePacingFor(id);
+      if (pacing && !entry.pacing) entry.pacing = pacing;
     }
     const req = this._spineReq = (this._spineReq || 0) + 1;
     this._spineBusy = true;

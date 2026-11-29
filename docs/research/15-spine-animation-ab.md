@@ -106,6 +106,10 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
 - `SpineActor.beginOnce` (operators): `Attack_Begin` plays on the first attack of an engagement. Later attacks skip
   it; `attackAhead` still predicts the loop's strike. Moving, a stun, a skill ending, a redeploy / death / revive,
   or a stale gap (`> 1.6 × interval`) starts a new engagement.
+- `public/js/render/spinePacing.js`: the extracted `_maxAnimScale` of 176 default operators (18 above 1). `SpineActor`
+  keeps `timeScale >= 1 / maxScale`, so a slow attack stretches up to the official cap; the `attackAhead` rhythm uses
+  the same floor. A model without the table keeps `maxScale = 1` (no stretch). `preDelay` / `timeMode` are recorded
+  but not applied yet.
 - Models with no table (the two missing operators, enemies, tokens, local-client models, skins) keep the renderer's
   previous real-second fallback. This is why the change is data-driven rather than a global switch.
 - `settings.spineImpactAccents` (default false) gates the non-official contact hold / pose pop / recoil.
@@ -123,7 +127,9 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
 we cannot exclude a runtime override of `defaultMix`. The exact reset condition for “first attack” is inferred
 (engagement ends on move / stun / skill end / stale gap), not read from code. `Attack_End` usage for normal attacks
 is also inferred; the official `_endAnim` is empty for 106/107 begin configs. Two operators have no extractable
-Front/Back table and keep the fallback.
+Front/Back table and keep the fallback. The `_maxAnimScale` table covers 176 of 221 default operators (the other 45
+have no charpack normal-attack component on this client and keep 1×); `_preDelay` / `timeMode` are read but not
+applied yet.
 
 **[NOT OFFICIAL]** the previous 0.18 s idle / 0.04 s attack guesses, the 0.03 s contact hold, the 2.5 % pose pop and
 the hit recoil. They remain opt-in only.

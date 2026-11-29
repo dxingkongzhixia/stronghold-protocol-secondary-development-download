@@ -87,10 +87,11 @@ const SKILL_CLIP_MIN = 0.2;
  * seconds. The clip plays at `ts = loopDur / interval` (one loop per attack); started `lead` before the attack it
  * reaches the strike frame on time: from `start = hit − lead·ts` at `ts` when little of the wind-up is lost,
  * otherwise from (nearly) the beginning at up to MAX_WIND_SPEEDUP × ts (`tsWind`).
+ * `minTs` is the official longest-stretch floor (1 / `_maxAnimScale`): 0.1 with no table, 0.5 for a 2x cap.
  * @returns {{ ts: number, tsWind: number, start: number }}
  */
-export function windUpPlan(loopDur, hit, interval, lead) {
-  const ts = clampN(loopDur / Math.max(0.08, interval), 0.1, 4);
+export function windUpPlan(loopDur, hit, interval, lead, minTs = 0.1) {
+  const ts = clampN(loopDur / Math.max(0.08, interval), Math.max(0.1, minTs), 4);
   const L = Math.max(0, lead);
   let start = Math.max(0, hit - L * ts), tsWind = ts;
   if (start > hit * 0.15 && L > 0) {
@@ -458,6 +459,9 @@ export class SpineActor {
     // Official transition table (tools/assets/spine-mixes.json through fetch-assets -> entry.mix): values are CLIP
     // seconds. `null` = this model has no official table, so the renderer keeps its own real-second fallback.
     this.mixTable = entry.mix && typeof entry.mix === 'object' ? entry.mix : null;
+    // official normal-attack pacing: _maxAnimScale is the longest STRETCH (slowdown), so timeScale >= 1/maxScale;
+    // models without the table keep 1 (no stretch, the renderer's previous behaviour)
+    this.maxAnimScale = Math.max(1, Number(entry.pacing?.maxScale) || 1);
     // Official normal attacks play their wind-up Begin only on the first attack of an engagement (_onlyPlayBeginAnimWhenFirstAttack).
     this.beginOnce = opts.beginOnce === true;
     this.beginUsed = false;
@@ -808,7 +812,9 @@ export class SpineActor {
     // after the first attack the official Begin is spent: predict the loop's own strike (bd 0) instead of giving up
     if (!(o.strikeSeq > 0) || (!(o.bd > 0) && !(this.beginOnce && this.has(clip.begin)))) return null;
     const iv = clampN(Number.isFinite(interval) && interval > 0 ? interval : this.interval, 0.08, 8);
-    o.ts = this.clipPerAttack ? clampN(o.seqDur / Math.min(iv, o.seqDur), 1, 4) : clampN(o.seqDur / iv, 0.1, 4);
+    o.ts = this.clipPerAttack
+      ? clampN(o.seqDur / iv, 1 / this.maxAnimScale, 4)
+      : clampN(o.seqDur / iv, 0.1, 4);
     return o;
   }
 
@@ -833,7 +839,7 @@ export class SpineActor {
     const iv = once ? seqDur : clampN(Number.isFinite(interval) && interval > 0 ? interval : this.interval, 0.08, 8);
     // clip per attack: its own speed, sped up only when the attacks come quicker than the clip (the sequence, begin
     // included, is one attack)
-    const plan = windUpPlan(seqDur, strikeSeq, this.clipPerAttack && !once ? Math.min(iv, seqDur) : iv, lead);
+    const plan = windUpPlan(seqDur, strikeSeq, iv, lead, this.clipPerAttack ? 1 / this.maxAnimScale : 0.1);
     if (!(strikeSeq > 0) || lead * plan.ts > strikeSeq + 1e-6) return false;
     if (!once) this.interval = iv;
     this.mode = 'attack';
@@ -871,7 +877,7 @@ export class SpineActor {
     const slowOp = !once && !per && seqDur < this.interval;
     const single = once || per || slowOp;
     // clip per attack: its own speed (ts 1), faster only when the attacks come quicker than the clip
-    const ts = once || slowOp ? 1 : per ? clampN(seqDur / Math.min(this.interval, seqDur), 1, 4) : clampN(seqDur / this.interval, 0.1, 4);
+    const ts = once || slowOp ? 1 : per ? clampN(seqDur / this.interval, 1 / this.maxAnimScale, 4) : clampN(seqDur / this.interval, 0.1, 4);
     // (a clip-per-attack actor still playing the previous attack's clip was not wound up for this one)
     const playing = this.current === clip.loop || (this.has(clip.begin) && this.current === clip.begin);
     const wasAttacking = this.mode === 'attack' && playing && (!(per || slowOp) || this.wound);
