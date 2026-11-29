@@ -603,10 +603,18 @@ export class SpineActor {
   /** The unit's own roles (the manifest's, its skill slot's clip and the Run cycle applied) under the form in force. */
   _applyRoles() {
     const anims = this.officialAnims || this.entry?.anims || {};
-    const clip = Number.isInteger(this.skillIndex) && anims.skills ? anims.skills[String(this.skillIndex)] : null;
+    const slot = Number.isInteger(this.skillIndex) ? String(this.skillIndex) : null;
+    const enemySlot = slot ? this.entry?.enemySkills?.skills?.[slot] : null;
+    const manifestSlot = slot ? anims.skills?.[slot] : null;
+    const chosen = (enemySlot && this.has(enemySlot.loop) ? enemySlot : null)
+      || (manifestSlot && this.has(manifestSlot.loop) ? manifestSlot : null);
+    const clip = chosen || null;
+    const primary = this.entry?.enemySkills?.skill;
+    const primaryClip = primary && this.has(primary.loop) ? primary : null;
     const run = this.runMode && anims.run ? anims.run : null;
-    const base = clip || run ? { ...anims } : anims;
+    const base = clip || primaryClip || run ? { ...anims } : anims;
     if (clip) base.skill = clip;
+    else if (primaryClip) base.skill = primaryClip;
     if (run) base.move = run;
     this.baseRoles = base;
     this.roles = this.formRoles ? { ...base, ...this.formRoles } : base;

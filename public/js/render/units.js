@@ -91,6 +91,7 @@ import { strikeSlotFor } from './spineStrikeSlots.js';
 import { spineAnimationSpeedsFor } from './spineAnimationSpeeds.js';
 import { spineSkillPreDelaysFor } from './spineSkillPreDelays.js';
 import { spineSkillTimeModesFor } from './spineSkillTimeModes.js';
+import { enemySkillsFor } from './spineEnemySkills.js';
 import { MoteRing } from './motes.js';
 import { skillAttackMode } from './skillAttack.js';
 import { planFor } from './vfx/skills.js';
@@ -814,6 +815,8 @@ export class UnitView {
       const strike = strikeSlotFor(id);
       if (strike && !entry.strikeSlots) entry.strikeSlots = strike;
     }
+    const enemySkills = enemySkillsFor(id);
+    if (enemySkills && !entry.enemySkills) entry.enemySkills = enemySkills;
     const req = this._spineReq = (this._spineReq || 0) + 1;
     this._spineBusy = true;
     this._spineHidden = !!globalThis.document?.hidden;
@@ -1486,6 +1489,8 @@ export class UnitView {
     if (!Number.isInteger(index) || index < 0) return null;
     const c = this.actor?.entry?.anims?.skills?.[String(index)];
     if (c && c.strike) return c;
+    const es = this.actor?.entry?.enemySkills?.skills?.[String(index)];
+    if (es && es.strike && this.actor?.has?.(es.loop)) return es;
     const clip = this.actor?.entry?.strikeSlots?.[index];
     return clip ? { begin: null, loop: clip, end: null, strike: true, index } : null;
   }

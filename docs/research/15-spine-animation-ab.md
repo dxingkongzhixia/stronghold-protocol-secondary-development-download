@@ -136,6 +136,10 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
 - `public/js/render/spineStrikeSlots.js`: the three upstream attack-class skill slots (`enemy_1516_jakill`
   `C1_Skill`/`C2_Skill`, `enemy_9019_actrpb` `Skill_b`, `enemy_9020_actrpc` `Skill_c`). `UnitView._strikeClip` reads
   them when `entry.anims.skills` has no slot, and the cast look-ahead / `onAttack` play them in place of the attack.
+- `public/js/render/spineEnemySkills.js`: the upstream `PREFAB_SPINE_ROLES` enemy table (12 battle prefabs), used
+  before the manifest's name-resolved slots. It fixes cases where `Skill_n` does not mean slot n-1 (泥岩 slot 0
+  `Skill_2` / slot 1 `Skill_1`, 昆图斯' ten Tidewater/Rockfall/SummonTentac/Doom slots, 「自在」's two ShieldBurst
+  forms, etc.) and carries the strike flags. Slots whose clip the skeleton lacks are ignored in `_applyRoles`.
 - `public/js/render/spineAnimationSpeeds.js`: the official `_animations.speed` multipliers (4 default operators, 6
   clips: `char_017_huang` `Skill_2_Begin` 1.75, `char_173_slchan` `Skill_Start`/`Skill_End` 2,
   `char_350_surtr` `Skill_3_Loop` 1.3, `char_358_lisa` `Skill2` 1.3).
@@ -187,7 +191,7 @@ This change ports those missing pieces (`render/app/windup.js`, `castStrike`, `o
 `skillBeginPending`, `windSkip` / `windCastLeft`). Our official mix table and begin-once remain ours: they are
 stronger evidence than upstream's fixed values, and the two mechanisms compose.
 
-The **data** side of strike slots is now carried by `public/js/render/spineStrikeSlots.js` for the three upstream
-entries: `enemy_1516_jakill` (`C1_Skill` / `C2_Skill`), `enemy_9019_actrpb` (`Skill_b`) and `enemy_9020_actrpc`
-(`Skill_c`). Their manifests have no `anims.skills` map, so the renderer supplies the slots; a `cast` in the attack's
-tick or turn now plays the slot clip through `castStrike` / `onCast` / `windUpCast`.
+The **data** side is now carried by `spineStrikeSlots.js` and the fuller `spineEnemySkills.js` (12 upstream enemy
+prefabs). Their manifests either have no `anims.skills` map or resolve the numbered names wrongly, so the renderer
+supplies the official slots; a `cast` in the attack's tick or turn now plays the slot clip through `castStrike` /
+`onCast` / `windUpCast`, and a normal skill cast swaps the actor's role set to the slot's begin/loop/end.

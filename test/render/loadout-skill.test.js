@@ -85,7 +85,7 @@ describe('Spine actor + audio use the equipped skill', () => {
     const v = new UnitView(ctx, { id: 9, side: 'enemy', kind: 'enemy', defId: 'enemy_1521_dslily', x: 5, y: 10, maxHp: 100 }, {});
     await tick(); await tick();
     assert.ok(v.actor, 'spine actor built');
-    assert.equal(v.actor.roles.skill.loop, 'Skill_3_Loop', 'the manifest primary clip to start with');
+    assert.equal(v.actor.roles.skill.loop, 'Skill_3_Loop', 'the synthetic manifest primary clip');
     assert.equal(v.skillIndex, null, 'no slot reported yet');
     v.setSkillSlot(0);
     assert.equal(v.skillIndex, 0);
