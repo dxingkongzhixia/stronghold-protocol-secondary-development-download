@@ -471,6 +471,16 @@ export class SpineActor {
     this.spine = new P.spine.Spine(spineData);
     this.spine.autoUpdate = false;
     this.names = new Set((spineData.animations || []).map((a) => a.name));
+    // official chararts _animations can name an Attack_Begin / Attack_Start / Attack_Pre and an Attack_End that the
+    // generic resolver missed (斯卡蒂, 陈, 左乐, 临光2 …). Apply only clips the skeleton actually has.
+    const roleOverride = entry.roleOverride;
+    if (roleOverride && this.roles.attack) {
+      const a = { ...this.roles.attack };
+      if (roleOverride.begin && this.names.has(roleOverride.begin)) a.begin = roleOverride.begin;
+      if (roleOverride.loop && this.names.has(roleOverride.loop)) a.loop = roleOverride.loop;
+      if (roleOverride.end && this.names.has(roleOverride.end)) a.end = roleOverride.end;
+      this.roles = { ...this.roles, attack: a };
+    }
     /**
      * Clipping attachments render as stencil masks (≈1.5 ms of GPU each per frame on tiled GPUs): such skeletons
      * are drawn through the impostor atlas while clipping is on, and clipping is switched off when too many of them

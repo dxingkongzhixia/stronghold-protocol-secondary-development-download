@@ -110,6 +110,12 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
   keeps `timeScale >= 1 / maxScale`, so a slow attack stretches up to the official cap; the `attackAhead` rhythm uses
   the same floor. A model without the table keeps `maxScale = 1` (no stretch). `preDelay` / `timeMode` are recorded
   but not applied yet.
+- `public/js/render/spineRoleData.js`: the official `chararts/DefaultSkin._animations` Attack role mapping
+  (`Attack_Begin` / `Attack_Start` / `Attack_Pre` -> `Attack` / `Attack_Loop` -> `Attack_End`), 193 default operators,
+  26 with an explicit begin or end. `SpineActor` applies an override only when the skeleton has the clip, fixing
+  models the generic resolver missed (斯卡蒂 `Attack_Begin`/`Attack_End`, 陈 `Attack_Pre`, 左乐, 临光2 …).
+  The same bundles' `_mixSettings` are **transition clips** (source -> target plays `mixAnimName`), not crossfade
+  durations. They are not applied yet; the explicit attack begin/end path already covers their attack transitions.
 - Models with no table (the two missing operators, enemies, tokens, local-client models, skins) keep the renderer's
   previous real-second fallback. This is why the change is data-driven rather than a global switch.
 - `settings.spineImpactAccents` (default false) gates the non-official contact hold / pose pop / recoil.
