@@ -231,6 +231,8 @@ export const SLIDE_FRICTION = 1;
 const DIE_FADE_TAIL = 0.55;
 /** Real seconds a model takes to turn through the mirror axis (an enemy changing lane, a target behind it). */
 const FLIP_TWEEN_S = 0.06;
+/** Game s within which an 'atk' after an enemy's attack-class `cast` is that cast's attack (UnitView.onCast). */
+const STRIKE_WINDOW = 0.25;
 /**
  * Longest Die clip a death plays out (s): the longest enemy Die clip of data/assets.json is 盐风主教昆图斯's 7.97 s (234
  * enemy Die clips; the old 1.6 s cap cut 25 of them short — the bosses' most), and the official client plays its clip
@@ -577,6 +579,7 @@ export class UnitView {
     this.atkSeen = false;
     this.atkInterval = startAtkInterval(info.atkInterval, defaultInterval(ctx, info));
     this._windUpAt = NaN;         // the predicted strike the rhythm wind-up was already started for (see _predictWindUp)
+    this._cast = null;            // the last attack-class `cast` of a strike slot: { index, t }
     this.shake = 0;
     this.screen = { x: 0, y: 0, s: 1, top: 0 };
     this.placed = false;          // set by the first update's projection: until then `screen` is not on screen (bounds)
@@ -1361,7 +1364,11 @@ export class UnitView {
     this.lunge = 1;
     // non-official pose pop, opt-in (settings.spineImpactAccents; off by default for the official base)
     this.strike = this.ctx.settings?.spineImpactAccents === true ? 1 : 0;
-    if (this.actor) this.actor.attack(this.atkInterval, once); // game seconds: the actor's clock runs in game time
+    if (this.actor) {
+      // an attack-class skill cast in this tick plays its slot's strike clip instead of the normal attack clip
+      this.actor.castStrike?.(this._takeStrike(now));
+      this.actor.attack(this.atkInterval, once); // game seconds: the actor's clock runs in game time
+    }
     if (this.imp) this.imp.dirty = true;
   }
 
@@ -1414,13 +1421,73 @@ export class UnitView {
    * 'atk' projKind (a one-off cast winds up at the clip's own speed). `target` = that attack's view: the model faces
    * it as the clip starts, by the same rule as onAttack.
    */
-  windUp(lead, kind, target = null) {
+  windUp(lead, kind, target = null, castSlot = null, interval = this.atkInterval) {
     if (!this.alive || !this.actor || !this.spineReady) return false;
     this._attackForm(kind);
-    const ok = this.actor.windUp(this.atkInterval, lead, !!PROJ[kind]?.once);
-    if (ok) this._faceAttack(target);
+    // an attack-class skill cast in this attack's tick: wind its strike clip up instead of the normal attack clip
+    this.actor.castStrike?.(this._strikeClip(castSlot));
+    const ok = this.actor.windUp(clampAtkInterval(interval), lead, !!PROJ[kind]?.once);
+    if (!ok) this.actor.castStrike?.(null);
+    else this._faceAttack(target);
     if (ok && this.imp) this.imp.dirty = true;
     return ok;
+  }
+
+  /**
+   * The sim's `cast` event at render time `now` (render/app.js after setSkillSlot): a slot whose clip is `strike`
+   * (an attack-class skill the sim casts in its attack's before hook) makes the next attack within STRIKE_WINDOW play
+   * that clip in place of the attack clip. A cast in the attack's turn (`turnClip` > 0, no 'atk') plays its slot clip
+   * once instead of an attack.
+   */
+  onCast(index, now, turnClip = null) {
+    this._cast = this._strikeClip(index) ? { index, t: now } : null;
+    if (turnClip != null) this._turnCast(index, turnClip);
+  }
+
+  /**
+   * An attack-turn cast is `lead` game s ahead in the snapshot buffer (render/app/windup.js): wind its clip up so the
+   * strike frame lands with the cast. True once started.
+   */
+  windUpCast(lead, index, clip) {
+    if (!this.alive || !this.actor || !this.spineReady) return false;
+    const c = this._turnClip(index, clip);
+    this.actor.castStrike?.(c);
+    const ok = this.actor.windUp(this.atkInterval, lead, !!c);
+    if (!ok) this.actor.castStrike?.(null);
+    if (ok && this.imp) this.imp.dirty = true;
+    return ok;
+  }
+
+  /** The `strike` clip of skill slot `index` in this unit's model (`anims.skills`), else null. */
+  _strikeClip(index) {
+    if (!Number.isInteger(index) || index < 0) return null;
+    const c = this.actor?.entry?.anims?.skills?.[String(index)];
+    return c && c.strike ? c : null;
+  }
+
+  /** The strike clip of the cast this attack (at `now`) makes (every target's 'atk' of that tick); null otherwise. */
+  _takeStrike(now) {
+    const c = this._cast;
+    if (c && now - c.t > STRIKE_WINDOW) this._cast = null;
+    return c && now - c.t >= 0 && now - c.t <= STRIKE_WINDOW ? this._strikeClip(c.index) : null;
+  }
+
+  /** The clip of an attack-turn cast: `anims.skills[slot]`, else the primary skill; null when the ability names none. */
+  _turnClip(index, clip) {
+    if (!(clip > 0) || !this.actor) return null;
+    const an = this.actor.entry?.anims || {};
+    const c = an.skills?.[String(index)] || an.skill;
+    return c && this.actor.has?.(c.loop) ? c : null;
+  }
+
+  /** An attack-turn cast plays now: its clip once in place of the attack, or the normal attack when none is named. */
+  _turnCast(index, clip) {
+    if (!this.alive || !this.actor) return;
+    this._pendingDeployElapsed = null;
+    const c = this._turnClip(index, clip);
+    this.actor.castStrike?.(c);
+    this.actor.attack(this.atkInterval, !!c);
+    if (this.imp) this.imp.dirty = true;
   }
 
   /**

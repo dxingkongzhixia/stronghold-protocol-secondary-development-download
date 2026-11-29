@@ -69,3 +69,14 @@ test('a model without a begin is untouched (seqDur === loopDur, the wind-up star
   b.trigger();
   assert.ok(Math.abs(b.attackUntil - b.clock) > 0.9, 'the loop alone');
 });
+
+test('castStrike swaps in an attack-class skill clip, and the wind-up publishes the cast skip/left', () => {
+  const a = actor(false);
+  a.castStrike({ begin: null, loop: 'Attack_End', end: null });
+  assert.equal(a._attackClip().loop, 'Attack_End', 'the next attack plays the strike slot');
+  a.castStrike(null);
+  assert.equal(a._attackClip().loop, 'Attack', 'null restores the normal attack');
+  assert.ok(a.windUp(2, 0.2));
+  assert.ok(a.windSkip >= 0, 'the official cast effects read how far in the clip the wind-up began');
+  assert.ok(a.windCastLeft > 0, 'and how long the cast still runs');
+});

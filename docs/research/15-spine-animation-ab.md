@@ -127,3 +127,30 @@ Front/Back table and keep the fallback.
 
 **[NOT OFFICIAL]** the previous 0.18 s idle / 0.04 s attack guesses, the 0.03 s contact hold, the 2.5 % pose pop and
 the hit recoil. They remain opt-in only.
+
+## 6. Upstream mainline (`origin/master`)
+
+The mainline project (`sganggs/Stronghold-Protocol`) does **not** use the client's mix table: its `spine.js` sets
+`stateData.defaultMix = 0.12` clip seconds and passes fixed mixes (`0.06`, `0.08`, `0.12`, `0.15`) at call sites. It
+also does not implement `_onlyPlayBeginAnimWhenFirstAttack`; its `windUp` / `attack` play the attack loop only.
+
+What upstream has **more complete** than us before this change:
+
+- `SpineActor.strikePose()` — the attack clip's first `OnAttack` frame (we already had this).
+- `SpineActor.castStrike(clip)` + `_attackClip()`'s `strike` override — an attack-class skill's slot clip (`strike:
+  true` in the resolved roles) replaces the normal attack clip.
+- `UnitView.onCast` / `_takeStrike` (STRIKE_WINDOW 0.25 game s) / `_turnClip` / `_turnCast` / `windUpCast`.
+- `UnitView.windUp(lead, kind, castSlot, interval, target)` and `render/app/windup.js` (a module, not the inline
+  look-ahead): reads a tick's `cast` and `rate` events, winds an attack-turn cast's own clip, and passes the last
+  attack interval.
+- `SpineActor.skillBeginPending`: a held begin/loop/end skill turned on during a stun plays Begin when the stun ends.
+- `windSkip` / `windCastLeft`: the official cast effects that start with the wind-up read how far into the clip it
+  began and how long the cast still runs.
+
+This change ports those missing pieces (`render/app/windup.js`, `castStrike`, `onCast`, `windUpCast`,
+`skillBeginPending`, `windSkip` / `windCastLeft`). Our official mix table and begin-once remain ours: they are
+stronger evidence than upstream's fixed values, and the two mechanisms compose.
+
+Still open: the **data** side of strike slots. The upstream resolver marks only a few enemies' skill slots
+(`WARDEN_SKILLS`, `enemy_9019_actrpb`, `enemy_9020_actrpc`) `strike: true`; our `data/assets.json` has no such
+fields, so the new path is dormant until those roles are regenerated (a manifest rebuild with the full asset tree).

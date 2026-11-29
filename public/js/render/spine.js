@@ -494,6 +494,8 @@ export class SpineActor {
     this.skillOn = false;
     this.skillClipOnce = false;    // skillBegin: the skill's own clip plays once (a clip with no Begin / own Idle)
     this.skillEndPending = false;  // … and the skill turned off inside it: play its End clip / base when it ends
+    this.skillBeginPending = false; // a skill turned on during a stun: its Begin waits for the stun to end
+    this.strike = null;            // an attack-class skill's strike clip (castStrike), used in place of the attack clip
     this.attackUntil = 0;
     this.hold = 0;               // CONTACT_HOLD left, in clip seconds: the strike pose is held for impact
     this.holdAt = null;          // clock time the strike of a whole-clip swing lands (the hold starts there)
@@ -737,6 +739,17 @@ export class SpineActor {
   _leaveStun() {
     this.frozen = false;
     this.mode = 'base';
+    // a skill turned on during the stun: its Begin plays now, then the loop (Begin cannot play under a stun)
+    if (this.skillBeginPending && this._skillLoopHeld()) {
+      this.skillBeginPending = false;
+      const sk = this.roles.skill;
+      this.mode = 'skillBegin';
+      this._play(sk.begin, false, { fallback: 0.08 });
+      this.skillBeginUntil = this.clock + this.dur(sk.begin);
+      if (this.has(sk.loop)) this._queue(sk.loop, true);
+      return;
+    }
+    this.skillBeginPending = false;
     this._play(this._baseName(), true);
   }
 
@@ -830,6 +843,11 @@ export class SpineActor {
     this._playAttackAt(plan.start, plan.tsWind, !single, undefined);
     this.windTs = plan.ts;
     this.windUntil = this.clock + lead;
+    // official effects that start with the cast read how far into the clip the wind-up began and how long the cast
+    // still runs, in game s at the clip's own speed (render/vfx/wiring.js castStart)
+    const tsOff = clampN(seqDur / iv, 1, 4);
+    this.windSkip = plan.start / tsOff;
+    this.windCastLeft = lead + Math.max(0, seqDur - strikeSeq) / tsOff;
     this.wound = true;
     this.lastAttackAt = this.clock;
     return true;
@@ -986,7 +1004,16 @@ export class SpineActor {
     return withHit || cands[0];
   }
 
+  /**
+   * An attack-class skill's strike clip (`UnitView.onCast`: `anims.skills[slot]` with `strike: true`) replaces the
+   * normal attack clip for the next attack. null restores the normal attack. A clip the model lacks is ignored.
+   */
+  castStrike(clip) {
+    this.strike = clip && this.has(clip.loop) ? clip : null;
+  }
+
   _attackClip() {
+    if (this.strike) return this.strike;
     const sk = this.roles.skill;
     const mode = this.skillOn ? this.skillAttackMode?.() : null;
     if (this.skillOn && !this._skillLoopHeld()) {
@@ -1066,7 +1093,12 @@ export class SpineActor {
     if (on === this.skillOn || this.dead) return;
     this.skillOn = on;
     const sk = this.roles.skill;
-    if (this.mode === 'stun' || this.mode === 'die') return;
+    if (this.mode === 'stun' || this.mode === 'die') {
+      // a held begin/loop/end skill turned on during a stun plays its Begin when the stun ends
+      if (on && this.mode === 'stun' && this._skillLoopHeld()) this.skillBeginPending = true;
+      if (!on) this.skillBeginPending = false;
+      return;
+    }
     // a skill that ends as the unit (re)deploys — 乌尔比安's 【返回】 is a 【移动】 (sim Battle.moveRedeploy) right before
     // his S3's 'skill' off event — lets the deploy clip play out (then the plain idle) instead of cutting it with the End
     if (!on && this.mode === 'deploy') return;
@@ -1206,7 +1238,15 @@ export class SpineActor {
         if (this.clock > this.attackUntil) {
           this.mode = 'base';
           this.wound = false;
+          // a held begin/loop/end skill: the dedicated strike (if any) returns to the looping loop; End / Idle
+          // would stand the operator up between heals/attacks
+          if (this._skillLoopHeld() && this.has(this.roles.skill.loop)) {
+            this.strike = null;
+            this._play(this.roles.skill.loop, true, { fallback: 0.15 });
+            break;
+          }
           const clip = this._attackClip() || this.roles.attack;
+          this.strike = null;   // a strike-slot attack is over
           // a skill with its own idle: back to that idle (its end clip is for the end of the skill, setSkill(false))
           const toSkillIdle = clip === this.roles.skill && !!this._skillIdle();
           if (clip && this.has(clip.end) && !toSkillIdle) { this._play(clip.end, false, { fallback: 0.1 }); this._queue(this._baseName(), true, 1, undefined, 0.1); }
