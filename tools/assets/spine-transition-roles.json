@@ -58,6 +58,11 @@
     "char_486_takila": {
       "attack": {
         "end": "Skill_1_End"
+      },
+      "skills": {
+        "1": {
+          "end": "Skill_1_End"
+        }
       }
     }
   }

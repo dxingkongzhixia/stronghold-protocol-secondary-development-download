@@ -116,10 +116,12 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
   models the generic resolver missed (斯卡蒂 `Attack_Begin`/`Attack_End`, 陈 `Attack_Pre`, 左乐, 临光2 …).
   The same bundles' `_mixSettings` are **transition clips** (source -> target plays `mixAnimName`), not crossfade
   durations. `public/js/render/spineTransitionRoles.js` fills the 10 models where a rule names an Attack / skill-slot
-  begin or end that `data/assets.json` lacks (e.g. `char_1046_sbell2` uses `Skill_2_Begin`/`Skill_2_End` as its
-  attack; `char_344_beewax`, `char_388_mint`, `char_4064_mlynar`, `char_426_billro`, `char_486_takila` attack ends;
-  `char_2012_typhon`, `char_4098_vvana`, `char_4133_logos` skill ends). The explicit state machine still plays them;
-  the full generic transition-clip dispatcher is not needed yet.
+  begin or end that `data/assets.json` lacks or differs (e.g. `char_1046_sbell2` uses `Skill_2_Begin`/`Skill_2_End`
+  as its attack; `char_344_beewax`, `char_388_mint`, `char_4064_mlynar`, `char_426_billro`, `char_486_takila` attack
+  ends; `char_2012_typhon`, `char_4098_vvana`, `char_4133_logos` skill ends; `char_486_takila` skill 1 end). The
+  explicit state machine still plays them; the full generic transition-clip dispatcher is not needed yet. A rule is
+  applied only when the skeleton actually has the named clip (`char_322_lmlee`'s `Skill_End` is not in its skeleton,
+  so its `Skill_3_End` stays).
 - Models with no table (the two missing operators, enemies, tokens, local-client models, skins) keep the renderer's
   previous real-second fallback. This is why the change is data-driven rather than a global switch.
 - `public/js/render/spineStrikeSlots.js`: the three upstream attack-class skill slots (`enemy_1516_jakill`

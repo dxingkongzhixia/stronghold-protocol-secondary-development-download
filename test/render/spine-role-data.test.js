@@ -45,4 +45,20 @@ test('a _mixSettings transition clip fills a missing attack begin/end', () => {
   const a = new SpineActor(data, entry);
   assert.equal(a.roles.attack.begin, 'Skill_2_Begin');
   assert.equal(a.roles.attack.end, 'Skill_2_End');
+
+  // a rule that names a different end than the manifest: the official mix clip wins (when the skeleton has it)
+  const tk = spineEntry(assets, 'char_486_takila', { back: false });
+  tk.transitionRoles = spineTransitionRolesFor('char_486_takila');
+  const tkData = { animations: Object.keys(tk.animations || {}).map((name) => ({ name })) };
+  const tkActor = new SpineActor(tkData, tk);
+  tkActor.setSkillIndex(1);
+  assert.equal(tkActor.roles.skill.end, 'Skill_1_End');
+
+  // a rule naming a clip the skeleton does not have is ignored (Lmlee's Skill_End)
+  const lm = spineEntry(assets, 'char_322_lmlee', { back: false });
+  lm.transitionRoles = { skills: { 2: { end: 'Skill_End' } } };
+  const lmData = { animations: Object.keys(lm.animations || {}).map((name) => ({ name })) };
+  const lmActor = new SpineActor(lmData, lm);
+  lmActor.setSkillIndex(2);
+  assert.equal(lmActor.roles.skill.end, 'Skill_3_End');
 });
