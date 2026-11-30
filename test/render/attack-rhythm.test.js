@@ -39,9 +39,9 @@ function store() {
   };
   return s;
 }
-async function op(id) {
+async function op(id, opts) {
   const ctx = fakeViewCtx(fake.P, { assets: store(), cam });
-  const v = new UnitView(ctx, { id: 1, side: 'ally', kind: 'op', defId: id, spine: id, tier: 5, x: 5, y: 9, maxHp: 2657, dir: 'RIGHT' });
+  const v = new UnitView(ctx, { id: 1, side: 'ally', kind: 'op', defId: id, spine: id, tier: 5, x: 5, y: 9, maxHp: 2657, dir: 'RIGHT' }, opts);
   await tick(); await tick();
   assert.ok(v.actor, 'Spine model built');
   return v;
@@ -217,6 +217,20 @@ test('an operator\'s first attack after deployment starts its Attack_Begin wind-
   v._predictWindUp();
   assert.equal(v.actor.mode, 'attack');
   assert.equal(v.actor.current, 'Attack_Start', 'the wind-up begin, not a strike-frame start');
+});
+
+test('a prep piece never seeds or winds up an attack (no target on the prep board)', async () => {
+  // Owner report 2026-11-30: deployed operators in the prep phase swung their attack clips with no enemy on the board.
+  // A prep piece is a UnitView with `prep: true`; it has no battle rhythm, so deployment must not seed `lastAtk`.
+  const v = await op(GDGLOW, { prep: true });
+  v.atkInterval = 1;
+  v.atkKnown = true;
+  v.sync(SAMPLE, 1);
+  assert.equal(v.lastAtk, -1, 'prep deployment does not seed the attack clock');
+  v.sync(SAMPLE, 1.8);
+  v._predictWindUp();
+  assert.notEqual(v.actor.mode, 'attack', 'no predicted attack in prep');
+  assert.equal(v.actor.current, 'Idle', 'the prep piece keeps its idle clip');
 });
 
 test('official begin-once: later attacks skip Begin, and moving ends the engagement', async () => {
