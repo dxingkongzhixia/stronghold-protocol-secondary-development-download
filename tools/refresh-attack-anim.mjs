@@ -5,7 +5,8 @@
 // and the skeleton's durations / OnAttack hits), but its gamedata cache for the default 盟约 season is not on every
 // machine. When only an enemy's ATTACK ROLE changes (tools/assets/spine.mjs PREFAB_SPINE_ROLES, e.g. 大鲍勃
 // Attack -> Attack2), this re-derives that one field with the same rule, without the gamedata cache or the network.
-// Every other field, and every enemy already in sync, is left untouched (compact JSON + newline, as build-data writes).
+// Every other field, and every enemy already in sync, is left untouched (compact JSON, no trailing newline, byte-for-byte
+// as build-data writes it).
 //
 //   node tools/refresh-attack-anim.mjs            dry run: list the enemies whose attackAnim would change
 //   node tools/refresh-attack-anim.mjs --write    write data/enemies.json
@@ -60,6 +61,11 @@ function main() {
   }
   if (!changed.length) {
     console.log('enemy attackAnim: already up to date');
+    // --write also normalises the file bytes, so a hand-edited newline cannot make data/ "stale".
+    if (write) {
+      writeFileSync(ENEMIES, JSON.stringify(enemies));
+      console.log(`wrote ${path.relative(ROOT, ENEMIES)}`);
+    }
     return;
   }
   console.log(`enemy attackAnim: ${changed.length} entr${changed.length === 1 ? 'y' : 'ies'} ${check ? 'stale' : 'to change'}:`);
@@ -69,7 +75,7 @@ function main() {
     console.log('(dry run — pass --write to rewrite data/enemies.json)');
     return;
   }
-  writeFileSync(ENEMIES, `${JSON.stringify(enemies)}\n`);
+  writeFileSync(ENEMIES, JSON.stringify(enemies));
   console.log(`wrote ${path.relative(ROOT, ENEMIES)}`);
 }
 

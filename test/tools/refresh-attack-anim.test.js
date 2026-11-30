@@ -23,3 +23,10 @@ test('attackAnim follows the manifest attack role (clip, duration, OnAttack hit)
 test('data/enemies.json attackAnim is fresh', () => {
   execFileSync(process.execPath, ['tools/refresh-attack-anim.mjs', '--check'], { cwd: ROOT, stdio: 'pipe' });
 });
+
+test('data/enemies.json keeps build-data compact bytes (no trailing newline)', () => {
+  // data.test.js byte-compares a real offline rebuild; this pins the same format without needing .cache/gamedata.
+  const bytes = readFileSync(path.join(ROOT, 'data/enemies.json'));
+  const enemies = JSON.parse(bytes.toString('utf8'));
+  assert.ok(bytes.equals(Buffer.from(JSON.stringify(enemies))), 'data/enemies.json must be compact JSON exactly as build-data writes it');
+});
