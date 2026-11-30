@@ -746,6 +746,8 @@ export class SpineActor {
 
   /** The official _timeMode of this skill attack clip (0 FROM_ATTACK_SPEED, 1 FROM_ANIMATION, 2 SPECIFIED). */
   _attackTimeMode(clip) {
+    // enemy skill slots carry their own field (from the prefab ability); operators use the per-clip table
+    if (this.skillOn && clip && Number.isInteger(clip.timeMode) && clip.timeMode > 0) return clip.timeMode;
     if (this.skillOn && clip && this.skillTimeModes) {
       const v = this.skillTimeModes[clip.loop];
       if (Number.isInteger(v) && v > 0) return v;
@@ -755,6 +757,7 @@ export class SpineActor {
 
   /** The official pre-delay for this attack clip: a skill's own while its skill is on, else the normal-attack one. */
   _attackPreDelay(clip) {
+    if (this.skillOn && clip && Number.isFinite(clip.preDelay) && clip.preDelay > 0) return clip.preDelay;
     if (this.skillOn && clip && this.skillPreDelays) {
       const v = this.skillPreDelays[clip.loop];
       if (Number.isFinite(v) && v > 0) return v;
@@ -847,7 +850,7 @@ export class SpineActor {
       this.mode = 'skillBegin';
       this._play(sk.begin, false, { fallback: 0.08 });
       this.skillBeginUntil = this.clock + this._clipDur(sk.begin);
-      if (this.has(sk.loop)) this._queue(sk.loop, true);
+      if (this.has(sk.loop)) this._queue(sk.loop, sk.loops !== 0);
       return;
     }
     this.skillBeginPending = false;
@@ -866,7 +869,7 @@ export class SpineActor {
 
   _attackSeq(clip, out = null) {
     const loopDur = this._clipDur(clip.loop);
-    const hit = this._hitTime(clip.loop, this.dur(clip.loop)) / this._clipSpeed(clip.loop);
+    const hit = this._hitTime(clip.loop, this.dur(clip.loop), clip) / this._clipSpeed(clip.loop);
     // the wind-up is the unit's OWN attack clip's begin — a skill's own Begin is the skill's activation (setSkill), not
     // a per-attack pose, so a skill-driven attack clip (clip !== roles.attack) adds none
     const begin = clip === this.roles.attack && !(this.beginOnce && this.beginUsed) && this.has(clip.begin) ? clip.begin : null;
@@ -1082,6 +1085,7 @@ export class SpineActor {
   _skillLoopHeld() {
     const sk = this.roles.skill;
     if (!this.skillOn || !sk || sk.via === 'attack') return false;
+    if (sk.loops === 0) return false;   // the prefab's `_animations.loop = 0`: a one-shot clip never holds
     if (!this.has(sk.begin) || !this.has(sk.loop) || !this.has(sk.end)) return false;
     if (sk.idle && sk.idle !== sk.loop && this.has(sk.idle)) return false;
     return true;
@@ -1185,9 +1189,12 @@ export class SpineActor {
     return this._attackClip() === sk ? sk.idle : null;
   }
 
-  _hitTime(anim, dur) {
+  _hitTime(anim, dur, role = null) {
     const hits = this.entry.hits && this.entry.hits[anim];
     if (Array.isArray(hits) && hits.length && Number.isFinite(hits[0])) return clampN(hits[0], 0, dur);
+    // an ability that does not wait for the animation's OnAttack event (waitForAttackEvent = 0) has no event
+    // strike: its official wind-up delay is the best known strike when the skeleton names no hit.
+    if (role && role.wait === 0 && Number.isFinite(role.preDelay) && role.preDelay > 0) return clampN(role.preDelay, 0, dur);
     return dur * 0.5;
   }
 
@@ -1204,7 +1211,8 @@ export class SpineActor {
     const tr = this.spine && this.spine.state ? this.spine.state.tracks[0] : null;
     const anim = tr && tr.animation;
     if (!anim || anim.name !== this.current) return null;
-    return { anim, time: this._hitTime(anim.name, this.dur(anim.name)) };
+    const role = this.skillOn ? this.roles.skill : this.roles.attack;
+    return { anim, time: this._hitTime(anim.name, this.dur(anim.name), role?.loop === anim.name ? role : null) };
   }
 
   /** Skill active flag changed. */
@@ -1232,7 +1240,7 @@ export class SpineActor {
         this.skillBeginUntil = this.clock + this._clipDur(sk.begin);
         // then the skill's own idle until an attack plays its loop (community report #23); without one, the loop
         const next = this._skillIdle() || (this.has(sk.loop) ? sk.loop : null);
-        if (next) this._queue(next, true, 1, undefined, 0.08);
+        if (next) this._queue(next, sk.loops !== 0, 1, undefined, 0.08);
       } else if (!this.has(sk.idle) && this.has(sk.loop) && sk.via !== 'attack' && sk.loop !== this.roles.attack?.loop && !this._skillIsBuffOnly()) {
         // No Begin and no own Idle: the skill's clip IS its animation (德克萨斯 剑雨 — anims.skill {begin:null,
         // loop:'Skill', end:null}, the 2.17 s clip; 58 instant skills in all). Play it once for its own length. An

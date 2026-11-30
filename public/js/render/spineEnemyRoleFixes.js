@@ -1,0 +1,3 @@
+// Generated from tools/assets/spine-enemy-prefabs.json: the prefab's Move animKey -> its official clip.
+// Do not hand-edit. Hand-written entries in spineEnemyRoles.js take precedence.
+export const SPINE_ENEMY_ROLE_FIXES = Object.freeze({"enemy_10028_vtswd":{"move":{"begin":null,"loop":"Idle","end":null}},"enemy_10029_vtshld":{"move":{"begin":null,"loop":"Idle","end":null}},"enemy_10030_vtwand":{"move":{"begin":null,"loop":"Idle","end":null}},"enemy_1500_skulsr":{"move":{"begin":null,"loop":"Move_02","end":null}},"enemy_1521_dslily":{"move":{"begin":null,"loop":"Idle","end":null}},"enemy_9032_aclionk":{"move":{"begin":null,"loop":"Idle","end":null}},"enemy_9033_acdeer":{"move":{"begin":null,"loop":"Idle","end":null}}});

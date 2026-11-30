@@ -85,10 +85,12 @@ import { UF, ANIM } from '../../../shared/constants.js';
 import { SpineActor } from './spine.js';
 import { spineMixFor } from './spineMix.js';
 import { spinePacingFor } from './spinePacing.js';
+import { spineEnemyPacingFor } from './spineEnemyPacing.js';
 import { spineRoleOverrideFor } from './spineRoleData.js';
 import { spineTransitionRolesFor } from './spineTransitionRoles.js';
 import { strikeSlotFor } from './spineStrikeSlots.js';
 import { spineAnimationSpeedsFor } from './spineAnimationSpeeds.js';
+import { spineEnemyAnimationSpeedsFor } from './spineEnemyAnimationSpeeds.js';
 import { spineSkillPreDelaysFor } from './spineSkillPreDelays.js';
 import { spineSkillTimeModesFor } from './spineSkillTimeModes.js';
 import { enemySkillsFor } from './spineEnemySkills.js';
@@ -800,13 +802,13 @@ export class UnitView {
     if (!entry.local && !this.info.skin) {
       const mix = spineMixFor(id, this.entryBack);
       if (mix && !entry.mix) entry.mix = mix;
-      const pacing = spinePacingFor(id);
+      const pacing = spinePacingFor(id) || spineEnemyPacingFor(id);
       if (pacing && !entry.pacing) entry.pacing = pacing;
       const roles = spineRoleOverrideFor(id);
       if (roles && !entry.roleOverride) entry.roleOverride = roles;
       const transitions = spineTransitionRolesFor(id);
       if (transitions && !entry.transitionRoles) entry.transitionRoles = transitions;
-      const speeds = spineAnimationSpeedsFor(id);
+      const speeds = spineAnimationSpeedsFor(id) || spineEnemyAnimationSpeedsFor(id);
       if (speeds && !entry.animationSpeeds) entry.animationSpeeds = speeds;
       const skillPre = spineSkillPreDelaysFor(id);
       if (skillPre && !entry.skillPreDelays) entry.skillPreDelays = skillPre;

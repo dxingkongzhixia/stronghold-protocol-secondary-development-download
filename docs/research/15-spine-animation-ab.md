@@ -45,6 +45,15 @@ The output is `tools/assets/spine-mixes.json` (source data, 219 models) and the 
 `public/js/render/spineMix.js` (runtime table). The runtime imports the generated module directly; `data/assets.json`
 is untouched, so a machine without the client bundles still builds and runs.
 
+The enemy battle prefabs (`battle/enm_pfb_*.ab`, container `/enemies/<id>.prefab`) are read the same way: the
+`Graphic` MonoBehaviour's `_animations` (animKey → clip, loop, speed, ignoreMissing) and `_mixSettings`, the `Spine`
+object's starting `_animationName`, every ability component (`_animKey`, `_endAnimKey`, `_timeMode`, `_maxAnimScale`)
+with its prefab path (`…/Body/Attack` or `Combat`, `…/Skill[s]/<key>`, including the children of a selectable group),
+and the `_default` / `_down` / `_up` animation overrides (beginAnim / loopAnim / endAnim) that name the clip for an
+ability whose own `_animKey` is empty. `tools/local-extract/enemy_prefab_anim.py` writes
+`tools/assets/spine-enemy-prefabs.json` (243 prefabs); `tools/assets/spine-enemy-tables.mjs` turns it into the
+runtime tables in §7.1.
+
 ## 2. Mix table [DATA]
 
 | Measure | Value |
@@ -140,10 +149,32 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
   before the manifest's name-resolved slots. It fixes cases where `Skill_n` does not mean slot n-1 (泥岩 slot 0
   `Skill_2` / slot 1 `Skill_1`, 昆图斯' ten Tidewater/Rockfall/SummonTentac/Doom slots, 「自在」's two ShieldBurst
   forms, etc.) and carries the strike flags. Slots whose clip the skeleton lacks are ignored in `_applyRoles`.
-- `public/js/render/spineEnemySkillsAuto.js` (59 enemies, 82 slots): for the rest, `data/enemies.json`
-  `skills[slot].prefabKey` -> `public/assets/local/fx/index.json` `units[id].skills[key].abilities[0].animKey`. The
-  hardcoded upstream entries above win where present (they add `via` / `strike` / extra slots the auto pass cannot know);
-  the auto table fills the remaining enemy prefabs instead of falling back to the manifest's name-resolved slot.
+- `public/js/render/spineEnemySkillsAuto.js` (74 enemies, 106 slots): for the rest, `data/enemies.json`
+  `skills[slot].prefabKey` -> `public/assets/local/fx/index.json` `units[id].skills[key].abilities[0].animKey`
+  -> the official battle prefab's `_animations` clip (the first pass treated the animKey as a clip name, which missed
+  6 models / 10 slots and played no clip where the key names none, e.g. `Skill` -> `1to2`; the fx index's mode
+  choice is kept, and a selectable group's child names the clip when the group node has no `animKey`). A skill whose
+  ability has **no** `_animKey` but carries the prefab's `_default` animation override (or sub-abilities with
+  `_Begin` / `_Loop` / `_End` names, e.g. `BuildBridge`) gets the full official `begin / loop / end` triple
+  (16 slots: 重弩突袭者 / 萨卡兹王庭军精锐术师 `Skill_Begin/Loop/End`, 乌顶巨角卢鲁 `Skill_Begin/Skill_Idle/Skill_End`,
+  扎罗's A/B sets). Each slot also carries the matched ability's official `_timeMode` (62/106 non-zero: 1 own
+  speed, 2 specified, 3 an unlabelled mode treated as own speed), `_preDelay` (7 slots, e.g. 萨卡兹王庭军精锐术师
+  0.6 s, 复核洋流使者 2 s), `wait` (13 slots where `_waitForAttackEvent = 0`) and `loops` (the prefab's
+  `_animations.loop`: 16 held triples are 1, 90 loop-only one-shots are 0). The hardcoded
+  upstream entries above win where present (they add `via` / `strike` / extra slots the auto pass cannot know); the
+  auto table fills the remaining enemy prefabs instead of falling back to the manifest's name-resolved slot.
+  Source `tools/assets/spine-enemy-skills-auto.json`; regenerate with `node tools/assets/spine-enemy-tables.mjs`.
+- `public/js/render/spineEnemyRoleFixes.js` (7 models): the battle prefab's `Move` animKey -> its clip, which the
+  name resolver cannot read (碎骨 `Move_01` -> `Move_02`; six stationary prefabs map `Move` -> `Idle`). The same
+  generator writes it; hand-written entries in `spineEnemyRoles.js` win. Purely visual: the sim never reads the move
+  clip, so no `data/enemies.json` or golden change.
+- `public/js/render/spineEnemyPacing.js` (21 models): 19 prefabs' normal-attack `_maxAnimScale` (all 1.1) so a slow
+  enemy attack may stretch like an operator, plus the normal-attack `_preDelay` of 喷气人 (0.63 s, with
+  `_waitForAttackEvent = 0`) and 萨卡兹百夫长 (1.134 s); a model absent here keeps 1× / no pre-delay. Enemy normal attacks
+  are `clipPerAttack`, so the renderer speeds a clip up for a faster interval and only slows it to this cap.
+- `public/js/render/spineEnemyAnimationSpeeds.js` (32 models / 32 clips): the prefab `_animations.speed` per clip
+  (大鲍勃 `Move_Loop` 0.45, 猎狗pro `Run_Loop` 1.2, 弑君者 `Move` 1.833 …), assigned like the operators' table so
+  `_clipSpeed` scales the track and every window uses `duration / speed`.
 - `public/js/render/spineEnemyRoles.js`: the prisoners' whole role set (`enemy_1116_liprr` / `_2`): the prefab starts
   on the grey `Idle3` / `Attack3` / `Die3` / `Move3` collar set, not the name-resolved red set. A whole-role override
   is filtered clip by clip; a missing clip leaves the manifest role in place.
@@ -219,38 +250,61 @@ supplies the official slots; a `cast` in the attack's tick or turn now plays the
 | 技能攻击 `_preDelay`（`spineSkillPreDelays.js`） | 5 个干员（雷子的 begin/end 不用于攻击循环） |
 | 技能 `_timeMode`（`spineSkillTimeModes.js`） | 13 个 clip；当前全部是 Begin/End，没有攻击循环 |
 | 敌方技能槽（`spineEnemySkills.js`） | 12 个上游手工 prefab |
-| 敌方技能槽自动补齐（`spineEnemySkillsAuto.js`） | 59 个敌人、82 个槽位；44 个 ability 的 `animKey` 为空，仍回退 |
-| 敌方整套角色（`spineEnemyRoles.js`） | 囚犯 `enemy_1116_liprr` / `_2` 的灰色 `*3` 套 |
+| 敌方 prefab 原始表（`tools/assets/spine-enemy-prefabs.json`） | 243 个 prefab 的 `Graphic._animations`（animKey → clip / loop / speed / ignoreMissing）、起始 clip、mode 列表、每个 ability 的 `_animKey` / `_endAnimKey` / `_timeMode` / `_preDelay` / `_maxAnimScale` / `_waitForAttackEvent` 以及能力动画覆盖 `_default` / `_down` / `_up`（beginAnim / loopAnim / endAnim）；`tools/local-extract/enemy_prefab_anim.py` 抽取，`tools/assets/spine-enemy-tables.mjs` 生成 |
+| 敌方技能槽自动补齐（`spineEnemySkillsAuto.js`） | 74 个敌人、106 个槽位；animKey 先按官方表映射成 clip（`Skill` → `1to2` / `Die_3`），组的子 ability 补齐（`store` → `Skill_2`），16 个槽位用官方 `begin / loop / end` 覆盖（`BuildBridge` 的 PreBuild/Building/Builded 合成三段、扎罗 A/B 套）；每个槽位带官方 `_timeMode`（62/106 非 0）、`_preDelay`（7 个）、`_waitForAttackEvent`（13 个为 0）和 `_animations.loop`（16 个 held=1 / 90 个 one-shot=0） |
+| 敌方普攻节奏（`spineEnemyPacing.js`） | 21 个条目：19 个 `_maxAnimScale = 1.1`；喷气人 `wait=0` + `preDelay 0.63`、萨卡兹百夫长 `preDelay 1.134` |
+| 敌方逐 clip 倍速（`spineEnemyAnimationSpeeds.js`） | 32 个敌人条目 / 32 个 clip（大鲍勃 `Move_Loop` 0.45、猎狗pro `Run_Loop` 1.2、弑君者 `Move` 1.833 …） |
+| 敌方整套角色（`spineEnemyRoles.js`） | 囚犯 `enemy_1116_liprr` / `_2` 的灰色 `*3` 套；`spineEnemyRoleFixes.js` 另补 7 个 prefab 的 `Move` clip（碎骨 `Move_02`，6 个静止模型走 `Idle`） |
+| 敌方普攻角色（`PREFAB_SPINE_ROLES`） | 大鲍勃 `Attack` → `Attack2`、假想敌：淤困 `Idle` → `Parasitic`；`data/enemies.json` 的 `attackAnim` 由 `tools/refresh-attack-anim.mjs` 离线重导 |
 
 ### 7.2 明确未完成 / 有风险
 
-1. **敌方技能覆盖仍有 190 个敌人没有自动槽位**
-   `data/enemies.json` 有技能列表的敌人，`fx/index.json` 只有 59 个能映射；其余 44 个 ability 的 `animKey` 为空，
-   以及没有索引的敌人，仍走 manifest 的名字解析。下一步应把 `enm_pfb_*.ab` 的 `Graphic._animations` 作为第二来源。
+1. **敌方技能覆盖：9 个有技能列表的敌人仍没有自动槽位**
+   审计口径：`data/enemies.json` 249 个敌人，83 个带技能列表（126 个槽位）；自动表覆盖 74 个敌人 / 106 个槽位。
+   其中 16 个槽位来自 prefab 的能力动画覆盖（`_default` 的三段，或 `BuildBridge` 这种子 ability 的
+   `_Begin` / `_Loop` / `_End` 组合）。剩 9 个（深池伙友卫队 ×2 的 `Flame`、弑君者 `blink`、喷气人
+   `TakeOff`、假想敌：再生 `BornAnim`、炎佑 `Skill` / `Skill_2`、刺胄之弹 `Boom`、假想敌：铳 `1`、
+   裂管之音/断弦之音 `Skill`）的 ability 没有 `_animKey` 也没有动画覆盖，继续走 manifest 的名字解析是安全的。
+   另有 7 个敌人的部分槽位（“自在”的 `CrossAttackMark*`、锏的 `Blink*`、假想敌：铳的 `1` / `3` 等）是纯
+   buff / 标记 / 朝向，本来就不播独立 clip。不要再按“190 个敌人”估算——249 − 59 只是总数差，166 个敌人
+   根本没有技能列表。
 
-2. **自动槽位不推断 `strike` / `via`**
+2. **自动槽位不推断 `strike` / `via`；`waitForAttackEvent` 已采但没有官方 wind-up 定义**
    自动表只填 `loop`，不猜 `strike`。目前只有上游手写的 3 个 strike 条目。其他 `RangedAttack` /
    `MultiMeleeAttack` 是否应在攻击 tick 直接播技能 clip，需要逐 prefab 验证；不能按 class 一刀切。
+   `_waitForAttackEvent` 已落盘：296 个普攻 ability 里 295 个为 1，唯一 0 是喷气人（`preDelay 0.63`，骨架
+   hit 0.7，相差 0.07 s）；106 个自动技能槽里 13 个为 0（主要是变形/出生 clip）。`_hitTime` 在 `wait=0`
+   且骨架没有 hit 时用 `preDelay` 兜底。弹道时序已核对：sim 在 `atk`（发射）后 `addProjectile`，伤害在命中时
+   结算；客户端 `atk` 播攻击/发射、`dmg` 画命中，`test/sim/feedback1d-bombd.test.js` 已钉住“OnAttack 释放 +
+   飞行后命中”。所以这一层不需要改时序，而是保持“视觉发射/命中对齐 sim 事件”；真正未知的只是 wait=0 且无
+   hit 时官方的 wind-up 精确长度。
 
 3. **`_mixSettings` 通用调度器仍未实现**
    现在只补了 10 个缺失/不同的 begin/end。真正的通用调度器会和现有 `setSkill`、`beginOnce`、`Attack_End`
    重复播放；另一个已知规则 `char_322_lmlee Skill_3_Loop -> Skill_End` 的 clip 在 skeleton 里不存在，必须保留
    现有 `Skill_3_End`。要做只能做成默认关闭的 A/B。
 
-4. **`timeMode` 目前没有实际攻击循环可验证**
-   13 个非零项全是 Begin/End；运行时已支持“非零则原速播”，但当前 roster 看不到效果。未来版本/内容集若把
-   非零 `timeMode` 放到循环上，需要重新验证 `attackAhead` / `windUp` / `attackUntil` 的边界。
+4. **`timeMode` 的敌方循环已接，语义仍有一项未知**
+   干员的 13 个非零项全是 Begin/End，运行时已支持“非零则原速播”。敌方技能表现在带 62/106 个非零
+   `_timeMode`（1 = FROM_ANIMATION，2 = SPECIFIED，3 = 未标注的枚举），渲染器按“非零 → 原速”处理；但
+   `timeMode=3` 的真实语义没有公开资料，且 `attackAhead` / `windUp` / `attackUntil` 在敌方技能循环上的边界
+   还需要实际对局验证。
 
-5. **`preDelay` 只接了普攻和技能攻击循环**
-   技能 Begin/End 的 `_preDelay`（主要雷子）没有接；官方 `_preDelay` 有时就是 Begin clip 的长度，直接延迟会
-   错位，需要逐技能确认后再做。
+5. **`preDelay` 已接敌方技能，干员技能 Begin/End 仍未接**
+   敌方表带 7 个 `_preDelay`（萨卡兹王庭军精锐术师 0.6 s、复核洋流使者 2 s、怒火獠牙 1.17 s 等），已通过
+   slot 的 `preDelay` 进入 `_attackPreDelay`。干员技能 Begin/End 的 `_preDelay`（主要雷子）没有接；官方
+   `_preDelay` 有时就是 Begin clip 的长度，直接延迟会错位，需要逐技能确认后再做。
 
-6. **`Attack_End` 仍是推断**
-   官方 `_endAnim` 在 106/107 个抬手配置里为空；我们仍会在攻击窗口结束时播 skeleton 的 `Attack_End`。
-   对 26 个显式有 `Attack_End` 的模型是对的，但不能证明所有模型都该播。需要官方动画控制器代码或逐模型对照。
+6. **`Attack_End` 的推断需要修正**
+   敌方 296 个普攻 ability 的 `_endAnimKey` 有 **276 个 `Idle`**，但敌方 manifest 的 `attack.end` 本来就是
+   null（251 个敌人全是 null），攻击窗口结束即回 `Idle`，所以这一层已经和官方一致，不需要“把 Attack_End
+   改成 Idle”。干员的 26 个显式 `_animations` Attack_End 是资产数据里的正式序列；真正未确认的是 ability 的
+   `_endAnimKey` 是否应在动画结束前截断它——这需要反编译 `CharacterAnimator` 或逐模型录像，不能只凭字段推断。
 
-7. **`_animations.loop` / `ignoreMissing` 未应用**
-   速度已应用，`loop` 标志没有单独接；`Skill_*_Loop` 的 loop=0/1 差异目前靠状态机覆盖，未逐条验证。
+7. **`_animations.loop` 已接，`ignoreMissing` 未应用**
+   `speed` 已应用（干员 6 个 clip + 敌方 32 个 clip）。技能槽现在带官方 `_animations.loop`：16 个
+   begin/loop/end 三段槽的 loop 都是 1，按 held loop 播；90 个 loop-only 槽都是 0，按 one-shot 播，
+   `_skillLoopHeld` 不会进入 held 路径。`ignoreMissing` 仍未单独接（缺失 clip 仍由 `has()` 过滤）。
 
 8. **旧版 / 本地模型 / 皮肤没有官方表**
    `spineMix`、`pacing`、`roleOverride`、`enemySkills` 只对默认 web 模型生效；本地客户端模型、皮肤、旧版模型
@@ -262,17 +316,36 @@ supplies the official slots; a `cast` in the attack's tick or turn now plays the
 
 10. **视觉回归是手动的**
     golden 只覆盖模拟；动画手感仍靠实际对局/录像。没有自动的“官方逐帧对比”基线，后续每次调参都需要 owner
-   实际看。
+    实际看。
+
+11. **普攻 clip：大鲍勃 / 假想敌：淤困已接，咸鳞汁推荐者留待形态**
+    已应用：大鲍勃 `Attack` → `Attack2`（1.9 s / hit 0.733）、假想敌：淤困 `Idle` → `Parasitic`（1.2 s）。
+    角色由 `PREFAB_SPINE_ROLES` 重建，`data/enemies.json` 的 `attackAnim` 由
+    `tools/refresh-attack-anim.mjs` 离线重导（build-data 的默认季 gamedata 缓存不完整）；规程版本数据
+    `data/versions/act3autochess-v3_1/enemies.json` 也随同一 manifest 用 pinned gamedata 重建
+    （`test/data-versions.test.js` 逐字节验证）。golden 变化已归因（回退改动 → 0 diff）并重算。未应用：咸鳞汁推荐者 `Attack` → `B_Attack` —— prefab 只有 M2 模式定义
+    `B_Attack`，M1 基础形态没有攻击 ability，直接覆盖基础角色会错，等有模式切换数据再做。另 5 个双 body
+    偏差由 `via: attackAny` 覆盖；6 个 `Die` 候选（杰斯顿 `C1_Die` → `C2_Die`、「萨米的意志」
+    `B_Die` → `A_revive_1`、再生 `A_Die` → `B_Die` 等）是形态相关，不能直接覆盖。
 
 ### 7.3 建议顺序
 
-1. **敌方 prefab 全量审计**：从 `enm_pfb_*.ab` 的 `Graphic._animations` 补 190 个敌人的技能/整套角色；
-   先 boss/精英，再普通杂兵。
-2. **strike 扩展**：只对 sim 在攻击 `before` hook 里 cast 的 ability 推断 `strike`，逐 prefab 验证，不按 class 批处理。
-3. **`_mixSettings` A/B 调度器**：默认关闭，只接管现有显式路径没覆盖的 source→target；用测试保证不重复播放。
-4. **`Attack_End` 与 `_endAnim` 对照**：优先找有 `_endAnim` 的模型，逐步决定是否保留 skeleton end clip。
-5. **`timeMode` 实战验证**：等内容集出现循环非零 timeMode 时再接。
-6. **视觉基线**：录一段官方/本地的同干员攻击，做人工帧对比，至少覆盖有 begin/end、无 begin、channeling 三类。
+1. ~~**敌方 prefab 全量审计**~~（2026-11-30）：243 个 prefab 的 `_animations` / ability / 动画覆盖表已落盘，
+   技能槽与 `Move` 已接入（74 / 83 个敌人，106 / 126 个槽位）；剩 9 个无 `_animKey`/覆盖的敌人保持回退。
+   普攻 / 死亡的整角色候选见 §7.2-11。
+2. ~~**`waitForAttackEvent` 与弹道时序**~~（2026-11-30）：敌方字段已落盘并进技能槽 / 普攻 pacing；296 个
+   普攻里 295 个 wait=1，唯一 0 的喷气人 `preDelay 0.63` 与骨架 hit 0.7 只差 0.07 s；sim 的 `atk` 是发射、
+   伤害在弹道命中，客户端 `atk` 播攻击/发射、`dmg` 画命中，`feedback1d-bombd` 已钉住。剩余未知是
+   “wait=0 且无 hit”时官方 wind-up 的精确长度（目前用 preDelay 兜底）。
+3. ~~**普攻 clip 数据批**~~（2026-11-30）：大鲍勃 `Attack2` / 假想敌：淤困 `Parasitic` 已接，`attackAnim`
+   由 `refresh-attack-anim` 重导，golden 已归因重算；咸鳞汁推荐者需要 M1/M2 形态数据，暂缓。
+4. **strike 扩展**：只对 sim 在攻击 `before` hook 里 cast 的 ability 推断 `strike`，逐 prefab 验证，不按 class 批处理。
+5. **`_mixSettings` A/B 调度器**：默认关闭，只接管现有显式路径没覆盖的 source→target；用测试保证不重复播放。
+6. ~~**`_animations.loop`**~~（2026-11-30）：技能槽带官方 loop 标志；16 个 held 三段槽全是 `loop=1`、90 个
+   loop-only 槽全是 `loop=0`，`_skillLoopHeld` 已用 `loops === 0` 拦住 one-shot。`ignoreMissing` 仍未单独接。
+7. **`timeMode=3` 与敌方技能边界**：等内容集/对局出现可观测差异时，确认 3 的真实语义，并验证
+   `attackAhead` / `windUp` / `attackUntil`。
+8. **视觉基线**：录一段官方/本地的同干员/同敌人攻击，做人工帧对比，至少覆盖有 begin/end、无 begin、channeling 三类。
 
 ### 7.4 验收口径
 
@@ -280,6 +353,7 @@ supplies the official slots; a `cast` in the attack's tick or turn now plays the
 
 - `npm test` 全绿、`npm run test:golden` 16/16；
 - 新增数据表有“数据一致性 + 缺失 clip 回退”测试；
+- 生成的敌方表用 `node tools/assets/spine-enemy-tables.mjs --check` 无漂移（`test/render/enemy-prefab-tables.test.js`）；
 - 不改变 `data/assets.json` 的默认数据（除非单独的数据提交并说明）；
 - 不改变盟约默认数据/golden；
 - 本地运行树同步后 `healthz` 200；

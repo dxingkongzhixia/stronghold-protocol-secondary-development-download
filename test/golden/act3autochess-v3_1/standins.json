@@ -59,10 +59,10 @@
         "enemy_10031_cnvsld": [1,1,0,235,4000],
         "enemy_10034_cnvsax": [1,0,1,789,9689]
       },
-      "hooks": [1,21,2603,144,144,375,414,0,21,22,6,8,0,10265,486,11,8,1,1,23,2,0,2],
+      "hooks": [1,21,2603,144,144,375,414,0,21,22,6,8,0,10265,486,10,8,1,1,23,2,0,2],
       "events": {"atk":163,"bounty":4,"deploy":21,"die":21,"dmg":411,"engage":11,"fx":19,"layer":2,"leak":1,"rate":10,"skill":17,"spawn":27,"status":61},
       "fx": {"aoe":2,"beam":8,"displace":1,"dodge":4,"dp":1,"garrison":2,"telegraph":1},
-      "snaps": "f0aa558e 3224eb46 e03edf3e 443cbe65 aab43ed6 518d2703 efa08b6c 48942d74 147dd331"
+      "snaps": "f0aa558e 3224eb46 e03edf3e 443cbe65 7a4f53e7 4ca503ba 3f5ce641 28c0df1a 1079e627"
     },
     "standin-02": {
       "about": "normal band 4 as stand-ins: chess_char_4_14_a→char_610_acfend chess_char_4_16_a→char_610_acfend chess_char_4_13_a→char_617_sharp2 chess_char_4_10_a→char_615_acspec chess_char_4_11_a→char_615_acspec chess_char_4_19_a→char_601_cguard chess_char_4_21_a→char_609_acguad chess_char_4_12_a→char_611_acnipe chess_char_4_15_a→char_614_acsupo chess_char_4_17_a→char_611_acnipe chess_char_4_18_a→char_612_accast chess_char_4_22_a→char_613_acmedc",

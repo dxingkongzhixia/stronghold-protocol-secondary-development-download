@@ -1,1018 +1,16 @@
 {
-  "about": "Auto enemy skill slots: data/enemies.json skills[slot].prefabKey -> local fx index units[id].skills[key].abilities[0].animKey, read from the client prefabs. The hardcoded upstream PREFAB_SPINE_ROLES entries win where present (they add via/strike/extra slots).",
-  "source": "public/assets/local/fx/index.json (format fx-index v3) + data/enemies.json",
+  "about": "Auto enemy skill slots: data/enemies.json skills[slot].prefabKey -> the local fx index ability (else the battle-prefab node and its `_default` begin/loop/end animation override), whose anim key is mapped to the official clip name (tools/assets/spine-enemy-prefabs.json). timeMode / preDelay are the matched ability's official fields. The hardcoded upstream PREFAB_SPINE_ROLES entries win where present (they add via/strike/extra slots).",
+  "source": "public/assets/local/fx/index.json (format fx-index v3) + tools/assets/spine-enemy-prefabs.json + data/enemies.json",
   "models": {
-    "enemy_1040_bombd": {
-      "skill": {
-        "begin": null,
-        "loop": "Attack",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Attack",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1045_hammer": {
-      "skill": {
-        "begin": null,
-        "loop": "Attack",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Attack",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1045_hammer_2": {
-      "skill": {
-        "begin": null,
-        "loop": "Attack",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Attack",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1160_hvyslr": {
-      "skill": {
-        "begin": null,
-        "loop": "Attack",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Attack",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1160_hvyslr_2": {
-      "skill": {
-        "begin": null,
-        "loop": "Attack",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Attack",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1183_mlasrt": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1209_sfden": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1209_sfden_2": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1273_stmgun_2": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1288_duskls": {
-      "skill": {
-        "begin": null,
-        "loop": "Start",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Start",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1288_duskls_2": {
-      "skill": {
-        "begin": null,
-        "loop": "Start",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Start",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1292_duskld": {
-      "skill": {
-        "begin": null,
-        "loop": "Start",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Start",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1299_ymkilr": {
-      "skill": {
-        "begin": null,
-        "loop": "Attack",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Attack",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1299_ymkilr_2": {
-      "skill": {
-        "begin": null,
-        "loop": "Attack",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Attack",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1320_wdrrl_2": {
-      "skill": {
-        "begin": null,
-        "loop": "Attack",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Attack",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1321_wdarft": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1425_lrcmra": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1425_lrcmra_2": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1438_dspred": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 1,
-        "idle": null
-      },
-      "skills": {
-        "1": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 1,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1504_cqbw": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1509_mousek": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill_1",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill_1",
-          "end": null,
-          "index": 0,
-          "idle": null
-        },
-        "1": {
-          "begin": null,
-          "loop": "Skill_2",
-          "end": null,
-          "index": 1,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1511_mdrock": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill_2",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill_2",
-          "end": null,
-          "index": 0,
-          "idle": null
-        },
-        "1": {
-          "begin": null,
-          "loop": "Skill_1",
-          "end": null,
-          "index": 1,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1512_mcmstr": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1513_dekght_2": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1516_jakill": {
-      "skill": {
-        "begin": null,
-        "loop": "C1_Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "C1_Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        },
-        "1": {
-          "begin": null,
-          "loop": "C2_Skill",
-          "end": null,
-          "index": 1,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1517_xi": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill_01_02",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill_01_02",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1521_dslily": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill_02",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill_02",
-          "end": null,
-          "index": 0,
-          "idle": null
-        },
-        "1": {
-          "begin": null,
-          "loop": "Skill_01",
-          "end": null,
-          "index": 1,
-          "idle": null
-        },
-        "2": {
-          "begin": null,
-          "loop": "Skill_03",
-          "end": null,
-          "index": 2,
-          "idle": null
-        },
-        "3": {
-          "begin": null,
-          "loop": "Skill_02",
-          "end": null,
-          "index": 3,
-          "idle": null
-        },
-        "4": {
-          "begin": null,
-          "loop": "Skill_01",
-          "end": null,
-          "index": 4,
-          "idle": null
-        },
-        "5": {
-          "begin": null,
-          "loop": "Skill_03",
-          "end": null,
-          "index": 5,
-          "idle": null
-        },
-        "6": {
-          "begin": null,
-          "loop": "Skill_02",
-          "end": null,
-          "index": 6,
-          "idle": null
-        },
-        "7": {
-          "begin": null,
-          "loop": "Skill_01",
-          "end": null,
-          "index": 7,
-          "idle": null
-        },
-        "8": {
-          "begin": null,
-          "loop": "Skill_03",
-          "end": null,
-          "index": 8,
-          "idle": null
-        },
-        "9": {
-          "begin": null,
-          "loop": "Skill_04",
-          "end": null,
-          "index": 9,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1525_blkswb": {
-      "skill": {
-        "begin": null,
-        "loop": "A_Skill2",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "A_Skill2",
-          "end": null,
-          "index": 0,
-          "idle": null
-        },
-        "2": {
-          "begin": null,
-          "loop": "B_Skill2",
-          "end": null,
-          "index": 2,
-          "idle": null
-        }
-      }
-    },
-    "enemy_1539_reid": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill_Begin",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill_Begin",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_2003_rockman": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_2008_flking": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_2016_csphtm": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill_2",
-        "end": null,
-        "index": 1,
-        "idle": null
-      },
-      "skills": {
-        "1": {
-          "begin": null,
-          "loop": "Skill_2",
-          "end": null,
-          "index": 1,
-          "idle": null
-        }
-      }
-    },
-    "enemy_2017_csphts": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_2050_smsha": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_2052_smgia": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_2085_skzjxd": {
-      "skill": {
-        "begin": null,
-        "loop": "Special",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Special",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_2085_skzjxd_2": {
-      "skill": {
-        "begin": null,
-        "loop": "Special",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Special",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_9013_acstmk": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill_1",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill_1",
-          "end": null,
-          "index": 0,
-          "idle": null
-        },
-        "1": {
-          "begin": null,
-          "loop": "Skill_3",
-          "end": null,
-          "index": 1,
-          "idle": null
-        }
-      }
-    },
-    "enemy_9013_acstmk_2": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill_1",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill_1",
-          "end": null,
-          "index": 0,
-          "idle": null
-        },
-        "1": {
-          "begin": null,
-          "loop": "Skill_3",
-          "end": null,
-          "index": 1,
-          "idle": null
-        },
-        "2": {
-          "begin": null,
-          "loop": "Revive",
-          "end": null,
-          "index": 2,
-          "idle": null
-        }
-      }
-    },
-    "enemy_9014_acstma": {
-      "skill": {
-        "begin": null,
-        "loop": "Launch_Begin",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Launch_Begin",
-          "end": null,
-          "index": 0,
-          "idle": null
-        },
-        "1": {
-          "begin": null,
-          "loop": "Back_End",
-          "end": null,
-          "index": 1,
-          "idle": null
-        }
-      }
-    },
-    "enemy_9015_acstmb": {
-      "skill": {
-        "begin": null,
-        "loop": "Launch_Begin",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Launch_Begin",
-          "end": null,
-          "index": 0,
-          "idle": null
-        },
-        "1": {
-          "begin": null,
-          "loop": "Back_End",
-          "end": null,
-          "index": 1,
-          "idle": null
-        }
-      }
-    },
-    "enemy_9019_actrpb": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill_b",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill_b",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_9020_actrpc": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill_c",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill_c",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_9021_acduml": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_9021_acduml_2": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_9022_acdumm": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill",
-          "end": null,
-          "index": 0,
-          "idle": null
-        }
-      }
-    },
-    "enemy_9032_aclionk": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill_1",
-        "end": null,
-        "index": 0,
-        "idle": null
-      },
-      "skills": {
-        "0": {
-          "begin": null,
-          "loop": "Skill_1",
-          "end": null,
-          "index": 0,
-          "idle": null
-        },
-        "3": {
-          "begin": null,
-          "loop": "Skill_1",
-          "end": null,
-          "index": 3,
-          "idle": null
-        },
-        "4": {
-          "begin": null,
-          "loop": "Skill_3",
-          "end": null,
-          "index": 4,
-          "idle": null
-        }
-      }
-    },
-    "enemy_9033_acdeer": {
-      "skill": {
-        "begin": null,
-        "loop": "Skill_02",
-        "end": null,
-        "index": 1,
-        "idle": null
-      },
-      "skills": {
-        "1": {
-          "begin": null,
-          "loop": "Skill_02",
-          "end": null,
-          "index": 1,
-          "idle": null
-        }
-      }
-    },
     "enemy_10001_trslim": {
       "skill": {
         "begin": null,
         "loop": "Skill_Begin",
         "end": null,
         "index": 0,
-        "idle": null
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
       },
       "skills": {
         "0": {
@@ -1020,25 +18,101 @@
           "loop": "Skill_Begin",
           "end": null,
           "index": 0,
-          "idle": null
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
         }
       }
     },
     "enemy_10027_vtsk": {
       "skill": {
         "begin": null,
-        "loop": "Skill_2",
+        "loop": "Skill_1",
         "end": null,
-        "index": 1,
-        "idle": null
+        "index": 0,
+        "idle": null,
+        "loops": 0
       },
       "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill_1",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        },
         "1": {
           "begin": null,
           "loop": "Skill_2",
           "end": null,
           "index": 1,
-          "idle": null
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_10034_cnvsax": {
+      "skill": {
+        "begin": "Skill_Begin",
+        "loop": "Skill_Loop",
+        "end": "Skill_End",
+        "index": 0,
+        "idle": null,
+        "loops": 1
+      },
+      "skills": {
+        "0": {
+          "begin": "Skill_Begin",
+          "loop": "Skill_Loop",
+          "end": "Skill_End",
+          "index": 0,
+          "idle": null,
+          "loops": 1
+        }
+      }
+    },
+    "enemy_10042_prtrop": {
+      "skill": {
+        "begin": "Skill_Begin",
+        "loop": "Skill_Loop",
+        "end": "Skill_End",
+        "index": 0,
+        "idle": null,
+        "timeMode": 3,
+        "loops": 1
+      },
+      "skills": {
+        "0": {
+          "begin": "Skill_Begin",
+          "loop": "Skill_Loop",
+          "end": "Skill_End",
+          "index": 0,
+          "idle": null,
+          "timeMode": 3,
+          "loops": 1
+        }
+      }
+    },
+    "enemy_10042_prtrop_2": {
+      "skill": {
+        "begin": "Skill_Begin",
+        "loop": "Skill_Loop",
+        "end": "Skill_End",
+        "index": 0,
+        "idle": null,
+        "timeMode": 3,
+        "loops": 1
+      },
+      "skills": {
+        "0": {
+          "begin": "Skill_Begin",
+          "loop": "Skill_Loop",
+          "end": "Skill_End",
+          "index": 0,
+          "idle": null,
+          "timeMode": 3,
+          "loops": 1
         }
       }
     },
@@ -1048,7 +122,9 @@
         "loop": "Attack",
         "end": null,
         "index": 0,
-        "idle": null
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
       },
       "skills": {
         "0": {
@@ -1056,25 +132,55 @@
           "loop": "Attack",
           "end": null,
           "index": 0,
-          "idle": null
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_10045_parrot": {
+      "skill": {
+        "begin": null,
+        "loop": "Attack",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
         }
       }
     },
     "enemy_10065_ftzlc": {
       "skill": {
         "begin": null,
-        "loop": "Skill",
+        "loop": "1to2",
         "end": null,
         "index": 0,
-        "idle": null
+        "idle": null,
+        "timeMode": 1,
+        "wait": 0,
+        "loops": 0
       },
       "skills": {
         "0": {
           "begin": null,
-          "loop": "Skill",
+          "loop": "1to2",
           "end": null,
           "index": 0,
-          "idle": null
+          "idle": null,
+          "timeMode": 1,
+          "wait": 0,
+          "loops": 0
         }
       }
     },
@@ -1084,7 +190,11 @@
         "loop": "A_Die_B",
         "end": null,
         "index": 0,
-        "idle": null
+        "idle": null,
+        "timeMode": 1,
+        "preDelay": 2,
+        "wait": 0,
+        "loops": 0
       },
       "skills": {
         "0": {
@@ -1092,21 +202,33 @@
           "loop": "A_Die_B",
           "end": null,
           "index": 0,
-          "idle": null
+          "idle": null,
+          "timeMode": 1,
+          "preDelay": 2,
+          "wait": 0,
+          "loops": 0
         },
         "1": {
           "begin": null,
           "loop": "A_Die_C",
           "end": null,
           "index": 1,
-          "idle": null
+          "idle": null,
+          "timeMode": 1,
+          "preDelay": 2,
+          "wait": 0,
+          "loops": 0
         },
         "2": {
           "begin": null,
           "loop": "A_Die_D",
           "end": null,
           "index": 2,
-          "idle": null
+          "idle": null,
+          "timeMode": 1,
+          "preDelay": 2,
+          "wait": 0,
+          "loops": 0
         }
       }
     },
@@ -1116,7 +238,9 @@
         "loop": "Skill",
         "end": null,
         "index": 0,
-        "idle": null
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
       },
       "skills": {
         "0": {
@@ -1124,7 +248,9 @@
           "loop": "Skill",
           "end": null,
           "index": 0,
-          "idle": null
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
         }
       }
     },
@@ -1134,7 +260,9 @@
         "loop": "Skill",
         "end": null,
         "index": 0,
-        "idle": null
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
       },
       "skills": {
         "0": {
@@ -1142,7 +270,53 @@
           "loop": "Skill",
           "end": null,
           "index": 0,
-          "idle": null
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_10098_crhro": {
+      "skill": {
+        "begin": "Skill_1_Begin",
+        "loop": "Skill_1_Loop",
+        "end": "Skill_1_End",
+        "index": 0,
+        "idle": null,
+        "timeMode": 3,
+        "loops": 1
+      },
+      "skills": {
+        "0": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null,
+          "timeMode": 3,
+          "loops": 1
+        }
+      }
+    },
+    "enemy_10099_crvln": {
+      "skill": {
+        "begin": "Skill_Begin",
+        "loop": "Skill_Loop",
+        "end": "Skill_End",
+        "index": 0,
+        "idle": null,
+        "timeMode": 3,
+        "loops": 1
+      },
+      "skills": {
+        "0": {
+          "begin": "Skill_Begin",
+          "loop": "Skill_Loop",
+          "end": "Skill_End",
+          "index": 0,
+          "idle": null,
+          "timeMode": 3,
+          "loops": 1
         }
       }
     },
@@ -1152,7 +326,10 @@
         "loop": "Skill_End",
         "end": null,
         "index": 1,
-        "idle": null
+        "idle": null,
+        "timeMode": 1,
+        "wait": 0,
+        "loops": 0
       },
       "skills": {
         "1": {
@@ -1160,14 +337,20 @@
           "loop": "Skill_End",
           "end": null,
           "index": 1,
-          "idle": null
+          "idle": null,
+          "timeMode": 1,
+          "wait": 0,
+          "loops": 0
         },
         "2": {
           "begin": null,
           "loop": "Skill_Begin",
           "end": null,
           "index": 2,
-          "idle": null
+          "idle": null,
+          "timeMode": 1,
+          "wait": 0,
+          "loops": 0
         }
       }
     },
@@ -1177,7 +360,8 @@
         "loop": "Skill",
         "end": null,
         "index": 0,
-        "idle": null
+        "idle": null,
+        "loops": 0
       },
       "skills": {
         "0": {
@@ -1185,7 +369,8 @@
           "loop": "Skill",
           "end": null,
           "index": 0,
-          "idle": null
+          "idle": null,
+          "loops": 0
         }
       }
     },
@@ -1195,7 +380,9 @@
         "loop": "Trans",
         "end": null,
         "index": 0,
-        "idle": null
+        "idle": null,
+        "wait": 0,
+        "loops": 0
       },
       "skills": {
         "0": {
@@ -1203,17 +390,164 @@
           "loop": "Trans",
           "end": null,
           "index": 0,
-          "idle": null
+          "idle": null,
+          "wait": 0,
+          "loops": 0
         }
       }
     },
     "enemy_10141_xdpeng_2": {
       "skill": {
         "begin": null,
+        "loop": "Die_3",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Die_3",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_10144_xdelk_2": {
+      "skill": {
+        "begin": "Skill_Begin",
+        "loop": "Skill_Idle",
+        "end": "Skill_End",
+        "index": 0,
+        "idle": null,
+        "timeMode": 3,
+        "loops": 1
+      },
+      "skills": {
+        "0": {
+          "begin": "Skill_Begin",
+          "loop": "Skill_Idle",
+          "end": "Skill_End",
+          "index": 0,
+          "idle": null,
+          "timeMode": 3,
+          "loops": 1
+        }
+      }
+    },
+    "enemy_1040_bombd": {
+      "skill": {
+        "begin": null,
+        "loop": "Attack",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1045_hammer": {
+      "skill": {
+        "begin": null,
+        "loop": "Attack",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1045_hammer_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Attack",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1160_hvyslr": {
+      "skill": {
+        "begin": null,
+        "loop": "Attack",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1160_hvyslr_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Attack",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1183_mlasrt": {
+      "skill": {
+        "begin": null,
         "loop": "Skill",
         "end": null,
         "index": 0,
-        "idle": null
+        "idle": null,
+        "loops": 0
       },
       "skills": {
         "0": {
@@ -1221,7 +555,1327 @@
           "loop": "Skill",
           "end": null,
           "index": 0,
-          "idle": null
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1209_sfden": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1209_sfden_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1272_nhtank": {
+      "skill": {
+        "begin": null,
+        "loop": "Attack",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1272_nhtank_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Attack",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1273_stmgun_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1275_dwlock_2": {
+      "skill": {
+        "begin": "Skill_Begin",
+        "loop": "Skill_Loop",
+        "end": "Skill_End",
+        "index": 0,
+        "idle": null,
+        "preDelay": 0.6000000238418579,
+        "wait": 0,
+        "loops": 1
+      },
+      "skills": {
+        "0": {
+          "begin": "Skill_Begin",
+          "loop": "Skill_Loop",
+          "end": "Skill_End",
+          "index": 0,
+          "idle": null,
+          "preDelay": 0.6000000238418579,
+          "wait": 0,
+          "loops": 1
+        }
+      }
+    },
+    "enemy_1288_duskls": {
+      "skill": {
+        "begin": null,
+        "loop": "Start",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Start",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1288_duskls_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Start",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Start",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1292_duskld": {
+      "skill": {
+        "begin": null,
+        "loop": "Start",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Start",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1299_ymkilr": {
+      "skill": {
+        "begin": null,
+        "loop": "Attack",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1299_ymkilr_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Attack",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1320_wdrrl_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Attack",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1321_wdarft": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "wait": 0,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "wait": 0,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1404_msnip": {
+      "skill": {
+        "begin": "Skill_Begin",
+        "loop": "Skill_Loop",
+        "end": "Skill_End",
+        "index": 0,
+        "idle": null,
+        "timeMode": 2,
+        "loops": 1
+      },
+      "skills": {
+        "0": {
+          "begin": "Skill_Begin",
+          "loop": "Skill_Loop",
+          "end": "Skill_End",
+          "index": 0,
+          "idle": null,
+          "timeMode": 2,
+          "loops": 1
+        }
+      }
+    },
+    "enemy_1425_lrcmra": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "preDelay": 1.1699999570846558,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "preDelay": 1.1699999570846558,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1425_lrcmra_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "preDelay": 1.1699999570846558,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "preDelay": 1.1699999570846558,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1438_dspred": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 1,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "1": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1504_cqbw": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "preDelay": 0.6000000238418579,
+        "wait": 0,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "preDelay": 0.6000000238418579,
+          "wait": 0,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1509_mousek": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill_1",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill_1",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        },
+        "1": {
+          "begin": null,
+          "loop": "Skill_2",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        },
+        "2": {
+          "begin": null,
+          "loop": "Skill_1",
+          "end": null,
+          "index": 2,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1511_mdrock": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill_2",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill_2",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        },
+        "1": {
+          "begin": null,
+          "loop": "Skill_1",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1512_mcmstr": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1513_dekght": {
+      "skill": {
+        "begin": "Skill_Start",
+        "loop": "Skill_Loop",
+        "end": "Skill_End",
+        "index": 0,
+        "idle": null,
+        "timeMode": 3,
+        "loops": 1
+      },
+      "skills": {
+        "0": {
+          "begin": "Skill_Start",
+          "loop": "Skill_Loop",
+          "end": "Skill_End",
+          "index": 0,
+          "idle": null,
+          "timeMode": 3,
+          "loops": 1
+        }
+      }
+    },
+    "enemy_1513_dekght_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1516_jakill": {
+      "skill": {
+        "begin": null,
+        "loop": "C1_Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "C1_Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        },
+        "1": {
+          "begin": null,
+          "loop": "C2_Skill",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1517_xi": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill_01_02",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill_01_02",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        },
+        "1": {
+          "begin": null,
+          "loop": "Skill_02_Loop",
+          "end": "Skill_02_End",
+          "index": 1,
+          "idle": null,
+          "timeMode": 3,
+          "loops": 1
+        },
+        "2": {
+          "begin": null,
+          "loop": "Skill_02_Loop",
+          "end": "Skill_02_End",
+          "index": 2,
+          "idle": null,
+          "timeMode": 3,
+          "loops": 1
+        }
+      }
+    },
+    "enemy_1521_dslily": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill_02",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill_02",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        },
+        "1": {
+          "begin": null,
+          "loop": "Skill_01",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "loops": 0
+        },
+        "2": {
+          "begin": null,
+          "loop": "Skill_03",
+          "end": null,
+          "index": 2,
+          "idle": null,
+          "loops": 0
+        },
+        "3": {
+          "begin": null,
+          "loop": "Skill_02",
+          "end": null,
+          "index": 3,
+          "idle": null,
+          "loops": 0
+        },
+        "4": {
+          "begin": null,
+          "loop": "Skill_01",
+          "end": null,
+          "index": 4,
+          "idle": null,
+          "loops": 0
+        },
+        "5": {
+          "begin": null,
+          "loop": "Skill_03",
+          "end": null,
+          "index": 5,
+          "idle": null,
+          "loops": 0
+        },
+        "6": {
+          "begin": null,
+          "loop": "Skill_02",
+          "end": null,
+          "index": 6,
+          "idle": null,
+          "loops": 0
+        },
+        "7": {
+          "begin": null,
+          "loop": "Skill_01",
+          "end": null,
+          "index": 7,
+          "idle": null,
+          "loops": 0
+        },
+        "8": {
+          "begin": null,
+          "loop": "Skill_03",
+          "end": null,
+          "index": 8,
+          "idle": null,
+          "loops": 0
+        },
+        "9": {
+          "begin": null,
+          "loop": "Skill_04",
+          "end": null,
+          "index": 9,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1525_blkswb": {
+      "skill": {
+        "begin": null,
+        "loop": "A_Skill2",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "A_Skill2",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        },
+        "2": {
+          "begin": null,
+          "loop": "B_Skill2",
+          "end": null,
+          "index": 2,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_1535_wlfmster": {
+      "skill": {
+        "begin": "B_Skill_Begin",
+        "loop": "B_Skill_Loop",
+        "end": "B_Skill_End",
+        "index": 0,
+        "idle": null,
+        "timeMode": 3,
+        "loops": 1
+      },
+      "skills": {
+        "0": {
+          "begin": "B_Skill_Begin",
+          "loop": "B_Skill_Loop",
+          "end": "B_Skill_End",
+          "index": 0,
+          "idle": null,
+          "timeMode": 3,
+          "loops": 1
+        },
+        "1": {
+          "begin": "A_Skill_Begin",
+          "loop": "A_Skill_Loop",
+          "end": "A_Skill_End",
+          "index": 1,
+          "idle": null,
+          "timeMode": 3,
+          "loops": 1
+        }
+      }
+    },
+    "enemy_1539_reid": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill_Begin",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill_Begin",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_2003_rockman": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_2008_flking": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_2016_csphtm": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill_2",
+        "end": null,
+        "index": 1,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "1": {
+          "begin": null,
+          "loop": "Skill_2",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_2017_csphts": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_2050_smsha": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_2052_smgia": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_2085_skzjxd": {
+      "skill": {
+        "begin": null,
+        "loop": "Special",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "wait": 0,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Special",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "wait": 0,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_2085_skzjxd_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Special",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "wait": 0,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Special",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "wait": 0,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_9009_acfort": {
+      "skill": {
+        "begin": "Skill_1_Begin",
+        "loop": "Skill_1_Loop",
+        "end": "Skill_1_End",
+        "index": 0,
+        "idle": null,
+        "timeMode": 3,
+        "loops": 1
+      },
+      "skills": {
+        "0": {
+          "begin": "Skill_1_Begin",
+          "loop": "Skill_1_Loop",
+          "end": "Skill_1_End",
+          "index": 0,
+          "idle": null,
+          "timeMode": 3,
+          "loops": 1
+        },
+        "1": {
+          "begin": null,
+          "loop": "Skill_2",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_9013_acstmk": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill_1",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill_1",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        },
+        "1": {
+          "begin": null,
+          "loop": "Skill_3",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_9013_acstmk_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill_1",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill_1",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        },
+        "1": {
+          "begin": null,
+          "loop": "Skill_3",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        },
+        "2": {
+          "begin": null,
+          "loop": "Revive",
+          "end": null,
+          "index": 2,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_9014_acstma": {
+      "skill": {
+        "begin": null,
+        "loop": "Launch_Begin",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Launch_Begin",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        },
+        "1": {
+          "begin": null,
+          "loop": "Back_End",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_9015_acstmb": {
+      "skill": {
+        "begin": null,
+        "loop": "Launch_Begin",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Launch_Begin",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        },
+        "1": {
+          "begin": null,
+          "loop": "Back_End",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_9017_achunt_2": {
+      "skill": {
+        "begin": "Skill_2_Begin",
+        "loop": "Skill_2_Loop",
+        "end": "Skill_2_End",
+        "index": 1,
+        "idle": null,
+        "timeMode": 3,
+        "wait": 0,
+        "loops": 1
+      },
+      "skills": {
+        "1": {
+          "begin": "Skill_2_Begin",
+          "loop": "Skill_2_Loop",
+          "end": "Skill_2_End",
+          "index": 1,
+          "idle": null,
+          "timeMode": 3,
+          "wait": 0,
+          "loops": 1
+        }
+      }
+    },
+    "enemy_9019_actrpb": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill_b",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill_b",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_9020_actrpc": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill_c",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill_c",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_9021_acduml": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_9021_acduml_2": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_9022_acdumm": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_9032_aclionk": {
+      "skill": {
+        "begin": null,
+        "loop": "Skill_1",
+        "end": null,
+        "index": 0,
+        "idle": null,
+        "timeMode": 1,
+        "loops": 0
+      },
+      "skills": {
+        "0": {
+          "begin": null,
+          "loop": "Skill_1",
+          "end": null,
+          "index": 0,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        },
+        "1": {
+          "begin": null,
+          "loop": "Skill_2",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "loops": 0
+        },
+        "2": {
+          "begin": null,
+          "loop": "Skill_2",
+          "end": null,
+          "index": 2,
+          "idle": null,
+          "loops": 0
+        },
+        "3": {
+          "begin": null,
+          "loop": "Skill_1",
+          "end": null,
+          "index": 3,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        },
+        "4": {
+          "begin": null,
+          "loop": "Skill_3",
+          "end": null,
+          "index": 4,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
+        }
+      }
+    },
+    "enemy_9033_acdeer": {
+      "skill": {
+        "begin": "Skill_01_Begin",
+        "loop": "Skill_01_Loop",
+        "end": "Skill_01_End",
+        "index": 0,
+        "idle": null,
+        "loops": 1
+      },
+      "skills": {
+        "0": {
+          "begin": "Skill_01_Begin",
+          "loop": "Skill_01_Loop",
+          "end": "Skill_01_End",
+          "index": 0,
+          "idle": null,
+          "loops": 1
+        },
+        "1": {
+          "begin": null,
+          "loop": "Skill_02",
+          "end": null,
+          "index": 1,
+          "idle": null,
+          "timeMode": 1,
+          "loops": 0
         }
       }
     }

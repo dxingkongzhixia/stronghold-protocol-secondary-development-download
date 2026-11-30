@@ -147,6 +147,11 @@ export const PREFAB_SPINE_ROLES = Object.freeze({
   enemy_1000_gopro_2: GOPRO_RUN,
   enemy_1116_liprr: PRISONER_GREY_3,
   enemy_1116_liprr_2: PRISONER_GREY_3,
+  // 大鲍勃 (enemy_1001_bigbo): its prefab's Attack key maps to Attack2 (1.9 s, OnAttack 0.733), not the name-resolved
+  // Attack (1.0 s); without this the client played a different swing than the sim's stand (docs/research/15 §7.2-11).
+  enemy_1001_bigbo: { attack: { begin: null, loop: 'Attack2', end: null } },
+  // 假想敌：淤困 (enemy_9007_acelem): its prefab's Default/Combat maps to Parasitic (1.2 s), not the Idle fallback.
+  enemy_9007_acelem: { attack: { begin: null, loop: 'Parasitic', end: null } },
   // operators by character id: both the front and the back model
   char_337_utage: { skill: UTAGE_S2, skills: { 0: UTAGE_S1, 1: UTAGE_S2 } },
   // 澄闪 (char_377_gdglow): her client prefab's animation table (chararts/char_377_gdglow.ab `_animations`) maps

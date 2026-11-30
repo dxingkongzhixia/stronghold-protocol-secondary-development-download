@@ -25,7 +25,7 @@ function actor(id, roles = enemyRolesFor(id)) {
 }
 
 test('the prisoner prefab starts on the grey *3 role set', () => {
-  assert.equal(Object.keys(SPINE_ENEMY_ROLES).length, 2);
+  assert.equal(SPINE_ENEMY_ROLES.enemy_1116_liprr, SPINE_ENEMY_ROLES.enemy_1116_liprr_2);
   const a = actor('enemy_1116_liprr');
   assert.equal(a.roles.idle, 'Idle3');
   assert.equal(a.roles.deploy, 'Idle3');
@@ -34,6 +34,25 @@ test('the prisoner prefab starts on the grey *3 role set', () => {
   assert.equal(a.roles.skill.via, 'attack');
   assert.equal(a.roles.die, 'Die3');
   assert.equal(a.roles.move.loop, 'Move3');
+});
+
+test('the official prefab move clip replaces the name-resolved one', () => {
+  assert.equal(enemyRolesFor('enemy_1500_skulsr').move.loop, 'Move_02');
+  const sk = actor('enemy_1500_skulsr');
+  assert.equal(sk.roles.move.loop, 'Move_02');
+  // stationary prefabs (未装配刀片, 盐风主教昆图斯 …) walk on Idle: their skeletons have no Move clip.
+  assert.equal(enemyRolesFor('enemy_10028_vtswd').move.loop, 'Idle');
+  assert.equal(actor('enemy_10028_vtswd').roles.move.loop, 'Idle');
+});
+
+test('the prefab normal-attack clip replaces the name-resolved one', () => {
+  const bigbo = spineEntry(assets, 'enemy_1001_bigbo', { back: false });
+  assert.equal(bigbo.anims.attack.loop, 'Attack2');
+  const acelem = spineEntry(assets, 'enemy_9007_acelem', { back: false });
+  assert.equal(acelem.anims.attack.loop, 'Parasitic');
+  // 咸鳞汁推荐者's prefab only defines B_Attack in mode M2; its base M1 keeps the name-resolved Attack.
+  assert.equal(spineEntry(assets, 'enemy_10044_wintun', { back: false }).anims.attack.loop, 'Attack');
+  assert.equal(enemyRolesFor('enemy_10044_wintun'), null);
 });
 
 test('a whole-role override never points at a missing clip', () => {

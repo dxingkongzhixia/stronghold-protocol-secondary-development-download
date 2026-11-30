@@ -253,10 +253,26 @@ The `stem` of a Spine model is the upstream file name. Two examples: `char_107_l
     `_animations` table (`chararts/<id>.ab`): 澄闪's attack is the `Attack_Start → Attack → Attack_End` sequence (her
     skeleton alone has no `Attack_Loop`), and 结城理's 本体 `Die` is the `Stun` clip (he has no `Die`; `SwitchOut` is
     leaving a 替身).
+  - The same prefab read is committed for **every** enemy: `tools/local-extract/enemy_prefab_anim.py` writes
+    `tools/assets/spine-enemy-prefabs.json` (243 prefabs: the `Graphic` animKey → clip table with loop / speed /
+    ignoreMissing, the starting clip, the mode list, every ability's `_animKey` / `_endAnimKey` / `_timeMode`, and
+    the `_default` / `_down` / `_up` ability animation overrides), and `tools/assets/spine-enemy-tables.mjs` generates
+    the runtime `spineEnemySkillsAuto.js` (a skill slot → the official clip, not the animKey as a clip name, with
+    the prefab's own `begin / loop / end` and its `_timeMode` / `_preDelay` / `_waitForAttackEvent` / `loop`;
+    74 enemies / 106 slots),
+    `spineEnemyRoleFixes.js` (the prefab's `Move` clip; 7 models), `spineEnemyPacing.js` (19 normal-attack
+    `_maxAnimScale = 1.1` plus 喷气人 / 萨卡兹百夫长 `_preDelay`) and `spineEnemyAnimationSpeeds.js` (32
+    `_animations.speed` clips). `--check` fails on
+    drift; the audit and its remaining gaps are research 15 §7.
   - Only the role resolution changes (a resolver rule, a fix entry)? `node tools/refresh-anim-roles.mjs --write`
     re-derives every manifest role **offline** from each entry's own committed `animations` (the skeleton's clip names
     and durations — all `resolveRoles` reads), leaving the URL plan and every other field untouched. `test/asset-anim-roles.test.js`
     asserts the committed roles already match the resolver + the fix tables.
+  - An enemy **attack** role change also moves `data/enemies.json` `attackAnim` (the sim's stand length / strike
+    frame): `node tools/refresh-attack-anim.mjs --write` re-derives that field offline from `data/assets.json` with
+    the same rule as `build-data.mjs` (its default-season gamedata cache is not on every machine). The 大鲍勃
+    `Attack2` / 假想敌：淤困 `Parasitic` fixes use it; `--check` is the data gate
+    (`test/tools/refresh-attack-anim.test.js`).
 - **Fonts:** OTF/TTF files are converted to WOFF2 by a built-in encoder (`tools/assets/woff2.mjs`: Brotli with null transforms).
   - Its output was verified lossless against Google's reference `woff2` decoder.
   - `fonts.css` lists WOFF2 first and falls back to the original file.
