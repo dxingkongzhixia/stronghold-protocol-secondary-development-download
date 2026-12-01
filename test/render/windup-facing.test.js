@@ -1,7 +1,8 @@
 // An enemy's attack wind-up faces its target when the clip starts (上游 #869): display only.
 //
 // An enemy blocked again from behind pre-played its Attack clip facing its old walk until the attack event turned it.
-// `windUp` now applies onAttack's rule the moment the clip starts (|dx| > 0.1; an operator keeps its deploy direction).
+// `windUp` now applies onAttack's rule the moment the clip starts (|dx| > 0.1). An operator turns toward the target too,
+// by the official facing rules (render/facing.js — see test/render/operator-facing.test.js for the turn itself).
 // Headless fake PIXI (test/render/fakepixi.js); the clip's hit is the shield defender's Attack hit so a 0.2 s lead
 // starts it.
 //
@@ -78,11 +79,13 @@ test('the other way, a target within 0.1 tile and a missing target leave the old
   assert.equal(none.visFacing, -1, 'no target: stay as the walk left it');
 });
 
-test('an operator keeps its deploy direction', async () => {
+test('an operator turns toward its attack target; the deploy direction only seeds the facing', async () => {
   const op = await unit({ side: 'ally', kind: 'chess', defId: 'char_x', dir: 'LEFT', facing: -1 });
   assert.equal(op.isEnemy, false);
   assert.equal(op.visFacing, -1);
   assert.equal(op.windUp(0.2, 'none', { x: 9, y: 12 }), true);
   assert.equal(op.actor.current, 'Attack');
-  assert.equal(op.visFacing, -1, 'operators keep their deploy direction');
+  assert.equal(op.face.turning, true, 'a turn toward the target on its right started');
+  op.face.step(1);
+  assert.equal(op.visFacing, 1, 'the model ends the turn facing its target');
 });

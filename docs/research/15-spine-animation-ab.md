@@ -184,6 +184,18 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
   `SpineActor._play`/`_queue` multiply the clip timeScale by it and use `duration / speed` for every window
   (attack sequence, skill begin/end, deploy, change, die).
 - `settings.spineImpactAccents` (default false) gates the non-official contact hold / pose pop / recoil.
+- `public/js/render/facing.js` (ported from mainline `dev@3af8a386d`, 2026-12-01): an operator's **model** turns toward
+  the target of an attack when that attack starts, and holds that facing until the next one. Official rules: the
+  `FaceSwitcher` mirror (right / left) and the Front ⇄ Back skeleton for a target above / below, over
+  `FACING_TURN_S = 0.15` game s; `MapUtil.ParseDirection` + `_CalculateLOrRDirection` (dead zone |dx| ≤ 0.2 tile,
+  too-close 0.25, horizontal addon 0.25). No turn for an area attack (`markAreaAttacks`: one source hitting more than
+  one distinct target in a batch) and none while stunned / frozen / asleep. `UnitView.visFacing` is a getter now
+  (`face.drawSign()` for an operator, the stored ±1 for an enemy), so every enemy walk / slide / knockback write keeps
+  working; the turn's mid-way skeleton swap goes through `_facesUp` → `_wantsBack` → `_syncModel`, and `_holdAttack` /
+  `_resumeAttack` continue the swing on the new skeleton. Our fork has no mainline equivalent of the attack-rhythm
+  prediction, so `_predictWindUp` turns toward the nearest enemy of the range box (the same scan `ctx.hasTarget` seeds
+  the first attack with) and `onAttack` corrects the turn at the strike. The per-ability `faceModes` table is **not**
+  ported: without it every operator and clip is `Target`, which is what 353 of the 462 official operators are.
 
 ## 5. Evidence levels and open gaps
 

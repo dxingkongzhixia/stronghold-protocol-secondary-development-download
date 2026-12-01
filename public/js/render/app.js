@@ -163,6 +163,7 @@ import { promotionsOf } from './promote.js';
 import { ensurePixi } from './app/pixi.js';
 import { advanceEffectClock } from './app/playback.js';
 import { createWindUpLookahead } from './app/windup.js';
+import { markAreaAttacks } from './facing.js';
 import { pieceDirOf, pickUnitOf } from './app/pick.js';
 import { CAMERA_MS, BOARD3D_STABLE_MS, BOARD3D_RETRY_MS, PEN_CAMERA_MS, RANGE_GROUPS, LEADER_HIT_STYLE, DRAG_HOLD_TILES, CHAIN_KINDS, DROP_PENDING_MS, DEPLOY_REPLAY_MS } from './app/tune.js';
 import { boardPreference, switchableBox, bandFor, fieldRows, boardArea, viewKind, restView, flightView } from './app/view.js';
@@ -366,6 +367,9 @@ export async function createFieldView(host, options = {}) {
   // dead units for DIE_ANIM_TIME), which must not bring the view back; a spawn / deploy / live sample clears it
   const gone = new Set();
   const woundUp = new WeakSet(); // atk event tuples whose attack wind-up already started
+  // atk event tuples of area attacks (one source hit more than one distinct target in a batch, render/facing.js
+  // markAreaAttacks): an operator's model does not turn for them
+  const areaAtk = new WeakSet();
   const interp = new SnapshotBuffer({ delay: 0.1, rate: 2 });
   const presentation = new BattlePresentation();
   const sample = new Map();
@@ -464,13 +468,15 @@ export async function createFieldView(host, options = {}) {
     // (a chess fighting as its 补位 stand-in — `standInFor` — reads the stand-in's record: its attack interval)
     lookupDef: (info) => (info.side === 'enemy' ? data.enemy(info.defId)
       : (info.standInFor && data.standIn(info.defId)) || (info.diy && data.diy(info.defId, info.diy)) || data.chess(info.defId) || data.token(info.defId)),
-    // Does this unit have an enemy in reach right now? UnitView.sync seeds an operator's first attack clock only when it
-    // does, so a deployment with nobody in range never winds up a ghost swing. A conservative static-range box; a model
-    // without a range grid keeps the old seed (no gate).
-    hasTarget: (view) => {
+    // The nearest live enemy view inside this unit's range box, or null. UnitView.sync seeds an operator's first attack
+    // clock only when there is one, so a deployment with nobody in range never winds up a ghost swing; the rhythm
+    // prediction also turns the model toward it (render/facing.js — the sim's own target is not visible here, so the
+    // nearest enemy of the box stands in and `onAttack` corrects the turn at the strike). A conservative static-range
+    // box that ignores facing; a model without a range grid keeps the old seed (no gate).
+    nearestTarget: (view) => {
       const rec = ctx.lookupDef ? ctx.lookupDef(view.info) : null;
       const grid = rec && Array.isArray(rec.rangeGrid) ? rec.rangeGrid : null;
-      if (!grid || !grid.length) return false;   // no range data: never seed a swing we cannot justify
+      if (!grid || !grid.length) return null;   // no range data: never seed a swing we cannot justify
       let mx = 0, my = 0;
       for (const cell of grid) {
         if (!Array.isArray(cell)) continue;
@@ -480,12 +486,18 @@ export async function createFieldView(host, options = {}) {
       // The grid's origin is the tile in front of the unit; a melee [[0,0]] therefore reaches one tile away. The box
       // ignores facing (a conservative gate): a front-tile range gets one tile of slack, a wider range its own extent.
       const pad = mx === 0 && my === 0 ? 1.2 : 0.6;
+      let best = null, bestD = Infinity;
       for (const v of views.values()) {
         if (!v || !v.isEnemy || !v.alive || v.dying) continue;
-        if (Math.abs(v.x - view.x) <= mx + pad && Math.abs(v.y - view.y) <= my + pad) return true;
+        const dx = Math.abs(v.x - view.x), dy = Math.abs(v.y - view.y);
+        if (dx > mx + pad || dy > my + pad) continue;
+        const d = dx * dx + dy * dy;
+        if (d < bestD) { bestD = d; best = v; }
       }
-      return false;
+      return best;
     },
+    // Is there an enemy in reach right now? (see nearestTarget)
+    hasTarget: (view) => !!ctx.nearestTarget?.(view),
     crowded: () => views.size > 90,
     renderer: app.renderer,
     frameNo: () => frameNo,
@@ -1789,6 +1801,8 @@ export async function createFieldView(host, options = {}) {
     }
     // the official effects of units joining the battle load ahead of their first attack (render/vfx/wiring.js more)
     if (fresh) wiring.more(fresh);
+    // the batch's area attacks, before anything reads them (the look-ahead and a late strike alike)
+    markAreaAttacks(list, areaAtk);
     return interp.pushEvents(list, performance.now() / 1000, t);
   }
 
@@ -1797,6 +1811,7 @@ export async function createFieldView(host, options = {}) {
   const lookahead = createWindUpLookahead({
     views,
     woundUp,
+    areaAtk,
     castStart: (v, tv, kind, o) => wiring.castStart(v, tv, kind, o),
   });
   function windUpAttacks(renderT) { lookahead.run(interp, renderT); }
@@ -1844,7 +1859,8 @@ export async function createFieldView(host, options = {}) {
         const src = views.get(e[1]) || battleView(e[1]);
         const tgt = views.get(e[2]) || battleView(e[2]);
         // chain / chainHeal bounces: the "source" is the previous target of the bounce, not an attacker
-        if (src && !CHAIN_KINDS.has(e[3])) src.onAttack?.(tgt, now, e[3]);
+        // (wound: its clip and an operator's facing started already; area: an operator does not turn)
+        if (src && !CHAIN_KINDS.has(e[3])) src.onAttack?.(tgt, now, e[3], woundUp.has(e), areaAtk.has(e));
         if (e[3] === 'none' || !e[3]) { if (tgt && src) meleePending.set(tgt.id, { src, t: now }); }
         // the unit's official attack (casts, projectile, melee hits — render/vfx/wiring.js) or a chain's bounce (the line of
         // the official shot that opened the chain: wiring.chain), else the procedural one

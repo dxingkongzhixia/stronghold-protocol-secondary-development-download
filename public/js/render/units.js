@@ -83,6 +83,7 @@
 
 import { UF, ANIM } from '../../../shared/constants.js';
 import { SpineActor } from './spine.js';
+import { FacingState } from './facing.js';
 import { spineMixFor } from './spineMix.js';
 import { spinePacingFor } from './spinePacing.js';
 import { spineEnemyPacingFor } from './spineEnemyPacing.js';
@@ -548,8 +549,11 @@ export class UnitView {
     // the ground wedge only then (a derived RIGHT would mislabel an UP / DOWN operator)
     this.hasDir = !this.isEnemy && typeof info.dir === 'string' && DIRS.includes(info.dir.toUpperCase());
     this.facing = this.dir === 'LEFT' ? -1 : 1;
-    this.visFacing = this.isEnemy ? -1 : this.facing;
-    this._flipShown = this.visFacing; // drawn facing, eased over FLIP_TWEEN_S (the model is not cut by a single-frame flip)
+    // the model's official facing (render/facing.js): an operator turns toward its attack's target and keeps that facing
+    // until the next attack; an enemy keeps the plain sign below (its walk / slide already picks it)
+    this.face = this.isEnemy ? null : new FacingState(this.dir);
+    this._visFacing = this.isEnemy ? -1 : this.facing;
+    this._flipShown = this._visFacing; // enemies: the drawn facing, eased over FLIP_TWEEN_S (no one-frame cut)
     this.hp = Number(info.maxHp) || 1; this.maxHp = Number(info.maxHp) || 1; this.ghostHp = this.hp;
     this.sp = 0; this.spMax = 0;
     this.ammo = null;             // [rounds left, rounds in the magazine] while an ammo skill runs (sync; b.snap `ammo`)
@@ -591,6 +595,7 @@ export class UnitView {
     this.atkSeen = false;
     this.atkInterval = startAtkInterval(info.atkInterval, defaultInterval(ctx, info));
     this._windUpAt = NaN;         // the predicted strike the rhythm wind-up was already started for (see _predictWindUp)
+    this._pendingAttack = null;   // an attack a Front ⇄ Back swap is continuing (_holdAttack / _resumeAttack)
     this._cast = null;            // the last attack-class `cast` of a strike slot: { index, t }
     this.shake = 0;
     this.screen = { x: 0, y: 0, s: 1, top: 0 };
@@ -912,6 +917,8 @@ export class UnitView {
         }
         this.actor.setBase(this._baseFromAnim());
         if (deployed != null) { this.actor.deploy(this._deployScale()); if (deployed > 0) this.actor.update(deployed); }
+        // a Front ⇄ Back swap the facing turn asked for: the swing goes on on the new skeleton (no idle stand)
+        if (swap) this._resumeAttack();
         // a stealth-driven form (STEALTH_FORMS): the pose of the clip set in force now, even under a frozen stun
         if (STEALTH_FORMS[id]) this.actor.syncFormPose();
       }
@@ -1190,6 +1197,24 @@ export class UnitView {
   }
 
   /**
+   * Whether the facing asks for the Back model: deployed UP, or — in battle — the last attack turn went to a target
+   * above (render/facing.js FacingState.shownBack: the skeleton changes in the middle of the 0.15 s turn).
+   */
+  _facesUp() { return this.face ? this.face.shownBack : this.dir === 'UP'; }
+
+  /** The unit's appearance has a Back skeleton at all (assets.js hasBack). */
+  _hasBackModel() {
+    const a = this.ctx.assets;
+    const id = this.info.spine || this.info.defId;
+    return !this.isEnemy && !!id && !!a && typeof a.hasBack === 'function' && !!a.hasBack(id, this.info.skin);
+  }
+
+  /** The model cannot start an attack (its stun clip plays in place): no turn. */
+  _heldFacing() {
+    return this.anim === ANIM.STUN || !!(this.flags & (UF.STUNNED | UF.FROZEN | UF.SLEEP));
+  }
+
+  /**
    * Whether the model drawn while the unit stands is the Back one (facing up): true unless the unit is down, is an
    * enemy, or has no Back skeleton — and false when the skill it casts is drawn by the Front model (_skillFacesFront).
    * A knocked-out operator lies with the model that has a fall (GitHub issue #25): the Back model's fall is used when
@@ -1202,7 +1227,7 @@ export class UnitView {
   _wantsBack() {
     const a = this.ctx.assets;
     const id = this.info.spine || this.info.defId;
-    if (this.isEnemy || this.dir !== 'UP' || !id || !a || typeof a.hasBack !== 'function' || !a.hasBack(id, this.info.skin)) return false;
+    if (this.isEnemy || !this._facesUp() || !this._hasBackModel()) return false;
     // the skill's own animation only the Front model has: turn it round for the cast (as the fall does when the Back
     // model has no Die clip) — the Back model otherwise plays the attack triple as its skill (via:'attack')
     if ((this.flags & UF.SKILL || this._faceHold > 0) && this._skillFacesFront()) return false;
@@ -1220,7 +1245,7 @@ export class UnitView {
    * attack). [ASSUMED] no source names the model for a cast (the data only proves the Back skeleton has nothing to show).
    */
   _skillFacesFront() {
-    if (!this.alive || this.isEnemy || this.dir !== 'UP') return false;
+    if (!this.alive || this.isEnemy || !this._facesUp()) return false;
     if (!this.ctx.assets || typeof this.ctx.assets.spineEntry !== 'function') return false;
     const role = (e) => {
       const a = e && e.anims;
@@ -1258,9 +1283,20 @@ export class UnitView {
     if (this.entry && this._wantsBack() !== !!this.entryBack) this._loadSpine();
   }
 
+  /**
+   * The facing the model is drawn with. An operator's is its official attack facing (render/facing.js FacingState: the
+   * mirror, passing edge-on through a turn) — the same seam the mainline uses, so every `visFacing = …` below (an
+   * enemy's walk, a slide, a knockback) keeps working: the setter stores the legacy sign the enemy path reads.
+   */
+  get visFacing() { return this.face ? this.face.drawSign() : this._visFacing; }
+  set visFacing(v) { this._visFacing = v; }
+
+  /** The facing an operator's running turn ends on (`visFacing` when none runs): the side its effects belong to. */
+  get settledFacing() { return this.face ? this.face.endSign() : this._visFacing; }
+
   /** The model's horizontal draw sign: −1 when it is drawn mirrored (facing left; an enemy's own quirks applied). */
-  modelFlip() {
-    const f = this._flipShown ?? this.visFacing;
+  modelFlip(settled = false) {
+    const f = settled ? this.settledFacing : this.face ? this.visFacing : (this._flipShown ?? this._visFacing);
     return (this.isEnemy ? (ENEMY_MODEL_FACES_LEFT ? -f : f) : f) * (this.mirrorX ? -1 : 1);
   }
 
@@ -1294,7 +1330,7 @@ export class UnitView {
     const m = b.matrix;
     const tx = m ? m.tx : b.worldX, ty = m ? m.ty : b.worldY;
     if (!Number.isFinite(tx) || !Number.isFinite(ty)) return null;
-    const flip = this.modelFlip();
+    const flip = this.modelFlip(true);   // effects belong to the side the running turn ends on
     const k = UNIT.modelScale * this.modelK;
     out.x = tx * k * flip;
     out.up = -ty * k * this.modelKY;
@@ -1315,6 +1351,8 @@ export class UnitView {
     this.info.dir = d;
     this.hasDir = true;
     this.facing = d === 'LEFT' ? -1 : 1;
+    // the direction change settles the facing at once (a placement / a wheel preview is not a combat turn)
+    this.face?.reset(d);
     this.visFacing = this.facing;
     this._flipShown = this.facing; // the prep wheel snaps, it is not a combat turn
     if (this.imp) this.imp.dirty = true;
@@ -1372,8 +1410,11 @@ export class UnitView {
     this._actorEntry = null;
   }
 
-  /** An attack was made (b.ev 'atk'). `target` = view or null. */
-  onAttack(target, now, kind) {
+  /**
+   * An attack was made (b.ev 'atk'). `target` = view or null; `wound` = a wind-up already started it (the look-ahead),
+   * `area` = the batch hit more than one distinct target (no operator turn).
+   */
+  onAttack(target, now, kind, wound = false, area = false) {
     if (!this.alive) return;
     this._attackForm(kind);
     this._pendingDeployElapsed = null;
@@ -1402,6 +1443,12 @@ export class UnitView {
       // an attack-class skill cast in this tick plays its slot's strike clip instead of the normal attack clip
       this.actor.castStrike?.(this._takeStrike(now));
       this.actor.attack(this.atkInterval, once); // game seconds: the actor's clock runs in game time
+    }
+    // an attack no wind-up started (a late batch, a lead too short for the clip) starts at its strike frame: that is when
+    // an operator's facing is decided; one the look-ahead wound up turned with that wind-up already
+    if (this.face && !wound) {
+      this._holdAttack(null, once, this.atkInterval);
+      this._faceTurn(target, area);
     }
     if (this.imp) this.imp.dirty = true;
   }
@@ -1434,6 +1481,8 @@ export class UnitView {
     this.lastAtk = -1;
     this._seededAtk = false;
     this._windUpAt = NaN;
+    this._pendingAttack = null;
+    this.face?.reset(this.dir);   // a new life faces its deploy direction again
     if (this.actor) this.actor.interval = this.atkInterval;
   }
 
@@ -1450,19 +1499,75 @@ export class UnitView {
   }
 
   /**
+   * An operator's model turns toward the attack's target at the attack's start (render/facing.js; the official client's
+   * FaceSwitcher): mirror left / right and, for a target above or below, Front ⇄ Back, over `FACING_TURN_S`. Held until
+   * the next attack starts — nothing turns it back when the target dies or leaves. No turn for an area attack (the batch
+   * hit more than one distinct target: `markAreaAttacks`), and none while stunned / frozen / asleep (the model cannot
+   * start an attack then). An operator without a Back skeleton turns by its mirror alone (`canBack: false`).
+   * @param {{x:number,y:number}|null|undefined} target the attack's target view
+   * @param {boolean} area the attack hit more than one distinct target
+   * @returns {boolean} whether the drawn model changed (a turn started)
+   */
+  _faceTurn(target, area) {
+    const f = this.face;
+    if (!f || this.destroyed || !this.alive) return false;
+    if (area || !target || this._heldFacing()) return false;
+    return f.turn(Number(target.x) - this.x, Number(target.y) - this.y, { canBack: this._hasBackModel() });
+  }
+
+  /**
+   * Remember the attack the model is playing (a Front ⇄ Back swap mid-swing continues it, `_resumeAttack`): `lead` = game
+   * seconds to its strike frame (null = it started at the strike frame).
+   */
+  _holdAttack(lead, once, interval) {
+    const a = this.actor;
+    if (!a || a.mode !== 'attack') { this._pendingAttack = null; return; }
+    const left = Number.isFinite(a.attackUntil) ? Math.max(0, a.attackUntil - a.clock) : 0;
+    this._pendingAttack = { lead: lead == null ? 0 : Math.max(0, lead), strike: lead == null, once, interval, gone: 0, left };
+  }
+
+  /**
+   * A new model took over (a Front ⇄ Back swap) while an attack was playing: the swing goes on on it instead of the new
+   * model standing idle. The swap is asynchronous (the model loads), so the turn's elapsed time decides where to resume.
+   */
+  _resumeAttack() {
+    const pa = this._pendingAttack;
+    const a = this.actor;
+    if (!pa || !a || !this.alive || pa.gone >= pa.left) return;
+    if (pa.strike || pa.gone >= pa.lead) {
+      a.attack(pa.interval, pa.once);
+      const since = pa.strike ? pa.gone : pa.gone - pa.lead;
+      if (since > 0) a.update(since);
+    } else {
+      // refused (the new skeleton's strike frame comes earlier than the lead left): the strike starts it (onAttack)
+      a.windUp(pa.interval, pa.lead - pa.gone, pa.once);
+    }
+    if (this.imp) this.imp.dirty = true;
+  }
+
+  /**
    * An attack by this unit is `lead` game seconds ahead in the snapshot buffer: start the Spine attack wind-up now
    * so the strike frame lines up with the attack. True once started (then stop calling for that attack). `kind` = the
    * 'atk' projKind (a one-off cast winds up at the clip's own speed). `target` = that attack's view: the model faces
    * it as the clip starts, by the same rule as onAttack.
    */
-  windUp(lead, kind, target = null, castSlot = null, interval = this.atkInterval) {
+  windUp(lead, kind, target = null, castSlot = null, interval = this.atkInterval, area = false) {
     if (!this.alive || !this.actor || !this.spineReady) return false;
     this._attackForm(kind);
     // an attack-class skill cast in this attack's tick: wind its strike clip up instead of the normal attack clip
     this.actor.castStrike?.(this._strikeClip(castSlot));
-    const ok = this.actor.windUp(clampAtkInterval(interval), lead, !!PROJ[kind]?.once);
+    const once = !!PROJ[kind]?.once;
+    const iv = clampAtkInterval(interval);
+    const ok = this.actor.windUp(iv, lead, once);
     if (!ok) this.actor.castStrike?.(null);
-    else this._faceAttack(target);
+    else {
+      this._faceAttack(target);
+      // an operator's official facing is decided when the attack starts (an enemy's by _faceAttack above)
+      if (this.face) {
+        this._holdAttack(lead, once, iv);
+        this._faceTurn(target, area);
+      }
+    }
     if (ok && this.imp) this.imp.dirty = true;
     return ok;
   }
@@ -1542,7 +1647,6 @@ export class UnitView {
     const a = this.actor;
     if (!a || !this.alive || this.destroyed || !this.spineReady) return;
     if (this.prep) return;                                           // a prep piece has no battle rhythm to predict
-    if (!this.isEnemy && this.ctx.hasTarget && !this.ctx.hasTarget(this)) return;  // nobody in reach: no ghost swing
     if (!Number.isFinite(this.gameT) || !(this.atkInterval > 0) || !(this.lastAtk >= 0)) return;
     if (a.mode !== 'base') return;                                   // an attack / stun / die / form change runs on its own
     if (this.gameT - this.lastAtk > this.atkInterval * 1.6) return;  // the rhythm has gone stale (it stopped attacking)
@@ -1551,8 +1655,19 @@ export class UnitView {
     const next = this.lastAtk + this.atkInterval;                    // the strike it predicts
     if (this._windUpAt === next) return;                             // already started for this one
     if (!(this.gameT >= next - seq.strikeSeq / seq.ts)) return;      // not yet: the wind-up would be too early
+    // nobody in reach: no ghost swing. On an operator the same scan names the target of the turn (the sim's own picking
+    // is not visible here, so the nearest enemy of the range box stands in; a wrong guess is corrected at the strike).
+    let target = null;
+    if (!this.isEnemy) {
+      target = this.ctx.nearestTarget ? this.ctx.nearestTarget(this) : null;
+      if (this.ctx.nearestTarget ? !target : this.ctx.hasTarget && !this.ctx.hasTarget(this)) return;
+    }
     if (a.windUp(this.atkInterval, next - this.gameT)) {
       this._windUpAt = next;
+      if (this.face) {
+        this._holdAttack(next - this.gameT, false, this.atkInterval);
+        this._faceTurn(target, false);
+      }
       if (this._seededAtk) this._seededAtk = false;
       if (this.imp) this.imp.dirty = true;
     }
@@ -1715,6 +1830,7 @@ export class UnitView {
   die(instant = false) {
     if (!this.alive) return;
     this._pendingDeployElapsed = null;
+    this._pendingAttack = null;   // a swing does not continue into the fall / the redeploy
     this.alive = false;
     this._modelDirty = true;
     this._dieForm = this._formSpec();
@@ -1750,6 +1866,7 @@ export class UnitView {
   revive() {
     this.alive = true;
     this._modelDirty = true;
+    this.face?.reset(this.dir);   // stands up facing its deploy direction (a turn frozen by the fall is over)
     // a model built while it lay in a form's death pose (_dieForm) stands up on the unit's own clips
     if (this._dieForm && this.actor && !this._formSpec()) this.actor.setForm(null);
     this._dieForm = null;
@@ -1908,12 +2025,25 @@ export class UnitView {
       this.ghostHp = this.ghostHp < this.hp ? this.hp : Math.max(this.hp, this.ghostHp - this.maxHp * dt * 0.9);
       return;
     }
-    // ease the mirror over FLIP_TWEEN_S instead of cutting the model through a one-frame sign flip
-    const fTarget = this.visFacing;
-    const fStep = FLIP_TWEEN_S > 0 ? dt / FLIP_TWEEN_S : 1;
-    const fDiff = fTarget - this._flipShown;
-    this._flipShown = Math.abs(fDiff) <= fStep ? fTarget : this._flipShown + Math.sign(fDiff) * fStep;
-    const flip = (this.isEnemy ? (ENEMY_MODEL_FACES_LEFT ? -this._flipShown : this._flipShown) : this._flipShown) * (this.mirrorX ? -1 : 1);
+    // an operator's mirror is the facing turn's own curve (render/facing.js: drawSign passes edge-on mid-turn; the turn
+    // also owes a Front ⇄ Back swap at its middle); an enemy keeps the eased sign (no one-frame cut)
+    let flip;
+    if (this.face) {
+      const gdt = Math.max(0, dt) * (this.ctx.animRate?.() || 1);
+      const pa = this._pendingAttack;
+      if (pa && (pa.gone += gdt) >= pa.left) this._pendingAttack = null;
+      if (this.face.turning && this.face.step(gdt)) this._modelDirty = true;  // the skeleton swap is due
+      this._flipShown = this.visFacing;
+      flip = this.modelFlip();
+      // the official FaceSwitcher squeezes the model edge-on through the turn (never to zero: a 5 % sliver)
+      if (this.face.turning) flip *= Math.max(0.05, this.face.drawScale());
+    } else {
+      const fTarget = this.visFacing;
+      const fStep = FLIP_TWEEN_S > 0 ? dt / FLIP_TWEEN_S : 1;
+      const fDiff = fTarget - this._flipShown;
+      this._flipShown = Math.abs(fDiff) <= fStep ? fTarget : this._flipShown + Math.sign(fDiff) * fStep;
+      flip = this.modelFlip();
+    }
     // an attack's wind-up starts on the unit's own rhythm (only a drawn unit: a culled one is not animated at all)
     this._predictWindUp();
 

@@ -101,10 +101,10 @@ describe('D4 暴鸰: the drone lets go of its bomb on screen', () => {
     assert.match(src, /function addInfo\(u\)\s*\{\s*const info = renderInfo\(u\)/);
     const { renderInfo } = await import('../../public/js/render/app.js');
     assert.equal(renderInfo({ id: 7, kind: 'enemy', side: 'enemy', defId: 'enemy_1040_bombd', form: 'bombed' }).form, 'bombed');
-    assert.match(src, /src\.onAttack\?\.\(tgt, now, e\[3\]\)/);
+    assert.match(src, /src\.onAttack\?\.\(tgt, now, e\[3\], woundUp\.has\(e\), areaAtk\.has\(e\)\)/);
     assert.match(src, /createWindUpLookahead/);
     const look = readFileSync(path.join(ROOT, 'public/js/render/app/windup.js'), 'utf8');
-    assert.match(look, /v\.windUp\(t - upcomingT, e\[3\], target, cast && cast\.t === t \? cast\.slot : null, interval\)/);
+    assert.match(look, /v\.windUp\(t - upcomingT, e\[3\], target, cast && cast\.t === t \? cast\.slot : null, interval, areaAtk\.has\(e\)\)/);
   });
 
   test('the drop draws a falling bomb at the sim\'s speed and the mode change draws nothing of its own', () => {

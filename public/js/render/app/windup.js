@@ -7,10 +7,11 @@
 import { CHAIN_KINDS } from './tune.js';
 
 /**
- * @param {{ views: Map<any, any>, woundUp: WeakSet<object>, castStart: (v: any, target: any, kind: string, o: any) => void }} deps
+ * @param {{ views: Map<any, any>, woundUp: WeakSet<object>, castStart: (v: any, target: any, kind: string, o: any) => void, areaAtk?: WeakSet<object> }} deps
+ *   `areaAtk`: the batch's area attacks (render/facing.js markAreaAttacks) — an operator's model does not turn for them
  * @returns {{ run: (interp: any, renderT: number) => void }}
  */
-export function createWindUpLookahead({ views, woundUp, castStart }) {
+export function createWindUpLookahead({ views, woundUp, castStart, areaAtk = new WeakSet() }) {
   let upcomingT = 0;
   // the look-ahead's skill state: a ['skill', id, on] queued before an 'atk' of that unit
   const upSkill = new Map();
@@ -40,7 +41,7 @@ export function createWindUpLookahead({ views, woundUp, castStart }) {
       interval = rate.value;
     }
     const target = views.get(e[2]);
-    if (v.windUp(t - upcomingT, e[3], target, cast && cast.t === t ? cast.slot : null, interval)) {
+    if (v.windUp(t - upcomingT, e[3], target, cast && cast.t === t ? cast.slot : null, interval, areaAtk.has(e))) {
       woundUp.add(e);
       const a = v.actor;
       const skillOn = upSkill.has(e[1]) ? upSkill.get(e[1]) : undefined;

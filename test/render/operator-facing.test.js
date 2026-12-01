@@ -1,0 +1,143 @@
+// An operator's model turns toward the target of an attack when that attack starts (render/facing.js, ported from the
+// mainline dev@3af8a386d): the official FaceSwitcher's mirror (0.15 game s, edge-on mid-turn) and, for a target above or
+// below, the Front ⇄ Back skeleton, swapped at the middle of the turn. Display only: `dir` still decides the range and
+// every directional rule. No turn for an area attack (one source hitting more than one distinct target in a batch) and
+// none while stunned / frozen / asleep.
+//
+// Headless fake PIXI (test/render/fakepixi.js); the clip's hit is the shield defender's Attack hit so a 0.2 s lead
+// starts it.
+//
+//   node --test test/render/operator-facing.test.js
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { installFakePixi, fakeViewCtx } from './fakepixi.js';
+import { presetCamera } from '../../public/js/render/projection.js';
+import { FACING_TURN_S, facingDir, markAreaAttacks } from '../../public/js/render/facing.js';
+import { UF } from '../../shared/constants.js';
+
+let fake, UnitView;
+before(async () => {
+  fake = installFakePixi();
+  ({ UnitView } = await import('../../public/js/render/units.js'));
+});
+after(() => fake.restore());
+
+const tick = () => new Promise((r) => setImmediate(r));
+const cam = () => presetCamera('prep', { width: 1280, height: 720 });
+
+/** Front and (optionally) Back models of one operator, with an attack clip that has a hit at 0.467 s. */
+function store({ back = true } = {}) {
+  const model = (skel) => ({
+    skel, atlas: skel.replace('.skel', '.atlas'),
+    anims: { idle: 'Idle', attack: { loop: 'Attack' }, move: { loop: 'Move' }, die: 'Die' },
+    animations: { Idle: 2, Attack: 1, Move: 1, Die: 0.9 }, hits: { Attack: [0.467] },
+  });
+  const front = model('/s/front.skel'), rear = model('/s/back.skel');
+  return {
+    picture: () => null,
+    image: async () => null,
+    hasBack: () => back,
+    spineEntry: (id, o) => (o && o.back ? (back ? rear : null) : front),
+    spine: { acquire: async () => ({ animations: [{ name: 'Idle' }, { name: 'Attack' }, { name: 'Move' }, { name: 'Die' }] }), release() {} },
+  };
+}
+
+async function operator({ dir = 'RIGHT', back = true, x = 5, y = 12 } = {}) {
+  const ctx = fakeViewCtx(fake.P, { assets: store({ back }), cam });
+  const v = new UnitView(ctx, { id: 1, side: 'ally', kind: 'chess', defId: 'char_x', dir, x, y, maxHp: 100 });
+  await tick(); await tick();
+  assert.ok(v.spineReady && v.actor, 'spine actor built');
+  return v;
+}
+
+test('an operator winding up at a target behind it turns its mirror over FACING_TURN_S and keeps it', async () => {
+  assert.equal(FACING_TURN_S, 0.15);
+  const v = await operator();
+  assert.equal(v.visFacing, 1, 'deployed RIGHT');
+  assert.equal(v.windUp(0.2, 'none', { x: 2, y: 12 }), true, 'the clip starts 0.2 s ahead of the strike');
+  assert.equal(v.face.turning, true, 'a turn started');
+  v.face.step(FACING_TURN_S * 0.4);
+  assert.equal(v.visFacing, 1, 'still mirrored right before the turn passes edge-on');
+  v.face.step(FACING_TURN_S * 0.2);
+  assert.equal(v.visFacing, -1, 'past the middle it is mirrored left');
+  v.face.step(0.5);
+  assert.equal(v.face.turning, false);
+  assert.equal(v.settledFacing, -1);
+  // nothing turns it back on its own: no target, time passing, a fresh snapshot
+  v.sync({ x: 5, y: 12, hp: 100, maxHp: 100, sp: 0, spMax: 0, flags: 0, anim: 0 });
+  v.face.step(10);
+  assert.equal(v.visFacing, -1, 'the facing is held until the next attack starts');
+});
+
+test('an area attack does not turn the operator, and neither does a stun', async () => {
+  const area = await operator();
+  assert.equal(area.windUp(0.2, 'none', { x: 2, y: 12 }, null, area.atkInterval, true), true);
+  assert.equal(area.face.turning, false, 'no turn for an area attack');
+  assert.equal(area.settledFacing, 1);
+
+  const stunned = await operator();
+  stunned.flags = UF.STUNNED;
+  assert.equal(stunned.windUp(0.2, 'none', { x: 2, y: 12 }), true);
+  assert.equal(stunned.face.turning, false, 'no turn while stunned');
+  assert.equal(stunned.settledFacing, 1);
+});
+
+test('the rhythm prediction turns toward the nearest enemy before the strike (our fork has no mainline equivalent)', async () => {
+  const v = await operator();
+  const near = { x: 2, y: 12, isEnemy: true, alive: true, dying: 0 };
+  v.ctx.nearestTarget = () => near;
+  v.ctx.hasTarget = () => true;
+  // one attack has landed (the pace is known); the next strike is 1 s after it, its wind-up already due
+  v.lastAtk = 0;
+  v.atkInterval = 1;
+  v.gameT = 0.9;
+  v._predictWindUp();
+  assert.equal(v.face.turning, true, 'the predicted wind-up turns toward the enemy on the left');
+  v.face.step(1);
+  assert.equal(v.visFacing, -1);
+});
+
+test('a target above swaps to the Back skeleton at the middle of the turn (and back below)', async () => {
+  const v = await operator();
+  assert.equal(v._wantsBack(), false, 'deployed RIGHT: the Front model');
+  assert.equal(v.windUp(0.2, 'none', { x: 5, y: 16 }), true);
+  assert.equal(v.face.back, true, 'the facing asks for the Back model');
+  assert.equal(v._wantsBack(), false, 'the skeleton changes edge-on, at the middle of the turn');
+  v.face.step(FACING_TURN_S * 0.6);
+  assert.equal(v._wantsBack(), true, 'past the middle the Back model is owed');
+});
+
+test('an operator without a Back model turns by its mirror alone', async () => {
+  const v = await operator({ back: false });
+  assert.equal(v._hasBackModel(), false);
+  assert.equal(v.windUp(0.2, 'none', { x: 2, y: 12 }), true);
+  assert.equal(v.face.back, false, 'no Back skeleton: the skeleton never changes');
+  assert.equal(v.settledFacing, -1, 'the mirror still turns');
+  const up = await operator({ back: false });
+  assert.equal(up.windUp(0.2, 'none', { x: 5, y: 16 }), true);
+  assert.equal(up.face.turning, false, 'straight above with no Back model draws the same model: no turn');
+  assert.equal(up.settledFacing, 1);
+});
+
+test('facingDir: the 0.2-tile dead zone keeps the previous mirror sign', () => {
+  assert.equal(facingDir(-1, 0, 1).sign, 3, 'left of the target: mirrored left');
+  assert.equal(facingDir(1, 0, 3).sign, 1, 'right of the target: mirrored right');
+  assert.equal(facingDir(0.1, -1, 3).sign, 3, 'mostly below, a hair to the right: the previous sign stays');
+  assert.equal(facingDir(0.1, -1, 1).sign, 1);
+});
+
+test('markAreaAttacks marks one source hitting more than one distinct target in a batch', () => {
+  const a = ['atk', 1, 2, 'none'], b = ['atk', 1, 3, 'none'], again = ['atk', 1, 2, 'none'];
+  const single = ['atk', 9, 2, 'none'];
+  const chain = ['atk', 1, 2, 'chain'];
+  const out = new WeakSet();
+  assert.equal(markAreaAttacks([a, b, again, single, chain], out), 3);
+  assert.ok(out.has(a) && out.has(b) && out.has(again), 'the multi-target source is an area attack');
+  assert.ok(!out.has(single), 'two hits on the same target stay a single-target attack');
+  assert.ok(!out.has(chain), 'a chain bounce is not the attacker');
+
+  const one = ['atk', 7, 2, 'none'];
+  const out2 = new WeakSet();
+  assert.equal(markAreaAttacks([one], out2), 0);
+  assert.ok(!out2.has(one));
+});
