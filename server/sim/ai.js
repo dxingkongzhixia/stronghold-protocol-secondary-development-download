@@ -523,17 +523,24 @@ function doHeal(b, u, prof, t) {
  * rect (e.g. h07_01's extra fly route along row 6) could never be reached because positions are clamped to the rect
  * every tick — the enemy would hover at the border forever instead of finishing its route.
  */
-export function compileRoute(route, rect = null) {
+export function compileRoute(route, rect = null, passable = null) {
   const legs = [];
   const cr = (r) => (rect ? Math.max(rect.r0, Math.min(rect.r1, r)) : r);
   const cc = (c) => (rect ? Math.max(rect.c0, Math.min(rect.c1, c)) : c);
+  // A projected ACT3 联防 route comes from the escaped template's 5×17 map: its checkpoints can name a tile that is a
+  // wall on the native arena. Dropping such a waypoint lets the flow field walk around the map instead of falling back
+  // to the obstacle-free straight line (the owner report 2026-12-01: enemies crossed the map in straight lines).
+  const ok = (r, c) => !passable || passable(r, c);
   for (const cp of route.checkpoints || []) {
-    if (cp.type === 'MOVE') legs.push({ t: 'move', r: cr(cp.pos[0]), c: cc(cp.pos[1]) });
+    if (cp.type === 'MOVE') { const r = cr(cp.pos[0]), c = cc(cp.pos[1]); if (ok(r, c)) legs.push({ t: 'move', r, c }); }
     else if (cp.type === 'WAIT') legs.push({ t: 'wait', time: Number.isFinite(cp.time) ? Math.max(0, cp.time) : 0 });
     else if (cp.type === 'DISAPPEAR') legs.push({ t: 'disappear' });
-    else if (cp.type === 'APPEAR') legs.push({ t: 'appear', r: cr(cp.pos[0]), c: cc(cp.pos[1]) });
+    else if (cp.type === 'APPEAR') { const r = cr(cp.pos[0]), c = cc(cp.pos[1]); if (ok(r, c)) legs.push({ t: 'appear', r, c }); }
   }
-  if (route.end) legs.push({ t: 'move', r: cr(route.end[0]), c: cc(route.end[1]), final: true });
+  if (route.end) {
+    const r = cr(route.end[0]), c = cc(route.end[1]);
+    if (ok(r, c)) legs.push({ t: 'move', r, c, final: true });
+  }
   return legs;
 }
 

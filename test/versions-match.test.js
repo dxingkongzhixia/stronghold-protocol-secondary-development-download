@@ -21,6 +21,11 @@ test('an act3 match runs a battle on its own data and reaches the next prep with
   h.start();
   h.autoHumans();
   h.toPrep(1);
+  // the native 36×55 board's deploy rect is not the legacy 9–12 × 2–10: legalTiles must iterate map.field (owner report
+  // 2026-12-01, the bots bought pieces but never placed them)
+  const bots = [...h.m.players.values()].filter((p) => p.isBot);
+  h.run(() => bots.every((p) => p.ready) || h.m.phase !== 'PREP', { maxSteps: 2e6 });
+  assert.ok(bots.some((p) => p.board.size > 0), 'act3 bots place pieces on the native board');
   for (const ps of h.m.players.values()) if (!ps.isBot && h.m.phase === 'PREP' && !ps.ready) h.m.handle(ps.playerId, { t: 'g.ready', ready: true });
   assert.ok(h.run(() => h.ended != null || h.m.phase === 'SETTLE'), `reached settle (${h.m.phase} R${h.m.round})`);
   assert.ok(h.run(() => h.ended != null || (h.m.phase === 'PREP' && h.m.round >= 2)), `reached PREP R2 (${h.m.phase} R${h.m.round}${h.ended ? ', ended' : ''})`);

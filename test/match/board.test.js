@@ -55,6 +55,13 @@ test('glyph rules: melee only on LOW buildable ALL/MELEE; ranged also on HIGH/RA
   assert.ok(canPlace(buildDeployMap(null), 'melee', 10, 5));
 });
 
+test('legalTiles iterates the deploy map own rect (a 规程 native region)', () => {
+  const map = new Map([['4,43', 'melee'], ['5,44', 'ranged']]);
+  Object.defineProperty(map, 'field', { value: { r0: 4, r1: 5, c0: 43, c1: 44 } });
+  assert.deepEqual(legalTiles(map, 'melee'), [[4, 43]]);
+  assert.deepEqual(legalTiles(map, 'ranged'), [[5, 44], [4, 43]]);
+});
+
 test('positionClass: a MELEE chess whose trait reads 「可以放置于远程位」 is widened, normal or elite, whatever the module (owner 2026-10-05)', () => {
   assert.equal(positionClass({ position: 'MELEE' }), 'melee');
   assert.equal(positionClass({ position: 'MELEE', placement: 'all' }), 'melee', 'the old placement field is ignored');

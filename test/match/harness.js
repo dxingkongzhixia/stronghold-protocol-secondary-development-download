@@ -210,9 +210,10 @@ function legacyInvariants(m) {
     for (const p of all) if (p.kind === 'chess') chessUids.add(p.uid);
     let deployed = 0;
     const dmap = m.deployMapFor(ps); // a pure read (as server/match/invariants.js): no PlayerState cache touched
+    const bounds = m.stage?.layout === 'multiRegion' ? dmap.field : FIELD;
     for (const [k, p] of ps.board) {
       const [r, c] = k.split(',').map(Number);
-      assert.ok(r >= FIELD.r0 && r <= FIELD.r1 && c >= FIELD.c0 && c <= FIELD.c1, `piece outside the board ${k}`);
+      assert.ok(r >= bounds.r0 && r <= bounds.r1 && c >= bounds.c0 && c <= bounds.c1, `piece outside the board ${k}`);
       const pgd = ps.gd || m.gd; // the player's data view (0.2.0 自选: its summons are data/backups.json tokens)
       const rec = p.kind === 'token' ? pgd.token(p.id) : pgd.chess(p.id);
       assert.ok(rec, `unknown board piece ${p.id}`);

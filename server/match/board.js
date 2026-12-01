@@ -225,9 +225,11 @@ export function ownerRangeKeys(grid, r, c, dir) {
 
 /** Legal tiles for a placement class, in reading order (top→bottom, left→right). */
 export function legalTiles(map, pos) {
+  // The deploy map's own rect: a 规程 native region's deploy field is its seat's rect (not the legacy 9–12 × 2–10 board).
+  const F = map && map.field ? map.field : FIELD;
   const out = [];
-  for (let r = FIELD.r1; r >= FIELD.r0; r--) {
-    for (let c = FIELD.c0; c <= FIELD.c1; c++) if (canPlace(map, pos, r, c)) out.push([r, c]);
+  for (let r = F.r1; r >= F.r0; r--) {
+    for (let c = F.c0; c <= F.c1; c++) if (canPlace(map, pos, r, c)) out.push([r, c]);
   }
   return out;
 }
