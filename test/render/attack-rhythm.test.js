@@ -233,6 +233,25 @@ test('a prep piece never seeds or winds up an attack (no target on the prep boar
   assert.equal(v.actor.current, 'Idle', 'the prep piece keeps its idle clip');
 });
 
+test('a battle deployment with no enemy in reach does not seed or wind up', async () => {
+  // Owner report 2026-12-01: an operator deployed onto the battle board swung its attack clip once even with no enemy.
+  // `sync` seeds the first attack clock only when `ctx.hasTarget` says an enemy is in reach.
+  const v = await op(GDGLOW);
+  v.ctx.hasTarget = () => false;
+  v.atkInterval = 1;
+  v.atkKnown = true;
+  v.sync(SAMPLE, 1);
+  assert.equal(v.lastAtk, -1, 'no seed without a target');
+  v.sync(SAMPLE, 1.8);
+  v._predictWindUp();
+  assert.notEqual(v.actor.mode, 'attack', 'no predicted attack');
+  assert.equal(v.actor.current, 'Idle', 'the operator keeps its idle clip');
+  // once an enemy is in reach, the next sync seeds the clock and the first Begin can be predicted
+  v.ctx.hasTarget = () => true;
+  v.sync(SAMPLE, 2);
+  assert.equal(v.lastAtk, 2, 'the first attack clock starts when a target is reachable');
+});
+
 test('official begin-once: later attacks skip Begin, and moving ends the engagement', async () => {
   const v = await op(GDGLOW);
   assert.equal(v.actor.beginOnce, true, 'operator normal attacks');

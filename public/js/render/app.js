@@ -464,6 +464,28 @@ export async function createFieldView(host, options = {}) {
     // (a chess fighting as its 补位 stand-in — `standInFor` — reads the stand-in's record: its attack interval)
     lookupDef: (info) => (info.side === 'enemy' ? data.enemy(info.defId)
       : (info.standInFor && data.standIn(info.defId)) || (info.diy && data.diy(info.defId, info.diy)) || data.chess(info.defId) || data.token(info.defId)),
+    // Does this unit have an enemy in reach right now? UnitView.sync seeds an operator's first attack clock only when it
+    // does, so a deployment with nobody in range never winds up a ghost swing. A conservative static-range box; a model
+    // without a range grid keeps the old seed (no gate).
+    hasTarget: (view) => {
+      const rec = ctx.lookupDef ? ctx.lookupDef(view.info) : null;
+      const grid = rec && Array.isArray(rec.rangeGrid) ? rec.rangeGrid : null;
+      if (!grid || !grid.length) return false;   // no range data: never seed a swing we cannot justify
+      let mx = 0, my = 0;
+      for (const cell of grid) {
+        if (!Array.isArray(cell)) continue;
+        mx = Math.max(mx, Math.abs(Number(cell[0]) || 0));
+        my = Math.max(my, Math.abs(Number(cell[1]) || 0));
+      }
+      // The grid's origin is the tile in front of the unit; a melee [[0,0]] therefore reaches one tile away. The box
+      // ignores facing (a conservative gate): a front-tile range gets one tile of slack, a wider range its own extent.
+      const pad = mx === 0 && my === 0 ? 1.2 : 0.6;
+      for (const v of views.values()) {
+        if (!v || !v.isEnemy || !v.alive || v.dying) continue;
+        if (Math.abs(v.x - view.x) <= mx + pad && Math.abs(v.y - view.y) <= my + pad) return true;
+      }
+      return false;
+    },
     crowded: () => views.size > 90,
     renderer: app.renderer,
     frameNo: () => frameNo,

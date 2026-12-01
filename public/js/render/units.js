@@ -1079,8 +1079,10 @@ export class UnitView {
     if (Number.isFinite(t)) this.gameT = t;
     // An operator's attack clock starts at its deployment, before the first 'atk' event: seed it so the first swing can
     // start its Attack_Begin wind-up like its later rhythm. One seeded prediction at most (an operator that never finds
-    // a target must not keep swinging). Prep pieces are not in a battle: their deploy must not swing at all.
-    if (!this.prep && !this._seededAtk && this.lastAtk < 0 && !this.isEnemy && this.info?.kind === 'op' && Number.isFinite(this.gameT)) {
+    // a target must not keep swinging). Prep pieces are not in a battle: their deploy must not swing at all. A battle
+    // deployment with no enemy in reach must not seed either (owner report 2026-12-01: a ghost swing on the board).
+    if (!this.prep && !this._seededAtk && this.lastAtk < 0 && !this.isEnemy && this.info?.kind === 'op' && Number.isFinite(this.gameT)
+      && (!this.ctx.hasTarget || this.ctx.hasTarget(this))) {
       this.lastAtk = this.gameT;
       this._seededAtk = true;
     }
@@ -1540,6 +1542,7 @@ export class UnitView {
     const a = this.actor;
     if (!a || !this.alive || this.destroyed || !this.spineReady) return;
     if (this.prep) return;                                           // a prep piece has no battle rhythm to predict
+    if (!this.isEnemy && this.ctx.hasTarget && !this.ctx.hasTarget(this)) return;  // nobody in reach: no ghost swing
     if (!Number.isFinite(this.gameT) || !(this.atkInterval > 0) || !(this.lastAtk >= 0)) return;
     if (a.mode !== 'base') return;                                   // an attack / stun / die / form change runs on its own
     if (this.gameT - this.lastAtk > this.atkInterval * 1.6) return;  // the rhythm has gone stale (it stopped attacking)
