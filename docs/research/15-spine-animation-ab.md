@@ -209,8 +209,11 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
   prefab's `Modes/<Default|S*|…>` root (`Default` → attack, `S*` → skill, other roots → other). `UnitView._faceMode`
   picks the row of the running clip (`faceModeFor`): `none` keeps the facing, `Default` returns to the deployed facing,
   `Front` mirrors only, `FirstCastTarget` holds the skill's first target; `ForceToDirection` / `CheckDownAttack` name
-  `up` / `down` clips but are not played. `escapeTime` is carried but not read — the facing is held until the next
-  attack starts. Regenerate after a client update; the file is data, not hand-edited.
+  `up` / `down` clips and are not played by themselves. A normal attack whose target is straight **below** (the
+  four-direction rule: DOWN) plays the model's `attackDown` role (`Attack_Down`, the official `_downAnimKey`;
+  `shared/animRoles.js` resolves it, local-client models through `render/spineRoles.js`) instead of the normal `Attack`
+  — sideways targets mirror, upward targets use the Back skeleton. `escapeTime` is carried but not read — the facing is
+  held until the next attack starts. Regenerate after a client update; the file is data, not hand-edited.
 
 ## 5. Evidence levels and open gaps
 

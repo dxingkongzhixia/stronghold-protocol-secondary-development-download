@@ -516,6 +516,7 @@ export class SpineActor {
     this.skillEndPending = false;  // … and the skill turned off inside it: play its End clip / base when it ends
     this.skillBeginPending = false; // a skill turned on during a stun: its Begin waits for the stun to end
     this.strike = null;            // an attack-class skill's strike clip (castStrike), used in place of the attack clip
+    this.attackDown = false;       // the attack's target is below: play the model's Attack_Down role (official _downAnimKey)
     this.attackUntil = 0;
     this.hold = 0;               // CONTACT_HOLD left, in clip seconds: the strike pose is held for impact
     this.holdAt = null;          // clock time the strike of a whole-clip swing lands (the hold starts there)
@@ -1142,7 +1143,7 @@ export class SpineActor {
     const mode = this.skillOn ? this.skillAttackMode?.() : null;
     if (this.skillOn && !this._skillLoopHeld()) {
       if (mode?.animKey === 'Attack') {
-        const a = mode.down && this.has(this.roles.attackDown?.loop) ? this.roles.attackDown : this.roles.attack;
+        const a = (mode.down || this.attackDown) && this.has(this.roles.attackDown?.loop) ? this.roles.attackDown : this.roles.attack;
         if (this.has(a?.loop)) return a;
       } else if (this.has(mode?.animKey)) {
         if (mode.animKey === sk?.loop) return sk; // keep a skill's own idle / End ownership
@@ -1166,7 +1167,7 @@ export class SpineActor {
       // OnAttack is not proof of a cast (the integrator kept unverified operators unchanged, with or without the index).
       return sk;
     }
-    const a = this.roles.attack;
+    const a = this.attackDown && this.roles.attackDown && this.has(this.roles.attackDown.loop) ? this.roles.attackDown : this.roles.attack;
     if (a && this.has(a.loop)) return a;
     return null;
   }

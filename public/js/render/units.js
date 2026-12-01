@@ -83,7 +83,7 @@
 
 import { UF, ANIM } from '../../../shared/constants.js';
 import { SpineActor } from './spine.js';
-import { FacingState, faceAction, faceModeFlags, faceModeFor } from './facing.js';
+import { FacingState, faceAction, faceModeFlags, faceModeFor, facingDir } from './facing.js';
 import { FACE_MODES } from './faceModes.js';
 import { spineMixFor } from './spineMix.js';
 import { spinePacingFor } from './spinePacing.js';
@@ -1449,6 +1449,7 @@ export class UnitView {
     if (this.actor) {
       // an attack-class skill cast in this tick plays its slot's strike clip instead of the normal attack clip
       this.actor.castStrike?.(this._takeStrike(now));
+      this._setAttackDown(target);   // Attack_Down for a target below (the official _downAnimKey)
       this.actor.attack(this.atkInterval, once); // game seconds: the actor's clock runs in game time
     }
     // an attack no wind-up started (a late batch, a lead too short for the clip) starts at its strike frame: that is when
@@ -1504,6 +1505,22 @@ export class UnitView {
     if (!target || !this.isEnemy) return;
     const dx = target.x - this.x;
     if (Math.abs(dx) > 0.1) this.visFacing = dx < 0 ? -1 : 1;
+  }
+
+  /**
+   * Whether this attack plays the model's downward role (`Attack_Down`, the official `_downAnimKey`): the four-direction
+   * rule of the facing turn says DOWN (a target straight below — sideways targets mirror instead). Solved before the
+   * clip is chosen (SpineActor._attackClip), so no target (a cast, an enemy) clears it.
+   * @param {{x:number,y:number}|null|undefined} target
+   */
+  _setAttackDown(target) {
+    const a = this.actor;
+    if (!a) return;
+    let down = false;
+    if (this.face && target && Number.isFinite(target.x) && Number.isFinite(target.y)) {
+      down = facingDir(Number(target.x) - this.x, Number(target.y) - this.y, this.face.sign).dir === 'DOWN';
+    }
+    a.attackDown = down;
   }
 
   /**
@@ -1586,7 +1603,7 @@ export class UnitView {
     const a = this.actor;
     if (!a || a.mode !== 'attack') { this._pendingAttack = null; return; }
     const left = Number.isFinite(a.attackUntil) ? Math.max(0, a.attackUntil - a.clock) : 0;
-    this._pendingAttack = { lead: lead == null ? 0 : Math.max(0, lead), strike: lead == null, once, interval, gone: 0, left };
+    this._pendingAttack = { lead: lead == null ? 0 : Math.max(0, lead), strike: lead == null, once, interval, gone: 0, left, down: !!a.attackDown };
   }
 
   /**
@@ -1597,6 +1614,7 @@ export class UnitView {
     const pa = this._pendingAttack;
     const a = this.actor;
     if (!pa || !a || !this.alive || pa.gone >= pa.left) return;
+    a.attackDown = !!pa.down;   // the swapped model continues the same downward swing
     if (pa.strike || pa.gone >= pa.lead) {
       a.attack(pa.interval, pa.once);
       const since = pa.strike ? pa.gone : pa.gone - pa.lead;
@@ -1621,6 +1639,7 @@ export class UnitView {
     this.actor.castStrike?.(this._strikeClip(castSlot));
     const once = !!PROJ[kind]?.once;
     const iv = clampAtkInterval(interval);
+    this._setAttackDown(target);   // the clip this attack plays depends on the target's direction (Attack_Down)
     const ok = this.actor.windUp(iv, lead, once);
     if (!ok) this.actor.castStrike?.(null);
     else {
@@ -1652,6 +1671,7 @@ export class UnitView {
    */
   windUpCast(lead, index, clip) {
     if (!this.alive || !this.actor || !this.spineReady) return false;
+    this._setAttackDown(null);
     const c = this._turnClip(index, clip);
     this.actor.castStrike?.(c);
     const ok = this.actor.windUp(this.atkInterval, lead, !!c);
@@ -1692,6 +1712,7 @@ export class UnitView {
   _turnCast(index, clip) {
     if (!this.alive || !this.actor) return;
     this._pendingDeployElapsed = null;
+    this._setAttackDown(null);
     const c = this._turnClip(index, clip);
     this.actor.castStrike?.(c);
     this.actor.attack(this.atkInterval, !!c);
@@ -1713,6 +1734,9 @@ export class UnitView {
     if (!Number.isFinite(this.gameT) || !(this.atkInterval > 0) || !(this.lastAtk >= 0)) return;
     if (a.mode !== 'base') return;                                   // an attack / stun / die / form change runs on its own
     if (this.gameT - this.lastAtk > this.atkInterval * 1.6) return;  // the rhythm has gone stale (it stopped attacking)
+    // the clip this attack will play depends on the target's direction (Attack_Down): the cached last target is free,
+    // the full pick below can still change it and then waits one frame for the other clip's window
+    this._setAttackDown(this._liveTarget());
     const seq = a.attackAhead ? a.attackAhead(this.atkInterval) : null;
     if (!seq) return;
     const next = this.lastAtk + this.atkInterval;                    // the strike it predicts
@@ -1724,6 +1748,9 @@ export class UnitView {
     if (!this.isEnemy) {
       target = this._liveTarget() || (this.ctx.nearestTarget ? this.ctx.nearestTarget(this) : null);
       if (this.ctx.nearestTarget ? !target : this.ctx.hasTarget && !this.ctx.hasTarget(this)) return;
+      const down = a.attackDown;
+      this._setAttackDown(target);
+      if (a.attackDown !== down) return;   // another clip: its strike window differs — re-evaluate next frame
     }
     if (a.windUp(this.atkInterval, next - this.gameT)) {
       this._windUpAt = next;

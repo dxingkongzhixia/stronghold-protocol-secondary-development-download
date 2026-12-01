@@ -29,8 +29,8 @@ const cam = () => presetCamera('prep', { width: 1280, height: 720 });
 function store({ back = true } = {}) {
   const model = (skel) => ({
     skel, atlas: skel.replace('.skel', '.atlas'),
-    anims: { idle: 'Idle', attack: { loop: 'Attack' }, move: { loop: 'Move' }, die: 'Die' },
-    animations: { Idle: 2, Attack: 1, Move: 1, Die: 0.9 }, hits: { Attack: [0.467] },
+    anims: { idle: 'Idle', attack: { loop: 'Attack' }, attackDown: { loop: 'Attack_Down' }, move: { loop: 'Move' }, die: 'Die' },
+    animations: { Idle: 2, Attack: 1, 'Attack_Down': 1, Move: 1, Die: 0.9 }, hits: { Attack: [0.467], Attack_Down: [0.467] },
   });
   const front = model('/s/front.skel'), rear = model('/s/back.skel');
   return {
@@ -38,7 +38,7 @@ function store({ back = true } = {}) {
     image: async () => null,
     hasBack: () => back,
     spineEntry: (id, o) => (o && o.back ? (back ? rear : null) : front),
-    spine: { acquire: async () => ({ animations: [{ name: 'Idle' }, { name: 'Attack' }, { name: 'Move' }, { name: 'Die' }] }), release() {} },
+    spine: { acquire: async () => ({ animations: [{ name: 'Idle' }, { name: 'Attack' }, { name: 'Attack_Down' }, { name: 'Move' }, { name: 'Die' }] }), release() {} },
   };
 }
 
@@ -164,6 +164,21 @@ test('the generated face table is well formed and only carries operators with a 
   // two rows checked against the local client (charpack): 12F's Attack never turns, Chen2's attack returns to Default
   assert.deepEqual(FACE_MODES.char_009_12fce, [['Attack', 'none', '', '', 0, 'attack']]);
   assert.ok(FACE_MODES.char_1013_chen2.some((r) => r[0] === 'Attack' && r[1] === 'Default+ForceToDirection' && r[3] === 'Attack_Down'));
+});
+
+test('a target below plays the model downward attack clip (Attack_Down), a sideways one the normal clip', async () => {
+  const v = await operator();
+  assert.equal(v.windUp(0.2, 'none', { x: 5, y: 11 }), true);   // one row below
+  assert.equal(v.actor.current, 'Attack_Down', 'the official _downAnimKey clip for a target below');
+  assert.equal(v.face.turning, false, 'down keeps the front model: no turn');
+
+  const side = await operator();
+  assert.equal(side.windUp(0.2, 'none', { x: 8, y: 12 }), true);
+  assert.equal(side.actor.current, 'Attack', 'a sideways target plays the normal clip');
+
+  const strike = await operator();
+  strike.onAttack({ x: 5, y: 11 }, 1.5, 'none');
+  assert.equal(strike.actor.current, 'Attack_Down', 'a strike with no wind-up picks it too');
 });
 
 test('a target above swaps to the Back skeleton at the middle of the turn (and back below)', async () => {
