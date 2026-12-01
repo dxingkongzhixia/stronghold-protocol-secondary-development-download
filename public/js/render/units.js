@@ -557,6 +557,7 @@ export class UnitView {
     this.faceRows = this.isEnemy ? null : FACE_MODES[this.info.spine] || FACE_MODES[this.info.defId] || null;
     this._castSeen = false;       // the running skill has started an attack already (FirstCastTarget rows)
     this._castTarget = null;      // FirstCastTarget: the target of the running skill's first attack
+    this._lastTarget = null;      // the last attack's target view: the predicted wind-up keeps facing it
     this._visFacing = this.isEnemy ? -1 : this.facing;
     this._flipShown = this._visFacing; // enemies: the drawn facing, eased over FLIP_TWEEN_S (no one-frame cut)
     this.hp = Number(info.maxHp) || 1; this.maxHp = Number(info.maxHp) || 1; this.ghostHp = this.hp;
@@ -1437,6 +1438,7 @@ export class UnitView {
       this._seededAtk = false;
     }
     this._faceAttack(target);
+    if (target && target.alive !== false && !target.destroyed) this._lastTarget = target;
     if (target) {
       const dx = target.x - this.x, dy = target.y - this.y, len = Math.hypot(dx, dy) || 1;
       this.lungeDir.x = dx / len; this.lungeDir.y = dy / len;
@@ -1487,6 +1489,7 @@ export class UnitView {
     this._seededAtk = false;
     this._windUpAt = NaN;
     this._pendingAttack = null;
+    this._lastTarget = null;
     this.face?.reset(this.dir);   // a new life faces its deploy direction again
     if (this.actor) this.actor.interval = this.atkInterval;
   }
@@ -1501,6 +1504,16 @@ export class UnitView {
     if (!target || !this.isEnemy) return;
     const dx = target.x - this.x;
     if (Math.abs(dx) > 0.1) this.visFacing = dx < 0 ? -1 : 1;
+  }
+
+  /**
+   * The enemy this unit was just attacking, while it is still alive and close (the predicted wind-up keeps facing it —
+   * for a blocker that is the enemy it blocks, which the sim also prefers). Null when there was none or it is gone.
+   */
+  _liveTarget() {
+    const t = this._lastTarget;
+    if (!t || t.destroyed || !t.alive || t.dying) return null;
+    return Math.abs(t.x - this.x) + Math.abs(t.y - this.y) <= 4 ? t : null;
   }
 
   /**
@@ -1705,11 +1718,11 @@ export class UnitView {
     const next = this.lastAtk + this.atkInterval;                    // the strike it predicts
     if (this._windUpAt === next) return;                             // already started for this one
     if (!(this.gameT >= next - seq.strikeSeq / seq.ts)) return;      // not yet: the wind-up would be too early
-    // nobody in reach: no ghost swing. On an operator the same scan names the target of the turn (the sim's own picking
-    // is not visible here, so the nearest enemy of the range box stands in; a wrong guess is corrected at the strike).
+    // nobody in reach: no ghost swing. On an operator the same target drives the turn: the enemy it was just hitting
+    // while that one is still there (a blocker keeps its blocked enemy), else the nearest enemy of its rotated range.
     let target = null;
     if (!this.isEnemy) {
-      target = this.ctx.nearestTarget ? this.ctx.nearestTarget(this) : null;
+      target = this._liveTarget() || (this.ctx.nearestTarget ? this.ctx.nearestTarget(this) : null);
       if (this.ctx.nearestTarget ? !target : this.ctx.hasTarget && !this.ctx.hasTarget(this)) return;
     }
     if (a.windUp(this.atkInterval, next - this.gameT)) {

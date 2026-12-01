@@ -195,6 +195,11 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
   `_resumeAttack` continue the swing on the new skeleton. Our fork has no mainline equivalent of the attack-rhythm
   prediction, so `_predictWindUp` turns toward the nearest enemy of the range box (the same scan `ctx.hasTarget` seeds
   the first attack with) and `onAttack` corrects the turn at the strike.
+  The scan is the unit's **rotated range grid** (`render/targetPick.js` over `ui/facing.js` `rangeTiles`, the rule the
+  battle uses: `[dRow, dCol]` relative to facing RIGHT) plus, for a blocker, the four tiles it blocks (the sim's
+  targeting priority 1 — 强攻手's range grid is only the tile it stands on). The predicted wind-up prefers the enemy the
+  unit was last attacking while that one is alive and close (`UnitView._liveTarget`), so a melee operator keeps facing
+  the enemy it blocks instead of a nearer-looking one in another lane.
 - `public/js/render/faceModes.js` (**generated** by `tools/local-extract/face_modes.py` from this installation's client,
   `charpack/char_*.ab` ability components: `_faceToTarget` / `_faceToDefault` / `_faceToFront` /
   `_faceToFirstCastTarget` / `_forceFaceToDirection` / `_checkFaceToFirstCastTargetDownAttack`, plus `_animKey`,

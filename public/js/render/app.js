@@ -164,6 +164,7 @@ import { ensurePixi } from './app/pixi.js';
 import { advanceEffectClock } from './app/playback.js';
 import { createWindUpLookahead } from './app/windup.js';
 import { markAreaAttacks } from './facing.js';
+import { pickNearest } from './targetPick.js';
 import { pieceDirOf, pickUnitOf } from './app/pick.js';
 import { CAMERA_MS, BOARD3D_STABLE_MS, BOARD3D_RETRY_MS, PEN_CAMERA_MS, RANGE_GROUPS, LEADER_HIT_STYLE, DRAG_HOLD_TILES, CHAIN_KINDS, DROP_PENDING_MS, DEPLOY_REPLAY_MS } from './app/tune.js';
 import { boardPreference, switchableBox, bandFor, fieldRows, boardArea, viewKind, restView, flightView } from './app/view.js';
@@ -468,33 +469,19 @@ export async function createFieldView(host, options = {}) {
     // (a chess fighting as its 补位 stand-in — `standInFor` — reads the stand-in's record: its attack interval)
     lookupDef: (info) => (info.side === 'enemy' ? data.enemy(info.defId)
       : (info.standInFor && data.standIn(info.defId)) || (info.diy && data.diy(info.defId, info.diy)) || data.chess(info.defId) || data.token(info.defId)),
-    // The nearest live enemy view inside this unit's range box, or null. UnitView.sync seeds an operator's first attack
+    // The nearest live enemy view this unit may attack now, or null. UnitView.sync seeds an operator's first attack
     // clock only when there is one, so a deployment with nobody in range never winds up a ghost swing; the rhythm
     // prediction also turns the model toward it (render/facing.js — the sim's own target is not visible here, so the
-    // nearest enemy of the box stands in and `onAttack` corrects the turn at the strike). A conservative static-range
-    // box that ignores facing; a model without a range grid keeps the old seed (no gate).
+    // nearest enemy of the unit's rotated range grid stands in, plus the tiles a blocker blocks; `onAttack` corrects
+    // the turn at the strike). A model without a range grid keeps the old seed (no gate).
     nearestTarget: (view) => {
       const rec = ctx.lookupDef ? ctx.lookupDef(view.info) : null;
       const grid = rec && Array.isArray(rec.rangeGrid) ? rec.rangeGrid : null;
       if (!grid || !grid.length) return null;   // no range data: never seed a swing we cannot justify
-      let mx = 0, my = 0;
-      for (const cell of grid) {
-        if (!Array.isArray(cell)) continue;
-        mx = Math.max(mx, Math.abs(Number(cell[0]) || 0));
-        my = Math.max(my, Math.abs(Number(cell[1]) || 0));
-      }
-      // The grid's origin is the tile in front of the unit; a melee [[0,0]] therefore reaches one tile away. The box
-      // ignores facing (a conservative gate): a front-tile range gets one tile of slack, a wider range its own extent.
-      const pad = mx === 0 && my === 0 ? 1.2 : 0.6;
-      let best = null, bestD = Infinity;
-      for (const v of views.values()) {
-        if (!v || !v.isEnemy || !v.alive || v.dying) continue;
-        const dx = Math.abs(v.x - view.x), dy = Math.abs(v.y - view.y);
-        if (dx > mx + pad || dy > my + pad) continue;
-        const d = dx * dx + dy * dy;
-        if (d < bestD) { bestD = d; best = v; }
-      }
-      return best;
+      // a blocker's blocked enemy stands next to it even when its range grid is only the tile it stands on (强攻手)
+      const blocks = !view.isEnemy && (Number(rec?.stats?.blockCnt) || 0) > 0;
+      const rows = Number(stageRec?.size?.[0]) || 64, cols = Number(stageRec?.size?.[1]) || 64;
+      return pickNearest(views, view, { grid, blocks, rows, cols });
     },
     // Is there an enemy in reach right now? (see nearestTarget)
     hasTarget: (view) => !!ctx.nearestTarget?.(view),

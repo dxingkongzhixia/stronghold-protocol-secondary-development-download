@@ -97,6 +97,31 @@ test('the rhythm prediction turns toward the nearest enemy before the strike (ou
   assert.equal(v.visFacing, -1);
 });
 
+test('the predicted wind-up keeps facing the last attack target (a blocker keeps its blocked enemy)', async () => {
+  const v = await operator();
+  const blocked = { id: 'b', x: 6, y: 12, isEnemy: true, alive: true, dying: 0, destroyed: false };
+  const other = { id: 'o', x: 4, y: 12, isEnemy: true, alive: true, dying: 0, destroyed: false };
+  v._lastTarget = blocked;
+  v.ctx.nearestTarget = () => other;   // a wrong "nearest" guess in another lane
+  v.ctx.hasTarget = () => true;
+  v.lastAtk = 0;
+  v.atkInterval = 1;
+  v.gameT = 0.9;
+  v._predictWindUp();
+  assert.equal(v.face.turning, false, 'already facing the blocked enemy on its right');
+  assert.equal(v.settledFacing, 1);
+
+  const gone = await operator();
+  gone._lastTarget = { ...blocked, alive: false };
+  gone.ctx.nearestTarget = () => other;
+  gone.ctx.hasTarget = () => true;
+  gone.lastAtk = 0;
+  gone.atkInterval = 1;
+  gone.gameT = 0.9;
+  gone._predictWindUp();
+  assert.equal(gone.face.turning, true, 'the dead target is dropped: the nearest in range is used');
+});
+
 test('the official per-ability face mode decides the turn (none / Default / FirstCastTarget)', async () => {
   const none = await operator();
   none.faceRows = [['Attack', 'none', '', '', 0, 'attack']];
