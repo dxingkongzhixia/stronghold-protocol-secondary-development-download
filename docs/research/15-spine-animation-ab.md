@@ -194,8 +194,18 @@ speed-up cap. `-1` is a “not set / class default” value in this dump and is 
   working; the turn's mid-way skeleton swap goes through `_facesUp` → `_wantsBack` → `_syncModel`, and `_holdAttack` /
   `_resumeAttack` continue the swing on the new skeleton. Our fork has no mainline equivalent of the attack-rhythm
   prediction, so `_predictWindUp` turns toward the nearest enemy of the range box (the same scan `ctx.hasTarget` seeds
-  the first attack with) and `onAttack` corrects the turn at the strike. The per-ability `faceModes` table is **not**
-  ported: without it every operator and clip is `Target`, which is what 353 of the 462 official operators are.
+  the first attack with) and `onAttack` corrects the turn at the strike.
+- `public/js/render/faceModes.js` (**generated** by `tools/local-extract/face_modes.py` from this installation's client,
+  `charpack/char_*.ab` ability components: `_faceToTarget` / `_faceToDefault` / `_faceToFront` /
+  `_faceToFirstCastTarget` / `_forceFaceToDirection` / `_checkFaceToFirstCastTargetDownAttack`, plus `_animKey`,
+  `_upAnimKey`, `_downAnimKey`, `_escapeTime`): **111 operators / 470 rows**, all-Target operators omitted. The client
+  version used (2026-10-20, manifest V079) reproduces the mainline's table for 108 of its 109 operators (the one
+  difference is a 3-decimal rounding) and adds `char_4170_hdbell` and `char_4246_dminon`. `kind` comes from the
+  prefab's `Modes/<Default|S*|…>` root (`Default` → attack, `S*` → skill, other roots → other). `UnitView._faceMode`
+  picks the row of the running clip (`faceModeFor`): `none` keeps the facing, `Default` returns to the deployed facing,
+  `Front` mirrors only, `FirstCastTarget` holds the skill's first target; `ForceToDirection` / `CheckDownAttack` name
+  `up` / `down` clips but are not played. `escapeTime` is carried but not read — the facing is held until the next
+  attack starts. Regenerate after a client update; the file is data, not hand-edited.
 
 ## 5. Evidence levels and open gaps
 

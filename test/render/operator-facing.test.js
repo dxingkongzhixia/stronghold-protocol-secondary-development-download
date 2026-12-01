@@ -97,6 +97,50 @@ test('the rhythm prediction turns toward the nearest enemy before the strike (ou
   assert.equal(v.visFacing, -1);
 });
 
+test('the official per-ability face mode decides the turn (none / Default / FirstCastTarget)', async () => {
+  const none = await operator();
+  none.faceRows = [['Attack', 'none', '', '', 0, 'attack']];
+  assert.equal(none.windUp(0.2, 'none', { x: 2, y: 12 }), true);
+  assert.equal(none.face.turning, false, 'none: the clip plays in the facing the model has');
+
+  const deploy = await operator({ dir: 'LEFT' });
+  deploy.faceRows = [['Attack', 'Default', '', '', 0, 'attack']];
+  assert.equal(deploy.windUp(0.2, 'none', { x: 9, y: 12 }), true);
+  assert.equal(deploy.face.turning, false, 'Default: the deployed facing, no turn');
+
+  const first = await operator();
+  first.faceRows = [['Attack', 'FirstCastTarget', '', '', 0, 'attack']];
+  first.statuses.add('skill');
+  first._castSeen = false;
+  assert.equal(first.windUp(0.2, 'none', { x: 2, y: 12 }), true);
+  first.face.step(1);
+  assert.equal(first.settledFacing, -1, 'the skill first attack target (on the left)');
+  // the next attack of the same skill at a target on the right keeps facing the first one
+  assert.equal(first._faceTurn({ x: 9, y: 12 }, false), false, 'already facing it');
+  assert.equal(first.settledFacing, -1);
+});
+
+test('the generated face table is well formed and only carries operators with a non-Target row', async () => {
+  const { FACE_MODES } = await import('../../public/js/render/faceModes.js');
+  const ids = Object.keys(FACE_MODES);
+  assert.ok(ids.length >= 100, `client table operators: ${ids.length}`);
+  for (const id of ids) {
+    const rows = FACE_MODES[id];
+    assert.ok(Array.isArray(rows) && rows.length, id);
+    assert.ok(rows.some((r) => r[1] !== 'Target'), `${id}: all-Target operators are left out`);
+    for (const r of rows) {
+      assert.equal(r.length, 6, `${id}: [animKey, mode, up, down, escape, kind]`);
+      assert.equal(typeof r[0], 'string');
+      assert.equal(typeof r[1], 'string');
+      assert.equal(typeof r[4], 'number');
+      assert.ok(['attack', 'skill', 'other', 'unspecified'].includes(r[5]), `${id}: kind ${r[5]}`);
+    }
+  }
+  // two rows checked against the local client (charpack): 12F's Attack never turns, Chen2's attack returns to Default
+  assert.deepEqual(FACE_MODES.char_009_12fce, [['Attack', 'none', '', '', 0, 'attack']]);
+  assert.ok(FACE_MODES.char_1013_chen2.some((r) => r[0] === 'Attack' && r[1] === 'Default+ForceToDirection' && r[3] === 'Attack_Down'));
+});
+
 test('a target above swaps to the Back skeleton at the middle of the turn (and back below)', async () => {
   const v = await operator();
   assert.equal(v._wantsBack(), false, 'deployed RIGHT: the Front model');

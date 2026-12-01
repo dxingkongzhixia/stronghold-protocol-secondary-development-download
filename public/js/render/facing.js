@@ -20,9 +20,9 @@
 //     multi-target attack];
 //   * no turn while stunned / frozen / asleep (the model cannot start an attack then).
 //
-// The per-ability face-mode table of the mainline (`render/faceModes.js`: 109 operators whose rows are not all `Target`)
-// is NOT ported: without it every operator and clip behaves as `Target`, which is the official default for 353 of the
-// 462 operators. Adding it later is a data file plus `FaceMode`-driven branches in UnitView._faceTurn.
+// The per-ability face-mode table (`render/faceModes.js`, generated from this project's local client by
+// tools/local-extract/face_modes.py) drives `UnitView._faceTurn` through `faceModeFor` below: most rows say `Target`
+// (the default), and the others say none / Default / Front / FirstCastTarget.
 //
 // The turn itself is the official FaceSwitcher: mirror (left / right) and, for a target above or below, the Front ⇄ Back
 // skeleton, over `_switchTime` = 0.15 game s (`FACING_TURN_S`).
@@ -269,4 +269,108 @@ export function markAreaAttacks(list, out) {
     for (const e of s.evs) { out.add(e); n++; }
   }
   return n;
+}
+
+// --- the per-ability face modes (render/faceModes.js, generated from the local client) --------------------------------
+// The official client stores, per ability, how the model is driven while the ability's animation plays (`_faceToTarget`
+// and friends on the charpack ability components; tools/local-extract/face_modes.py). The flags the renderer reads:
+//   Target            turn toward the attack's target (also the default for an operator or clip without a row)
+//   none              do not turn: the clip plays in the facing the model has
+//   Default           the deployed facing [ASSUMED: applied when the attack starts, like every other turn]
+//   Front             turn by the mirror only, never change the skeleton [ASSUMED reading]
+//   FirstCastTarget   while a skill runs, keep facing the target of its first attack [ASSUMED reading]
+// ForceToDirection / CheckDownAttack (a direction-specific clip, the row's `up` / `down`) are not played: their facing
+// part is what the other flags say (Default+ForceToDirection = Default).
+
+/**
+ * The flags of a table `mode` string ('Default+ForceToDirection' -> { def: true, forceDir: true, ... }).
+ * @param {string|null|undefined} mode
+ */
+export function faceModeFlags(mode) {
+  const m = String(mode || 'Target');
+  const parts = m.split('+');
+  const has = (k) => parts.includes(k);
+  return {
+    target: has('Target'),
+    none: has('none'),
+    def: has('Default'),
+    front: has('Front'),
+    forceDir: has('ForceToDirection'),
+    firstCast: has('FirstCastTarget'),
+    checkDown: has('CheckDownAttack'),
+  };
+}
+
+/**
+ * What a face mode does at an attack start: 'none' (keep the facing), 'deploy' (the deployed facing) or 'target'.
+ * `Target` wins over `Default` when a row names both (one official row does).
+ * @param {ReturnType<typeof faceModeFlags>} flags
+ * @returns {'none'|'deploy'|'target'}
+ */
+export function faceAction(flags) {
+  if (flags.none && !flags.target) return 'none';
+  if (flags.def && !flags.target) return 'deploy';
+  return 'target';
+}
+
+/** The row a conflict draws as (`Target`), the mode of every operator and clip without a row. Frozen. */
+export const FACE_CONFLICT_ROW = Object.freeze(['', 'Target', '', '', 0, 'unspecified']);
+
+/**
+ * The table row that drives the clip set running now, from candidate animation names in priority order: the first exact
+ * name match wins (several abilities may name the same animation: the rows of the running `wantKind` — 'skill' or
+ * 'attack' — are taken, and among those a `FirstCastTarget` row drives the skill's first attack, a plain row the later
+ * ones, `opts.firstCast`), then the longest row name that is a prefix of a candidate (`Skill_2` covers `Skill_2_Loop`),
+ * then the ability's default rows (`animKey` '').
+ *
+ * Rows left after that which still disagree on what the model does (`faceAction`: none / deploy / target) resolve to
+ * `Target`: nothing in the table says which ability's row is the clip's (they share the name and the kind, or are
+ * default rows with no name) and the table's order is the extraction's, not a priority. `Target` is what an operator
+ * or clip without a row does.
+ * @param {any[][]|null|undefined} rows the operator's rows (FACE_MODES[charId])
+ * @param {string[]} candidates
+ * @param {string} [wantKind]
+ * @param {{ firstCast?: boolean }} [opts]
+ * @returns {any[]|null}
+ */
+export function faceModeFor(rows, candidates, wantKind = '', opts = {}) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const actionOf = (r) => faceAction(faceModeFlags(r[1]));
+  const pick = (list) => {
+    if (!list.length) return null;
+    let pool = list;
+    if (wantKind) {
+      const byKind = pool.filter((r) => String(r[5] || '') === wantKind);
+      if (byKind.length) pool = byKind;
+    }
+    if (pool.length > 1) {
+      const isFirst = (r) => /FirstCastTarget/.test(String(r[1] || ''));
+      const first = pool.filter(isFirst);
+      const later = pool.filter((r) => !isFirst(r));
+      if (opts.firstCast === true && first.length) pool = first;
+      else if (opts.firstCast === false && later.length) pool = later;
+      else pool = first.length ? first : later;
+    }
+    const act = actionOf(pool[0]);
+    if (pool.every((r) => actionOf(r) === act)) return pool[0];
+    return pool.find((r) => actionOf(r) === 'target') || FACE_CONFLICT_ROW;
+  };
+  for (const cand of candidates) {
+    const name = String(cand || '').toLowerCase();
+    if (!name) continue;
+    const hit = pick(rows.filter((row) => Array.isArray(row) && String(row[0]).toLowerCase() === name));
+    if (hit) return hit;
+  }
+  const list = candidates.map((c) => String(c || '')).filter(Boolean);
+  let best = [];
+  for (const row of rows) {
+    if (!Array.isArray(row) || !row[0]) continue;
+    for (const cand of list) {
+      if (cand === row[0] || cand.startsWith(row[0] + '_')) {
+        if (!best.length || row[0].length > best[0][0].length) best = [row];
+        else if (row[0].length === best[0][0].length && !best.includes(row)) best.push(row);
+      }
+    }
+  }
+  return pick(best) || pick(rows.filter((row) => Array.isArray(row) && !row[0]));
 }

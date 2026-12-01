@@ -83,7 +83,8 @@
 
 import { UF, ANIM } from '../../../shared/constants.js';
 import { SpineActor } from './spine.js';
-import { FacingState } from './facing.js';
+import { FacingState, faceAction, faceModeFlags, faceModeFor } from './facing.js';
+import { FACE_MODES } from './faceModes.js';
 import { spineMixFor } from './spineMix.js';
 import { spinePacingFor } from './spinePacing.js';
 import { spineEnemyPacingFor } from './spineEnemyPacing.js';
@@ -552,6 +553,10 @@ export class UnitView {
     // the model's official facing (render/facing.js): an operator turns toward its attack's target and keeps that facing
     // until the next attack; an enemy keeps the plain sign below (its walk / slide already picks it)
     this.face = this.isEnemy ? null : new FacingState(this.dir);
+    // the official per-ability face modes of this operator (render/faceModes.js; none = Target for every clip)
+    this.faceRows = this.isEnemy ? null : FACE_MODES[this.info.spine] || FACE_MODES[this.info.defId] || null;
+    this._castSeen = false;       // the running skill has started an attack already (FirstCastTarget rows)
+    this._castTarget = null;      // FirstCastTarget: the target of the running skill's first attack
     this._visFacing = this.isEnemy ? -1 : this.facing;
     this._flipShown = this._visFacing; // enemies: the drawn facing, eased over FLIP_TWEEN_S (no one-frame cut)
     this.hp = Number(info.maxHp) || 1; this.maxHp = Number(info.maxHp) || 1; this.ghostHp = this.hp;
@@ -1511,8 +1516,53 @@ export class UnitView {
   _faceTurn(target, area) {
     const f = this.face;
     if (!f || this.destroyed || !this.alive) return false;
+    const skillOn = this.statuses.has('skill');
+    const firstCast = skillOn && !this._castSeen;
+    // every attack start counts as a cast of the running skill, whether the model turns or not
+    if (skillOn) this._castSeen = true;
     if (area || !target || this._heldFacing()) return false;
-    return f.turn(Number(target.x) - this.x, Number(target.y) - this.y, { canBack: this._hasBackModel() });
+    const flags = this._faceMode(firstCast);
+    const act = faceAction(flags);
+    if (act === 'none') return false;
+    if (act === 'deploy') return f.toDeploy();
+    let aim = target;
+    if (flags.firstCast && skillOn) {
+      if (firstCast || !this._castTarget) this._castTarget = target;
+      aim = this._castTarget;
+    }
+    return f.turn(Number(aim.x) - this.x, Number(aim.y) - this.y, { front: flags.front, canBack: this._hasBackModel() });
+  }
+
+  /**
+   * The face-mode flags of the clip this attack plays (render/facing.js faceModeFor over render/faceModes.js): while a
+   * skill runs, the skill's rows — the clip playing when it is that skill's, the skill role's clip names, then the
+   * `Skill_<n>` names of the equipped slot —, then the attack clip's; otherwise the attack clip's. No row: Target.
+   * @param {boolean} firstCast this is the running skill's first attack
+   */
+  _faceMode(firstCast) {
+    const rows = this.faceRows;
+    if (!rows) return faceModeFlags('Target');
+    const a = this.actor;
+    const clip = String((a && a.current) || '');
+    const atk = a && typeof a._attackClip === 'function' ? a._attackClip() : null;
+    const attack = atk && typeof atk.loop === 'string' ? atk.loop : 'Attack';
+    const skillOn = this.statuses.has('skill');
+    /** @type {string[]} */
+    let candidates;
+    if (skillOn) {
+      // skillIndex is 0-based (S1 = 0); the clips count from 1 (Skill_1)
+      const n = Number.isInteger(this.skillIndex) ? this.skillIndex + 1 : 0;
+      const slot = (clip.match(/^skill_?(\d)/i) || [])[1];
+      candidates = [];
+      if (/^skill/i.test(clip) && (!n || !slot || Number(slot) === n)) candidates.push(clip);
+      const sk = a && a.roles && a.roles.skill;
+      if (sk && typeof sk === 'object') for (const k of ['loop', 'begin', 'end', 'idle']) if (typeof sk[k] === 'string' && sk[k]) candidates.push(sk[k]);
+      if (n) candidates.push(`Skill_${n}_Loop`, `Skill_${n}`);
+      candidates.push('Skill_Loop', 'Skill', attack, 'Attack');
+    } else {
+      candidates = [clip, attack, 'Attack'];
+    }
+    return faceModeFlags(faceModeFor(rows, candidates, skillOn ? 'skill' : 'attack', { firstCast })?.[1]);
   }
 
   /**
@@ -1717,6 +1767,8 @@ export class UnitView {
   }
 
   setSkill(on) {
+    // a new cast (or its end): its first attack is still to come (FirstCastTarget rows, _faceTurn)
+    if (on !== this.statuses.has('skill')) { this._castSeen = false; this._castTarget = null; }
     if (on) this.statuses.add('skill'); else this.statuses.delete('skill');
     if (this.actor) {
       this.actor.setSkill(on);
