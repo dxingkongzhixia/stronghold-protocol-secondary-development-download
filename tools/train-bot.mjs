@@ -132,7 +132,13 @@ async function main() {
   if (train.length < 5) { log(`only ${train.length} training rows - not enough to fit (wait for more samples)`); return 0; }
   const model = fit(train);
   const ev = evaluate(test, model);
-  const version = (Number(JSON.parse(fs.existsSync(PRIOR_FILE) ? fs.readFileSync(PRIOR_FILE, 'utf8') : '{}')?.version) || 0) + 1;
+  const existing = fs.existsSync(PRIOR_FILE) ? JSON.parse(fs.readFileSync(PRIOR_FILE, 'utf8')) : null;
+  // the same rows produce the same table: the 2-hour cron must not bump the version / rewrite the prior every run
+  const stable = (byKey) => JSON.stringify(Object.keys(byKey || {}).sort().map((k) =>
+    [k, Object.keys(byKey[k]).sort().map((f) => [f, Number(byKey[k][f]?.n) || 0, Number(byKey[k][f]?.mean) || 0])]));
+  const sameModel = !!existing && existing.schemaVersion === SCHEMA
+    && Number(existing.samples) === model.samples && stable(existing.byKey) === stable(model.byKey);
+  const version = (Number(existing?.version) || 0) + 1;
   const report = {
     at: new Date().toISOString(), rows: rows.length, train: train.length, test: test.length,
     samples: model.samples, evaluated: ev.tested, top1: ev.top1, regret: ev.regret,
@@ -141,6 +147,9 @@ async function main() {
   const pass = model.samples >= MIN_SAMPLES && ev.tested >= 20 && ev.top1 >= MIN_TOP1;
   if (!pass) {
     report.reason = `samples ${model.samples} (>= ${MIN_SAMPLES}) / top1 ${ev.top1.toFixed(3)} (>= ${MIN_TOP1}) / tested ${ev.tested} — previous prior kept`;
+    log(report.reason);
+  } else if (sameModel) {
+    report.reason = `unchanged model (v${existing.version}, ${model.samples} samples): nothing to publish`;
     log(report.reason);
   } else if (!DRY) {
     publish({ schemaVersion: SCHEMA, version, trainedAt: report.at, samples: model.samples, byKey: model.byKey });

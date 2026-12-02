@@ -390,8 +390,10 @@ touches a match. Retention is handled by the (P2) trainer export/prune; the file
 
 ### The nightly trainer and the prior
 
-- sh tools/install-training-cron.sh installs (idempotently) two crontab lines: 04:30 and a 05:30 retry of
-  node tools/train-bot.mjs --auto under nice -n 19. The job skips itself while a match is running.
+- sh tools/install-training-cron.sh installs (idempotently) one crontab line: every 2 hours (`0 */2 * * *`) runs
+  node tools/train-bot.mjs --auto under nice -n 19 / ionice -c3, as **www** (via runuser) so `var/training.db` and the
+  published prior keep their owner — a root-owned `-wal` would freeze the recorder. The job skips itself while a match
+  is running; the 2-hour cadence means a missed window is retried later the same day.
 - It exports rows older than 14 days to var/training/archives/YYYY-MM.jsonl.gz (manifest with row counts + sha256),
   prunes them, fits the family prior and publishes server/match/botPrior.json **atomically** (previous kept as
   .prev) only when the hold-out gates pass; otherwise the previous prior stays.
