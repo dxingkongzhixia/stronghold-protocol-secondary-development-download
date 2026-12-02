@@ -1849,9 +1849,8 @@ function MatchScreen() {
   const detailBonds = detailOwner === strip.ownerId ? stripBonds : playerBonds({ pub, priv, myId, ownerId: detailOwner, live: liveLayers });
   // bonds this mode never activates (标准: 10 of 23, 奥术 among them) — shown 本局禁用 on cards, chips and the popup
   const offBonds = modeOffBonds(getMode(pub?.modeId));
-  // 规程's native region view already shows the own half + bench; the top BONDS strip (the empty bar its icons leave
-  // when the mode has few bonds) is noise there. 盟约 keeps it.
-  const hideBondStrip = baseStage?.layout === 'multiRegion';
+  // Both modes show the top BONDS strip: 规程's native region view does not replace it (owner report 2026-12-02: the
+  // activated 盟约 of a 规程 match were invisible). It is an overlay, so the wider board keeps its framing.
 
   return html`<div class=${cx('screen', 'gm', `gm--${mode}`, drag && 'is-dragging', barCollapsed && 'is-collapsed', (sp || hasPersonalChoice || offerBlocksPrep(pub?.offers)) && 'has-sp', sp && 'has-spdraft', pen && 'is-pen', readyWhy && 'has-readywhy')}
       data-camera=${pen ? 'pen' : camKind}>
@@ -1875,10 +1874,10 @@ function MatchScreen() {
       <${PluginHud} pub=${pub} hud=${hud} slot="right" />
       <${PluginHud} pub=${pub} hud=${hud} slot="boss" />
 
-      ${hideBondStrip ? null : html`<div class="gm__bonds">
+      <div class="gm__bonds">
         <${BondStrip} bonds=${stripBonds} layersDisabled=${layersDisabled} openId=${bondPop && bondPop.ownerId === strip.ownerId ? bondPop.bondId : null}
           owner=${strip.name} onOpen=${(id) => openBond(id, strip.ownerId, 'strip')} />
-      </div>`}
+      </div>
 
       <div class="gm__teamcol">
         <${TeamPanel} pub=${pub} myId=${myId} watching=${watchingNow} bubbles=${bubbles} chat=${chatBubbles} onWatch=${watchPlayer} cap=${gd.config?.lpCapPerRound ?? 10} uniteLocal=${uniteLocal} onShareHp=${shareHp}

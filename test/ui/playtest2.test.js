@@ -389,3 +389,11 @@ describe('§16: chessLoadout (m.private.loadout → skill / module shown)', () =
     assert.ok(changed >= 4, `${changed} module choices change the range (莫斯提马 SPC-X, 莱恩哈特 / 白面鸮 / 夕 defaults)`);
   });
 });
+
+test('规程 shows the top BONDS strip too (owner report 2026-12-02: activated 盟约 were invisible)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const game = readFileSync(new URL('../../public/js/screens/game.js', import.meta.url), 'utf8');
+  // the strip used to be hidden for the native multi-region stages (d36c07b78); every mode renders it now
+  assert.doesNotMatch(game, /hideBondStrip/, 'no stage layout hides the bond strip');
+  assert.match(game, /<div class="gm__bonds">/, 'the strip renders for every stage layout');
+});
