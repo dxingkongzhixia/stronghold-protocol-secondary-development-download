@@ -400,6 +400,8 @@ touches a match. Retention is handled by the (P2) trainer export/prune; the file
 - server/match/botPrior.js re-reads the file at the next bot prep (no restart). SP_BOT_PRIOR=off disables it;
   /healthz reports prior: { enabled, loaded, version, samples, rankCalls, applied, fallbacks }.
 - Reports: var/training/report-YYYY-MM-DD.json; archives are pruned at 12 months or 6 GB (--months / --max-bytes).
+- The trainer skips publishing when the fitted table is identical to the live prior (same `samples` and `byKey`), so the
+  2-hourly schedule does not bump the version or hot-reload an unchanged prior; the report says `unchanged model`.
 - To audit the current data without publishing, run `node tools/train-bot.mjs --dry-run` (it writes the report and
   never replaces the prior). To publish immediately, back up `server/match/botPrior.json`, then run
   `node tools/train-bot.mjs` **without** `--auto`; the gate must pass, the old prior is kept as `.prev`, and the
