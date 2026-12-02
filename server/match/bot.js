@@ -83,6 +83,7 @@
 import { advisorPlan, planContains, planUnitWeight, planPlacementWeight, planBuyTarget, ownsElite } from './aiPlan.js';
 import { economyPlan, advisorWanted, advisorBanks, fundAdvisorPurchase, advisorFreezeTarget, advisorProtected, advisorSaleRank } from './aiEconomy.js';
 import { createPrepSteps } from './botPrep.js';
+import { recordRehearsal } from '../training/record.js';
 import { refineFormationSteps } from './botFormationCandidates.js';
 import { ASPD_MIN, TICK } from '../sim/constants.js';
 import { rehearsalCap, RehearsalRun } from '../sim/rehearsal.js';
@@ -1788,7 +1789,11 @@ export function botTreasure(m, ps) {
 export function* botPrepEndSteps(m, ps, job = null) {
   // 寻宝人's 宝藏探机: before Ready — the strategy skill is prep-only. Other strategies' active skills stay manual.
   if (ps.bandId === 'band_treasure' || ps.bandSkillId === 'band_treasure') tryDo(() => botTreasure(m, ps));
-  return yield* LEGACY_PREP.prepEnd(m, ps, job);
+  const out = yield* LEGACY_PREP.prepEnd(m, ps, job);
+  // training samples: one row per server-run rehearsal (the labels come from the shared rehearsal, never a browser).
+  // `recordRehearsal` skips a delegated job (no scores) and never throws.
+  tryDo(() => recordRehearsal(m, ps, job));
+  return out;
 }
 
 /**

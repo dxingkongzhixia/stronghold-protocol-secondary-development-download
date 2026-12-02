@@ -100,3 +100,25 @@ describe('TrainingStore', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });
+
+describe('engine wiring', () => {
+  test('a finished server rehearsal reaches the sink at the bot prep end (the call lost in a merge)', async () => {
+    const { makeMatch } = await import('./harness.js');
+    const { botPrepEndSteps, runSteps } = await import('../../server/match/bot.js');
+    const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 1, bots: 1, seed: 11, fake: true });
+    h.start();
+    h.toPrep(1);
+    const ps = [...h.m.players.values()].find((p) => p.isBot);
+    ps.ready = false;
+    const plan = new Map();
+    const job = { done: true, plans: [plan], best: plan, chosen: 0, results: [{ i: 0, leaks: 1, kills: 3, score: -997 }] };
+    const rows = [];
+    setTrainingSink((r) => rows.push(r));
+    try { runSteps(botPrepEndSteps(h.m, ps, job)); } finally { setTrainingSink(null); }
+    assert.equal(rows.length, 1, 'one row for the server-run rehearsal');
+    assert.equal(rows[0].source, 'server');
+    assert.equal(rows[0].candidates.length, 1);
+    assert.equal(rows[0].candidates[0].score, -997);
+    assert.equal(rows[0].chosen, 0);
+  });
+});
