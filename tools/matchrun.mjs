@@ -16,6 +16,10 @@
 //   --content   sim content mode (default full)
 //   --rehearsal N  layouts each bot rehearses per prep with the real sim (default: the Match default, 3; 0 = off,
 //               faster sweeps with the heuristic placement only)
+//   --training [file]  record this run's bot rehearsals into the training store (`var/training.db` by default), the
+//               same rows the live server writes (server/training/record.js); prints the row count at the end
+//   --version ID  play an official version's data set (e.g. act3autochess@V3_1): loads `data/versions/<slug>` and
+//               installs it as the process data before the match (the act3 规程 roster)
 //   --check     audit every match: engine invariants at every phase change + rule checks (server/match/audit.js:
 //               income, upgrade price, freeze, shop odds/bans, temp overflow lifetime (no piece outlives the prep it is
 //               due at), drafts, 联防 helpers, settle LP, final assault pairing/pool, hidden core, titles, deadlines).
@@ -36,7 +40,10 @@ import { Match } from '../server/match/Match.js';
 import { VirtualScheduler } from '../server/match/scheduler.js';
 import { attachAudit } from '../server/match/audit.js';
 import { Battle } from '../server/sim/Battle.js';
-import { getData } from '../server/data.js';
+import { getData, getVersionData, setData } from '../server/data.js';
+import { TrainingStore } from '../server/training/store.js';
+import { setTrainingSink } from '../server/training/record.js';
+import { fileURLToPath } from 'node:url';
 import { layerGainRoom } from '../shared/constants.js';
 
 const argv = process.argv.slice(2);
@@ -66,8 +73,23 @@ const layerBoost = Number(opt.layers) > 0 ? Math.floor(Number(opt.layers)) : nul
 const quiet = !!opt.quiet || seeds > 1 || difficulties.length > 1;
 const rehearsal = opt.rehearsal != null && opt.rehearsal !== true ? Math.max(0, Math.floor(Number(opt.rehearsal) || 0)) : undefined;
 let data = getData({ log: { warn() {}, error() {}, info() {} } });
+if (opt.version && opt.version !== true) {
+  // an official version's own data set (规程 act3): the same install the match host does before it builds Match
+  data = getVersionData(String(opt.version), { log: { warn() {}, error() {}, info() {} } });
+  setData(data);
+}
 if (opt.tuning === 'off') { const { tuning, ...rest } = data; void tuning; data = Object.freeze(rest); }
 if (opt['legacy-time']) data = Object.freeze({ ...data, config: { ...data.config, combatTimeScale: 1 } });
+
+// --training: record this run's bot rehearsals like the live server does (server/training/record.js + store.js)
+let trainingStore = null;
+if (opt.training) {
+  const file = typeof opt.training === 'string' && opt.training !== 'true'
+    ? String(opt.training)
+    : fileURLToPath(new URL('../var/training.db', import.meta.url));
+  trainingStore = new TrainingStore({ file, log: { warn() {}, info() {} } });
+  setTrainingSink((row) => trainingStore.record(row));
+}
 
 // ---- error collection (--errors) ------------------------------------------------------------------------------
 // Battle errors are logged once per unique key inside the sim; to count every occurrence the tool runs a Battle
@@ -264,6 +286,15 @@ if (opt.errors) {
     console.log(`  by module: ${[...byModule.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
     console.log(`  repro: node tools/matchrun.mjs --mode ${mode} --difficulty <D> --players ${players} --seed <n> --errors (seeds are listed per row, prefixed by the difficulty initial)`);
   }
+}
+
+if (trainingStore) {
+  trainingStore.flush();
+  const s = trainingStore.stats();
+  const inDb = trainingStore.rows();
+  console.log(`\ntraining: ${s.recorded} rehearsal row(s) recorded, ${s.written} written, ${s.dropped} dropped �� ${inDb ?? 0} in ${typeof opt.training === 'string' && opt.training !== 'true' ? opt.training : 'var/training.db'}`);
+  setTrainingSink(null);
+  trainingStore.close();
 }
 
 process.exitCode = exitCode;

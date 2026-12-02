@@ -1419,6 +1419,7 @@ export function createRehearsalJob(m, ps, chosen, plans, inputs, prebuilt = null
   });
   const job = {
     chosen, plans, inputs, cap: ticks, limits, stats: null, best: plans[0], done: false, pending: false,
+    results: [],   // the rehearsal's own per-candidate scores (server/training/record.js reads them)
     run(budgetMs = Infinity, control = null) {
       if (job.done) return true;
       if (!run) run = new RehearsalRun(factories, ps.playerId, ticks, limits || {});
@@ -1429,6 +1430,7 @@ export function createRehearsalJob(m, ps, chosen, plans, inputs, prebuilt = null
       const over = () => (replaying ? control.stop() : performance.now() - t0 >= budgetMs);
       job.done = run.run(timed || replaying ? over : null, control);
       job.best = job.plans[run.score.index] || job.best;
+      job.results = run.score.results;   // labels for the training recorder (recordRehearsal) on the finished job
       if (countLead && job.done) ps._botFaLead = { round: m.round, lead: leads[run.score.index] || null };
       job.stats = { totalTicks: run.totalTicks, completed: run.completed, considered: run.index,
         stopReason: run.stopReason, choice: run.score.index, candidates: factories.length };

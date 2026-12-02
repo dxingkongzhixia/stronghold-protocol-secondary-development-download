@@ -122,3 +122,21 @@ describe('engine wiring', () => {
     assert.equal(rows[0].chosen, 0);
   });
 });
+
+describe('end to end', () => {
+  test('a real bot rehearsal records rows (the job carries its scores and the prep end calls the recorder)', async () => {
+    const { makeMatch, DATA } = await import('./harness.js');
+    const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 1, bots: 2, seed: 3, data: DATA, botRehearsal: 1, fake: false });
+    const rows = [];
+    setTrainingSink((r) => rows.push(r));
+    try {
+      h.start();
+      h.autoHumans();
+      h.toPrep(1);
+      h.run(() => [...h.m.players.values()].filter((p) => p.isBot).every((p) => p.ready) || h.m.phase !== 'PREP', { maxSteps: 3e6 });
+    } finally { setTrainingSink(null); }
+    assert.ok(rows.length > 0, `rehearsal rows reach the sink (${rows.length})`);
+    assert.equal(rows[0].source, 'server');
+    assert.ok(rows[0].candidates.length > 0, 'with the rehearsal scores');
+  });
+});

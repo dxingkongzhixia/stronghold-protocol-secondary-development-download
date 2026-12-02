@@ -405,6 +405,22 @@ touches a match. Retention is handled by the (P2) trainer export/prune; the file
   so it is not the command to use for a manual publish. The candidate priors only rank layouts for rehearsal;
   the rehearsal simulation still chooses the winner, and the heuristic first plan is always retained.
 
+### Recording wiring (checked 2026-12-02)
+
+- The row is handed over in `server/match/botPrepEndSteps` (after `legacy prepEnd`, so the applied plan is what the
+  digest sees) and the rehearsal job must carry its per-candidate scores (`createRehearsalJob` exposes
+  `job.results = run.score.results`). A refactor had dropped the call and the job's `results`, so `SP_TRAINING=on`
+  recorded nothing between the 2026-11-14 prune and 2026-12-02: `var/training.db` stayed at 0 rows and the prior
+  stayed at v3 (2026-10-23, act1/act2 only). `test/match/training-record.test.js` now covers both the wiring and a
+  real bot rehearsal end to end.
+- `node tools/matchrun.mjs --training [file]` records a headless run with the same rows (default `var/training.db`),
+  and `--version act3autochess@V3_1` plays the 规程 data set. Use it to bootstrap samples on an idle box; the rows are
+  the same rehearsal labels the live server writes.
+- Dataset split: the prior key is `<stageId>|<round>` and stage ids are mode-specific (`act2autochess_*` /
+  `act3autochess_*`), so 盟约 and 规程 rows can share one DB/one prior without leaking into each other's keys; a mode
+  with no rows simply falls back to the heuristic. No separate dataset is needed — watch the per-stage counts in the
+  trainer report instead.
+
 ## Content-set builds (room plugins)
 
 | option | meaning |
