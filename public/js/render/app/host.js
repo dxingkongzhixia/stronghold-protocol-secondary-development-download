@@ -97,13 +97,13 @@ export function qualityResolution(quality, coarse = false, devicePixelRatio = 1)
 }
 
 /**
- * Adaptive render-scale factor by load level (0–3). A desktop at 2×+ and a coarse pointer stop at 0.8: at 2× the old
- * 0.55 floor is a 1.1× buffer (and at 3× a 1.65× one), which read as blurred operators; a 1× desktop keeps the old
- * table (0.55 × 1 is still 1:1).
+ * Adaptive render-scale factor by load level (0–3). Any display scaling above 1× (125/150/200/…%) stops at 0.8:
+ * at 1.5× the old 0.55 floor is a 1.1× buffer, which read as blurred operators (the HUD is DOM and stays crisp while
+ * the PIXI units and the 3D scene soften); a 1× desktop keeps the old table (0.55 × 1 is still 1:1 after the DPR cap).
  */
 export function loadRenderScale(level, coarse = false, devicePixelRatio = 1) {
   const dpr = Math.max(1, Number(devicePixelRatio) || 1);
-  const keep = coarse || dpr >= 2;
+  const keep = coarse || dpr > 1;
   const table = keep ? [1, 0.9, 0.82, 0.8] : [1, 0.82, 0.68, 0.55];
   return table[level] || 1;
 }

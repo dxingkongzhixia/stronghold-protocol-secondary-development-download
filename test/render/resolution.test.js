@@ -18,12 +18,13 @@ test('qualityResolution: a high-DPI canvas keeps its device DPR (up to 3 desktop
   assert.equal(qualityResolution('weird', false, 3), 2, 'unknown quality → the default cap');
 });
 
-test('loadRenderScale: a high-DPI canvas keeps a 0.8 floor, a 1× desktop keeps the old table', () => {
+test('loadRenderScale: a scaled display keeps a 0.8 floor, a 1× desktop keeps the old table', () => {
   assert.deepEqual([0, 1, 2, 3].map((l) => loadRenderScale(l, true, 3)), [1, 0.9, 0.82, 0.8]);
+  assert.deepEqual([0, 1, 2, 3].map((l) => loadRenderScale(l, false, 1.5)), [1, 0.9, 0.82, 0.8]);
   assert.deepEqual([0, 1, 2, 3].map((l) => loadRenderScale(l, false, 2)), [1, 0.9, 0.82, 0.8]);
   assert.deepEqual([0, 1, 2, 3].map((l) => loadRenderScale(l, false, 3)), [1, 0.9, 0.82, 0.8]);
   assert.deepEqual([0, 1, 2, 3].map((l) => loadRenderScale(l, false, 1)), [1, 0.82, 0.68, 0.55]);
-  // the worst high-DPI case still renders at least 0.8× the CSS pixels (1.1× before the desktop fix)
-  const worst = qualityResolution('high', false, 3) * loadRenderScale(3, false, 3);
-  assert.ok(worst >= 2.4, `worst desktop resolution ${worst}`);
+  // the worst scaled-display case renders at least 1.2× CSS pixels (1.1× before the fix); the 1× case is 1:1
+  const worst = qualityResolution('high', false, 1.5) * loadRenderScale(3, false, 1.5);
+  assert.ok(worst >= 1.2, `worst scaled resolution ${worst}`);
 });
