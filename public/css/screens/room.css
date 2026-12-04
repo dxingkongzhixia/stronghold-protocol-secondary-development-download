@@ -542,7 +542,11 @@
 
 
 /* P0.3b official-version switch: the host's buttons in the bar, the open vote above the seats */
-.room-version { display: flex; align-items: center; gap: .1rem; }
-.room-version__opts { display: flex; flex-wrap: wrap; gap: .06rem; }
+/* the official-version tag beside the plugin tag (top bar): same weight as 原版, with the season dot and the picker */
+.topbar__tags { display: flex; align-items: center; gap: .08rem; }
+.room-vertag { display: inline-flex; align-items: center; }
+.room-vertag__tag { cursor: pointer; }
+.room-vertag__tag:disabled { cursor: default; }
+.room-vertag__tag.is-reg { color: #ff8a5c; border-color: rgba(226, 65, 44, .6); background: rgba(226, 65, 44, .1); }
 .room-vote { display: flex; align-items: center; flex-wrap: wrap; gap: .15rem; margin: 0 0 .2rem; padding: .12rem .24rem; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); color: var(--text-hi); font-size: calc(.16 * var(--t)); }
 .room-vote b { color: var(--mint-500); }

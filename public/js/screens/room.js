@@ -37,8 +37,8 @@ import { avatarUrl, seatArtUrl } from '../ui/assetUrls.js';
 import { ArtPicker } from '../ui/artPicker.js';
 import { AI_LAST_PREF, difficultyInfo } from './lobby.js';
 import { t, tc } from '../../../shared/i18n.js';
-import { DEFAULT_VERSION } from '../../../shared/versions.js';
-import { versionsForMode } from '../versions.js';
+import { DEFAULT_VERSION, versionById } from '../../../shared/versions.js';
+import { setLobbyVersion, versionsForMode } from '../versions.js';
 
 /**
  * Seats padded to the room's capacity (co-op 4, solo 1), each null or a seat record.
@@ -345,20 +345,44 @@ function AiLastToggle({ option, busy, onToggle }) {
 }
 
 /**
- * Official-version switch (P0.3b): the host picks another version for this room. A lone active human switches at once;
- * otherwise the seated humans vote and `room.state.versionVote` shows the open vote to everyone.
+ * Official-version tag (top bar, next to the plugin tag): the room's current version. The host opens the picker and
+ * proposes another version for this room (a lone human switches at once, otherwise the seated humans vote —
+ * room.state.versionVote); the room screen also remembers the host's room version as this browser's main-screen choice.
  */
-function VersionSwitch({ room, choices, isHost, busy, onPick }) {
-  if (!isHost || choices.length < 2) return null;
+function VersionSwitch({ room, choices, isHost, busy, onOpen }) {
   const current = room.version || DEFAULT_VERSION;
-  return html`<div class="room-version">
-    <span class="room-bar__label">${t('版本')}<${MicroLabel}>VERSION<//></span>
-    <div class="room-version__opts">
-      ${choices.map((v) => html`<${Button} key=${v.id} size="sm" active=${v.id === current}
-        variant=${v.id === current ? 'secondary' : undefined} disabled=${busy != null}
-        onClick=${() => { if (v.id !== current) onPick(v.id); }}>${t(v.label)}<//>`)}
+  const reg = String(versionById(current)?.family) === 'regulation';
+  const canPick = isHost && choices.length > 1 && room.auto !== true;
+  return html`<span class="room-vertag">
+    <button type="button" class=${'plugtag room-vertag__tag' + (reg ? ' is-reg' : '')} data-testid="room-version-tag"
+        disabled=${!canPick || busy != null} title=${canPick ? t('切换官方版本') : t('当前官方版本')}
+        onClick=${() => { if (canPick) onOpen(); }}>
+      <i class=${'ver-chip__dot' + (reg ? ' is-reg' : '')} aria-hidden="true"></i>${versionName(current)}
+      ${canPick ? html`<i class="ver-chip__caret" aria-hidden="true">▾</i>` : null}
+    </button>
+  </span>`;
+}
+
+/** The version picker itself, hosted at the room root (a modal inside the topbar would sit under the seats). */
+function VersionPicker({ open, room, choices, onClose, onPick }) {
+  const current = room.version || DEFAULT_VERSION;
+  return html`<${Modal} open=${open} title=${t('切换官方版本')} micro="OFFICIAL VERSION" onClose=${onClose}>
+    <div class="ver-pick">
+      ${choices.map((v) => {
+        const on = v.id === current;
+        const r = String(versionById(v.id)?.family) === 'regulation';
+        return html`<button type="button" class=${'ver-pick__row' + (on ? ' is-on' : '')}
+          onClick=${() => { onClose(); if (!on) onPick(v.id); }}>
+          <i class=${'ver-pick__dot' + (r ? ' is-reg' : '')} aria-hidden="true"></i>
+          <span class="ver-pick__text">
+            <b class="ver-pick__name">${versionName(v.id)}</b>
+            <em class="ver-pick__meta">${r ? 'REGULATION' : 'ALLIANCE'}${v.default ? ' · ' + t('服务器默认') : ''}</em>
+          </span>
+          ${on ? html`<span class="ver-pick__on">${t('当前')}</span>` : null}
+        </button>`;
+      })}
     </div>
-  </div>`;
+  <//>`;
 }
 
 /** The open version-switch vote: the target, the agreement count, agree / decline, and the host's cancel. */
@@ -401,6 +425,7 @@ export function RoomScreen() {
   // The 插件 panel is hosted at the screen root: inside the topbar it stacked under the seats and was clipped.
   const [pluginPanel, setPluginPanel] = useState(null);
   const [pluginsOpen, setPluginsOpen] = useState(false);
+  const [versionOpen, setVersionOpen] = useState(false);
   const [artSeat, setArtSeat] = useState(null);
   const [saveDefault, setSaveDefault] = useState(true);
   const [coachSeat, setCoachSeat] = useState(null);
@@ -457,6 +482,12 @@ export function RoomScreen() {
     if (v) run('versionCancel', () => net.request('room.cancelVersionVote', { voteId: v.id }));
   };
   const versionChoices = versionsForMode(versionsList, room.mode);
+  // The room's version is also this browser's main-screen choice: creating a room from the hub starts here, and a
+  // switch (alone or after a vote) keeps the hub and the next room on the same version. Guests keep their own pick.
+  useEffect(() => {
+    if (!facts.isHost || !room) return;
+    setLobbyVersion(room.version || DEFAULT_VERSION);
+  }, [facts.isHost, room?.version]);
   const addBot = () => run('add', () => net.request('room.addBot', {}));
   // docs/AGENT-SEATS.md: any seated player mints a one-time token; the server pushes it back in `agent.invite`
   const inviteAgent = (seat) => run(`ai${seat}`, () => net.request('room.agentInvite', { seat, ttlSec: 600 }));
@@ -564,7 +595,10 @@ export function RoomScreen() {
       <div class="topbar__center">
         <${MicroLabel} tone="mint">${coop ? (room.auto ? 'ALLIANCE MATCH' : 'ALLIANCE LOBBY') : 'SOLO SIMULATION'}<//>
         <h1 class="topbar__title">${coop ? (room.auto ? t('野排模拟') : t('同盟模拟')) : t('独立模拟')}<span class="topbar__sep"></span><${DifficultyTag} difficulty=${room.difficulty} size="lg" /></h1>
-        <${PluginTag} room=${room} myId=${me.playerId} onOpen=${openPlugins} />
+        <div class="topbar__tags">
+          <${VersionSwitch} room=${room} choices=${versionChoices} isHost=${facts.isHost} busy=${busy} onOpen=${() => setVersionOpen(true)} />
+          <${PluginTag} room=${room} myId=${me.playerId} onOpen=${openPlugins} />
+        </div>
       </div>
       <div class="topbar__right">
         <${SettingsButton} class="room-settings" variant="secondary" label=${t('设置')} />
@@ -602,7 +636,6 @@ export function RoomScreen() {
         <span class="room-bar__label">${t('模拟难度')}<${MicroLabel}>DIFFICULTY<//></span>
         <div class="room-bar__opts">
           <${DifficultyPicker} room=${room} isHost=${facts.isHost} busy=${busy} onPick=${setDifficulty} />
-          <${VersionSwitch} room=${room} choices=${versionChoices} isHost=${facts.isHost} busy=${busy} onPick=${proposeVersion} />
           <${AiLastToggle} option=${aiLastOption(room, me.playerId)} busy=${busy} onToggle=${setAiLast} />
         </div>
       </div>
@@ -663,5 +696,6 @@ export function RoomScreen() {
       </div>
     <//>` : null}
     ${pluginsOpen && pluginPanel ? html`<${pluginPanel} open=${true} room=${room} myId=${me.playerId} onClose=${() => setPluginsOpen(false)} />` : null}
+    <${VersionPicker} open=${versionOpen} room=${room} choices=${versionChoices} onClose=${() => setVersionOpen(false)} onPick=${proposeVersion} />
   </div>`;
 }

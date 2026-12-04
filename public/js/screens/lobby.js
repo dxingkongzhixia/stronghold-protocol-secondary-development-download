@@ -32,6 +32,7 @@ import { store, useStore, shallowEqual, loadPref, savePref, setRoomsReturn, cons
 import { data, getConfig, useData } from '../data.js';
 import { contentSet } from '../content.js';
 import { t, tc, N_ } from '../../../shared/i18n.js';
+import { hubVersion } from '../versions.js';
 
 import { MODE_CARDS, difficultyInfo, CODE_RE, normalizeCode, codeArg, remembersRoomOrigin } from './lobbyData.js';
 import { OnlineOverlay } from './online.js';
@@ -192,7 +193,8 @@ export function LobbyScreen() {
   const create = () => {
     // The button is disabled while blocked, but a keyboard activation or a stale click must not slip through either.
     if (entryPolicy.blocked) { if (entryPolicy.reason) toast(entryPolicy.reason, 'warn'); return; }
-    run('create', () => net.request('room.create', { mode: roomMode, difficulty, public: isPublic, ...(testMode && asTest ? { test: true } : {}) })
+    const createVersion = hubVersion(store.get().versions);
+    run('create', () => net.request('room.create', { mode: roomMode, difficulty, public: isPublic, version: createVersion, ...(testMode && asTest ? { test: true } : {}) })
       .then(() => sendRememberedAiLast(roomMode, (type, fields) => net.request(type, fields))));
   };
   /** Test rooms need an explicit acknowledgement before any seat or private state is sent. */

@@ -421,8 +421,10 @@ export function LobbyScreen() {
   const create = () => {
     if (entryBlocked) { toast(entryBlocked, 'warn'); return; }
     const mode = protocol || roomMode;
+    // The main screen's official-version choice seeds the room (versions.js hubVersion); the room screen can switch it
+    // again (room.proposeVersion) and writes the host's pick back to the same preference.
     run('create', () => net.request('room.create', {
-      mode, difficulty, public: isPublic, ...(testMode && asTest && mode !== 'mm' ? { test: true } : {}),
+      mode, difficulty, public: isPublic, version: hubVersion(store.get().versions), ...(testMode && asTest && mode !== 'mm' ? { test: true } : {}),
     }).then((r) => { setProtocolReturn(true); return r; }));
   };
   const joinRequest = (type, k) => net.request(type, { code: k }).catch((err) => {
