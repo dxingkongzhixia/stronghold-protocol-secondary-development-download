@@ -2,20 +2,20 @@
 
 <!-- doc: role=ops status=current -->
 
-> 给「新会话 / 新接手的人」看的一页纸。**最后核对：2026-11-21**（台式机 `_merge-scratch` + 线上实测；单树 clone 记录保留为历史）。
+> 给「新会话 / 新接手的人」看的一页纸。**最后核对：2026-12-04**（台式机 `_merge-scratch` + 线上实测；单树 clone 记录保留为历史）。
 > 插件 / Forge / studio / 控制台见 [`docs/PLUGINS.md`](PLUGINS.md) 与 [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §13.10。
 > 文档入口（2026-10-25 重新梳理）：人类 [`DEVELOPER.md`](DEVELOPER.md)、AI [`AI-AGENT.md`](AI-AGENT.md)、
 > 规则 [`RULES.md`](RULES.md)、插件 [`PLUGIN-DEV-GUIDE.md`](PLUGIN-DEV-GUIDE.md)。
 > 功能细节与每次改动的来龙去脉见 [`docs/MATCHMAKING.md`](MATCHMAKING.md)（§1–§50）。
 > 按问题查文档见 [`docs/QUERY-INDEX.md`](QUERY-INDEX.md)。
 
-## 0. 当前状态（2026-11-21）
+## 0. 当前状态（2026-12-04）
 
 | 项 | 值 |
 |---|---|
 | HEAD | 以 store 的 `git log -1` 为准（本页随文档重构一起更新；工作树应干净） |
 | 版本 | `0.4.0`（`package.json` / README 徽章 / `APP_VERSION` 一致；`test/docs-facts.test.js` 把关） |
-| 生产 | build **`9095519f82f1`**（2026-11-21 12:31 重启；`/healthz` == 磁盘 `computeBuildTag()`） |
+| 生产 | build **`cea7d84f0dd0`**（2026-12-04 13:34 重启；`/healthz` == 磁盘 `computeBuildTag()`） |
 | 中继 / GitHub / Gitee | 中继与 GitHub `master` 同源；Gitee 是 code-only 快照 |
 | 测试 | `npm test` 全量绿（数量见输出，不写死）；`npm run test:fast` ≤2 分钟；`npm run test:browser:smoke` 无需素材常开；CI 会跑**完整** golden |
 | 本轮主题 | 规程 boss / 护卫敌人 PRTS 修正、主题包、showtag、选中范围斜纹、设置分类与搜索、测试系统（golden 全量 CI / 快速档 / lint 预算 203）；随后：bosshp 86 s 用例改为确定性构造（1.8 s）、CI browser smoke job、`test/studio/` 安全与上传校验单测 |
@@ -59,11 +59,11 @@
 
 > ⚠️ store 里的 `.cache` / `public/assets` / `public/fonts` / `public/vendor` 是**指向工作项目的 junction**，约 600 MB 美术只有一份。**别单独删工作项目**，也别把 store 的 `public/assets` 当副本删掉。
 
-## 3. 当前状态（2026-11-17 01:30 · 版本协议模式 / 本地 Spine 修复后实测）
+## 3. 当前状态（2026-12-04 · 规程 V3_1_1 上线后实测）
 
 | 项 | 值 |
 |---|---|
-| 2026-12-03 规程 V3_1_1（序列Ⅰ·下篇）构建 + 12-02 原生波次补齐（未上线） | 新增注册表项 `act3autochess@V3_1_1` 与 profile `tools/versions/act3autochess-v3_1_1.mjs`（section `AUTOCHESS.act3autochess.V3_1_1`，gamedata pin **`9a712102`** = 2026-12-02 / 2.8.01 / data 26-11-27）。联网核对主线 `dev@7adea300b`：section / pin 相同，`ver-caledo.js` / `ver-bdhkgt.js` 的 git blob sha 与主线完全一致；构建规模一致（chess 312 / 可见 284、enemies 342 同 id 集、stages 12、bonds 26、bands 61、backups 3、waves 50）。发现共享 `tools/versions/act3-native/` 仍是 V3_1 时代数据，新增 V3_1_1 专属 `tools/versions/act3-native-v3_1_1/{stages,waves}.json`（profile `native` 字段，`build-data.mjs` 按版本读取）：h07_08 / h08_04（含 `_s`）的 `enemy_10196_ubba_2` → `enemy_1111_ucommd_2` + `maxHp: 24000` override；10 张模板的巡逻路线缩短、两处 `rangeRadius: 0.8`；50 张模板 bgm 官方新值；`m09` / `m12` 的 `weight` 50 → 10；共享输入与 V3_1 构建保持不变。素材：本地客户端 `26-11-22` + 热更 `26-11-27` 抽取镜匠 / 截云 / 莫菲丝与 2 个新敌人、7 个技能图标，committed manifest 802 组，两个版本 gaps 0。golden 已按新波次重算；全量 `npm test` **9719 / 9633 pass / 0 fail / 86 skip**。**未上线**（需 owner 决定）。 |
+| 2026-12-04 规程 V3_1_1（序列Ⅰ·下篇）上线（重启） | 新增注册表项 `act3autochess@V3_1_1` 与 profile `tools/versions/act3autochess-v3_1_1.mjs`（section `AUTOCHESS.act3autochess.V3_1_1`，gamedata pin **`9a712102`** = 2026-12-02 / 2.8.01 / data 26-11-27）。联网核对主线 `dev@7adea300b`：section / pin 相同，`ver-caledo.js` / `ver-bdhkgt.js` 的 git blob sha 与主线完全一致；构建规模一致（chess 312 / 可见 284、enemies 342 同 id 集、stages 12、bonds 26、bands 61、backups 3、waves 50）。发现共享 `tools/versions/act3-native/` 仍是 V3_1 时代数据，新增 V3_1_1 专属 `tools/versions/act3-native-v3_1_1/{stages,waves}.json`（profile `native` 字段，`build-data.mjs` 按版本读取）：h07_08 / h08_04（含 `_s`）的 `enemy_10196_ubba_2` → `enemy_1111_ucommd_2` + `maxHp: 24000` override；10 张模板的巡逻路线缩短、两处 `rangeRadius: 0.8`；50 张模板 bgm 官方新值；`m09` / `m12` 的 `weight` 50 → 10；共享输入与 V3_1 构建保持不变。素材：本地客户端 `26-11-22` + 热更 `26-11-27` 抽取镜匠 / 截云 / 莫菲丝与 2 个新敌人、7 个技能图标，committed manifest 802 组，两个版本 gaps 0。golden 已按新波次重算；全量 `npm test` **9719 / 9633 pass / 0 fail / 86 skip**。**已上线**：通知（`d星空之下`，`sent:0`，无在线）→ 备份 `/root/sp-backup-v311-20261204-133408.tgz`（7.2 MB）→ 增量 **15.8 MB / 179 个运行时文件**（`git archive 3a47327c2..HEAD -- server shared data public`）→ 合并线上 `data/local-assets.json` **782 → 803 组 / 5563 → 5608 文件**（21 个新组：3 名干员的头像 / 立绘 / 6 个 Spine、7 个技能图标、2 个敌人 Spine）→ `chown -R www:www` + 755/644 → `bash /root/restart.sh`（pid 466035 → 491947）。`/healthz` build **`cea7d84f0dd0`** == 磁盘 `computeBuildTag()`；公网 `183.66.27.19:20522` 同 build；`versions.enabled` = 盟约 + V3_1 + **V3_1_1**；`content.vanilla` `41f390db…`；新版本 `chess/waves/stages`、`data/assets.json`、`data/local-assets.json`、新头像 / 技能图标 / 敌人 Spine（origin 与 relay）全 200；h07_08 的 1111 spawn ×2、m09/m12 weight 10 已核实；`matches=0`、10 插件、prior v5。GitHub `master` = `14369203a`，Gitee 代码快照 `193e777110`。 |
 | 2026-12-02 21:43 bot 训练管线修复 + 首批自对弈样本 + prior v4（重启） | ① `recordRehearsal` 无调用（重构丢失）→ `botPrepEndSteps` 末尾恢复；② job 不带分数 → `createRehearsalJob` 暴露 `job.results`。此前 DB 自 11-14 起 0 行、prior 停 v3（act1/act2，无 act3）。空闲期灌样本：act2 212 行、act3 117 行，DB 329 行；`train-bot` 门禁 868 samples / top1 0.838 → 发布 **prior v4**（act3 6 图 61 key，`.prev` 保留 v3）。`tools/matchrun.mjs --training / --version` 可离线造样本。数据集不拆（键 `<stageId>|<round>` 天然按模式隔离）。备份 `/root/sp-backup-trainwire-20261202-212517.tgz`；上传 `bot.js` + `matchrun.mjs` → 重启 pid 466035，build 仍 `6d8eaf291685`（`server/match` 不在 build 输入内）。提交 `752bb9d85`；GitHub `master` = `752bb9d85`，Gitee `3a1b826b5c`。 |
 | 2026-12-02 13:52 规程顶部盟约条恢复（静态热更，未重启） | `d36c07b78` 的 `hideBondStrip = layout === 'multiRegion'` 把规程的顶部 `gm__bonds` 整段跳过，已激活盟约不可见；数据侧正常（`m.private.bonds` 带 `ursusShip(2)` 等）。去掉该分支，两模式共用 `ui/bondStrip.js`；文档旧说明同步 + `playtest2` 回归测试。备份 `/root/sp-backup-bonds-20261202-135237.tgz`（44332 B）→ 上传 `game.js` → sha256 一致 → 公网 200、含 `gm__bonds`、无 `hideBondStrip` → 通知 `sent:0`；**未重启**，build 仍 `dada2106b3d6`。提交 `983509434`；全量 9656 / 9566 / 0 / 90。GitHub `master` = `983509434`，Gitee 快照 `5462b023ba`。 |
 | 2026-12-01 21:28 近战接敌动作修复（静态热更，未重启） | ① `ctx.nearestTarget` 的方框轴对调 + 不旋转，线形射程（规程 102/286 条，如摆渡人 `[[0,0],[0,1]]`）的正前方目标被判“没人”，预测起手不启动、攻击从 ~0.1 s look-ahead 压缩播放；新增 `public/js/render/targetPick.js`（与战斗同一旋转规则 + 阻挡邻格），`_predictWindUp` 优先沿用上一击目标。② 正下方目标改播官方 `Attack_Down`（`spine.js attackDown`）。备份 `/root/sp-backup-downatk-20261201-212837.tgz`（133541 B）→ 上传 4 文件 → sha256 一致 → 公网 200 且含 `pickNearest`/`attackDown` → 通知 `sent:1`；**未重启**，build 仍 `dada2106b3d6`（预期）。提交 `6900ed0c9`（+`9a91ddf9a`）；render 1226 / 0，全量 9655 / 9564 / 1（lobby-plugins 时序 flaky，单跑通过）。GitHub `master` = `6900ed0c9`，Gitee 快照 `60b9f732b4`。 |
