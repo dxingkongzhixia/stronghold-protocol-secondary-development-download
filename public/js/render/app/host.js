@@ -82,24 +82,29 @@ function makeData(src) {
 const QUALITY_RES = { high: 2, medium: 1.5, low: 1 };
 
 /** Pixel-ratio cap of the 3D board canvas per quality (its fill cost is the PBR board, not the sprites). */
-const BOARD_RES = { high: 2, medium: 1.25, low: 1 };
+const BOARD_RES = { high: 3, medium: 1.25, low: 1 };
 
 /**
- * Pixel-ratio cap of the sprite canvas (render/app.js `dpr()`). A desktop keeps the quality table; a **coarse pointer**
- * phone / tablet at high quality keeps its own DPR (3–4) so the operators are not upscaled from a 2× buffer — the
- * "blurry operators" the owner reported. Absurd DPRs are still capped at 4.
+ * Pixel-ratio cap of the sprite canvas (render/app.js `dpr()`). A desktop high-quality canvas keeps the quality table
+ * up to a 2× screen; a 3× (4K/Retina) screen keeps its own DPR up to 3, and a **coarse pointer** phone / tablet at high
+ * quality keeps 3–4 — so the operators are not upscaled from a 2× buffer (the "blurry operators" the owner reported on
+ * a phone and again on a high-DPI desktop, 2026-12-04). Absurd DPRs are still capped at 4.
  */
 export function qualityResolution(quality, coarse = false, devicePixelRatio = 1) {
-  if (coarse && quality === 'high') return Math.max(3, Math.min(Math.max(1, Number(devicePixelRatio) || 1), 4));
+  const dpr = Math.max(1, Math.min(Number(devicePixelRatio) || 1, 4));
+  if (quality === 'high') return coarse ? Math.max(3, dpr) : (dpr > 2 ? Math.min(dpr, 3) : 2);
   return QUALITY_RES[quality] || 2;
 }
 
 /**
- * Adaptive render-scale factor by load level (0–3). Desktops may drop to 0.55 to hold the frame rate; a coarse pointer
- * stops at 0.8, where a phone's own DPR still leaves the units legible (0.55 × 3 = 1.65 read as blurred).
+ * Adaptive render-scale factor by load level (0–3). A desktop at 2×+ and a coarse pointer stop at 0.8: at 2× the old
+ * 0.55 floor is a 1.1× buffer (and at 3× a 1.65× one), which read as blurred operators; a 1× desktop keeps the old
+ * table (0.55 × 1 is still 1:1).
  */
-export function loadRenderScale(level, coarse = false) {
-  const table = coarse ? [1, 0.9, 0.82, 0.8] : [1, 0.82, 0.68, 0.55];
+export function loadRenderScale(level, coarse = false, devicePixelRatio = 1) {
+  const dpr = Math.max(1, Number(devicePixelRatio) || 1);
+  const keep = coarse || dpr >= 2;
+  const table = keep ? [1, 0.9, 0.82, 0.8] : [1, 0.82, 0.68, 0.55];
   return table[level] || 1;
 }
 

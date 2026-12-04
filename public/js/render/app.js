@@ -2084,7 +2084,7 @@ export async function createFieldView(host, options = {}) {
   // Prefer a lower render resolution over a lower animation rate (1 → 0.82 → 0.68 → 0.55 at load levels 0–3): it frees
   // the GPU (fill-bound at DPR ≥ 1.5) so the frame rate recovers and the crowd never needs to animate at 10–20 Hz.
   function applyLoadScale() {
-    const s = loadRenderScale(loadLevel, coarse);
+    const s = loadRenderScale(loadLevel, coarse, globalThis.devicePixelRatio || 1);
     if (s === renderScale) return;
     renderScale = s;
     try { resize(); } catch { /* resize is best-effort within a frame */ }
