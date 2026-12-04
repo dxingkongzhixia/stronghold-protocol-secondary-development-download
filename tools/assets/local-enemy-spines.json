@@ -800,6 +800,64 @@
         "height": 433.001
       }
     },
+    "enemy_1111_ucommd_2": {
+      "skel": "enemy_1111_ucommd.skel",
+      "atlas": "enemy_1111_ucommd.atlas",
+      "textures": [
+        "enemy_1111_ucommd.png"
+      ],
+      "pma": true,
+      "anims": {
+        "idle": "Default",
+        "deploy": "Default",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "via": "attack",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": {
+          "begin": null,
+          "loop": "Move",
+          "end": null
+        },
+        "stun": null
+      },
+      "animations": {
+        "Attack": 1.167,
+        "Combat": 1.167,
+        "Default": 0,
+        "Die": 0.9,
+        "Idile": 1.333,
+        "Move": 0.833
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.567
+        ],
+        "Combat": [
+          0.6
+        ]
+      },
+      "bounds": {
+        "x": -211.383,
+        "y": -0.909,
+        "width": 667.101,
+        "height": 404.158
+      }
+    },
     "enemy_1131_sbeast": {
       "skel": "enemy_1131_sbeast.skel",
       "atlas": "enemy_1131_sbeast.atlas",
@@ -3422,6 +3480,55 @@
         "height": 389
       }
     },
+    "enemy_1401_pogpro_2": {
+      "skel": "enemy_1401_pogpro.skel",
+      "atlas": "enemy_1401_pogpro.atlas",
+      "textures": [
+        "enemy_1401_pogpro.png"
+      ],
+      "pma": true,
+      "anims": {
+        "idle": "Idle",
+        "deploy": "Idle",
+        "attack": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null
+        },
+        "attackDown": null,
+        "skill": {
+          "begin": null,
+          "loop": "Attack",
+          "end": null,
+          "via": "attack",
+          "index": 0,
+          "idle": null
+        },
+        "die": "Die",
+        "move": {
+          "begin": null,
+          "loop": "Move",
+          "end": null
+        },
+        "stun": null
+      },
+      "animations": {
+        "Attack": 1.067,
+        "Default": 0,
+        "Die": 1,
+        "Idle": 1.333,
+        "Move": 0.667
+      },
+      "events": [
+        "OnAttack"
+      ],
+      "hits": {
+        "Attack": [
+          0.467
+        ]
+      },
+      "bounds": null
+    },
     "enemy_1403_gunsho": {
       "skel": "enemy_1403_gunsho.skel",
       "atlas": "enemy_1403_gunsho.atlas",
@@ -5540,6 +5647,116 @@
       },
       "bounds": null
     },
+    "meta": {
+      "enemy_1111_ucommd_2": {
+        "skel": "enemy_1111_ucommd.skel",
+        "atlas": "enemy_1111_ucommd.atlas",
+        "textures": [
+          "enemy_1111_ucommd.png"
+        ],
+        "pma": true,
+        "anims": {
+          "idle": "Default",
+          "deploy": "Default",
+          "attack": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null
+          },
+          "attackDown": null,
+          "skill": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 0,
+            "idle": null
+          },
+          "die": "Die",
+          "move": {
+            "begin": null,
+            "loop": "Move",
+            "end": null
+          },
+          "stun": null
+        },
+        "animations": {
+          "Attack": 1.167,
+          "Combat": 1.167,
+          "Default": 0,
+          "Die": 0.9,
+          "Idile": 1.333,
+          "Move": 0.833
+        },
+        "events": [
+          "OnAttack"
+        ],
+        "hits": {
+          "Attack": [
+            0.567
+          ],
+          "Combat": [
+            0.6
+          ]
+        },
+        "bounds": {
+          "x": -211.383,
+          "y": -0.909,
+          "width": 667.101,
+          "height": 404.158
+        }
+      },
+      "enemy_1401_pogpro_2": {
+        "skel": "enemy_1401_pogpro.skel",
+        "atlas": "enemy_1401_pogpro.atlas",
+        "textures": [
+          "enemy_1401_pogpro.png"
+        ],
+        "pma": true,
+        "anims": {
+          "idle": "Idle",
+          "deploy": "Idle",
+          "attack": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null
+          },
+          "attackDown": null,
+          "skill": {
+            "begin": null,
+            "loop": "Attack",
+            "end": null,
+            "via": "attack",
+            "index": 0,
+            "idle": null
+          },
+          "die": "Die",
+          "move": {
+            "begin": null,
+            "loop": "Move",
+            "end": null
+          },
+          "stun": null
+        },
+        "animations": {
+          "Attack": 1.067,
+          "Default": 0,
+          "Die": 1,
+          "Idle": 1.333,
+          "Move": 0.667
+        },
+        "events": [
+          "OnAttack"
+        ],
+        "hits": {
+          "Attack": [
+            0.467
+          ]
+        },
+        "bounds": null
+      }
+    },
+    "problems": [],
     "trap_258_rgcssm": {
       "skel": "trap_258_rgcssm.skel",
       "atlas": "trap_258_rgcssm.atlas",

@@ -918,6 +918,8 @@ describe('extracted scenes (when scene bundles were extracted here)', { skip: !e
   test('each built area is one mesh per material and lightmap, with every shown vertex and no switched-off part', () => {
     const views = [['normal', AREAS.normal], ['boss', AREAS.boss], ['unite', AREAS.unite]];
     for (const g of Object.keys(groups).filter((k) => k.startsWith('scene/act'))) {
+      // a 规程 stage's `_sub_0n` groups are pieces of the composed scene, not standalone stage scenes
+      if (/_sub_\d+$/.test(g)) continue;
       if (!existsSync(file(groups[g].scene?.path || '/x'))) continue;
       const doc = JSON.parse(readFileSync(file(groups[g].scene.path), 'utf8'));
       const bin = readFileSync(file(groups[g].bin.path));

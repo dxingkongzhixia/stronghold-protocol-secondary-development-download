@@ -32,8 +32,8 @@ test('versionsFrom: nothing set is the default version alone, with no version ho
 
 test('versionsFrom: SP_VERSIONS all / a list, an unknown id dropped, the default option and max hosts', () => {
   const all = versionsFrom({}, { SP_VERSIONS: 'all' });
-  assert.deepEqual(all.enabled, [DEFAULT_VERSION, 'act3autochess@V3_1']);
-  assert.equal(all.maxHosts, 1, 'one non-default version');
+  assert.deepEqual(all.enabled, [DEFAULT_VERSION, 'act3autochess@V3_1', 'act3autochess@V3_1_1']);
+  assert.equal(all.maxHosts, 2, 'two non-default versions');
   const one = versionsFrom({ versions: { enabled: 'act3autochess@V3_1' } }, {});
   assert.deepEqual(one.enabled, [DEFAULT_VERSION, 'act3autochess@V3_1']);
   const bad = versionsFrom({ versions: { enabled: 'nope,act3autochess@V3_1' } }, {});

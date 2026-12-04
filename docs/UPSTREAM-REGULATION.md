@@ -209,6 +209,19 @@ owner 2026-11-24 的决定：规程直接采用 wsxy-source 的原生 36×55 多
 - **官方特效 / 语音 / 立绘**：`test/render/vfx-act3-roster.test.js` 遍历规程 141 个可见干员：每个都在本地客户端 `public/assets/local/fx/index.json` 有 unit、攻击 / 技能 prefab 且文件齐全。规程新增干员的本地模型 / 头像 / 立绘 / 中文与日文战斗语音从本机客户端补齐（其中 8 个补了语音，盟约·辅助干员没有官方语音包）；`data/assets.json` 的 `audio.voice` / `audio.voiceJp` 与 `stats` 同步。`fx/<stem>` 的软贴图层按 `FX_OFFICIAL` 的“仅可归属的原地效果”规则生成，未列出的干员仍由 prefab 计划播放攻击 / 技能特效。
 - **测试**：`test/render/board3d-scene.test.js` 覆盖 3 个 prefab 组合成 7 个实例、原点平移、光照图页与“旧单场景不加载”；`test/render/stage-regions.test.js` 锁定盟约不受影响。
 
+### 规程 V3_1_1（序列Ⅰ·下篇，2026-12-02 更新）
+
+官方 2026-12-02 的规程季中更新（客户端 2.8.01，数据 `26-11-27`）。主线的 `dev@7adea300b` 把它作为独立版本接入；本树以**我们自己的 V3_1 版本为主**，参考上游的 section / pin / 新内容清单构建。
+
+- **注册与构建**：新增注册表项 `act3autochess@V3_1_1`（`shared/versions.js`，目录 `data/versions/act3autochess-v3_1_1/`，标签「规程·序列Ⅰ·下篇」）与 profile `tools/versions/act3autochess-v3_1_1.mjs`：section `AUTOCHESS.act3autochess.V3_1_1`，gamedata pin **`9a712102`**（Kengxxiao，2026-12-02，2.8.01），layout / tables / 经济沿用 V3_1。
+- **数据**：16 个文件由 `build-data.mjs --version act3autochess@V3_1_1` 生成（chess / bonds 26 / bands 61 / enemies / stages / waves …）。12-02 的官方数据把 h07_08 / h08_04 的 `enemy_10196_ubba_2` 换成了 `enemy_1111_ucommd_2`（含 `maxHp: 24000` 的波次 override）；本版本用下面的专属原生波次输入保留新 spawn，因此两条模板不再丢敌人。可见非 DIY 干员期望值按版本区分（V3_1_1 = 142）。
+- **原生地图 / 波次**：V3_1_1 的 profile 新增 `native: 'act3-native-v3_1_1'`，`build-data.mjs` 在规程版本下优先读取该目录的 `stages.json` / `waves.json`（未指定时仍是共享的 `act3-native`）。相对于共享的 V3_1 时代输入，2026-12-02 的差异是：4 张模板的 `enemy_10196_ubba_2` → `enemy_1111_ucommd_2`；10 张模板的巡逻路线（`enemy_9017_achunt(_2)` / `enemy_9037_aceel(_2)` / `enemy_2124_dyjsfg`）缩短，其中两处补 `rangeRadius: 0.8` 的 override；50 张模板的 `bgm` 改为官方新值；`m09` / `m12` 的 `weight` 50 → 10。共享 `act3-native` 不改，V3_1 完全隔离。
+- **联网核对（2026-12-03）**：gamedata pin `9a712102` 的 HEAD 日期 / 客户端版本 / 数据版本与 profile 一致；主线 `dev@7adea300b` 的 section、pin 相同；`ver-caledo.js` / `ver-bdhkgt.js` 与主线 **git blob sha 完全相同**；构建规模与主线一致（chess 312 / 可见 284、enemies 342 同 id 集、stages 12、bonds 26、bands 61、backups 3、waves 50）；新干员与既有干员的数值差异方式与现有 V3_1 相同，属于本树的既有口径，不是 V3_1_1 引入。
+- **内容**：新干员 镜匠 `char_4169_caledo`（tier1 本源铁卫）、截云 `char_4078_bdhkgt`（tier2 炮手）、诗怀雅 `char_308_swire`（tier3 教官）与 DIY 6★ 莫菲丝 `char_4152_morphs`；敌人 `enemy_1111_ucommd_2` / `enemy_1401_pogpro_2`。镜匠 / 截云的版本套件移植自上游（`ver-caledo.js` / `ver-bdhkgt.js`）；莫菲丝的 `op-morphs.js` **暂缓**——它依赖本树尚未合并的 0.3.2 结算 API（`isHpLoss` / `reserveTransfer`），所以莫菲丝不进 DIY 池（美术已抽，等 API 合并后再接）。
+- **素材**：本地客户端已更新到 `26-11-22` + 热更 `26-11-27`，2.8 的 bundle 变成 hash 后缀名（`char_x.<6hex>.ab`）。`extract.py --only plugin-art --char-art …` 抽了镜匠 / 截云 / 莫菲丝的头像、立绘、Front/Back Spine；`--only spine/enemy` / `--only enemy/icon` 抽了两个新敌人（图标 pack 用 glob 匹配 hash 名）；7 个新技能图标从 `spritepack/skill_icons_*.ab` 按 `skill_icon_` 前缀剥离后写入 `skill/<id>/<id>.png`。`data/local-assets.committed.json` 由 `committed-manifest.mjs` 重生成（802 组），gaps 审计两个版本均为 0。
+- **golden**：`test/golden/act3autochess-v3_1_1/`（roster 102 / bonds 52 / fields 34 / matches 21 / standins 13 / diy 82），已按 12-02 的新 spawn / 路线 / weight 重算。
+- **状态**：数据、golden、套件、素材、i18n 已完成；**尚未上线**（部署会新增一个官方版本入口与大包美术，需 owner 决定）。
+
 ### 规程敌人机制核对（PRTS，2026-11-18）
 
 按 PRTS 敌人页核对 3 期新增敌人，本轮修正：

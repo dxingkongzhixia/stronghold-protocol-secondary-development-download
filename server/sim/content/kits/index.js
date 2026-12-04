@@ -189,6 +189,8 @@ export const VERSION_KIT_FILES = Object.freeze([
   'ver-bison.js',
   'ver-cammou.js',
   'ver-varkis.js',
+  'ver-caledo.js',
+  'ver-bdhkgt.js',
   'ver-quercu.js',
   'ver-frostl.js',
   'ver-leto.js',

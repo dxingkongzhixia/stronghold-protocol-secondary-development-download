@@ -13,10 +13,10 @@
 //   dir        where the built data lives under data/: '' for the default (data/*.json, unchanged), otherwise
 //              versions/<slug>/ — lowercase and safe on every OS (no '@'); a path or a file name uses versionSlug()
 //
-// Our registry lists two entries, not the mainline's five: the default (第二期下半, data/*.json) and 规程·序列Ⅰ
-// (data/versions/act3autochess-v3_1/). The mainline's three historical data directories (第一期上/下, 第二期上) are not
-// ported — each is 16 files plus 6 golden files and nobody plays them here; adding one later is a registry row plus its
-// build profile (tools/versions/<slug>.mjs). Their absence is a deliberate fork divergence, not an omission.
+// Our registry lists three entries, not the mainline's six: the default (第二期下半, data/*.json), 规程·序列Ⅰ
+// (data/versions/act3autochess-v3_1/) and 序列Ⅰ's 2026-12-02 下篇 (V3_1_1, data/versions/act3autochess-v3_1_1/). The
+// mainline's other historical data directories are not ported; adding one later is a registry row plus its build profile
+// (tools/versions/<slug>.mjs). Their absence is a deliberate fork divergence, not an omission.
 //
 // The default is a code constant, never a server setting: data, rooms and logs without a version mean act2autochess.
 // LOBBY_DEFAULT_VERSION is what a server preselects in the lobby when its configuration names none. The mainline sets
@@ -41,6 +41,7 @@ export const LOBBY_DEFAULT_VERSION = DEFAULT_VERSION;
 export const VERSIONS = Object.freeze([
   { id: 'act2autochess', season: 'act2autochess', family: 'covenant', label: N_('第二期下半'), roomModes: ['solo', 'coop'], dir: '' },
   { id: 'act3autochess@V3_1', season: 'act3autochess', family: 'regulation', label: N_('规程·序列Ⅰ'), roomModes: ['solo', 'coop'], dir: 'versions/act3autochess-v3_1/' },
+  { id: 'act3autochess@V3_1_1', season: 'act3autochess', family: 'regulation', label: N_('规程·序列Ⅰ·下篇'), roomModes: ['solo', 'coop'], dir: 'versions/act3autochess-v3_1_1/' },
 ].map((v) => /** @type {OfficialVersion} */ (Object.freeze({ ...v, roomModes: Object.freeze(v.roomModes) }))));
 
 /**

@@ -16,6 +16,8 @@ import { makeBattle } from '../helpers/battleHarness.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const quiet = { warn() {}, error() {}, info() {} };
 const ACT3 = loadData(path.join(ROOT, 'data', 'versions', 'act3autochess-v3_1'), { log: quiet });
+const ACT3B = loadData(path.join(ROOT, 'data', 'versions', 'act3autochess-v3_1_1'), { log: quiet });
+const VERSION_DATA = [ACT3, ACT3B];
 after(() => setGameData(null));
 
 /** The normal (`_a`, its own record) or elite chess record of `charId`, or null. */
@@ -39,17 +41,19 @@ function numbersIn(obj, out = [], depth = 0) {
 }
 
 test('the version charId kits author every skill of their act3 operator, and its shop skill casts', (t) => {
-  setGameData(ACT3);
   t.after(() => setGameData(null));
-  const ds = new DataSource(ACT3, quiet);
   for (const charId of Object.keys(VERSION_KITS)) {
-    const normal = chessId(ACT3, charId, false);
-    assert.ok(normal, `${charId}: a normal chess in act3`);
+    // a kit belongs to the sub-version that carries its operator (V3_1 or V3_1_1)
+    const data = VERSION_DATA.find((d) => chessId(d, charId, false));
+    assert.ok(data, `${charId}: a normal chess in act3`);
+    setGameData(data);
+    const ds = new DataSource(data, quiet);
+    const normal = chessId(data, charId, false);
     let sawNumber = false;
     for (const elite of [false, true]) {
-      const id = chessId(ACT3, charId, elite);
+      const id = chessId(data, charId, elite);
       if (!id) continue;
-      const raw = ACT3.chess[id];
+      const raw = data.chess[id];
       for (let i = 0; i < raw.skills.length; i++) {
         const def = ds.getChess(id, { skillIndex: i });
         assert.equal(def.charId, charId);

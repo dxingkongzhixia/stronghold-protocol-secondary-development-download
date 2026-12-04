@@ -6,13 +6,13 @@
 
 | 层 | 文件 | 用例（静态计数） |
 |---|---:|---:|
-| unit / integration | 929 | 8163 |
+| unit / integration | 930 | 8165 |
 | fast | 17 | 162 |
 | golden tests | 4 | 11 |
 | browser (opt-in) | 94 | 298 |
 | studio | 4 | 26 |
 | native (opt-in) | 3 | 5 |
-| **合计** | **1051** | **8665** |
+| **合计** | **1052** | **8667** |
 
 ## golden 语料文件
 

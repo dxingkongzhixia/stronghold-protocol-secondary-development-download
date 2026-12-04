@@ -1,6 +1,6 @@
 // test/versions.test.js — the official-version registry (shared/versions.js) and the version data layer
-// (server/data.js): two entries (the default 盟约 and 规程·序列Ⅰ), the default staying the default (owner 2026-11-15),
-// the historical directories deliberately absent, and the paths/ids a version build and its match host rely on.
+// (server/data.js): three entries (the default 盟约, 规程·序列Ⅰ and its 下篇), the default staying the default (owner
+// 2026-11-15), the historical directories deliberately absent, and the paths/ids a version build and its match host rely on.
 // The 规程 data itself arrives with its build profile (test/data-versions.test.js will compare it then).
 
 import { test } from 'node:test';
@@ -14,7 +14,7 @@ const quiet = { warn() {}, error() {}, info() {} };
 test('the registry lists the default and 规程·序列Ⅰ only, with the fields a build and a room need', () => {
   assert.equal(DEFAULT_VERSION, 'act2autochess');
   assert.equal(LOBBY_DEFAULT_VERSION, DEFAULT_VERSION, 'the owner kept the lobby on 盟约 (2026-11-15), unlike the mainline');
-  assert.deepEqual(VERSIONS.map((v) => v.id), ['act2autochess', 'act3autochess@V3_1']);
+  assert.deepEqual(VERSIONS.map((v) => v.id), ['act2autochess', 'act3autochess@V3_1', 'act3autochess@V3_1_1']);
   const def = versionById('act2autochess');
   assert.equal(def.dir, '', 'the default reads data/*.json');
   assert.equal(def.family, 'covenant');
@@ -24,6 +24,11 @@ test('the registry lists the default and 规程·序列Ⅰ only, with the fields
   assert.equal(reg.family, 'regulation');
   assert.equal(reg.dir, 'versions/act3autochess-v3_1/');
   assert.equal(versionSlug(reg), 'act3autochess-v3_1');
+  const next = versionById('act3autochess@V3_1_1');
+  assert.equal(next.season, 'act3autochess');
+  assert.equal(next.family, 'regulation');
+  assert.equal(next.dir, 'versions/act3autochess-v3_1_1/');
+  assert.equal(versionSlug(next), 'act3autochess-v3_1_1');
   // the three historical mainline directories are a deliberate fork divergence
   for (const id of ['act1autochess', 'act1autochess@V1_1', 'act2autochess@V2_1']) assert.equal(versionById(id), null, id);
   assert.equal(VERSIONS.every((v) => Object.isFrozen(v) && Object.isFrozen(v.roomModes)), true, 'frozen');

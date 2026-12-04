@@ -1,10 +1,12 @@
 // tools/versions/profiles.mjs — the build profile of an official version (shared/versions.js; docs/UPSTREAM-REGULATION.md).
 // A profile is tools/versions/<slug>.mjs:
-//   { id, season, section?, layout?, pins?, adapters?, tables?, expect? }
+//   { id, season, section?, layout?, native?, pins?, adapters?, tables?, expect? }
 //   section   the path of the season's tables under activity_table `activity` (omitted = AUTOCHESS_SEASON.<season>, every
 //             盟约 build; 规程 keeps one entry per sub-version: ['AUTOCHESS', 'act3autochess', 'V3_1'])
 //   layout    'regulation' (规程: stage atlases of three pieces, road-only templates — the 盟约 19×21 levels,
 //             tools/versions/layouts.mjs); omitted = the levels are already 盟约's
+//   native    the build-input directory under tools/versions/ for a regulation version's own stages/waves (default
+//             act3-native; V3_1_1 pins act3-native-v3_1_1 so an official mid-season update cannot move V3_1)
 //   pins      null (master, .cache/gamedata/) or { default: <sha>, <group>: <sha> … } — the commit of each file group
 //             (pinGroupOf), cached in .cache/gamedata@<sha>/
 //   adapters  names in tools/versions/adapters.mjs, applied in this order to the loaded activity_table

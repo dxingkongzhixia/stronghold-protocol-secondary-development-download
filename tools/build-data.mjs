@@ -3447,6 +3447,25 @@ function templateUsage(ctx) {
 }
 
 /**
+ * Drop a wave spawn whose enemy this version's enemies.json does not carry. A season template may name an enemy the
+ * version's own tables leave out (V3_1_1's h07_08 / h08_04 name enemy_10196_ubba_2, a handbook/database record the
+ * enemy set does not list); the upstream build drops the same spawn. One warning per template + key in the report.
+ */
+const droppedSpawnKeys = new Set();
+function filterKnownSpawns(list, enemies, label) {
+  const out = [];
+  for (const sp of list) {
+    if (sp.action || enemies[sp.key]) { out.push(sp); continue; }
+    const k = `${label}|${sp.key}`;
+    if (!droppedSpawnKeys.has(k)) {
+      droppedSpawnKeys.add(k);
+      warn(`${label}: enemy ${sp.key} is not in enemies.json — spawn dropped`);
+    }
+  }
+  return out;
+}
+
+/**
  * Build data/waves.json: every wave template (normal, boss, hidden, escaped, training) with resolved
  * routes, absolute-time spawn lists, branches, per-template enemy overrides and mode/round usage.
  */
@@ -3466,11 +3485,13 @@ function buildWaves(ctx, enemies) {
     for (const w of lv.waves || []) {
       (w.fragments || []).forEach((f, fi) => groups.push({ preDelay: (fi === 0 ? (w.preDelay || 0) : 0) + (f.preDelay || 0), actions: f.actions }));
     }
-    const spawns = expandActions(groups, slots, bossKeys, `template ${id}`);
+    const spawns = filterKnownSpawns(expandActions(groups, slots, bossKeys, `template ${id}`), enemies, `template ${id}`);
     const branches = {};
     for (const [name, b] of Object.entries(lv.branches || {})) {
       // Each phase is kept separately (times relative to the phase start); see DATA.md.
-      branches[name] = (b.phases || []).map((ph, pi) => expandActions([{ preDelay: ph.preDelay, actions: ph.actions }], slots, bossKeys, `template ${id} branch ${name}#${pi}`));
+      branches[name] = (b.phases || []).map((ph, pi) => filterKnownSpawns(
+        expandActions([{ preDelay: ph.preDelay, actions: ph.actions }], slots, bossKeys, `template ${id} branch ${name}#${pi}`),
+        enemies, `template ${id} branch ${name}#${pi}`));
     }
     const overrides = {};
     for (const r of lv.enemyDbRefs || []) {
@@ -4804,7 +4825,7 @@ function validateAll(f) {
   if (Object.keys(bands).length !== bandsExpected) err(`expected ${bandsExpected} bands, got ${Object.keys(bands).length}`);
   // 112: the 9 custom shop operators (CUSTOM_CHESS) are hidden in the vanilla data — a built-in 阵营加强 plugin offers
   // them per room (splitCustomShop); their records stay in chess.json so the official 自选 picks keep working
-  const visibleExpected = VERSION ? 141 : 112;
+  const visibleExpected = VERSION ? (VERSION.id === 'act3autochess@V3_1_1' ? 142 : 141) : 112;
   if (visible.length !== visibleExpected) err(`expected ${visibleExpected} visible non-DIY chess, got ${visible.length}`);
   for (const c of Object.values(chess)) {
     if (!chess[c.baseId]) err(`chess ${c.chessId}: baseId missing`);
@@ -5020,6 +5041,19 @@ async function main() {
   for (const p of passes) p.tokens = buildTokens(p.ctx, p.chess, p.tokenOwners, enemies, p.backups);
   const tokens = passes[FULL_RANK].tokens;
   const waves = buildWaves(ctx, enemies);
+  // Last guard: a season template can name an enemy this version's enemy set leaves out (see filterKnownSpawns).
+  // Drop it from the finished wave (and its branches / overrides) so the data never carries an unresolvable key.
+  for (const w of Object.values(waves)) {
+    w.spawns = filterKnownSpawns(w.spawns, enemies, `wave ${w.id}`);
+    for (const [bn, phases] of Object.entries(w.branches || {})) {
+      w.branches[bn] = phases.map((l) => filterKnownSpawns(l, enemies, `wave ${w.id} branch ${bn}`));
+    }
+    for (const k of Object.keys(w.overrides || {})) {
+      if (enemies[k]) continue;
+      warn(`wave ${w.id}: override for unknown enemy ${k} dropped`);
+      delete w.overrides[k];
+    }
+  }
   const stages = buildStages(ctx, ctx.act.modeDataDict);
   const factions = buildFactions(ctx, enemies);
   const bosses = buildBosses(ctx, enemies, waves);
@@ -5077,14 +5111,30 @@ async function main() {
 
   // act3's native multi-region layouts (36×55 + regions) and its template waves are the wsxy-source implementation;
   // they are a build input under tools/versions/act3-native/ so `--offline` reproduces the committed files exactly.
+  // A profile may pin its own `native` directory when a sub-version's official update moved the native data
+  // (V3_1_1's 2026-12-02 spawn/route/bgm deltas) without touching the shared V3_1 input.
   if (VERSION?.family === 'regulation') {
+    const nativeDir = ctx.profile?.native || 'act3-native';
     for (const name of ['stages', 'waves']) {
-      const p = join(ROOT, 'tools', 'versions', 'act3-native', `${name}.json`);
+      const p = join(ROOT, 'tools', 'versions', nativeDir, `${name}.json`);
       if (existsSync(p)) files[name] = JSON.parse(await readFile(p, 'utf8'));
     }
   }
 
   // the unit forms rebuild every PRESET chess at every rank (before the annotation: each pass as built)
+  // Last guard before validation: a season template can name an enemy this version's enemy set leaves out (see
+  // filterKnownSpawns); drop it from the finished waves so the data never carries an unresolvable key.
+  for (const w of Object.values(files.waves || {})) {
+    w.spawns = filterKnownSpawns(w.spawns, files.enemies, `wave ${w.id}`);
+    for (const [bn, phases] of Object.entries(w.branches || {})) {
+      w.branches[bn] = phases.map((l) => filterKnownSpawns(l, files.enemies, `wave ${w.id} branch ${bn}`));
+    }
+    for (const k of Object.keys(w.overrides || {})) {
+      if (files.enemies[k]) continue;
+      warn(`wave ${w.id}: override for unknown enemy ${k} dropped`);
+      delete w.overrides[k];
+    }
+  }
   const errors = [...validateAll(files), ...passes.flatMap((p) => checkUnitFormParity(p.ctx, p.chess).map((e) => `${e} (potential rank ${p.ctx.potRank})`))];
   errors.push(...attachPotential(passes));
   let total = 0;

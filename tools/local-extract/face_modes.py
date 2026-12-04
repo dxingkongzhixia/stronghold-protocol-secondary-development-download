@@ -18,6 +18,7 @@ Needs UnityPy + lz4 (tools/local-extract/requirements.txt). Read-only over the c
 """
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -111,7 +112,9 @@ def main(argv=None):
         probed += 1
         if not rows or (not args.all and all(r[1] == 'Target' for r in rows)):
             continue
-        table[path.stem] = rows
+        # 2.8's hot update names bundles `char_x.<6 hex>.ab`; the table key is the plain character id
+        char_id = re.sub(r'\.[0-9a-f]{6}$', '', path.stem)
+        table[char_id] = rows
         if probed % 50 == 0:
             print(f'  {probed}/{len(packs)} bundles, {len(table)} operators', flush=True)
 

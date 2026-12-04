@@ -12,10 +12,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('the union covers the regulation season by art identity', () => {
   const sets = versionAssetData(ROOT);
-  assert.deepEqual(sets.map((s) => s.version.id), ['act3autochess@V3_1']);
+  assert.deepEqual(sets.map((s) => s.version.id), ['act3autochess@V3_1', 'act3autochess@V3_1_1']);
   const u = presentationUnion(sets);
   assert.ok(Object.keys(u.operators).length >= 141, `${Object.keys(u.operators).length} operators`);
-  assert.equal(Object.keys(u.enemies).length, 343);
+  assert.equal(Object.keys(u.enemies).length, 345);
   assert.equal(Object.keys(u.bands).length, 61);
   assert.equal(Object.keys(u.bonds).length, 26);
   assert.ok(Object.keys(u.items).length >= 70);
@@ -24,10 +24,8 @@ test('the union covers the regulation season by art identity', () => {
 
 test('the gap audit is clean', () => {
   const { versions } = versionAssetGaps(ROOT);
-  assert.equal(versions.length, 1);
-  const v = versions[0];
-  assert.equal(v.id, 'act3autochess@V3_1');
-  assert.deepEqual(v.gaps, []);
+  assert.equal(versions.length, 2);
+  for (const v of versions) assert.deepEqual(v.gaps, [], v.id);
 });
 
 test('addManifestEntries is add-only and recursive', () => {
