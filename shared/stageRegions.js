@@ -78,3 +78,5 @@ export function stageBattleRect(stage, players, kind = 'normal', fallback = null
     c0: Math.min(...rects.map((r) => r.c0)), c1: Math.max(...rects.map((r) => r.c1)),
   };
 }
+
+

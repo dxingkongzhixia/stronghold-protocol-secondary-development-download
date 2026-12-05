@@ -770,9 +770,9 @@ export async function createFieldView(host, options = {}) {
       rect, side: o.side, half: !!o.half, shop: o.shop, fit: native || !!o.fit, config: stageRec?.config || null,
       rows: geometry.ROWS, cols: geometry.COLS, multiRegion: native, playableRect, inventoryRect,
       hud: hudBands(vk, sz, { shop: o.shop !== false }),
-      // Native ACT3 regions are part of a 36×55 map; the own 6×11 region is fitted as before. No extra desktop
-      // zoom — only a short phone gets the small centre zoom (盟约 unchanged).
-      zoom: o.zoom ?? mobileZoom(),
+      // Native prep keeps the own 6×11 scene focus (the 3D extraction only covers it) and zooms in uniformly; a wider
+      // focus stretched the scene. 1.45 makes the field fill the screen more than the old 1.2.
+      zoom: o.zoom ?? (native ? (k === 'prep' ? Math.max(1.45, mobileZoom()) : Math.max(1.2, mobileZoom())) : mobileZoom()),
     });
   }
 

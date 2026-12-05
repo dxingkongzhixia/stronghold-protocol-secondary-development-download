@@ -155,13 +155,13 @@
 
 ## 规程休整期相机（2026-12-05）
 
-官方本地客户端 `level_act3autochess_m01.json` 的 `options.configBlackBoard` 是 **null**，没有自定义相机。
-原实现把 6×11 己方战区 fit 后再 `1.2×` 放大，休整期棋盘过大、顶部裁切；标准 19×21 全景也试过，画面更错
-（owner 反馈），已撤销。
+官方本地客户端 `level_act3autochess_m01.json` 的 `options.configBlackBoard` 是 **null**。但我们的 3D 提取只
+覆盖己方 6×11 区域：把 focus 扩到 19×21，或直接接官方 `left_shop` 相机，都会让场景横向拉伸变扁（owner 反馈
+「地图直接扁了」）。
 
-最终：`render/app.js` 的 native prep 继续用 `regionCameraRect` 的 6×11 完整 fit，桌面不再额外 `1.2×`
-（短屏手机仍用 `mobileZoom`）；placement / 交互不变。`test/render/stage-regions.test.js` 只保留原有的区域
-几何断言。
+最终：保留 `regionCameraRect(..., true)` 的 **6×11 场景 focus**，native prep 等比放大到 **1.45×**（原 1.2）。
+1920 下 tile 约 **118px**，战场更大、不变形，右侧敌方区域在画面边缘可见；placement / 交互仍是完整 6×11
+区域。`test/render/stage-regions.test.js` 只保留原有的区域几何断言。
 
 ## 4. 本地服务
 
