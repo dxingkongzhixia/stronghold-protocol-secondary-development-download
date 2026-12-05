@@ -81,7 +81,7 @@
 // which follows the store).
 
 import { sanitizeVoiceOverrides, voiceLangFor } from './voicePrefs.js';
-import { hubVersion } from './versions.js';
+import { hubVersion, roomVersion } from './versions.js';
 import { PHASE } from '../../shared/constants.js';
 import { mediaUrl } from './media.js';
 import { mirrorRouteUrl, mirrorCandidates } from './assetMirror.js';
@@ -141,30 +141,62 @@ const SKILL_MODE_FILE = /_(d|h|s)\d*\.mp3$/i;
 // ---- pure helpers (unit-tested) -----------------------------------------------------------------------
 
 /**
- * The official version's music pack ids (`var/music`, ui/musicLibrary.js): the season theme for the pre-game and the prep,
- * the 2024 卫戍协议 stage BGM for combat, boss1 / boss2 for 最终攻势 / 隐秘核心. A missing pack falls back through
- * `resolveBgm`'s `lobby:<id>` branch to the committed lobby track, so a checkout without `var/music` still plays.
+ * A version's own music, from its official levels' `bgmEvent` banks (`data/versions/<dir>/waves.json`; the
+ * per-version split is real — 规程 V3_1 and V3_1_1 name different battle banks). The files are the game's own
+ * 128 kbps recordings under `public/assets/audio/bgm/`, so a checkout without the optional `var/music` pack still
+ * plays the right season music. Keys are `ver:<version>:<slot>` (resolved by `resolveBgm`).
+ *
+ * `combat` is indexed like `combatTrackFor`: 0 = rounds 8–13, 1 = rounds 1–7. `boss` / `hidden` are per boss id
+ * with a `default` for ids the official split does not name.
+ * @type {Record<string, { theme: any, combat: any[], unite: any, boss: Record<string, any>, hidden: Record<string, any> }>}
  */
+const BGM_DIR = '/assets/audio/bgm/';
+/** @param {string} stem @param {boolean} [intro] @returns {{ intro?: string, loop: string }} */
+const bgmTrack = (stem, intro = false) => (intro
+  ? { loop: `${BGM_DIR}${stem}_loop.mp3`, intro: `${BGM_DIR}${stem}_intro.mp3` }
+  : { loop: `${BGM_DIR}${stem}_loop.mp3` });
+
 export const VERSION_BGM = Object.freeze({
   'act3autochess@V3_1': Object.freeze({
-    theme: 'music_bg_act3autochess', // Kernel Overflow
-    combat: 'music_bg_act1vautochess', // Restore (the 2024 卫戍协议 stage BGM)
-    boss: 'music_bg_act3autochess_boss1', // Ens Inexorabile
-    hidden: 'music_bg_act3autochess_boss2', // Systematic Violation
+    theme: bgmTrack('m_sys_act3autochess'), // Kernel Overflow
+    // [0] rounds 8–13 (act16main bat2), [1] rounds 1–7 (chernobog)
+    combat: Object.freeze([bgmTrack('m_bat2_act16main', true), bgmTrack('m_bat_chernobog', true)]),
+    unite: bgmTrack('m_bat_corrosion', true),
+    boss: Object.freeze({
+      default: bgmTrack('m_boss1_act3autochess'), // Ens Inexorabile
+      boss_1: bgmTrack('m_bat_ancestor'),
+      boss_2: bgmTrack('m_bat_ancestor'),
+      boss_3: bgmTrack('m_bat_ancestor'),
+      boss_4: bgmTrack('m_bat_abyssalhunters', true),
+      boss_6: bgmTrack('m_bat_vtlionk', true),
+      boss_7: bgmTrack('m_bat_rouge3boss1', true),
+    }),
+    hidden: Object.freeze({
+      default: bgmTrack('m_boss2_act3autochess'), // Systematic Violation
+      boss_8: bgmTrack('m_bat_prtsstage1', true),
+      boss_9: bgmTrack('m_bat_prtsstage1', true),
+      boss_10: bgmTrack('m_bat_prtsstage1', true),
+    }),
+  }),
+  'act3autochess@V3_1_1': Object.freeze({
+    theme: bgmTrack('m_sys_act3autochess'),
+    // [0] rounds 8–13 (sandbox_2 bossbattle), [1] rounds 1–7 (act28side)
+    combat: Object.freeze([bgmTrack('m_bat_sandbox_2_boss'), bgmTrack('m_bat_act28side', true)]),
+    unite: bgmTrack('m_bat_act12side_01', true),
+    boss: Object.freeze({ default: bgmTrack('m_boss1_act3autochess') }),
+    hidden: Object.freeze({ default: bgmTrack('m_boss2_act3autochess') }),
   }),
 });
 
 /**
- * The Hub's track: the player's own 大厅音乐 when one is chosen, else the lobby version's own season theme (规程's
- * Kernel Overflow: VERSION_BGM['act3autochess@V3_1'].theme), else the committed `lobby` track. A missing music pack
- * falls back through `resolveBgm`'s `lobby:<id>` branch, so a checkout without `var/music` still plays.
+ * The Hub's track: the player's own 大厅音乐 when one is chosen, else the lobby version's own season theme
+ * (规程's Kernel Overflow), else the committed `lobby` track.
  * @param {string} track the settings' lobbyMusic id ('' = none chosen)
  * @param {string} version the lobby version (public/js/versions.js hubVersion)
  */
 export function hubLobbyKey(track, version) {
   if (track) return `lobby:${track}`;
-  const pack = VERSION_BGM[version] || null;
-  return pack?.theme ? `lobby:${pack.theme}` : 'lobby';
+  return VERSION_BGM[version]?.theme ? `ver:${version}:theme` : 'lobby';
 }
 
 /**
@@ -174,33 +206,61 @@ export function hubLobbyKey(track, version) {
  * @param {0|1|null} [combatTrack] the round's own 开战 track index into `bgm.combatAlts` (combatTrackFor; omitted ⇒
  *   plain 'combat', i.e. the manifest's default combat track)
  * @param {string|null} [version] m.public.version; defaults to `pub.version`
- * @returns {string|null} 'lobby' | 'prep' | 'combat' | 'combat:<i>' | 'unite' | 'boss' | 'boss:<bossId>' | null
+ * @returns {string|null} 'lobby' | 'prep' | 'combat' | 'combat:<i>' | 'unite' | 'boss' | 'boss:<bossId>'
+ *   | 'ver:<version>:<slot>' | null
  */
 export function bgmKeyFor(route, pub, combatTrack = null, version = pub?.version ?? null) {
-  if (route !== 'game') return route === 'title' || route === 'lobby' || route === 'room' ? 'lobby' : null;
+  if (route !== 'game') {
+    if (route !== 'title' && route !== 'lobby' && route !== 'room') return null;
+    return VERSION_BGM[version]?.theme ? `ver:${version}:theme` : 'lobby';
+  }
   const phase = pub?.phase;
   if (!phase) return 'lobby';
   const pack = VERSION_BGM[version] || null;
-  const packed = (id) => (pack && pack[id] ? `lobby:${pack[id]}` : null);
+  const vkey = (slot) => (pack ? `ver:${version}:${slot}` : null);
   switch (phase) {
     case PHASE.INFO_CHECK: case PHASE.BAND_DRAFT: case PHASE.CUSTOM_CHECK: case PHASE.BATTLE_CHECK: case PHASE.RESULT: case PHASE.LOBBY:
-      return packed('theme') || 'lobby';
+      return vkey('theme') || 'lobby';
     case PHASE.UNITE:
-      // 联防 has its own track: the official `escaped_single` / `escaped_multi` levels declare
-      // `bgmEvent = corrosion` (level_act1autochess_escaped_*.json), so the rescue phase is not the 作战's track.
+      // 联防 has its own track: the official `escaped_single` / `escaped_multi` levels declare the bank
+      // (act3 V3_1: corrosion; V3_1_1: m_bat_act12side_01), so the rescue phase is not the 作战's track.
       // resolveBgm falls back to `bgm.combat` when a manifest predates it.
-      return packed('combat') || 'unite';
+      return vkey('unite') || 'unite';
     case PHASE.COMBAT:
-      // 开战 BGM: the round's own track — 骑士之日 / 无畏者 are fixed per round, not drawn (combatTrackFor)
-      if (pack) return packed('combat');
+      // 开战 BGM: the round's own track — the official split is fixed per round, not drawn (combatTrackFor):
+      // rounds 1–7 = index 1, rounds 8–13 = index 0.
+      if (pack) return vkey(`combat:${combatTrack === 0 ? 0 : 1}`);
       return combatTrack == null ? 'combat' : `combat:${combatTrack ? 1 : 0}`;
     case PHASE.FINAL_ASSAULT:
-      return packed('boss') || (pub.bossId ? `boss:${pub.bossId}` : 'boss');
+      return vkey(`boss:${pub.bossId || ''}`) || (pub.bossId ? `boss:${pub.bossId}` : 'boss');
     case PHASE.HIDDEN_CORE:
-      return packed('hidden') || (pub.hiddenBossId ? `boss:${pub.hiddenBossId}` : pub.bossId ? `boss:${pub.bossId}` : 'boss');
+      return vkey(`hidden:${pub.hiddenBossId || pub.bossId || ''}`)
+        || (pub.hiddenBossId ? `boss:${pub.hiddenBossId}` : pub.bossId ? `boss:${pub.bossId}` : 'boss');
     default:
-      return packed('theme') || 'prep';
+      return vkey('theme') || 'prep';
   }
+}
+
+/**
+ * The version-owned track of a `ver:<version>:<slot>` key, or null when the version / slot is unknown.
+ * @param {string} key
+ * @returns {{ intro: string|null, loop: string }|null}
+ */
+function versionBgmTrack(key) {
+  const rest = key.slice('ver:'.length);
+  const cut = rest.indexOf(':');
+  if (cut < 0) return null;
+  const pack = VERSION_BGM[rest.slice(0, cut)];
+  if (!pack) return null;
+  const slot = rest.slice(cut + 1);
+  let t;
+  if (slot === 'theme') t = pack.theme;
+  else if (slot === 'unite') t = pack.unite || pack.combat?.[1];
+  else if (slot.startsWith('combat:')) t = pack.combat?.[Number(slot.slice('combat:'.length))] ?? pack.combat?.[1];
+  else if (slot.startsWith('boss:')) t = pack.boss?.[slot.slice('boss:'.length)] ?? pack.boss?.default;
+  else if (slot.startsWith('hidden:')) t = pack.hidden?.[slot.slice('hidden:'.length)] ?? pack.hidden?.default ?? pack.boss?.default;
+  if (!t || typeof t.loop !== 'string') return null;
+  return { intro: typeof t.intro === 'string' ? t.intro : null, loop: t.loop };
 }
 
 /**
@@ -215,8 +275,11 @@ export function bgmKeyFor(route, pub, combatTrack = null, version = pub?.version
  * @returns {{ intro: string|null, loop: string }|null}
  */
 export function resolveBgm(manifest, key, library = null) {
+  if (!key) return null;
+  // A version's own music (规程 V3_1 / V3_1_1): committed recordings, no manifest or music pack needed.
+  if (key.startsWith('ver:')) return versionBgmTrack(key);
   const a = manifest?.audio;
-  if (!a || !key) return null;
+  if (!a) return null;
   let t;
   if (key.startsWith('boss:')) t = a.bossBgm?.[key.slice(5)] || a.bgm?.boss;
   else if (key.startsWith('combat:')) t = a.bgm?.combatAlts?.[Number(key.slice('combat:'.length))] || a.bgm?.combat;
@@ -1749,8 +1812,10 @@ export function installAudio(deps) {
           // and the next round moves on by the table. 联防 shares its round ⇒ same key ⇒ the loop keeps playing.
           // The Hub is the one place the player's own 主界面音乐 replaces `lobby` (audio.lobbyKey); a room's own lobby
           // phase and the title screen keep the mode's theme, so the pick never changes what a party hears.
-          audio.playBgm(route === 'lobby' ? hubLobbyKey(audio.lobbyTrack, hubVersion(s.versions))
-            : bgmKeyFor(route, pub, combatTrackFor(pub?.round), pub?.version ?? null));
+          const version = route === 'game' ? pub?.version ?? null : route === 'room' ? roomVersion(s.room) : hubVersion(s.versions);
+          audio.playBgm(route === 'lobby' ? hubLobbyKey(audio.lobbyTrack, version)
+            : route === 'title' ? hubLobbyKey('', version)
+            : bgmKeyFor(route, pub, combatTrackFor(pub?.round), version));
         } catch { /* ignore */ }
       };
       sync(deps.getState());
