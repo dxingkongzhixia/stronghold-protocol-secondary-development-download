@@ -153,6 +153,16 @@
 5. **提交/推送/部署**（需用户明确同意）：`tools/push-assets-relay.mjs` → `tools/push-gitee.mjs -m "..."`；
    静态部署仍需按 runbook。当前生产 build `17033f43dbe4`，默认 `act2autochess`，启用 act2 + V3_1 + V3_1_1。
 
+## 规程休整期相机（2026-12-05）
+
+官方本地客户端 `level_act3autochess_m01.json` 的 `options.configBlackBoard` 是 **null**，没有自定义相机。
+原实现把 6×11 己方战区 fit 后再 `1.2×` 放大，休整期棋盘过大、顶部裁切；标准 19×21 全景也试过，画面更错
+（owner 反馈），已撤销。
+
+最终：`render/app.js` 的 native prep 继续用 `regionCameraRect` 的 6×11 完整 fit，桌面不再额外 `1.2×`
+（短屏手机仍用 `mobileZoom`）；placement / 交互不变。`test/render/stage-regions.test.js` 只保留原有的区域
+几何断言。
+
 ## 4. 本地服务
 
 - fork：`http://localhost:3000`（build `25d54f682363`，含 V3_1_1 + 高 DPI 修复）；
