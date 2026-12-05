@@ -9,14 +9,16 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const INDEX = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/local/fx/index.json'), 'utf8'));
-const CHESS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/versions/act3autochess-v3_1/chess.json'), 'utf8'));
+// Both 规程 builds: V3_1_1's new operators (镜匠 / 截云) are version-only, so a V3_1-only roster would miss them.
+const CHESS = ['data/versions/act3autochess-v3_1/chess.json', 'data/versions/act3autochess-v3_1_1/chess.json']
+  .map((rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8')));
 const PREFABS = INDEX.prefabs || {};
 const FX_ROOT = path.join(ROOT, 'public/assets/local/fx');
 
 /** Unique visible act3 operators and the skill ids their chess records use. */
 export function act3Operators() {
   const out = new Map();
-  const list = Array.isArray(CHESS) ? CHESS : Object.values(CHESS);
+  const list = CHESS.flatMap((chess) => (Array.isArray(chess) ? chess : Object.values(chess)));
   for (const c of list) {
     if (!c || c.isHidden || c.isDiy || !c.charId) continue;
     const e = out.get(c.charId) || { name: c.name, charId: c.charId, skills: new Set() };
