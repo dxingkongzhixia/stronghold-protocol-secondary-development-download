@@ -1160,14 +1160,16 @@
 
 /* ---- official prefab top bar (ui/prefab/hud.js + themes/ac_n_initial): the client's group_hud, scaled so the centre
    keeps its old .52rem height; the bracket frames and plus marks are the event bar's own look ---- */
-.gtop__frame { position: relative; display: flex; align-items: center; justify-content: center; height: .52rem; padding: 0 .06rem; flex: none; }
-.gtop__frame::before, .gtop__frame::after { content: ''; position: absolute; top: 0; bottom: 0; width: .09rem; border: 2px solid rgba(200, 206, 208, .42); pointer-events: none; }
+.gtop__frame { position: relative; display: flex; align-items: center; justify-content: center; height: .64rem; padding: 0 .17rem; flex: none; }
+.gtop__frame::before, .gtop__frame::after { content: ''; position: absolute; top: 0; bottom: 0; width: .12rem; border: 2px solid rgba(200, 206, 208, .42); pointer-events: none; }
 .gtop__frame::before { left: 0; border-right: 0; }
 .gtop__frame::after { right: 0; border-left: 0; }
-.gtop__plus { flex: none; width: .16rem; height: .16rem; margin: 0 .02rem; opacity: .45;
+.gtop__plus { flex: none; width: .2rem; height: .2rem; margin: 0 .05rem; opacity: .45;
   background: linear-gradient(#c8cecf, #c8cecf) center / 100% 1px no-repeat, linear-gradient(#c8cecf, #c8cecf) center / 1px 100% no-repeat; }
-.gtop--pf .gtop__center { height: .52rem; padding: 0; gap: 0; background: none; border-color: transparent; box-shadow: none; }
+.gtop--pf .gtop__center { height: auto; padding: 0; gap: 0; background: none; border-color: transparent; box-shadow: none; }
 .gtop--pf .gtop__center::before { display: none; }
 .gtop__band.gtop__band--pf { display: block; filter: none; position: relative; z-index: 1; }
+.gtop--pf .gtop__plus { display: none; }
+.gtop--pf .gtop__frame::before, .gtop--pf .gtop__frame::after { display: none; }
 .gtop--pf .gtop__frame { z-index: 2; }
-.gtop--pf ~ .gm__bonds { z-index: 2; }
+.gtop--pf ~ .gm__bonds { top: 1.36rem; z-index: 2; }

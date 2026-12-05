@@ -12,8 +12,8 @@
 - **拖动已浏览器实测**：规程 V3_1_1、`大嘴莫布 · 全场聚焦`（COMMON_CHESS、cost 1）。
   拖动出现橙色 chevron 箭头；有效目标薄荷高亮；悬停目标格橙色；松手命中后技能生效，按钮变为 `×0` 并禁用。
 - **顶栏已移植**：`ui/prefab/hud.js` + `themes/ac_n_initial` / `ac_n_iron` + `shared/uiTheme.js` 的
-  `OFFICIAL_THEMES`；`ui/hud.js TopBar` 在盟约与规程共用，`group_hud` 以 `0.52/0.68 ≈ 0.765` 缩放，
-  `.gtop__center` 高度仍是 **0.52rem**。休整期 / 战斗期分别显示官方 resting / battle 状态。
+  `OFFICIAL_THEMES`；`ui/hud.js TopBar` 在盟约与规程共用，`group_hud` 使用官方 `1.44×` 比例，
+  `.gtop__center` 高度随 prefab（约 0.9792rem），顶部盟约条下移到 1.36rem。休整期 / 战斗期分别显示官方 resting / battle 状态。
 - **版本隔离**：`game.js` 的 `BandSkill` 渲染额外加 `versionById(pub?.version)?.family === 'regulation'` 守卫。
 - **新增测试**：`test/ui/band-aim.test.js`（aimPath / insidePoly）、`test/ui/official-theme.test.js`
   （officialThemeById / officialAssetUrl，含 `/assets/~<hash>/…` 路径）+ `test/ui/band-skill.test.js` 的
@@ -105,8 +105,8 @@
   我们的 fork 这两个文件与主线**同大小且导出齐全**（`PrefabView` / `buildPose` / `layoutPrefab` / `scriptRef` 都在），
   所以 `prefab/hud.js` 可以直接拷。
 - 主线 `group_hud` 官方尺寸 **510×68**（`prefabs.json`），`OFFICIAL_SCALE = 1.44` → 渲染约 **7.344rem × 0.9792rem**。
-  我们现有 `.gtop__center` 高度只有 **0.52rem**。要满足「占地和以前一样」，不能直接 1.44×，需要按高度缩放，
-  例如 `0.52 / 0.68 ≈ 0.765`（此时宽约 3.9rem），或另定一个能放进现有槽位的比例；**不要**把顶栏撑高。
+  最初为了「占地和以前一样」压到 `0.765`（宽约 3.9rem），owner 反馈**太小**；现改为官方 `1.44×`，
+  顶部盟约条 `.gm__bonds` 同步下移到 **1.36rem**（与主线一致）避免被顶栏压住。
 - 主线 prefab 顶栏的配套 CSS 在 `public/css/screens/game-reghud.css` 约 395–440 行：
   `.pf*` 基础类、`.gtop__band--pf`、`.gtop--pf .gtop__plus`、`.gtop__frame::before/after`、
   `.gtop__clock--pf`、`.pfclock`、`.readybtn--pf`、`.readywrap--pf`、`.gtop--pf ~ .gm__bonds` 等。
@@ -142,7 +142,7 @@
    - 在 `shared/uiTheme.js` 补 `OFFICIAL_THEMES` + `officialThemeById()`。
    - 在 `public/js/ui/hud.js` 的 `TopBar` 接入 `usePrefabPack(..., 'ac_n_initial', { includeDefault: true })`、
      `packHud`、`RegHudBand`、`RegCountdown`、`RegReadyFace`、`cornerOffset`；采用主线 center 结构，
-     但把 prefab 比例压到现有 `.gtop__center` 高度（0.52rem）内，保持顶栏占地不变；盟约/规程共用。
+     使用官方 `1.44×` 比例（owner 反馈 0.765× 太小后改定），顶部盟约条下移到 1.36rem；盟约/规程共用。
    - 拷 `game-reghud.css` 的 `.pf*` 与 `.gtop--pf*` 规则；不要再引入主线完整主题设置。
 3. **版本隔离测试**：
    - 默认盟约：`data/bands.json` 0 个 ACTIVE；`BandSkill` 不渲染。

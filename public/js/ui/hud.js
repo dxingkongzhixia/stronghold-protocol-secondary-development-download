@@ -46,8 +46,8 @@ import { RegHudBand, packHud } from './prefab/hud.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 
-/** The official group_hud root is 68 units tall; this keeps the centre bar at its previous .52rem height. */
-const PREFAB_BAR_SCALE = 0.52 / 0.68;
+/** The official group_hud root is 68 units tall; the prefab HUD uses its official 1.44× scale. */
+const PREFAB_BAR_SCALE = 1.44;
 
 /**
  * 规程 HUD mark: the season label (规程·序列Ⅰ) and the room's mode name (规程等级7 / 险境), null for the default
