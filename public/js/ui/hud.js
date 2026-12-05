@@ -535,7 +535,7 @@ export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, 
           <${PingPill} ms=${conn?.ping} online=${conn?.status === 'online'} />
           <${SpectatorPill} spectators=${spectators} myId=${myId} isHost=${isHost} onRemove=${onRemoveSpectator} />
         </div>
-        ${pub?.difficulty ? html`<${DifficultyTag} difficulty=${pub.difficulty} size="sm" />` : null}
+        ${pub?.difficulty && !versionMark ? html`<${DifficultyTag} difficulty=${pub.difficulty} size="sm" />` : null}
         ${versionMark ? html`<span class="gtop__version" data-testid="version-mark"
           title=${versionMark.level ? `${t(versionMark.label)} · ${versionMark.level}` : t(versionMark.label)}><b>${t(versionMark.label)}</b>${versionMark.level ? html`<span class="t-dim"> · ${versionMark.level}</span>` : null}</span>` : null}
         <${UnofficialMark} room=${room} compact=${true} class="gtop__mod" />
