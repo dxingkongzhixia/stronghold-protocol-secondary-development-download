@@ -13,7 +13,7 @@
   拖动出现橙色 chevron 箭头；有效目标薄荷高亮；悬停目标格橙色；松手命中后技能生效，按钮变为 `×0` 并禁用。
 - **顶栏已移植**：`ui/prefab/hud.js` + `themes/ac_n_initial` / `ac_n_iron` + `shared/uiTheme.js` 的
   `OFFICIAL_THEMES`；`ui/hud.js TopBar` 在盟约与规程共用，`group_hud` 用 `0.9×` 比例（约 459×61px @1920，
-  接近按钮高度），顶部盟约条下移到 1rem。休整期 / 战斗期分别显示官方 resting / battle 状态。
+  接近按钮高度），顶部盟约条下移到 .9rem。休整期 / 战斗期分别显示官方 resting / battle 状态。
 - **版本隔离**：`game.js` 的 `BandSkill` 渲染额外加 `versionById(pub?.version)?.family === 'regulation'` 守卫。
 - **新增测试**：`test/ui/band-aim.test.js`（aimPath / insidePoly）、`test/ui/official-theme.test.js`
   （officialThemeById / officialAssetUrl，含 `/assets/~<hash>/…` 路径）+ `test/ui/band-skill.test.js` 的
@@ -106,7 +106,7 @@
   所以 `prefab/hud.js` 可以直接拷。
 - 主线 `group_hud` 官方尺寸 **510×68**（`prefabs.json`），`OFFICIAL_SCALE = 1.44` → 渲染约 **7.344rem × 0.9792rem**。
   尺寸来回试过：`0.765×` owner 反馈太小；`1.44×` 又太大、挡住棋盘；最终 **`0.9×`**（约 459×61px @1920，
-  接近按钮高度），顶部盟约条 `.gm__bonds` 下移到 **1rem**，避免被顶栏压住。
+  接近按钮高度），顶部盟约条 `.gm__bonds` 下移到 **.9rem**，避免被顶栏压住。
 - 主线 prefab 顶栏的配套 CSS 在 `public/css/screens/game-reghud.css` 约 395–440 行：
   `.pf*` 基础类、`.gtop__band--pf`、`.gtop--pf .gtop__plus`、`.gtop__frame::before/after`、
   `.gtop__clock--pf`、`.pfclock`、`.readybtn--pf`、`.readywrap--pf`、`.gtop--pf ~ .gm__bonds` 等。
@@ -142,7 +142,7 @@
    - 在 `shared/uiTheme.js` 补 `OFFICIAL_THEMES` + `officialThemeById()`。
    - 在 `public/js/ui/hud.js` 的 `TopBar` 接入 `usePrefabPack(..., 'ac_n_initial', { includeDefault: true })`、
      `packHud`、`RegHudBand`、`RegCountdown`、`RegReadyFace`、`cornerOffset`；采用主线 center 结构，
-     但 band 用 `0.9×`（接近按钮高度，而非主线的 1.44× 大横幅），顶部盟约条下移到 1rem；盟约/规程共用。
+     但 band 用 `0.9×`（接近按钮高度，而非主线的 1.44× 大横幅），顶部盟约条下移到 .9rem；盟约/规程共用。
    - 拷 `game-reghud.css` 的 `.pf*` 与 `.gtop--pf*` 规则；不要再引入主线完整主题设置。
 3. **版本隔离测试**：
    - 默认盟约：`data/bands.json` 0 个 ACTIVE；`BandSkill` 不渲染。
