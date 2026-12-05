@@ -4,7 +4,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { GEO } from '../../shared/constants.js';
-import { tileSlot, pieceSlot, pieceTile, resolveDrop, isLegal, sameSlot, createDragController, dragStandTile } from '../../public/js/render/drag.js';
+import { tileSlot, pieceSlot, pieceTile, benchGeo, resolveDrop, isLegal, sameSlot, createDragController, dragStandTile } from '../../public/js/render/drag.js';
 
 describe('slots & targets', () => {
   test('tileSlot classifies hand, temp, board and everything else', () => {
@@ -42,6 +42,16 @@ describe('slots & targets', () => {
     assert.equal(isLegal(() => true, { kind: 'item' }, { area: 'temp', idx: 0 }, native), true);
     assert.deepEqual(resolveDrop({ piece: { kind: 'item' }, from: { area: 'hand', idx: 0 }, tile: { row: 1, col: 4 },
       overCanvas: true, canPlace: () => true, geo: native }), { kind: 'drop', target: { area: 'temp', idx: 0 } });
+  });
+
+  test('benchGeo maps the current region slots for the underframe', () => {
+    const slots = { handRow: 0, handC0: 35, handSize: 10, tempRow: 1, tempC0: 39, tempSize: 5 };
+    const geo = benchGeo(slots, GEO);
+    assert.deepEqual(pieceTile({ area: 'hand', idx: 2 }, geo), { row: 0, col: 37 });
+    assert.deepEqual(pieceTile({ area: 'temp', idx: 1 }, geo), { row: 1, col: 40 });
+    assert.deepEqual(pieceTile({ area: 'board', row: 3, col: 5 }, geo), { row: 3, col: 5 });
+    assert.equal(pieceTile({ area: 'hand', idx: 2 }, GEO).row, GEO.HAND_ROW, 'the legacy default is untouched');
+    assert.equal(benchGeo(null, GEO), GEO);
   });
 
   test('pieceSlot / pieceTile for hand, temp, board', () => {

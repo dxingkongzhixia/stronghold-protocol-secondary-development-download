@@ -116,7 +116,7 @@ import { StandInTags } from './game/standInTags.js';
 import { needsFacing, facingIntent, previewGrid, previewRecord, pieceDir, underframeActions, retreatSlot, itemDestroyable, rangeTiles } from '../ui/facing.js';
 import { EquipReplaceDialog, replaceRequest, replaceIntent } from '../ui/equipReplace.js';
 import { pauseAvailable, isPaused, frozenNow } from '../ui/matchStatus.js';
-import { pieceTile } from '../render/drag.js';
+import { pieceTile, benchGeo } from '../render/drag.js';
 import { FOLD_CAMERA_MS } from '../render/app/tune.js';
 import {
   phaseMode, phaseBanner, isCombatPhase, showDeadPill, isBossPhase, placementContext, canPlace, boardTargets, dropIntent,
@@ -1517,7 +1517,9 @@ function MatchScreen() {
   // the selected piece's underframe on screen: the detail card docks on the side away from it (user playtest #2
   // item 8 — at some aspect ratios a bench unit's 出售 sat under the left card); the underframe is drawn above every
   // panel anyway (css z-index), this keeps it visible too
-  const ufTile = selEntry && editable && showPrep ? pieceTile(selEntry) : null;
+  const prepSlots = (() => { try { return view?.prepSlots?.() || null; } catch { return null; } })();
+  const bench = benchGeo(prepSlots, GEO);
+  const ufTile = selEntry && editable && showPrep ? pieceTile(selEntry, bench) : null;
   const ufGeo = useTileScreen(view, ufTile ? ufTile.row : null, ufTile ? ufTile.col : null);
   // the gold tile of an armed merge card (mergeAt): the detail card the first tap opened docks away from it (QA 6b — at
   // 1920×1080 the left card covered half of a target tile in the leftmost legal column)
@@ -1956,10 +1958,10 @@ function MatchScreen() {
         onBond=${(id) => openBond(id, detailOwner, 'detail')} />` : null}
 
       ${selEntry && editable && !facing && !drag && showPrep ? html`<${Underframe} key=${sel.uid} view=${view} uid=${sel.uid}
-        row=${pieceTile(selEntry)?.row} col=${pieceTile(selEntry)?.col} actions=${underframeActions(placeCtx, sel.uid)} busy=${selBusy}
+        row=${pieceTile(selEntry, bench)?.row} col=${pieceTile(selEntry, bench)?.col} actions=${underframeActions(placeCtx, sel.uid)} busy=${selBusy}
         name=${(selEntry.piece.kind === 'item' ? gd.item(selEntry.piece.id) : selEntry.piece.kind === 'token' ? gd.token(selEntry.piece.id) : ownShown(selEntry.piece.id))?.name || ''}
         onRetreat=${retreatSel} onSell=${sellSel} onDestroy=${sellSel}
-        onRotate=${() => { const pt = selEntry && pieceTile(selEntry); if (pt) openFacingRef.current?.(selEntry, { area: 'board', row: pt.row, col: pt.col }); }} />` : null}
+        onRotate=${() => { const pt = selEntry && pieceTile(selEntry, bench); if (pt) openFacingRef.current?.(selEntry, { area: 'board', row: pt.row, col: pt.col }); }} />` : null}
     </div>
 
     ${hasOffers && !sp && !personalChoice ? html`<${OfferOverlay} pub=${pub} myId=${myId} readOnly=${spectator || !alive} onAction=${actions.offer} />` : null}

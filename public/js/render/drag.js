@@ -43,6 +43,27 @@ export function pieceTile(piece, geo = GEO) {
   return null;
 }
 
+/**
+ * The bench geometry of the current region: `view.prepSlots()` (native maps: hand row 0 / temp row 1,
+ * cols of the own region) over the legacy GEO fallback. The underframe and the piece drop use it so a
+ * bench piece's 撤退/出售 buttons follow its real slot, not 盟约's row 7/8.
+ * @param {{ handRow?: number, handC0?: number, handSize?: number, tempRow?: number, tempC0?: number, tempSize?: number }|null} slots
+ * @param {{ HAND_ROW:number, HAND_C0?:number, HAND_SIZE:number, TEMP_ROW:number, TEMP_C0:number, TEMP_SIZE:number }} geo
+ */
+export function benchGeo(slots, geo = GEO) {
+  if (!slots || typeof slots !== 'object') return geo;
+  const pick = (value, fallback) => (Number.isInteger(value) ? value : fallback);
+  return {
+    ...geo,
+    HAND_ROW: pick(slots.handRow, geo.HAND_ROW),
+    HAND_C0: pick(slots.handC0, geo.HAND_C0 ?? 0),
+    HAND_SIZE: pick(slots.handSize, geo.HAND_SIZE),
+    TEMP_ROW: pick(slots.tempRow, geo.TEMP_ROW),
+    TEMP_C0: pick(slots.tempC0, geo.TEMP_C0),
+    TEMP_SIZE: pick(slots.tempSize, geo.TEMP_SIZE),
+  };
+}
+
 /** The slot a piece occupies, in protocol target form (temp slots → { area: 'temp', idx }). */
 export function pieceSlot(piece) {
   if (!piece || typeof piece !== 'object') return null;
