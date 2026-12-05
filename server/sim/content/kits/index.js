@@ -175,9 +175,9 @@ export const OPERATOR_KIT_FILES = Object.freeze([
 ]);
 
 /**
- * Operator kits keyed by charId for another official version (ops/ver-<codename>.js): merged into KITS but not
- * KITTED_CHARS (a DIY pick offers the default pool). act3autochess reuses chess ids, so its operators resolve here by
- * charId. A new version operator kit is appended and its charId leaves PENDING_KIT_CHARS.
+ * Operator kits keyed by charId for another official version (ops/ver-<codename>.js): merged into KITS; a version
+ * operator is offered to a 自选 pool only when its charId is listed in VERSION_DIY_CHARS below (a default-version DIY
+ * pick keeps the default pool). act3autochess reuses chess ids, so its operators resolve here by charId.
  */
 export const VERSION_KIT_FILES = Object.freeze([
   'ver-aurora.js',
@@ -222,6 +222,9 @@ export const VERSION_KIT_FILES = Object.freeze([
   'ver-mitm.js',
   'ver-hbound.js',
   'ver-nothin.js',
+  // 规程 V3_1_1's 2026-12-02 自选 pick 莫菲丝 (a version-only owned-6★): KITTED_CHARS below admits the version kits
+  // too, so the V3_1_1 picker offers her while the default 盟约 pool (which does not list her) stays untouched.
+  'ver-morphs.js',
 ]);
 
 /**
@@ -432,8 +435,15 @@ export const STANDIN_KITS = Object.freeze(Object.assign({}, ...STANDIN_MODULES.m
 /** The 自选 operator kits: owned-6★ charId → kit builder, in OPERATOR_KIT_FILES order. */
 export const OPERATOR_KITS = Object.freeze(Object.assign({}, ...OPERATOR_MODULES.map(registryOf)));
 
-/** Version charId kits (`ops/ver-*.js`), in VERSION_KIT_FILES order. Not part of KITTED_CHARS. */
+/** Version charId kits (`ops/ver-*.js`), in VERSION_KIT_FILES order. */
 export const VERSION_KITS = Object.freeze(Object.assign({}, ...VERSION_MODULES.map(registryOf)));
+
+/**
+ * Version kits that are also 自选 picks of their own version's `diy.ownedPool` (e.g. 规程 V3_1_1's 莫菲丝).
+ * They are added to KITTED_CHARS so the version's picker offers them; every other version kit stays a shop-only
+ * kit and keeps the default 自选 pool unchanged.
+ */
+export const VERSION_DIY_CHARS = Object.freeze(['char_4152_morphs']);
 
 /**
  * The merged kit registry: baseChessId → (bb, chess, def) => Kit, tier 1 … tier 6, then the stand-ins' charIds, then
@@ -443,7 +453,9 @@ export const KITS = Object.freeze(Object.assign({}, ...TIER_KITS, STANDIN_KITS, 
 
 /**
  * Every character a 自选 pick may field with a faithful kit: the 预备干员 (GENERIC_KIT_CHARS), the stand-ins with a kit
- * file and the operators of OPERATOR_KIT_FILES whose file loaded. The `kitted` option of shared/diy.js diyPool /
- * validateDiyPicks.
+ * file, the operators of OPERATOR_KIT_FILES, and the version kits explicitly listed in VERSION_DIY_CHARS (a version kit
+ * whose operator the active data's pool does not list is filtered out by diyPool). The `kitted` option of shared/diy.js
+ * diyPool / validateDiyPicks.
  */
-export const KITTED_CHARS = Object.freeze([...new Set([...GENERIC_KIT_CHARS, ...Object.keys(STANDIN_KITS), ...Object.keys(OPERATOR_KITS)])]);
+export const KITTED_CHARS = Object.freeze([...new Set([...GENERIC_KIT_CHARS, ...Object.keys(STANDIN_KITS),
+  ...Object.keys(OPERATOR_KITS), ...VERSION_DIY_CHARS.filter((id) => KITS[id])])]);

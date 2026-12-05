@@ -215,6 +215,8 @@ const PRIORITY_FNS = {
   // 攻城手 trait "优先攻击重量最重的敌人" (早露 / 提丰: kits/ops/op-poca.js, op-typhon.js): the highest current 重量等级
   // (Unit.weight: massLevel with 失重 etc.) first, the usual order after that
   heaviest: (e) => -e.weight,
+  // 莫菲丝 S2 "莫菲丝优先攻击噩梦中的敌人" (kits/ops/op-morphs.js): the nightmare flag first, then its usual order
+  nightmare: (e) => (e.s.flags.nightmare ? 0 : 1),
 };
 
 /**

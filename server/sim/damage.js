@@ -167,9 +167,14 @@ export function redirectShare(amount, own, cuts) {
   return amount * (o / sum);
 }
 
-/** 沉睡 (ba.sleep "无敌且无法行动"): only attackers whose profile has `hitSleep` (or `ignoreSleep` damage) reach a sleeper. */
+/**
+ * 沉睡 (ba.sleep "无敌且无法行动"): only attackers whose profile has `hitSleep` (or `ignoreSleep` damage) reach a sleeper.
+ * 噩梦 (莫菲丝 S2) holds the sleep flags too, but its damage must reach the `hpDamage` hook: the kit accumulates it
+ * toward the 40 %-max-HP wake threshold and cancels the HP loss there (PRTS 噩梦 备注).
+ */
 function sleepBlocks(target, source, dmg) {
-  return !!target.s.flags.sleep && !dmg.ignoreSleep && !(source && source.profile && source.profile.hitSleep);
+  return !!target.s.flags.sleep && !target.s.flags.nightmare && !dmg.ignoreSleep
+    && !(source && source.profile && source.profile.hitSleep);
 }
 
 /**

@@ -10,7 +10,7 @@ import { loadData } from '../../server/data.js';
 import { DataSource } from '../../server/sim/simdata.js';
 import { setGameData } from '../../server/sim/content/support/index.js';
 import { KITS, officialKitKey, skillSpecSource } from '../../server/sim/content/index.js';
-import { VERSION_KITS } from '../../server/sim/content/kits/index.js';
+import { VERSION_KITS, VERSION_DIY_CHARS } from '../../server/sim/content/kits/index.js';
 import { makeBattle } from '../helpers/battleHarness.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -43,6 +43,7 @@ function numbersIn(obj, out = [], depth = 0) {
 test('the version charId kits author every skill of their act3 operator, and its shop skill casts', (t) => {
   t.after(() => setGameData(null));
   for (const charId of Object.keys(VERSION_KITS)) {
+    if (VERSION_DIY_CHARS.includes(charId)) continue; // a version 自选 pick, not a normal shop chess (op_morphs.test.js)
     // a kit belongs to the sub-version that carries its operator (V3_1 or V3_1_1)
     const data = VERSION_DATA.find((d) => chessId(d, charId, false));
     assert.ok(data, `${charId}: a normal chess in act3`);
@@ -81,9 +82,11 @@ test('the version charId kits author every skill of their act3 operator, and its
   }
 });
 
-test('a version kit is not offered as a default-version DIY pick (KITTED_CHARS unchanged)', async () => {
+test('a version kit is not offered as a default-version DIY pick, except an explicit version DIY pick', async () => {
   const { KITTED_CHARS } = await import('../../server/sim/content/kits/index.js');
-  for (const charId of Object.keys(VERSION_KITS)) assert.equal(KITTED_CHARS.includes(charId), false, charId);
+  for (const charId of Object.keys(VERSION_KITS)) {
+    assert.equal(KITTED_CHARS.includes(charId), VERSION_DIY_CHARS.includes(charId), charId);
+  }
 });
 
 test('batch 1–9 numbers: the stat/damage specs carry the blackboard values', (t) => {

@@ -56,6 +56,10 @@ export const FLAG_KEYS = Object.freeze([
   // 放逐 (our 本源近卫's 放逐舱): 无敌 and moved by hand to the cabin — the flag marks the state, the invulnerable flag is
   // the engine 无敌; `Unit.isFlying` is unaffected (banished enemies keep their motion).
   'banish',
+  // 噩梦 (莫菲丝 S2, PRTS 术语: 沉睡组合): unable to act / unblockable like sleep, but it still takes damage so the
+  // nightmare can accumulate the 40 %-max-HP wake threshold (damage.js sleepBlocks skips a `nightmare` sleeper;
+  // the kit's hpDamage hook absorbs the HP loss). Never an engine 异常状态: no 抵抗 / cleanse, applied by the kit.
+  'nightmare',
 ]);
 
 /**

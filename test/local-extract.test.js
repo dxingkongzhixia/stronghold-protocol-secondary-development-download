@@ -7,7 +7,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,20 +61,24 @@ describe('extract.py helpers (no UnityPy needed)', { skip: !PY && 'no python3' }
     assert.equal(tokenSpines.sub, 'spine/token');
     assert.equal(enemySpines.sub, 'spine/enemy');
     // the trap's Spine lives in the token packs but the client resolves it as an enemy (enemies[id].spineLocal):
-    // it is its own list, written under spine/enemy/, never one of the 40 token overlays
+    // it is its own list, written under spine/enemy/, never one of the 41 token overlays
     assert.equal(tokenEnemySpines.sub, 'spine/enemy');
     assert.deepEqual(tokenEnemySpines.ids, ['trap_258_rgcssm']);
     assert.ok(!tokenSpines.ids.includes('trap_258_rgcssm'), 'not a spine/token model');
     // every listed id is a token of the game data without a web model (data/assets.json tokens[id].spine), sorted, unique
     const ids = tokenSpines.ids;
-    assert.equal(ids.length, 40);
+    assert.equal(ids.length, 41);
     assert.deepEqual([...ids].sort(), ids);
     assert.equal(new Set(ids).size, ids.length);
     const tokens = JSON.parse(readFileSync(path.join(ROOT, 'data/tokens.json'), 'utf8'));
     const backups = JSON.parse(readFileSync(path.join(ROOT, 'data/backups.json'), 'utf8'));
+    // version-only 自选 summons (规程 V3_1_1's 莫菲丝's 卡尔顿) live in that version's backups, not the default one
+    const versionBackups = readdirSync(path.join(ROOT, 'data/versions'), { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => { try { return JSON.parse(readFileSync(path.join(ROOT, 'data/versions', d.name, 'backups.json'), 'utf8')).tokens || {}; } catch { return {}; } });
     const web = JSON.parse(readFileSync(path.join(ROOT, 'data/assets.json'), 'utf8')).tokens;
     for (const id of ids) {
-      assert.ok(tokens[id] || backups.tokens[id], `${id}: a token of the game data`);
+      assert.ok(tokens[id] || backups.tokens[id] || versionBackups.some((t) => t[id]), `${id}: a token of the game data`);
       if (id === 'token_10031_swire2_gdtrap') assert.ok(web[id]?.spine, 'champagne has a web skin fallback');
       else assert.equal(web[id]?.spine, undefined, `${id}: no web model`);
     }

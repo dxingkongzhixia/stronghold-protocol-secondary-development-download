@@ -215,3 +215,5 @@ node --test
 + 日语语音抽取 + 计数更新 + 两处引擎补充（命中率降低 / 高台条件）。照抄改字段即可。
 
 **克莱门莎**（`docs/MATCHMAKING.md` §37，2026-10-09）= `CUSTOM_CHESS` 一条（tier 6 / 阿戈尔·不屈·协防干员 / `act1autochess_gar_eff_attrByBond`）+ `kits/ops/chess_char_4231_clemnt-clemnt.js` 一个 kit（S1/S2/S3 + 两天赋）+ `professions.js` 新增 `primguard` 分支 + **三处引擎补充**（`banish` / `banishGroup`、`disarmForce`、漩涡）+ `07-assets.json` 一条 + 语音（客户端无 → PRTS CN）+ 本地 fx 抽取 + 计数 / golden 更新。她的缓存是**最小合并**（§1.1），因为上线当日本地缓存还没有她。
+
+**莫菲丝**（规程 V3_1_1，2026-12-02）= 版本级自选示例：她是 V3_1_1 `backups.json` `diy.ownedPool` 的六星，但不在默认 `data/backups.json`，因此 **不是 `CUSTOM_CHESS`**，而是 `kits/ops/ver-morphs.js` + `VERSION_KIT_FILES`；`KITTED_CHARS` 也包含 `VERSION_KITS`，自有版本池列出她时客户端才会显示，默认盟约不变。kit 覆盖塑灵术师特性、卡尔顿召唤/堆叠/重生、碰碰撞圆舞曲、S1/S2/S3（含噩梦与伤害转移）；`buff.js` 的 `nightmare` 标志 + `damage.js` 的睡眠伤害放行 + `targeting.js` 的 `nightmare` 优先级是本次引擎补充。美术：本地客户端 `charpack` / `chararts` + token Spine；FX 用 `--only fx` 的临时输出 + `charpack`/`[uc]skills` alias bundle 提取 operator unit / 3 skills / 3 projectiles（**别在仓库原地跑**），再合并 `index.json` / `textures.json` / `data/local-fx.json`。测试：`test/content/op_morphs.test.js`；`kits_layout` / `setup-local-freshness` 的版本套件计数同步。
