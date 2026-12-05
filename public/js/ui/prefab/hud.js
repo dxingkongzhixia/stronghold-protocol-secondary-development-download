@@ -1,8 +1,8 @@
-﻿// 瑙勭▼ HUD pieces drawn from the active official theme pack (涔岃惃鏂綈蹇冨洟, 鍙湶甯屽皵; ac_n_initial keeps the hand-made
+// 规程 HUD pieces drawn from the active official theme pack (乌萨斯齐心团, 可露希尔; ac_n_initial keeps the hand-made
 // HUD of PR #643 / #827): the top bar (group_hud), the countdown (panel_countdown) and the ready button
 // (panel_prep_ready). The values go where the client's own controllers put them, found by their field names in
-// prefabs.json (`_roundText`, `_playerHpText`, `_enemyCurCountText`, `_bossHpSlider`, `_textCountDown`, 鈥?, and each
-// state is the prefab's status driver entry (hud_rest_settled 鈥? countdown / cd_color_last / content_timer 鈥? or the
+// prefabs.json (`_roundText`, `_playerHpText`, `_enemyCurCountText`, `_bossHpSlider`, `_textCountDown`, …), and each
+// state is the prefab's status driver entry (hud_rest_settled …, countdown / cd_color_last / content_timer …) or the
 // ready button's own switch clip, drawn at the end of its clips (ui/prefab/anim.js applyStatuses).
 
 import { useMemo, useRef } from '../../../vendor/hooks.module.js';
@@ -13,14 +13,14 @@ import { isCombatPhase, isBossPhase, prepCapsuleLabel, bossFrac } from '../gameL
 import { PrefabView, buildPose } from './view.js';
 import { scriptRef, layoutPrefab } from './layout.js';
 
-/** Official units 鈫?our rem at the official size (the client draws its ~1334-unit canvas 1.44脳 at 16:9). */
+/** Official units → our rem at the official size (the client draws its ~1334-unit canvas 1.44× at 16:9). */
 export const OFFICIAL_SCALE = 1.44;
 
 /** @param {any} root @param {string} field */
 const ref = (root, field) => scriptRef(root, field);
 
 /**
- * The top bar's mid-screen status for a phase: hud_boss_settled (final assault / hidden core), hud_coop (鑱旈槻: the
+ * The top bar's mid-screen status for a phase: hud_boss_settled (final assault / hidden core), hud_coop (联防: the
  * prefabs have no settled variant), hud_battle_settled (other combat, and settling with a kill count), else
  * hud_rest_settled.
  * @param {string|undefined} phase @param {any} hud
@@ -54,7 +54,7 @@ export function hudBinds(prefab, v) {
   put(ref(prefab, '_lostHpText'), v.pending > 0 ? `-${v.pending}` : '');
   const killed = String(v.hud?.resolved ?? v.hud?.killed ?? 0);
   const total = v.hud?.total != null ? String(v.hud.total) : '--';
-  // the battle, 鑱旈槻 and boss panels each have their own controller with the same field names
+  // the battle, 联防 and boss panels each have their own controller with the same field names
   for (const key of ['_normalPanel', '_helpPanel', '_bossPanel']) {
     const panelId = ref(prefab, key);
     const panel = panelId != null ? findId(prefab, panelId) : null;
@@ -84,15 +84,15 @@ function findId(root, id) {
   return null;
 }
 
-/** Texts that have no controller: the round title, the stage words, the n/m splitter. textId 鈫?our words. */
+/** Texts that have no controller: the round title, the stage words, the n/m splitter. textId → our words. */
 function staticText(node, phase) {
   const id = node?.text?.textId || '';
-  if (id.endsWith('HUD_ROUND_TEXT')) return t('鍥炲悎');
+  if (id.endsWith('HUD_ROUND_TEXT')) return t('回合');
   if (id.endsWith('HUD_REST_STAGE_TIP')) return prepCapsuleLabel(phase);
-  if (id.endsWith('HUD_BATTLE_STAGE_TIP')) return t('寮€濮嬩綔鎴?);
-  if (id.endsWith('HUD_HELP_STAGE_TIP')) return t('鑱旈槻寮€濮?);
-  if (id.endsWith('PREP_READY')) return t('鍑嗗灏辩华');
-  if (id.endsWith('PREP_CANCEL_READY')) return t('鍙栨秷鍑嗗');
+  if (id.endsWith('HUD_BATTLE_STAGE_TIP')) return t('开始作战');
+  if (id.endsWith('HUD_HELP_STAGE_TIP')) return t('联防开始');
+  if (id.endsWith('PREP_READY')) return t('准备就绪');
+  if (id.endsWith('PREP_CANCEL_READY')) return t('取消准备');
   if (node?.name === 'text_split' || node?.name === 'text_splitter') return '/';
   return null;
 }
@@ -120,7 +120,7 @@ export function RegHudBand({ pack, phase, round, lp, pending, hud, miss, boss, s
 }
 
 /**
- * Countdown statuses: the timer or the 銆宑ontinue銆?picture once the own seat is ready ([ASSUMED] what ready_continue
+ * Countdown statuses: the timer or the 「continue」 picture once the own seat is ready ([ASSUMED] what ready_continue
  * is for), the last-seconds colour from warnAt, the timer or the single picture (no time limit: the solo rest).
  * @param {{ remain: number|null, ready: boolean, warnAt?: number }} v
  */
@@ -134,7 +134,7 @@ export function countdownStatus({ remain, ready, warnAt = 10 }) {
 
 /**
  * @param {{ pack: any, remain: number|null, total?: number|null, ready?: boolean, still?: boolean, warnAt?: number, prefabKey?: string }} props
- *   prefabKey: panel_countdown (the top right), or panel_countdown_effect_choose (涔岃惃鏂綈蹇冨洟's 鏈哄彉 pick)
+ *   prefabKey: panel_countdown (the top right), or panel_countdown_effect_choose (乌萨斯齐心团's 机变 pick)
  */
 export function RegCountdown({ pack, remain, total = null, ready = false, still = false, warnAt = 10, prefabKey = 'panel_countdown', scale = OFFICIAL_SCALE }) {
   const prefab = pack?.doc?.prefabs?.[prefabKey];
@@ -161,7 +161,7 @@ export function RegCountdown({ pack, remain, total = null, ready = false, still 
 const CD_HIDE = Object.freeze(['root_sp']);
 
 /**
- * The ready button's picture: btn_ready_switch at its end when ready (鍙栨秷鍑嗗), at its start when not (鍑嗗灏辩华).
+ * The ready button's picture: btn_ready_switch at its end when ready (取消准备), at its start when not (准备就绪).
  * The player list under it stays hidden (its rows are another prefab).
  * @param {{ pack: any, ready: boolean, still?: boolean }} props
  */
@@ -184,7 +184,7 @@ export function RegReadyFace({ pack, ready, still = false, scale = OFFICIAL_SCAL
 
 /**
  * Where the ready button sits on the countdown: both prefabs' roots stretch over the same top-right holder in the
- * official HUD ([ASSUMED] one point: it puts 鍙湶甯屽皵's button over the lower TV and 涔岃惃鏂綈蹇冨洟's under the tubes, as
+ * official HUD ([ASSUMED] one point: it puts 可露希尔's button over the lower TV and 乌萨斯齐心团's under the tubes, as
  * the theme previews show). Rem offset of the ready face's box from the countdown's box, at OFFICIAL_SCALE.
  * @param {any} pack
  * @returns {{ x: string, y: string } | null}
@@ -203,14 +203,14 @@ export function cornerOffset(pack, scale = OFFICIAL_SCALE) {
 }
 
 /**
- * A countdown that follows a server deadline by itself (the 鏈哄彉 pick's): ticks every second.
+ * A countdown that follows a server deadline by itself (the 机变 pick's): ticks every second.
  * @param {{ pack: any, deadline?: number|null, total?: number|null, still?: boolean, prefabKey?: string }} props
  */
 export function RegDeadlineCountdown({ pack, deadline = null, total = null, still = false, prefabKey = 'panel_countdown', scale = OFFICIAL_SCALE }) {
   const remain = secondsLeft(deadline);
   useTicker(remain != null && remain > 0 ? 1000 : 0);
   if (remain == null) return null;
-  return html`<div class="pfclock" role="timer" aria-label=${t('鍓╀綑{remain}绉?, { remain })}>
+  return html`<div class="pfclock" role="timer" aria-label=${t('剩余{remain}秒', { remain })}>
     <${RegCountdown} pack=${pack} remain=${remain} total=${total} still=${still} prefabKey=${prefabKey} scale=${scale} />
   </div>`;
 }
