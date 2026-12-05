@@ -49,7 +49,7 @@ export function EquipRow({ view, area }) {
   const g2 = useTileScreen(view, row, c0 + 2);
   const g3 = useTileScreen(view, row, c0 + 3);
   const g4 = useTileScreen(view, row, c0 + 4);
-  if (!Array.isArray(area) || !area.length) return null;
+  if (!Array.isArray(area) || !area.some(Boolean)) return null;
   const cells = [g0, g1, g2, g3, g4];
   return html`<div class="eqrow" data-testid="equip-row" aria-hidden="true">
     ${cells.map((g, i) => (g

@@ -63,6 +63,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-05 移除规程空的 5 个装备槽虚线框（**未部署**） | 那些虚线框是 `ui/equipRow.js` 的 5 个 `.eqrow__slot`：`equipHand` 是长度 5、内容全 null 的数组，旧判断只看 `.length`，所以空槽框一直画在棋盘上。现改为 `equipHand.some(Boolean)`：`game.js` 只在真有装备时传 `equip` / `equipArea`，`EquipRow` 同样守卫；没有装备时 5 个虚线框不再出现，有装备时正常显示。placement / 装备逻辑不变。未 push、未部署。 |
 | 2026-12-05 规程 V3_1_1 新干员技能特效补全（**未部署**） | 本地客户端里镜匠 `char_4169_caledo`、截云 `char_4078_bdhkgt` 只有 Spine / 图标，`data/local-fx.json` 没有它们的技能特效索引，客户端因此退回程序化 VFX。用 `extract.py --only fx --fx-units ...` 单独提取（临时输出 + 合并，避免清掉旧 FX）：新增 `caledo_attack_hit_01`、`caledo_skill_02_hit_01`、`bdhkgt_skill_01_start_01` 3 个 prefab、7 张新贴图（含 half），合并进 `public/assets/local/fx/index.json` / `textures.json`；`data/local-fx.json`（git-ignored）同步更新。`test/render/vfx-act3-roster.test.js` 现在同时检查 V3_1 + V3_1_1，覆盖这两个新干员。提交 `919e5559b`；未 push、未部署（部署时必须带上本机 `data/local-fx.json`）。 |
 | 2026-12-05 规程顶栏去掉重复的难度标签（**未部署**） | 规程的 `versionMark` 已经显示「规程·序列Ⅰ·下篇 · 终极模拟」；顶部 meta 里单独的 `DifficultyTag` 不再重复渲染（`pub.difficulty && !versionMark`）。默认盟约 `versionMark` 为 null，难度标签保留不变。未 push、未部署。 |
 | 2026-12-05 详情面板高度 / 滚动修复（**未部署**） | 顶栏改小后详情面板仍按旧的 `top: 2.1rem`，长内容（如镜匠）底部「天赋」被截断。`.dpanel` 顶部改为 `1.72rem`（多出约 38px），`.dpanel__scroll` 加可见细滚动条、`overscroll-behavior: contain` 和底部 padding；实测 `.dpanel__scroll` 内容完整、无截断，长内容可滚动。提交见下一条；未 push、未部署。 |
