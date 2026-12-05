@@ -63,6 +63,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-05 规程 V3_1_1 新干员技能特效补全（**未部署**） | 本地客户端里镜匠 `char_4169_caledo`、截云 `char_4078_bdhkgt` 只有 Spine / 图标，`data/local-fx.json` 没有它们的技能特效索引，客户端因此退回程序化 VFX。用 `extract.py --only fx --fx-units ...` 单独提取（临时输出 + 合并，避免清掉旧 FX）：新增 `caledo_attack_hit_01`、`caledo_skill_02_hit_01`、`bdhkgt_skill_01_start_01` 3 个 prefab、7 张新贴图（含 half），合并进 `public/assets/local/fx/index.json` / `textures.json`；`data/local-fx.json`（git-ignored）同步更新。`test/render/vfx-act3-roster.test.js` 现在同时检查 V3_1 + V3_1_1，覆盖这两个新干员。提交 `919e5559b`；未 push、未部署（部署时必须带上本机 `data/local-fx.json`）。 |
 | 2026-12-05 规程顶栏去掉重复的难度标签（**未部署**） | 规程的 `versionMark` 已经显示「规程·序列Ⅰ·下篇 · 终极模拟」；顶部 meta 里单独的 `DifficultyTag` 不再重复渲染（`pub.difficulty && !versionMark`）。默认盟约 `versionMark` 为 null，难度标签保留不变。未 push、未部署。 |
 | 2026-12-05 详情面板高度 / 滚动修复（**未部署**） | 顶栏改小后详情面板仍按旧的 `top: 2.1rem`，长内容（如镜匠）底部「天赋」被截断。`.dpanel` 顶部改为 `1.72rem`（多出约 38px），`.dpanel__scroll` 加可见细滚动条、`overscroll-behavior: contain` 和底部 padding；实测 `.dpanel__scroll` 内容完整、无截断，长内容可滚动。提交见下一条；未 push、未部署。 |
 | 2026-12-05 规程休整期战场等比放大（**未部署**） | 官方 `level_act3autochess_m01.json` 的 `options.configBlackBoard` 为 **null**；3D 提取实际只覆盖己方 6×11 区域，把 focus 扩到 19×21 或接官方相机都会让场景横向拉伸变扁。最终保留 `regionCameraRect(..., true)` 的 6×11 场景 focus，native prep 等比放大到 `1.45×`（原 1.2），1920 下 tile 约 118px，战场更大且不变形；右侧敌方区域在画面边缘可见。placement / 交互仍是完整 6×11 区域。未 push、未部署。 |
