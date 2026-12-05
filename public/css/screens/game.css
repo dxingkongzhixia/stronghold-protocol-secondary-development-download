@@ -1172,4 +1172,4 @@
 .gtop--pf .gtop__plus { display: none; }
 .gtop--pf .gtop__frame::before, .gtop--pf .gtop__frame::after { display: none; }
 .gtop--pf .gtop__frame { z-index: 2; }
-.gtop--pf ~ .gm__bonds { top: 1.36rem; z-index: 2; }
+.gtop--pf ~ .gm__bonds { top: 1rem; z-index: 2; }
