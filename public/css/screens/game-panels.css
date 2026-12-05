@@ -54,7 +54,7 @@
 /* ---- detail panel ---- */
 .dpanel {
   --bk-c: var(--mint-500);
-  position: absolute; left: 2.3rem; top: 2.1rem; bottom: 1.02rem; width: 4.9rem; max-height: 8.4rem; z-index: 9;
+  position: absolute; left: 2.3rem; top: 1.72rem; bottom: 1.02rem; width: 4.9rem; max-height: 8.4rem; z-index: 9;
   display: flex; flex-direction: column;
   background: rgba(11, 15, 13, .97); border: 1px solid var(--line-2); box-shadow: 0 .14rem .4rem rgba(0, 0, 0, .65);
   animation: panel-in var(--t-slow) var(--ease-out);
@@ -68,7 +68,9 @@
 .dpanel__close { position: absolute; right: .08rem; top: .08rem; z-index: 2; width: .38rem; height: .38rem; display: grid; place-items: center; background: rgba(0, 0, 0, .5); border: 1px solid var(--line-2); color: var(--text-lo); }
 .dpanel__close:hover { color: #fff; border-color: var(--line-3); }
 .dpanel__close .icon { width: .2rem; height: .2rem; }
-.dpanel__scroll { flex: 1; min-height: 0; overflow: auto; padding: .18rem .2rem .2rem; display: flex; flex-direction: column; gap: .14rem; }
+.dpanel__scroll { flex: 1; min-height: 0; overflow: auto; padding: .18rem .2rem .24rem; display: flex; flex-direction: column; gap: .14rem; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .32) transparent; }
+.dpanel__scroll::-webkit-scrollbar { width: .06rem; }
+.dpanel__scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .32); border-radius: .03rem; }
 .dhead { display: flex; gap: .16rem; }
 .dhead__art { position: relative; width: 1.3rem; height: 1.9rem; flex: none; overflow: hidden; background: linear-gradient(180deg, #1c2421, #0e1210); border: 1px solid var(--line-2); }
 .dhead__art img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
