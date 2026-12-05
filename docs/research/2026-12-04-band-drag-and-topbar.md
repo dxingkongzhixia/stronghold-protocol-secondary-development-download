@@ -28,7 +28,7 @@
 - **提交范围（已 stage）**：`ui/bandAim.js`、`ui/bandSkill.js`、`ui/hud.js`、`ui/prefab/hud.js`、
   `screens/game.js`、`game.css`、`shared/uiTheme.js`、`public/i18n/{en,ja,ko,zh-TW}.json`、
   `data/local-assets.committed.json`、`public/assets/local/themes/*`、三个测试、本记录、`docs/TEST-INVENTORY.md`。
-- **下一步**：本地 commit（已完成）；push / 部署需 owner 确认后再做
+- **下一步**：本地 commit `6f8c87981` + 编码修复 `d455f1313`（已完成）；push / 部署需 owner 确认后再做
   （`tools/push-assets-relay.mjs` → `tools/push-gitee.mjs` → 静态部署）。
   上线后再用默认盟约与规程各开一局确认顶栏共享、默认盟约没有 `BandSkill`。
 
