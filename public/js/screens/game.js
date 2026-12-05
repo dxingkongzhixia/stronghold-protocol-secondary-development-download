@@ -76,6 +76,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
 import { PHASE, GEO, CHAT_BUBBLE_MS } from '../../../shared/constants.js';
+import { versionById } from '../../../shared/versions.js';
 import { html, Spinner, PhaseBanner, ResultDialog, Icon, Button, confirmDialog, closeAllDialogs, useTicker, RoleTag } from '../ui/components.js';
 import { useGameData, GIcon } from '../ui/gameComponents.js';
 import { useFieldView } from '../ui/fieldHost.js';
@@ -1895,7 +1896,7 @@ function MatchScreen() {
       </div>` : null}
 
       ${equipShown ? html`<${EquipRow} view=${view} area=${equipArea} />` : null}
-      ${phase === PHASE.PREP && editable && !watchingOther ? html`<${BandSkill} priv=${priv} gd=${gd} editable=${editable} />` : null}
+      ${phase === PHASE.PREP && editable && !watchingOther && versionById(pub?.version)?.family === 'regulation' ? html`<${BandSkill} priv=${priv} gd=${gd} editable=${editable} view=${view} />` : null}
 
       ${showShop ? html`<${ShopBar} priv=${priv} editable=${editable} collapsed=${barCollapsed} refreshBusy=${refreshBusy} onCollapse=${setCollapsed}
         barRef=${barRef} offBonds=${offBonds}

@@ -3,7 +3,15 @@
 // no bandSkill, so the component renders nothing there.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { bandSkillChessTargets, bandSkillShopTargets, bandSkillUsesText } from '../../public/js/ui/bandSkill.js';
+import { versionById } from '../../shared/versions.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const loadBands = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+const activeCount = (bands) => Object.values(bands).filter((b) => b?.skill?.type === 'ACTIVE').length;
 
 const op = (uid, extra = {}) => ({ uid, kind: 'chess', id: 'c' + uid, items: [], ...extra });
 
@@ -29,4 +37,13 @@ test('the uses text: a count, or the cooldown in rounds', () => {
   assert.equal(bandSkillUsesText({ usesLeft: null, cooldown: 0 }), '');
   assert.match(bandSkillUsesText({ usesLeft: null, cooldown: 4 }), /4$/);
   assert.equal(bandSkillUsesText(null), '');
+});
+
+test('version isolation: active band skills exist only in the two 规程 versions', () => {
+  assert.equal(activeCount(loadBands('data/bands.json')), 0, 'default 盟约 has no active band skill');
+  assert.equal(activeCount(loadBands('data/versions/act3autochess-v3_1/bands.json')), 25);
+  assert.equal(activeCount(loadBands('data/versions/act3autochess-v3_1_1/bands.json')), 26);
+  assert.equal(versionById('act2autochess').family, 'covenant');
+  assert.equal(versionById('act3autochess@V3_1').family, 'regulation');
+  assert.equal(versionById('act3autochess@V3_1_1').family, 'regulation');
 });

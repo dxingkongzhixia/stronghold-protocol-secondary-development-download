@@ -2174,5 +2174,7 @@
   "诊断": "Diagnostics",
   "当前版本的游戏文本含非官方翻译（部分为机翻，Terra Archive），可能与正式英文有出入。": "This version's game texts include an unofficial translation (partly machine-translated, Terra Archive) and may differ from the official English.",
   "规程·序列Ⅰ·下篇": "Regulation · Sequence I · Part 2",
-  "当前官方版本": "Current official version"
+  "当前官方版本": "Current official version",
+  "请拖到高亮的有效目标": "Drag onto a highlighted valid target",
+  "第 {round} 回合，生命值 {lp}": "Round {round}, HP {lp}"
 }

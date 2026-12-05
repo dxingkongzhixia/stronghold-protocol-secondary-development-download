@@ -2,15 +2,19 @@
 // official active skill as a prep button (effect name, cost, uses left this round / this match / cooldown), and the
 // target picker its `targetType` asks for (g.bandSkill): NO_TARGET fires at once, COMMON_CHESS / SHOP_SLOT / MAP_TILE
 // open a picker. The default 盟约 bands have no active skill (bandSkill is null), so this renders nothing there.
-import { useState } from '../../vendor/hooks.module.js';
+import { useEffect, useRef, useState } from '../../vendor/hooks.module.js';
 import { html, Icon } from './components.js';
 import { Img } from './gameComponents.js';
 import { bandIconUrl, chessAvatarUrl } from './assetUrls.js';
 import { actions } from './gameActions.js';
+import { toast } from './toasts.js';
+import { aimLayer, drawAim, insidePoly } from './bandAim.js';
 import { GEO } from '../../../shared/constants.js';
 import { t } from '../../../shared/i18n.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
+const STYLE = { color: 0x7fffc9, fill: 0.24, line: 2, group: 'band-command' };
+const HOVER = { color: 0xff9a3c, fill: 0.42, line: 3, group: 'band-command-hover' };
 
 /** The COMMON_CHESS targets of g.bandSkill: the board operators, then the hand's and temp's (the server's ps.find). */
 export function bandSkillChessTargets(priv) {
@@ -51,16 +55,35 @@ function BandSkillChoice({ offer, gd, busy, onPick }) {
   </div>`;
 }
 
-/** The 规程 active strategy skill's button and target picker (prep only; `editable` = the local player's own prep). */
-export function BandSkill({ priv, gd, editable = true, busy = false }) {
+/** The 规程 active strategy skill's button, drag aim and target picker (prep only; `editable` = the local player's own prep). */
+export function BandSkill({ priv, gd, editable = true, busy = false, view = null }) {
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [row, setRow] = useState(10);
   const [col, setCol] = useState(6);
+  const [drag, setDrag] = useState(false);
+  const pointer = useRef(null);
+  const moved = useRef(false);
+  const aim = useRef(/** @type {{ el: HTMLElement|null, from: {x:number,y:number}, hover: any, hoverKey: string, cards: Element[], frame: number|null, at: {x:number,y:number}|null }|null} */ (null));
   const bs = priv?.bandSkill;
   const offer = priv?.bandChoice;
-  if (!editable || (!bs && !offer)) return null;
+  const targetType = bs?.targetType;
   const blocked = busy || sending || !bs?.available || (bs?.cost || 0) > (priv.funds ?? 0);
+  const canUse = !!bs && !blocked;
+  const chessTargets = targetType === 'COMMON_CHESS' ? bandSkillChessTargets(priv) : [];
+  const shopTargets = targetType === 'SHOP_SLOT' ? bandSkillShopTargets(priv) : [];
+  /** The board/hand/temp tile of a COMMON_CHESS uid, for the mint highlight and the orange hover. */
+  const tileOf = (target) => {
+    if (!target) return null;
+    if (target.row != null) return [target.row, target.col];
+    if (target.uid == null) return null;
+    const board = priv.board?.find((p) => p && p.uid === target.uid);
+    if (board) return [board.row, board.col];
+    const hi = priv.hand?.findIndex((p) => p?.uid === target.uid) ?? -1;
+    if (hi >= 0) return [GEO.HAND_ROW, hi];
+    const ti = priv.temp?.findIndex((p) => p?.uid === target.uid) ?? -1;
+    return ti >= 0 ? [GEO.TEMP_ROW, GEO.TEMP_C0 + ti] : null;
+  };
   const fire = async (target) => {
     if (blocked) return;
     setSending(true);
@@ -74,18 +97,115 @@ export function BandSkill({ priv, gd, editable = true, busy = false }) {
     await actions.bandSkillChoose(id);
     setSending(false);
   };
-  const targetType = bs?.targetType;
+  /** The valid target under a client point (the drop's own test; the server validates again). */
+  const targetAt = (x, y) => {
+    if (targetType === 'SHOP_SLOT') {
+      const slot = document.elementFromPoint(x, y)?.closest('[data-shop-slot]')?.getAttribute('data-shop-slot');
+      return slot != null && shopTargets.some((t) => t.slot === Number(slot)) ? { slot: Number(slot) } : null;
+    }
+    if (targetType === 'COMMON_CHESS') {
+      const found = view?.pieceAtClientPoint?.(x, y);
+      const uid = found && typeof found === 'object' && 'uid' in found ? found.uid : found;
+      return uid != null && chessTargets.some((t) => t.uid === uid) ? { kind: 'chess', uid } : null;
+    }
+    if (targetType === 'MAP_TILE') {
+      for (let r = 0; r < GEO.ROWS; r++) {
+        for (let c = 0; c < GEO.COLS; c++) {
+          const g = view?.tileScreen?.(r, c);
+          if (g?.poly && insidePoly(x, y, g.poly)) return { row: r, col: c };
+        }
+      }
+    }
+    return null;
+  };
+  const showHover = (target) => {
+    const a = aim.current;
+    if (!a) return;
+    const key = !target ? '' : target.slot != null ? `s${target.slot}` : target.uid != null ? `c${target.uid}` : target.row != null ? `t${target.row},${target.col}` : '';
+    if (a.hoverKey === key) return;
+    a.hoverKey = key;
+    a.hover = target;
+    const tile = tileOf(target);
+    view?.highlightTiles?.(tile ? [tile] : [], HOVER);
+    a.cards.forEach((e) => e.classList.remove('is-command-hover'));
+    a.cards = target?.slot != null ? [...document.querySelectorAll(`[data-shop-slot="${target.slot}"]`)] : [];
+    a.cards.forEach((e) => e.classList.add('is-command-hover'));
+  };
+  const stopAim = () => {
+    const a = aim.current;
+    if (!a) return;
+    if (a.frame != null) cancelAnimationFrame(a.frame);
+    a.el?.remove();
+    a.cards.forEach((e) => e.classList.remove('is-command-hover'));
+    view?.highlightTiles?.([], HOVER);
+    aim.current = null;
+  };
+  const start = (e) => {
+    e.stopPropagation();
+    if (e.button !== 0 || targetType === 'NO_TARGET' || !canUse || !view) return;
+    e.preventDefault();
+    pointer.current = e.pointerId;
+    moved.current = false;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDrag(true);
+    const r = e.currentTarget.getBoundingClientRect();
+    stopAim();
+    aim.current = { el: aimLayer(), from: { x: r.left + r.width / 2, y: r.top + r.height / 2 }, hover: null, hoverKey: '', cards: [], frame: null, at: null };
+  };
+  const move = (e) => {
+    const a = aim.current;
+    if (!a || pointer.current !== e.pointerId) return;
+    if (!moved.current && Math.hypot(e.clientX - a.from.x, e.clientY - a.from.y) > 6) moved.current = true;
+    a.at = { x: e.clientX, y: e.clientY };
+    if (a.frame != null) return;
+    a.frame = requestAnimationFrame(() => {
+      const b = aim.current;
+      if (!b || !b.at) return;
+      b.frame = null;
+      const target = targetAt(b.at.x, b.at.y);
+      showHover(target);
+      if (b.el) drawAim(b.el, b.from, b.at, !!target);
+    });
+  };
+  const finish = (e) => {
+    if (pointer.current !== e.pointerId) return;
+    e.stopPropagation();
+    pointer.current = null;
+    setDrag(false);
+    stopAim();
+    if (!canUse || !moved.current) return;
+    const target = targetAt(e.clientX, e.clientY);
+    if (target) void fire(target);
+    else toast(t('请拖到高亮的有效目标'), 'warn');
+  };
   const toggle = () => {
     if (blocked) return;
-    if (targetType === 'NO_TARGET' || targetType == null) fire();
+    if (targetType === 'NO_TARGET' || targetType == null) void fire();
     else setOpen(!open);
   };
-  const chessTargets = targetType === 'COMMON_CHESS' ? bandSkillChessTargets(priv) : [];
-  const shopTargets = targetType === 'SHOP_SLOT' ? bandSkillShopTargets(priv) : [];
-  return html`<div class=${cx('bskill', open && 'is-open')}>
+  // The valid targets are highlighted for the whole drag; the orange hover follows the pointer.
+  useEffect(() => {
+    if (!drag) return undefined;
+    const tiles = targetType === 'COMMON_CHESS' ? chessTargets.map(tileOf).filter(Boolean) : [];
+    view?.highlightTiles?.(tiles, STYLE);
+    const cards = targetType === 'SHOP_SLOT'
+      ? [...document.querySelectorAll('[data-shop-slot]')].filter((e) => shopTargets.some((t) => t.slot === Number(e.getAttribute('data-shop-slot'))))
+      : [];
+    cards.forEach((e) => e.classList.add('is-command-target'));
+    return () => {
+      view?.highlightTiles?.([], STYLE);
+      cards.forEach((e) => e.classList.remove('is-command-target'));
+    };
+    // the target arrays are derived from these same private slices
+  }, [drag, targetType, view, priv?.board, priv?.hand, priv?.temp, priv?.shop]);
+  useEffect(() => stopAim, []);
+  if (!editable || (!bs && !offer)) return null;
+  return html`<div class=${cx('bskill', open && 'is-open', drag && 'is-dragging')}>
     <${BandSkillChoice} offer=${offer} gd=${gd} busy=${busy || sending} onPick=${choose} />
-    ${bs ? html`<button type="button" class="bskill__btn" disabled=${blocked} aria-expanded=${open}
-        title=${bs.desc || bs.name} onClick=${toggle}>
+    ${bs ? html`<button type="button" class="bskill__btn" disabled=${blocked} aria-expanded=${open} aria-disabled=${blocked}
+        title=${bs.desc || bs.name} onClick=${(e) => { e.stopPropagation(); if (moved.current) { moved.current = false; return; } toggle(); }}
+        onPointerDown=${start} onPointerMove=${move} onPointerUp=${finish}
+        onPointerCancel=${() => { pointer.current = null; setDrag(false); stopAim(); }}>
       ${bandIconUrl(gd?.m, bs.bandId)
         ? html`<${Img} src=${bandIconUrl(gd.m, bs.bandId)} alt="" />`
         : html`<${Icon} name="sword" />`}
