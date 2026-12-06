@@ -266,6 +266,13 @@
 .ps-beacon { fill: #fff; animation: ps-blink 1.6s steps(2) infinite; }
 @keyframes ps-blink { 50% { opacity: .2; } }
 .ps-cable { fill: none; stroke: currentColor; stroke-width: 4; stroke-opacity: .75; }
+/* a comet-like pulse runs down the supply cable into the mast beacon: a short white head, then two fainter dashes
+   trailing behind it. `pathLength="100"` makes one dash period the whole cable, so the loop has no seam (the head
+   starts above the frame); each tail's delay equals its length / the path, which keeps it behind the head. */
+.ps-cable__pulse { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 4 96; filter: drop-shadow(0 0 calc(0.06 * var(--ui-unit, 1rem)) currentColor); animation: ps-cable-pulse 2.8s linear infinite; }
+.ps-cable__pulse--tail { stroke-width: 2.4; stroke-dasharray: 10 90; stroke-opacity: .38; animation-delay: .28s; }
+.ps-cable__pulse--glow { stroke-width: 1.5; stroke-dasharray: 22 78; stroke-opacity: .16; animation-delay: .616s; }
+@keyframes ps-cable-pulse { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
 .ps-fig { animation: ps-fig 360ms var(--ease-out) backwards; animation-delay: calc(var(--i) * 18ms); }
 @keyframes ps-fig { from { opacity: 0; transform: translateY(calc(-0.06 * var(--ui-unit, 1rem))); } }
 .ps-fig__body, .ps-fig__head { fill: currentColor; fill-opacity: .88; stroke: rgba(0, 0, 0, .45); stroke-width: .8; }
@@ -341,7 +348,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .proto, .ps-fig, .ps-spike, .pcard.is-on .pcard__stamp, .mm-scout__wave, .mm-scout__sky, .mm-scout__bot, .mm-scout__eye, .mm-scout__leg--a, .mm-scout__leg--b { animation: none; }
-  .ps-scan, .ps-beacon { animation: none; }
+  .ps-scan, .ps-beacon, .ps-cable__pulse { animation: none; }
 }
 .proto-side--search { justify-content: stretch; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .55) 30%); }
 /* 同盟集结: the searching state of 同盟匹配 (SearchPanel in screens/hub/lobby.js), after the official reference —

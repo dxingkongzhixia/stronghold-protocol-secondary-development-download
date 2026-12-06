@@ -91,9 +91,15 @@ export function ProtocolScene({ difficulty }) {
   for (let y = -18; y <= 26; y += 4) grid.push(html`<line key=${`y${y}`} x1=${iso(-8, y)[0]} y1=${iso(-8, y)[1]} x2=${iso(40, y)[0]} y2=${iso(40, y)[1]} />`);
   const mastTop = iso(22.2, 4.3, 13.5);
   const callAt = iso(8, -6, 15);
+  // The supply cable comes in from above; a short bright pulse runs down it into the mast beacon. `pathLength="100"`
+  // lets one dash period equal the whole cable, so the offset animation loops without measuring the path.
+  const cable = `M${mastTop[0] + 60} -10 C${mastTop[0] + 70} 120 ${mastTop[0] - 20} 110 ${mastTop[0]} ${mastTop[1]}`;
   return html`<svg class="ps" viewBox="0 0 1000 640" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
     <g class="ps-grid">${grid}</g>
-    <path class="ps-cable" d=${`M${mastTop[0] + 60} -10 C${mastTop[0] + 70} 120 ${mastTop[0] - 20} 110 ${mastTop[0]} ${mastTop[1]}`} />
+    <path class="ps-cable" d=${cable} />
+    <path class="ps-cable__pulse" d=${cable} pathLength="100" />
+    <path class="ps-cable__pulse ps-cable__pulse--tail" d=${cable} pathLength="100" />
+    <path class="ps-cable__pulse ps-cable__pulse--glow" d=${cable} pathLength="100" />
     ${PADS.map((p, i) => html`<g key=${`pad${i}`} class="ps-pad">
       <polygon points=${poly([[p.from[0], p.from[1], 0], [p.to[0], p.from[1], 0], [p.to[0], p.to[1], 0], [p.from[0], p.to[1], 0]])} />
       <polyline class="ps-pad__edge" points=${poly([[p.from[0] - 1.5, p.from[1] - 1.5, 0], [p.to[0] + 1.5, p.from[1] - 1.5, 0], [p.to[0] + 1.5, p.to[1] + 1.5, 0]])} />
@@ -110,7 +116,8 @@ export function ProtocolScene({ difficulty }) {
       <line x1=${iso(10, 1, 6.2)[0]} y1=${iso(10, 1, 6.2)[1]} x2=${callAt[0] + 40} y2=${callAt[1] + 70} />
       <rect x=${callAt[0]} y=${callAt[1]} width="96" height="70" />
       <rect class="ps-call__icon" x=${callAt[0] + 8} y=${callAt[1] + 8} width="24" height="54" />
-      <path class="ps-call__man" d=${`M${callAt[0] + 20} ${callAt[1] + 18}a4 4 0 1 1 0 .1M${callAt[0] + 14} ${callAt[1] + 26}h12v14h-3v14h-6v-14h-3z`} />
+      <circle class="ps-call__man" cx=${callAt[0] + 20} cy=${callAt[1] + 20} r="4" />
+      <path class="ps-call__man" d=${`M${callAt[0] + 14} ${callAt[1] + 26}h12v14h-3v14h-6v-14h-3z`} />
       <line x1=${callAt[0] + 40} y1=${callAt[1] + 16} x2=${callAt[0] + 86} y2=${callAt[1] + 16} />
       <line x1=${callAt[0] + 40} y1=${callAt[1] + 28} x2=${callAt[0] + 76} y2=${callAt[1] + 28} />
       <line x1=${callAt[0] + 40} y1=${callAt[1] + 40} x2=${callAt[0] + 82} y2=${callAt[1] + 40} />
