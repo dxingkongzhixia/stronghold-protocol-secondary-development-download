@@ -50,22 +50,20 @@ const cx = (...p) => p.flat().filter(Boolean).join(' ');
 const PREFAB_BAR_SCALE = 0.9;
 
 /**
- * 规程 HUD mark: the season label (规程·序列Ⅰ) and the room's mode name (规程等级7 / 险境), null for the default
- * 盟约 data. `config.version` is written only by a version build.
+ * HUD version mark: the season label only (`规程·序列Ⅰ`, `第二期下半`). The room's difficulty / mode name is a separate
+ * element (`DifficultyTag`, the old look) — never merged into this pill. `config.version` is written only by a version
+ * build; the default 盟约 data falls back to the registry's default id.
  * @param {any} config gd.config
  * @param {any} pub m.public
- * @returns {{ label: string, level: string|null }|null}
+ * @returns {{ label: string }|null}
  */
 export function versionMarkModel(config, pub) {
   if (!config) return null;
   const v = config?.version;
-  // The default 盟约 build has no config.version; pub.version (the room's version) is omitted for it too. Both versions
-  // still get the same HUD mark, so the default falls back to the registry's default id.
   const id = (v && typeof v.id === 'string' && v.id) || (typeof pub?.version === 'string' && pub.version) || DEFAULT_VERSION;
   const entry = versionById(id);
   if (!entry) return null;
-  const mode = config?.modes?.[pub?.modeId];
-  return { label: entry.label || id, level: typeof mode?.name === 'string' ? mode.name : null };
+  return { label: entry.label || id };
 }
 
 /**
@@ -553,9 +551,9 @@ export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, 
           <${PingPill} ms=${conn?.ping} online=${conn?.status === 'online'} />
           <${SpectatorPill} spectators=${spectators} myId=${myId} isHost=${isHost} onRemove=${onRemoveSpectator} />
         </div>
-        ${pub?.difficulty && !versionMark ? html`<${DifficultyTag} difficulty=${pub.difficulty} size="sm" />` : null}
+        ${pub?.difficulty ? html`<${DifficultyTag} difficulty=${pub.difficulty} size="sm" />` : null}
         ${versionMark ? html`<span class="gtop__version" data-testid="version-mark"
-          title=${versionMark.level ? `${t(versionMark.label)} · ${versionMark.level}` : t(versionMark.label)}><b>${t(versionMark.label)}</b>${versionMark.level ? html`<span class="t-dim"> · ${versionMark.level}</span>` : null}</span>` : null}
+          title=${t(versionMark.label)}><b>${t(versionMark.label)}</b></span>` : null}
         <${UnofficialMark} room=${room} compact=${true} class="gtop__mod" />
         ${native ? html`<span class="gtop__native" data-testid="native-code-mark" title=${t('本局包含原生代码插件')}>${t('原生代码')}</span>` : null}
       </div>
