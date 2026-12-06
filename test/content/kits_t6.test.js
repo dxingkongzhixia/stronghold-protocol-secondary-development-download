@@ -314,7 +314,7 @@ test('余: S3 fire wall adds burn to allied arts damage crossing it and clears c
   assert.ok(blocked.length > 0, 'some enemy bullets cleared');
 });
 
-test('浊心斯卡蒂: heals as a bard, S3 = true damage in her + 海嗣 ranges, 鼓舞 +65 % of her ATK, no death from drain', () => {
+test('浊心斯卡蒂: heals as a bard, S3 = true damage in her + 海嗣 ranges, 鼓舞 +65 % of her ATK', () => {
   const h = battle({
     units: [
       { chessId: 'chess_char_6_04_a', row: 11, col: 4, carryState: { sp: 38 } },
@@ -339,12 +339,29 @@ test('浊心斯卡蒂: heals as a bard, S3 = true damage in her + 海嗣 ranges,
   const e1 = enemyAt(h, 'enemy_dummy'), e2 = enemyAt(h, 'enemy_dummy2');
   assert.ok(tide.some((d) => d.tgt === e1.id) && tide.some((d) => d.tgt === e2.id), 'her range + seaborn range');
   assert.ok(near(tide[0].amount, u.s.atk * u.def.skill.bb.atk_scale, 1e-3));
-  h.runUntil(() => !u.skill.active, 30);
-  assert.ok(u.alive && u.hp >= 1, 'drain is not lethal');
+  // End early: a full 20 s cast drains 100 % of her max HP (tested across cast offsets below).
+  u.skill.end('test');
+  assert.ok(u.alive);
   const hp0 = g.hp;
   h.run(2);
   assert.ok(g.hp > hp0, 'bard heal resumes after the skill');
   checkInvariants(h.b);
+});
+
+test('浊心斯卡蒂 S3: the drain ticks once per second whatever the cast offset from the trait pulse (issue #1030)', () => {
+  // The drain rides a 0.5 s pulse aligned to deployment. Shift the cast across one pulse period in 0.05 s steps:
+  // every full cast must still apply `duration` drain ticks (a missed final tick left her at 5 % in #1030).
+  for (let k = 0; k < 20; k++) {
+    const h = battle({
+      units: [{ chessId: 'chess_char_6_04_a', row: 11, col: 4, carryState: { sp: 38 + k * 0.05 } }],
+      enemies: [{ key: 'enemy_dummy', pos: [11, 5] }],
+    });
+    const u = h.unit('chess_char_6_04_a');
+    assert.ok(h.runUntil(() => u.skill.active, 5), `cast ${k}`);
+    assert.ok(h.runUntil(() => !u.alive || !u.skill.active, u.def.skill.duration + 2), `offset ${k}`);
+    assert.equal(u.mem.tideTicks, Math.floor(u.skill.duration), `offset ${k}: one drain per second`);
+    assert.ok(!u.alive || u.hp <= u.s.maxHp * 0.02, `offset ${k}: left at ${u.hp}/${u.s.maxHp}`);
+  }
 });
 
 test('浊心斯卡蒂: 海嗣 expires after its duration (25 s) and comes back after its redeploy time', () => {

@@ -73,7 +73,23 @@ function skadi2(bb, chess, def) {
     skills,
     skill: {
       kind: 'duration', // effects run in the trait pulse below ("特性变为…")
-      onStart({ battle, unit }) { battle.fx('tide', { x: unit.x, y: unit.y, id: unit.id }); },
+      onStart({ battle, unit }) {
+        unit.mem.tideTicks = 0;
+        battle.fx('tide', { x: unit.x, y: unit.y, id: unit.id });
+      },
+      // The drain rides the trait's 0.5 s pulse, which is aligned to her deployment, not to the cast. When the cast
+      // starts and ends on a pulse, the pulse runs before the cast on the first beat and after its end on the last one,
+      // so a 20 s cast could drain 19 times. Whatever the alignment, a full cast drains once per second: the missing
+      // seconds are drained at the end (issue #1030).
+      onEnd({ battle, unit, reason }) {
+        if (reason !== 'duration' || !live(unit)) return;
+        const loss = unit.s.maxHp * num(bb.hp_ratio);
+        const due = Math.floor((unit.skill?.duration || 0) + 1e-6) - (unit.mem.tideTicks || 0);
+        for (let i = 0; i < due && loss > 0 && live(unit); i++) {
+          unit.mem.tideTicks++;
+          battle.loseHp(unit, loss, { source: unit, silent: true });
+        }
+      },
     },
     trait: {
       install(battle, unit) { // replaces the bard aura: 生命回复速度 normally, tide (true damage + 鼓舞 + self drain) during S3
@@ -98,8 +114,11 @@ function skadi2(bb, chess, def) {
               if (dmg > 0) for (const src of [unit, ...toks]) for (const e of enemiesIn(battle, src)) {
                 battle.dealDamage(unit, e, { amount: dmg, type: 'true', isSkill: true, tags: ['skill', 'tide'] });
               }
+              // 流失 hp_ratio of max HP each second (skill text / blackboard). Ordinary 流失: the tick that reaches 0
+              // knocks her out (loseHp → kill). A 1 HP floor left her deployed after S3 (issue #975).
               const loss = unit.s.maxHp * num(bb.hp_ratio);
-              if (loss > 0) { if (unit.hp - loss >= 1) battle.loseHp(unit, loss, { source: unit, silent: true }); else unit.hp = Math.min(unit.hp, 1); }
+              unit.mem.tideTicks = (unit.mem.tideTicks || 0) + 1;
+              if (loss > 0) battle.loseHp(unit, loss, { source: unit, silent: true });
             }
             return;
           }

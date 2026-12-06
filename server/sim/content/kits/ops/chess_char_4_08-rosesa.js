@@ -3,14 +3,13 @@
 
 import { COLS } from '../../../constants.js';
 import {
-  AURA, num, tbb, batFlat, keySet, whileDeployed, pulse, skillActive, applyModuleRange, withDefaults,
+  AURA, num, tbb, batFlat, keySet, whileDeployed, pulse, skillActive, applyModuleRange, isSel, withDefaults,
 } from '../shared/tier4.js';
 
 export default withDefaults({
   // ===== 瑰盐 (ringhealer, hidden) S2 绝妙的长效药呀 — allies in range: 20 % of phys/arts damage → 5 s HP loss
   chess_char_4_08_a: (bb, chess, def) => {
     const t0 = tbb(def, 0);
-    const scale = num(bb['attack@damage_scale'], 0.8), fin = num(bb['attack@final_duration'], 5), iv = Math.max(0.1, num(bb['attack@interval'], 1));
     return {
       skill: { kind: 'duration', heal: true, mods: { batPct: batFlat(def, bb.base_attack_time) },
         onStart({ battle, unit }) { battle.fx('saltWard', { x: unit.x, y: unit.y, id: unit.id }); } },
@@ -29,6 +28,11 @@ export default withDefaults({
         });
       } }],
       install(battle, unit) {
+        // RIN-X expands the normal heal range for either skill.
+        applyModuleRange(battle, unit, def);
+        // S1 上佳的应急药呀 only scales the next heal; S2's deferred-damage hooks must not be installed while it runs.
+        if (!isSel(def, 'skchr_rosesa_2')) return;
+        const scale = num(bb['attack@damage_scale'], 0.8), fin = num(bb['attack@final_duration'], 5), iv = Math.max(0.1, num(bb['attack@interval'], 1));
         const deferred = new WeakSet();
         battle.on('hit', (c) => {
           const t = c.target;
@@ -47,8 +51,6 @@ export default withDefaults({
           battle.addBuff(c.target, { key: 'rosesa:dot', refresh: 'independent', maxStacks: 1000, duration: fin + 1e-6, interval: iv,
             onTick: ({ unit: tgt }) => battle.loseHp(tgt, per, { source: src && src.side === 'enemy' ? src : null }) });
         }, { owner: unit });
-        // module (elite) RIN-X: 攻击范围扩大 (module range grid)
-        applyModuleRange(battle, unit, def);
       },
     };
   },
