@@ -692,22 +692,33 @@ matches keep their bandwidth. This is a **fork-only** feature — the merge-crit
   route) is paced too.
 
 **Browser side.**
-- **`public/sw.js`** — the Service Worker: cache-first for same-origin `/assets|/fonts|/vendor` in Cache Storage
+- **`public/sw.js`** — the Service Worker: cache-first for same-origin `/assets|/fonts` in Cache Storage
   (`sp-assets`). **On a miss it fetches from, in order: the player's own machine (`localBase`), then `/asset-index.json`
-  `sources` — the owner's relay first, then gh-proxy / jsDelivr, 15 s each, byte-verified against the index — and only
-  then the game server** (a hashed `~<hash>` request is asked for as the **real path + `?h=`**, because the plain-file
-  mirrors have no `~<hash>` directory, and the size is looked up by that real path) — so
-  **on-demand** art (spine, audio, anything the pre-cache did not cover) is offloaded too, and the server is the true
-  **last resort**. The worker reads the index lazily and drops it when the page reports a new `revision`. Range
-  requests and non-GET pass through.
+  `sources` — the owner's relay first, then gh-proxy / jsDelivr, **8 s each on demand**, byte-verified against the
+  index — and only then the game server** (a hashed `~<hash>` request is asked for as the **real path + `?h=`**, because
+  the plain-file mirrors have no `~<hash>` directory, and the size is looked up by that real path). A source that fails
+  once is **skipped by every miss for 60 s** (`failedSources`): one dead mirror must not cost every file its timeout
+  before the server. So **on-demand** art (spine, audio, anything the pre-cache did not cover) is offloaded too, and the
+  server is the true **last resort**. The worker reads the index lazily and drops it when the page reports a new
+  `revision`. Range requests and non-GET pass through. A cached response drops the origin's `Content-Encoding` /
+  `Content-Length` (fetch already decoded the body).
 - **`public/js/assetCache.js`** — the policy. Pure, unit-tested: `syncPlan` (per-file diff — download the missing /
   resized, remove the dropped), `cacheIsCurrent` (revision + per-file sizes), `candidatesFor` (mirrors first, server
   last) and `mirrorPath` (a hashed URL → the real path + `?h=`). Every `index.files` lookup goes through
-  `unhashedUrl` — the index names the **real** paths while the manifests carry the `~<hash>` segment. Glue: `registerAssetWorker` (+ `navigator.storage.persist()`), `fetchAssetIndex`, `ensureAssets` (download the
-  diff), `fetchArtFile` (**try each mirror with a 15 s timeout, verify the bytes against `index.files[url]`, store the
+  `unhashedUrl` — the index names the **real** paths while the manifests carry the `~<hash>` segment. `canonicalAssetUrl`
+  maps a manifest URL back to that same-origin key (a mirrored `https://relay…/assets/x.png?h=…` included), because the
+  worker can only ever serve a same-origin request; `ensureAssets` plans and stores under it and **never records a
+  revision when no URL matched the index** (the failure that left `sp-assets` empty while reporting “current”).
+  `ensureAssets` also records the files that already landed every 100 files / 5 s, so closing the tab midway does not
+  restart the whole pre-cache. Glue: `registerAssetWorker` (+ `navigator.storage.persist()`), `fetchAssetIndex`,
+  `ensureAssets` (download the diff), `fetchArtFile` (**try each mirror with a 15 s timeout, verify the bytes against `index.files[url]`, store the
   first good source in the cache under the same-origin URL; else the server**), `assetCacheUsage`, `clearAssetCache`,
   `assetCacheInfo`. Storage keys: `sp.pref.assetMode` (`stream` | `cache`), `sp.assetCache.revision`,
   `sp.assetCache.sizes`.
+- **`public/js/assetMirror.js`** — in `cache` mode the served art manifests are **not** rewritten to the chosen mirror
+  (`manifestMirrorPrefix()` returns `''`, `initAssetMirror({ rewriteManifests: false })`): a cross-origin image URL
+  bypasses the Service Worker, so the cache could never fill *or* serve. The measured chain still serves the
+  extension-less routes (`/media`, `/scene`, `/clip`, a full origin only) and is the worker's own miss chain.
 - **`public/js/assetSource.js`** — the optional **local origin**: probe `127.0.0.1:3000` / `localhost:3000` for an
   `/asset-index.json` with the **same `revision`**, then point the worker at it (a player who also runs the game on
   their own machine touches the box not at all). Pref `sp.pref.assetLocalSource`.
@@ -724,8 +735,9 @@ matches keep their bandwidth. This is a **fork-only** feature — the merge-crit
 | never chose | web load (HTTP-cache warm-up + the boot gate) — **unchanged** from before this feature |
 | chose cache, revision current | **nothing is fetched**; the worker serves every art request from the local cache |
 | chose cache, revision changed | **incremental**: only the missing / resized files are downloaded (never the whole set); files the server dropped are removed |
-| a file: a mirror answers | fetched from gh-proxy / jsDelivr (15 s each), size-verified, then cached |
-| a file: every mirror fails | the **game server**, paced at `SP_ASSET_RATE_KBPS` |
+| a file: a mirror answers | fetched from the relay / gh-proxy / jsDelivr (pre-cache 15 s, on demand 8 s each), size-verified, then cached |
+| a file: every mirror fails | the **game server**, paced at `SP_ASSET_RATE_KBPS`; that mirror is skipped for 60 s |
+| a manifest URL is a mirror URL | map it back with `canonicalAssetUrl`, then plan / store / look up by the same-origin key |
 | an on-demand file (spine, audio …) | the **same chain on its first request** — mirrors first, the server last |
 | a same-revision server runs locally | the **local origin** (the box is not touched) |
 

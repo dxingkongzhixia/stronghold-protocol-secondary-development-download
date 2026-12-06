@@ -50,5 +50,8 @@ export function siteCsp(publicDir) {
   }
   const mirrors = artOrigins(publicDir);
   const art = mirrors.length ? ' ' + mirrors.join(' ') : '';
-  return `default-src 'self'; script-src 'self'${hashes.size ? ' ' + [...hashes].join(' ') : ''}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://fonts.gstatic.cn https://fonts.gstatic.font.im; img-src 'self' data: blob:${art}; connect-src 'self'${art}; media-src 'self'${art}; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'`;
+  // connect-src data: — Pixi's blob worker probes `createImageBitmap` by fetching a 1×1 data: PNG; a blob worker
+  // inherits this document's policy, and without the allowance the probe fails and every texture takes the slow
+  // Image-decode path (console: "Connecting to 'data:image/png;base64,…' violates …").
+  return `default-src 'self'; script-src 'self'${hashes.size ? ' ' + [...hashes].join(' ') : ''}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://fonts.gstatic.cn https://fonts.gstatic.font.im; img-src 'self' data: blob:${art}; connect-src 'self' data: blob:${art}; media-src 'self'${art}; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'`;
 }

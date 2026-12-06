@@ -42,7 +42,7 @@
 import { useEffect, useReducer } from '../vendor/hooks.module.js';
 import { applyFileOverlay } from '../../shared/i18nData.js';
 import { canonicalLang } from '../../shared/i18nPacks.js';
-import { mirrorPrefix, rewriteAssetPaths } from './assetMirror.js';
+import { manifestMirrorPrefix, rewriteAssetPaths } from './assetMirror.js';
 
 /** Known data files (name → URL basename). Unknown names are allowed too (`/data/<name>.json`). */
 export const DATA_FILES = Object.freeze({
@@ -120,13 +120,14 @@ const ART_MANIFESTS = new Set(['local', 'assets']);
 /**
  * The CDN-mirror prefix for the art manifests (js/assetMirror.js): a cold load preloads ~104 MB of art, and these two
  * manifests are exactly the image URLs it walks. Only when a mirror answered at boot, and only the images inside them,
- * so every other data file and the audio / Spine / scene URLs stay on this server.
+ * so every other data file and the audio / Spine / scene URLs stay on this server. In the local-cache mode the prefix is
+ * empty on purpose: a cross-origin image URL would bypass the Service Worker, so `sp-assets` could never serve it.
  * @param {string} name
  * @param {unknown} json
  * @returns {unknown}
  */
 function rewriteArtManifest(name, json) {
-  const base = mirrorPrefix();
+  const base = manifestMirrorPrefix();
   return base && ART_MANIFESTS.has(name) ? rewriteAssetPaths(json, base) : json;
 }
 

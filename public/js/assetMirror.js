@@ -139,6 +139,13 @@ function writeSpeedCache(list, measured) {
 let prefix = '';
 /** Does the installed prefix reimplement the game's extension-less routes (/media, /scene, /clip) beside the files? */
 let fullOrigin = false;
+/**
+ * Are the served art manifests rewritten to `prefix`? False in the local-cache mode: the Service Worker only sees
+ * same-origin requests (`/assets/…`, `/fonts/…`), so a rewritten cross-origin URL would bypass the cache entirely —
+ * the page would fetch every image from the mirror live and `sp-assets` would stay empty. The worker itself fills the
+ * cache from the same mirrors on a miss (`public/sw.js`), so the routes may still use the relay.
+ */
+let rewriteManifests = true;
 /** Every configured origin, best first (the list from /asset-mirrors.json), so a failed fetch can try the next one. */
 let sources = [];
 
@@ -208,6 +215,10 @@ export function rewriteAssetPaths(value, base) {
 
 /** The active mirror prefix ('' = this server). */
 export function mirrorPrefix() { return prefix; }
+/** The prefix a served art manifest is rewritten to ('' in the local-cache mode — see `rewriteManifests`). */
+export function manifestMirrorPrefix() { return rewriteManifests ? prefix : ''; }
+/** Rewrite art manifests to the installed prefix? Off in the local-cache mode (the Service Worker caches same-origin). */
+export function setManifestRewrite(on) { rewriteManifests = on !== false; }
 /** Is the active prefix a full origin (it also answers /media, /scene, /clip)? */
 export function mirrorIsFull() { return fullOrigin; }
 /** @param {string} base @param {boolean} [full] @param {string[]} [list] the whole chain, for the fallback tiers */
@@ -305,15 +316,18 @@ export function installImageFallback({ doc = globalThis.document } = {}) {
  * fresh measurement on every page load. The whole configured list stays available for the per-file error fallback.
  * Never throws: any failure leaves the prefix empty.
  * @param {{ fetchFn?: typeof fetch, hostname?: string, timeoutMs?: number, mirrorsUrl?: string,
- *           samplePath?: string, speedMs?: number, cacheMs?: number }} [o]
+ *           samplePath?: string, speedMs?: number, cacheMs?: number, rewriteManifests?: boolean }} [o]
+ *   rewriteManifests false keeps the served manifests same-origin (the local-cache mode) while the measured chain still
+ *   serves the extension-less routes and the worker's own miss fallback.
  * @returns {Promise<string>} the installed prefix ('' when none)
  */
 export async function initAssetMirror({
   fetchFn = globalThis.fetch, hostname = globalThis.location?.hostname, timeoutMs = PROBE_TIMEOUT_MS,
   mirrorsUrl = MIRRORS_URL, samples = SPEED_SAMPLES, speedMs = SPEED_TIMEOUT_MS, cacheMs = SPEED_CACHE_MS,
-  relayMin = RELAY_MIN_BPS, mirrorMin = MIRROR_MIN_BPS,
+  relayMin = RELAY_MIN_BPS, mirrorMin = MIRROR_MIN_BPS, rewriteManifests = true,
 } = {}) {
   setMirrorPrefix('');
+  setManifestRewrite(rewriteManifests);
   sources = [];
   if (!fetchFn || DEV_HOSTS.includes(hostname)) return '';
   const budget = speedMs > 0 ? Math.min(speedMs, timeoutMs > 0 ? timeoutMs : speedMs) : SPEED_TIMEOUT_MS;

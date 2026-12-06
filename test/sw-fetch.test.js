@@ -119,6 +119,24 @@ test('sw.js: a mirror whose byte size disagrees with the index is skipped (the c
   ], 'the wrong-sized relay copy is skipped for the next source');
 });
 
+test('sw.js: a source that just failed is skipped by the next miss (one dead mirror must not stall every file)', async () => {
+  const a = `${ORIGIN}/assets/~abc1234567/char/avatar/a.png`;
+  const b = `${ORIGIN}/assets/~abc1234567/char/avatar/b.png`;
+  const sw = boot({
+    index: { revision: 'r1', files: { '/assets/char/avatar/a.png': 4, '/assets/char/avatar/b.png': 4 }, sources: [RELAY, GH, JSD] },
+    respond: (url) => (url.startsWith(JSD) ? { ok: true, size: 4 } : { ok: false }),
+  });
+  await sw.get(a);
+  assert.deepEqual(sw.calls.slice(1), [
+    `${RELAY}/assets/char/avatar/a.png?h=abc1234567`,
+    `${GH}/assets/char/avatar/a.png?h=abc1234567`,
+    `${JSD}/assets/char/avatar/a.png?h=abc1234567`,
+  ], 'the first miss walks the whole chain');
+  sw.calls.length = 0;
+  await sw.get(b);
+  assert.deepEqual(sw.calls, [`${JSD}/assets/char/avatar/b.png?h=abc1234567`], 'the failed relay / gh-proxy are skipped (the index is already cached)');
+});
+
 test('sw.js: an unhashed request is passed through unchanged', async () => {
   const asset = `${ORIGIN}/assets/char/avatar/a.png`;
   const sw = boot({

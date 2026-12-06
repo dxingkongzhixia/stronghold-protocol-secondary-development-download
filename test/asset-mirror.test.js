@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 
 import {
   isMirrorable, mirrorUrl, rewriteAssetPaths, mirrorPrefix, setMirrorPrefix, DEV_HOSTS, MIRRORS_URL,
+  manifestMirrorPrefix, setManifestRewrite,
   unmirrorUrl, installImageFallback, mirrorRouteUrl, mirrorIsFull, mirrorCandidates, nextMirrorCandidate,
   rateOf, pickMirror, initAssetMirror, RELAY_MIN_BPS, MIRROR_MIN_BPS, SPEED_SAMPLE_PATH, SPEED_SAMPLES,
 } from '../public/js/assetMirror.js';
@@ -153,6 +154,18 @@ describe('asset mirror prefix (js/assetMirror.js)', () => {
     assert.equal(mirrorPrefix(), BASE);
     setMirrorPrefix('');
     assert.ok(DEV_HOSTS.includes('localhost') && DEV_HOSTS.includes('127.0.0.1'));
+  });
+
+  test('the local-cache mode keeps the manifests same-origin while the relay still serves the routes', () => {
+    setMirrorPrefix(BASE, true, [BASE]);
+    assert.equal(manifestMirrorPrefix(), BASE, 'the plain-HTTP path rewrites images');
+    setManifestRewrite(false);
+    assert.equal(manifestMirrorPrefix(), '', 'cache mode: a cross-origin image URL would bypass the Service Worker');
+    assert.equal(mirrorPrefix(), BASE, 'the audio / scene / clip routes may still use the full origin');
+    assert.equal(mirrorRouteUrl('/media/x'), `${BASE}/media/x`);
+    setManifestRewrite(true);
+    setMirrorPrefix('');
+    assert.equal(manifestMirrorPrefix(), '');
   });
 });
 

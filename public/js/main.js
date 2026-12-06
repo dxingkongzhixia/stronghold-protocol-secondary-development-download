@@ -663,8 +663,15 @@ async function acquireBootSlot() {
  * @returns {Promise<string>} the installed prefix ('' when none)
  */
 let assetMirrorReady = null;
+/** Is the local asset cache the way this player loads art (Service Worker + Cache Storage)? */
+function localCacheMode() {
+  return effectiveAssetMode() === 'cache' && assetCacheSupported();
+}
 function ensureAssetMirror() {
-  return (assetMirrorReady ||= initAssetMirror().catch(() => ''));
+  // In the local-cache mode the manifests stay same-origin: the Service Worker only intercepts same-origin requests
+  // and fills `sp-assets` from the measured mirror chain itself (public/sw.js). A rewritten manifest would make every
+  // image a live cross-origin fetch and leave the cache empty.
+  return (assetMirrorReady ||= initAssetMirror({ rewriteManifests: !localCacheMode() }).catch(() => ''));
 }
 
 async function preloadArt() {
@@ -688,7 +695,7 @@ async function preloadArt() {
   // Local asset cache (js/assetCache.js + public/sw.js): when the player chose "缓存到本地", bring the Service Worker
   // cache up to the server's art revision — a current copy fetches nothing, otherwise only the missing / changed
   // files. The server is never gated for a local hit, so we skip the boot gate here entirely.
-  if (effectiveAssetMode() === 'cache' && assetCacheSupported()) {
+  if (localCacheMode()) {
     if (sub) { sub.hidden = false; sub.textContent = t('正在同步本地美术缓存…'); }
     try {
       const index = await fetchAssetIndex();

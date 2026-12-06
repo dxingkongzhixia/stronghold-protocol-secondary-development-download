@@ -266,7 +266,7 @@ Match 已把 rehearsal 切成时间片，不会让单个回调跑完整场战斗
 
 ### 4.2 Service Worker 缓存 App Shell（可选替代 bundle）
 
-- 现有 `public/sw.js` 只缓存 `/assets|/fonts|/vendor`。
+- 现有 `public/sw.js` 只缓存 `/assets|/fonts`（`/vendor` 不带内容哈希，留给服务器的 `no-cache` 重新验证）。
 - 扩展到 `/js|/css|/shared|/sim|/data`，缓存名带 `/healthz` 的 build tag：
   - 新 build → 新 cache；旧 cache 在 activate 时删除。
   - cache-first + 后台更新。

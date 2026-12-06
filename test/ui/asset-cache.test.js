@@ -4,7 +4,8 @@
 // docs/OUR-FEATURES.md "local asset cache".
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { syncPlan, cacheIsCurrent, effectiveAssetMode, candidatesFor, fetchArtFile, mirrorPath } from '../../public/js/assetCache.js';
+import { syncPlan, cacheIsCurrent, effectiveAssetMode, candidatesFor, fetchArtFile, mirrorPath, canonicalAssetUrl } from '../../public/js/assetCache.js';
+import { setMirrorPrefix } from '../../public/js/assetMirror.js';
 
 test('syncPlan: downloads the missing and the size-changed, keeps the current, removes the dropped', () => {
   const urls = ['/assets/a.png', '/assets/b.png', '/assets/c.png', '/assets/gone.png'];
@@ -119,6 +120,16 @@ test('cacheIsCurrent: a hashed URL whose real path is indexed at its stored size
   const base = { urls: [H], indexFiles: { [PLAIN]: 7 }, storedSizes: { [H]: 7 }, cachedUrls: new Set([H]), storedRevision: 'r', revision: 'r' };
   assert.equal(cacheIsCurrent(base), true);
   assert.equal(cacheIsCurrent({ ...base, storedSizes: { [H]: 8 } }), false, 'a size change is stale');
+});
+
+test('canonicalAssetUrl: a mirrored manifest URL comes back to the same-origin hashed key the worker serves', () => {
+  const RELAY = 'https://relay.test';
+  setMirrorPrefix(RELAY, true, [RELAY]);
+  try {
+    assert.equal(canonicalAssetUrl(`${RELAY}${PLAIN}?h=0123456789abcdef`), H);
+    assert.equal(canonicalAssetUrl(H), H, 'already canonical ⇒ unchanged');
+    assert.equal(canonicalAssetUrl('/skins/sets/local-skins/media/a.webp'), '/skins/sets/local-skins/media/a.webp', 'not an indexed root ⇒ unchanged');
+  } finally { setMirrorPrefix(''); }
 });
 
 test('fetchArtFile: a hashed URL is fetched from the mirror as the real path + ?h=, size-checked by the real key', async () => {

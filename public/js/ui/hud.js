@@ -506,6 +506,16 @@ export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, 
   // yet: load it here so both the default 盟约 and 规程 draws use the same official top bar (not only after a screen that
   // happens to load `local` first, such as loadout).
   useData('local');
+  // A saturated uplink can exhaust the manifest's 8 s attempt and both retries, leaving the top bar hand-made for the
+  // whole match. Retry once while the match is on screen; useData re-renders when the file arrives.
+  const localRetried = useRef(false);
+  useEffect(() => {
+    if (localRetried.current || data.status('local') !== 'missing') return undefined;
+    const timer = setTimeout(() => {
+      if (data.status('local') === 'missing') { localRetried.current = true; data.invalidate('local'); }
+    }, 10000);
+    return () => clearTimeout(timer);
+  }, [data.status('local')]);
   const phase = pub?.phase;
   const boss = isBossPhase(phase);
   const lp = boss && Number.isFinite(pub?.teamLp) ? pub.teamLp : Number.isFinite(priv?.lp) ? priv.lp : null;

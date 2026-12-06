@@ -10,6 +10,7 @@
 // `navigator.serviceWorker` and `caches` is thin glue used only in the browser.
 
 import { splitHashedPath, unhashedUrl } from '../../shared/assetPaths.js';
+import { unmirrorUrl } from './assetMirror.js';
 
 /** The Service Worker cache name (public/sw.js). */
 export const ASSET_CACHE = 'sp-assets';
@@ -67,6 +68,19 @@ export function candidatesFor(url, sources = []) {
   return [...(Array.isArray(sources) ? sources : []).map((b) => b + target), url];
 }
 
+/**
+ * The key a cached art file is stored under: the same-origin path with its `~<hash>` segment. A served manifest may
+ * carry a mirror URL (`https://relay…/assets/x.png?h=…`, the plain-HTTP path) and the index keys are the real paths;
+ * the Service Worker can only ever serve a same-origin request, so a mirrored URL has to come back to its own path
+ * before planning. Without this every lookup missed the index, nothing was downloaded, and the revision was still
+ * recorded — a cache that reported "current" while holding zero files.
+ * @param {string} url
+ * @returns {string}
+ */
+export function canonicalAssetUrl(url) {
+  return unmirrorUrl(url) || url;
+}
+
 /** `fetch` with an AbortController timeout (ms<=0 = no timeout). */
 async function fetchWithTimeout(fetchFn, url, ms) {
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -93,7 +107,13 @@ export async function fetchArtFile(url, { index, sources, timeoutMs = MIRROR_TIM
       if (!res || !res.ok) continue;
       const buf = await res.arrayBuffer();
       if (want != null && buf.byteLength !== want) continue; // wrong / a lagging mirror ref → next source
-      if (cacheObj) { try { await cacheObj.put(url, new Response(buf, { status: 200, headers: res.headers })); } catch { /* over quota */ } }
+      if (cacheObj) {
+        // fetch() already decoded the body, so the origin's Content-Encoding / Content-Length would describe bytes we
+        // no longer hold; a cached response carrying them can fail to decode when the worker serves it.
+        const headers = new Headers(res.headers);
+        for (const h of ['content-encoding', 'content-length', 'transfer-encoding']) headers.delete(h);
+        try { await cacheObj.put(url, new Response(buf, { status: 200, headers })); } catch { /* over quota */ }
+      }
       return { ok: true, from: isServer ? 'server' : 'mirror', bytes: buf.byteLength };
     } catch { /* timeout / CORS / offline: next source */ }
   }
@@ -172,6 +192,8 @@ export async function fetchAssetIndex(fetchFn = globalThis.fetch) {
  */
 export async function ensureAssets({ urls, index, onProgress, concurrency = 6, fetchFn = globalThis.fetch, localBase } = {}) {
   if (!assetCacheSupported() || !index || !index.files) return { ok: false, reason: 'unsupported' };
+  // Store (and plan) under the same-origin key the page will request later, whatever the manifest carried.
+  const wanted = [...new Set((Array.isArray(urls) ? urls : []).map(canonicalAssetUrl))];
   const worker = await registerAssetWorker();
   if (!worker) return { ok: false, reason: 'no-worker' };
   // Point the worker at a player's own machine (js/assetSource.js), or clear it ('' = the public server).
@@ -181,27 +203,44 @@ export async function ensureAssets({ urls, index, onProgress, concurrency = 6, f
   const indexFiles = index.files;
   const storedSizes = readPref(SIZES_PREF, {}) || {};
   const cached = await cacheKeys();
-  if (cacheIsCurrent({ urls, indexFiles, storedSizes, cachedUrls: cached, storedRevision: readPref(REVISION_PREF, null), revision: index.revision })) {
+  if (cacheIsCurrent({ urls: wanted, indexFiles, storedSizes, cachedUrls: cached, storedRevision: readPref(REVISION_PREF, null), revision: index.revision })) {
     return { ok: true, skipped: true, revision: index.revision, count: Object.keys(storedSizes).length };
   }
-  const plan = syncPlan({ urls, indexFiles, storedSizes, cachedUrls: cached });
+  const plan = syncPlan({ urls: wanted, indexFiles, storedSizes, cachedUrls: cached });
+  // Every URL unknown to the index means the manifest and the index disagree (a stale manifest, an older format):
+  // download nothing, but never record the revision as current — that is how the cache could stay empty forever.
+  if (wanted.length && plan.download.length + plan.keep.length === 0) return { ok: false, reason: 'index-miss' };
   if (plan.remove.length) {
     try { const cache = await caches.open(ASSET_CACHE); await Promise.all(plan.remove.map((u) => cache.delete(u).catch(() => {}))); } catch { /* ignore */ }
   }
   const total = plan.download.length;
   let done = 0;
+  let sinceWrite = 0;
+  let lastWrite = Date.now();
   const cache = assetCacheSupported() ? await caches.open(ASSET_CACHE).catch(() => null) : null;
+  // A pre-cache is ~100 MB and the player may close the tab midway: remember the files that already landed (at most
+  // every 100 files / 5 s, so the main thread is not churning localStorage), or the next boot would download them all
+  // again. The revision itself is only written once the pass completes (below).
+  const sizes = {};
+  const flushSizes = () => { writePref(SIZES_PREF, { ...storedSizes, ...sizes }); sinceWrite = 0; lastWrite = Date.now(); };
   await runPool(plan.download, Math.max(1, concurrency), async (u) => {
     // mirrors first (15 s each, size-verified), the game server last; a miss stays out of `sizes`, retried next boot
-    try { await fetchArtFile(u, { index, sources: index.sources, fetchFn, cache }); } catch { /* ignore */ }
+    try {
+      const r = await fetchArtFile(u, { index, sources: index.sources, fetchFn, cache });
+      if (r && r.ok) {
+        sizes[u] = indexFiles[unhashedUrl(u)];
+        sinceWrite++;
+        if (sinceWrite >= 100 && Date.now() - lastWrite >= 5000) flushSizes();
+      }
+    } catch { /* ignore */ }
     done++;
     try { onProgress?.(done, total); } catch { /* ignore */ }
   });
   // Record only what is actually in the cache now (a failed / over-quota put stays out and retries next time).
   const after = await cacheKeys();
-  const sizes = {};
-  for (const u of urls) if (after.has(u) && indexFiles[unhashedUrl(u)] != null) sizes[u] = indexFiles[unhashedUrl(u)];
-  writePref(SIZES_PREF, sizes);
+  const finalSizes = {};
+  for (const u of wanted) if (after.has(u) && indexFiles[unhashedUrl(u)] != null) finalSizes[u] = indexFiles[unhashedUrl(u)];
+  writePref(SIZES_PREF, finalSizes);
   writePref(REVISION_PREF, index.revision);
   return { ok: true, skipped: false, downloaded: done, total, removed: plan.remove.length, revision: index.revision };
 }

@@ -1,9 +1,9 @@
 // public/sw.js — the client's local asset cache (Service Worker). docs/OUR-FEATURES.md "local asset cache";
 // the authoritative design is docs/ASSETS.md "Local asset cache & CDN mirror download chain".
 //
-// Cache-first for the art (/assets/, /fonts/, /vendor/). On a MISS it fetches from, in order: the player's own machine
+// Cache-first for the art (/assets/, /fonts/ — never /vendor/, whose URLs are not content-hashed). On a MISS it fetches from, in order: the player's own machine
 // (localBase, when the page found one), then the server's /asset-index.json `sources` — the owner's own relay first,
-// then the CDN mirrors (gh-proxy then jsDelivr) — each with a 15 s timeout and a byte-size check against the index, and
+// then the CDN mirrors (gh-proxy then jsDelivr) — each with an 8 s timeout and a byte-size check against the index, and
 // only then the game server (which is rate-limited server-side, SP_ASSET_RATE_KBPS). This is what makes the server the
 // true LAST RESORT — on-demand art (spine, audio, …) is offloaded too, not just the boot pre-cache. The page owns the
 // policy (js/assetCache.js registers it, decides what to pre-cache and clears it).
@@ -11,8 +11,19 @@
 // Deliberately NOT cached: Range requests, non-GET, and any origin but our own.
 
 const CACHE = 'sp-assets';
-const PREFIXES = ['/assets/', '/fonts/', '/vendor/'];
-const MIRROR_TIMEOUT_MS = 15000;
+/**
+ * Cache-first paths. `/assets/` carries a `~<hash>` segment, so a changed file is a new URL; `/fonts/` is effectively
+ * static. `/vendor/` is deliberately NOT here: those URLs carry no content hash, so caching them would pin
+ * `pixi.min.js` & co. for good — a deploy would reach the page but not the library it runs (the server already sends
+ * code `no-cache`, so a revalidation is a cheap 304).
+ */
+const PREFIXES = ['/assets/', '/fonts/'];
+/** Per-source budget for one on-demand file (an image / font; the page-side pre-cache uses its own 15 s). */
+const ONDEMAND_TIMEOUT_MS = 8000;
+/** A source that failed once is skipped this long by every later miss: one dead mirror must not cost every file 8 s. */
+const SOURCE_DOWN_MS = 60000;
+/** base → the epoch ms until which it is treated as down (network error, timeout, HTTP error or a wrong-size body). */
+const failedSources = new Map();
 
 /**
  * The mirrors do not always label bytes correctly: raw.githubusercontent serves `.css` / atlas text as `text/plain`,
@@ -64,6 +75,16 @@ function missSources(idx) {
   return out;
 }
 
+/** A source that just failed is skipped by every miss for a minute; one that answers is cleared at once. */
+function sourceDown(base) {
+  const until = failedSources.get(base);
+  return until != null && until > Date.now();
+}
+function markSource(base, up) {
+  if (up) failedSources.delete(base);
+  else failedSources.set(base, Date.now() + SOURCE_DOWN_MS);
+}
+
 async function fetchWithTimeout(url, ms) {
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = ctrl && ms > 0 ? setTimeout(() => ctrl.abort(), ms) : null;
@@ -112,18 +133,22 @@ async function handle(req, url) {
   // byte check run for a hashed request (it used to miss the key and skip the check).
   const want = idx && idx.files ? idx.files[plainPath] : null;
   for (const base of missSources(idx)) {
+    if (sourceDown(base)) continue; // a mirror that failed a moment ago must not stall every file again
     try {
-      const r = await fetchWithTimeout(base + missPath, MIRROR_TIMEOUT_MS);
-      if (!r || !r.ok) continue;
+      const r = await fetchWithTimeout(base + missPath, ONDEMAND_TIMEOUT_MS);
+      if (!r || !r.ok) { markSource(base, false); continue; }
       const buf = await r.arrayBuffer();
-      if (want != null && buf.byteLength !== want) continue; // wrong / a lagging mirror ref → next source
+      if (want != null && buf.byteLength !== want) { markSource(base, false); continue; } // wrong / lagging ref → next
+      markSource(base, true);
+      // fetch() decoded the body: the origin's Content-Encoding / Content-Length would describe bytes we no longer hold.
       const headers = new Headers(r.headers);
+      for (const h of ['content-encoding', 'content-length', 'transfer-encoding']) headers.delete(h);
       const type = typeOf(plainPath);
       if (type) headers.set('Content-Type', type);
       const res = new Response(buf, { status: 200, headers });
       try { await cache.put(req, res.clone()); } catch { /* over quota: keep serving */ }
       return res;
-    } catch { /* timeout / CORS / offline: next source */ }
+    } catch { markSource(base, false); /* timeout / CORS / offline: next source */ }
   }
   const res = await fetch(req); // the game server (rate-limited) — the last resort
   if (res && res.ok && res.status === 200 && (res.type === 'basic' || res.type === 'default' || res.type === 'cors')) {

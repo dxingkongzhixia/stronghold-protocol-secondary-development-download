@@ -35,6 +35,7 @@ test('page import maps hash exact bytes; no inline executable script/events; pag
   const csp = siteCsp(publicDir);
   assert.ok(!csp.includes('unsafe-eval')); assert.match(csp, /worker-src 'self' blob:/);
   assert.match(csp,/connect-src 'self'/);assert.ok(!/script-src[^;]*(?:data:|blob:)/.test(csp));
+  assert.match(csp, /connect-src [^;]*data:/, 'Pixi’s worker probes createImageBitmap with a data: PNG');
   // the art mirrors must be reachable from the page: probe (connect), rewritten images (img), relayed /media (media)
   const mirrors = artOrigins(publicDir);
   assert.ok(mirrors.length > 0, 'public/asset-mirrors.json names at least one origin');

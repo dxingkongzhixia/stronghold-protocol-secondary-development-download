@@ -734,11 +734,20 @@ for ~104 MB on every cold load — the fork's answer to the VPS uplink being the
   revision, count, bytes, files }`, where `revision` is a hash of the `{ url: size }` map; `no-cache` (it must track
   the server's current art). Asset / font responses carry `Access-Control-Allow-Origin: *` (`server/http/files.js`)
   so a player's own machine can serve them.
-- **Worker + policy**: `public/sw.js` (cache-first for `/assets|/fonts|/vendor`; **on a miss it also tries the mirrors
-  first (15 s, byte-verified) and the game server last**, so on-demand art is offloaded too; Range requests and non-GET
-  pass through) and `public/js/assetCache.js` (register; `syncPlan` / `cacheIsCurrent` are pure and unit-tested — a
-  per-file diff against the index, revision-keyed; a **revision change is incremental**). `public/js/assetSource.js`
-  probes a local origin (127.0.0.1) serving the same `revision` and points the worker at it.
+- **Worker + policy**: `public/sw.js` (cache-first for `/assets|/fonts`; `/vendor/` is left to the server's `no-cache`
+  revalidation so a deploy cannot pin an old Pixi; **on a miss it also tries the mirrors
+  first (8 s, byte-verified) and the game server last**, so on-demand art is offloaded too; a mirror that fails is
+  skipped for 60 s; Range requests and non-GET pass through) and `public/js/assetCache.js` (register; `syncPlan` /
+  `cacheIsCurrent` are pure and unit-tested — a per-file diff against the index, revision-keyed; a **revision change is
+  incremental**; `canonicalAssetUrl` maps a mirrored manifest URL back to the same-origin cache key, and a run whose
+  URLs all miss the index does **not** record the revision). `public/js/assetSource.js` probes a local origin
+  (127.0.0.1) serving the same `revision` and points the worker at it.
+- **Cache mode keeps the manifests same-origin (2026-12-06)**: the Service Worker only intercepts same-origin
+  requests, so `public/js/assetMirror.js` exposes `manifestMirrorPrefix()` / `initAssetMirror({ rewriteManifests })`
+  and `public/js/data.js` rewrites the art manifests only in the plain-HTTP (no-worker) path. The relay still serves
+  the `/media`, `/scene`, `/clip` routes and the worker's own miss chain. Before this, a healthy relay rewrote every
+  image URL to `https://relay…`; the planner's index lookups all missed, `sp-assets` stayed at **0 files** while
+  `sp.assetCache.revision` was recorded — “缓存到本地” silently did nothing.
 - **Download chain (the server-uplink offload)**: `GET /asset-index.json` also returns `sources` — CORS-capable CDN
   mirrors of the primary repo's `public/` tree, read **straight from `public/asset-mirrors.json`** (the same file the
   plain-HTTP path uses, `server/mirrors.js`; the console's 来源配置 view edits it live). `js/assetCache.js fetchArtFile`
