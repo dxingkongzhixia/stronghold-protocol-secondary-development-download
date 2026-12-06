@@ -62,6 +62,7 @@ const S1 = 'skchr_morphs_1';
 const S2 = 'skchr_morphs_2';
 const S3 = 'skchr_morphs_3';
 export const GHOST = 'token_10073_morphs_ghost';
+const CHAR = 'char_4152_morphs';
 /** One summon / stack attempt every 0.1 s (the soulcaster spawn queue). */
 const QUEUE_EVERY = 0.1;
 const NIGHTMARE_KEY = 'morphs:nightmare';
@@ -250,6 +251,19 @@ export default {
       return true;
     };
 
+    /**
+     * S3's opening summons are immediate (立即): spawn until the cap, then stack. Unlike the 0.1 s T1 queue, the
+     * official skill text says the four 卡尔顿 appear at once.
+     */
+    const summonNow = (battle, owner, n) => {
+      for (let i = 0; i < n; i++) {
+        if (ghosts(battle, owner).length >= maxTokens(owner)) { stackOne(battle, owner); continue; }
+        const opts = spawnTiles(battle, owner);
+        const tile = opts.length ? battle.rng.pick(opts) : null;
+        if (!(tile && makeGhost(battle, owner, tile[0], tile[1]))) stackOne(battle, owner);
+      }
+    };
+
     /** Process the summon queue head (one spawn / stack per QUEUE_EVERY). */
     const step = (battle, owner) => {
       const st = stateOf(owner);
@@ -298,7 +312,8 @@ export default {
         battle.fx('grow', { x: token.x, y: token.y, id: token.id, n: 0 });
         return;
       }
-      // Real death. S3 may add one more 卡尔顿 elsewhere (25 %).
+      // Real death (the death hook must not repeat T2 / S1 for this fatal hit). S3 may add one more 卡尔顿 elsewhere (25 %).
+      token.mem.morphsLethalHandled = true;
       if (owner.skill?.active && owner.skill.id === S3 && battle.rng.chance(Math.max(0, Math.min(1, num(b3['talent@skill_spawn_prob'], 0.25))))) {
         queue(battle, owner, 1, null);
       }
@@ -333,6 +348,22 @@ export default {
           battle.on('fatal', (ctx) => {
             if (ctx.unit !== me) return;
             fatalGhost(battle, owner, me, ctx);
+          }, { owner: me, priority: 20 });
+          // A forced knock-out that never went through `fatal` — deploying an operator on a 卡尔顿's tile while S3 is
+          // selected (`Battle.yieldsDeployTile` → `Battle.kill`). A damage death is marked above and skipped here.
+          battle.on('death', (ctx) => {
+            if (ctx.unit !== me) return;
+            if (me.mem.morphsLethalHandled) { delete me.mem.morphsLethalHandled; return; }
+            if (ctx.reason !== 'killed' || !owner?.alive) return;
+            collide(battle, owner, me);
+            addS1Stack(battle, owner);
+            const byHer = ctx.killer === owner || ctx.killer?.def?.charId === CHAR;
+            const roll = byHer ? 1 : spawnProb;
+            if (roll >= 1 || (roll > 0 && battle.rng.chance(roll))) queue(battle, owner, 1, [me.tileR, me.tileC]);
+            if (owner.skill?.active && owner.skill.id === S3
+              && battle.rng.chance(Math.max(0, Math.min(1, num(b3['talent@skill_spawn_prob'], 0.25))))) {
+              queue(battle, owner, 1, null);
+            }
           }, { owner: me, priority: 20 });
         },
       };
@@ -406,8 +437,8 @@ export default {
           onStart({ battle, unit }) {
             if (unit.profile) unit.profile.morphsHitSleep = unit.profile.hitSleep;
             if (unit.profile) unit.profile.hitSleep = true;
-            // 立即召唤4只卡尔顿
-            queue(battle, unit, Math.max(0, Math.floor(num(b3.spawn_cnt_start, 4))), null);
+            // 立即召唤4只卡尔顿（同步；超过上限时堆叠）
+            summonNow(battle, unit, Math.max(0, Math.floor(num(b3.spawn_cnt_start, 4))));
             battle.fx('aoe', { x: unit.x, y: unit.y, radius: 3, id: unit.id, skill: 'morphs:s3' });
           },
           onEnd({ unit }) {
@@ -472,6 +503,7 @@ export default {
             // 卡尔顿 as true damage (hpDamage runs after mitigation / shields — the official "受到…伤害" amount).
             battle.on('hpDamage', (ctx) => {
               if (ctx.target !== unit || !ctx.dmg || (ctx.dmg.type !== 'phys' && ctx.dmg.type !== 'arts')) return;
+              if (ctx.dmg.tags?.includes('morphs:transfer')) return;
               if (!(unit.skill?.active && unit.skill.id === S3) || !(ctx.amount > 0)) return;
               const list = ghosts(battle, unit).filter((t) => t.alive);
               if (!list.length) return;
@@ -480,8 +512,10 @@ export default {
               const keep = Math.max(0, Math.min(1, 1 - num(b3.damage_ghost_scale, 0.9)));
               const transfer = ctx.amount * take;
               ctx.amount *= keep;
-              if (transfer > 0) battle.dealDamage(unit, list[0], { amount: transfer, type: 'true', isSkill: true,
-                ignoreSleep: true, tags: ['skill', 'morphs:transfer'] });
+              // Keep the incoming hit's source/credit: the transfer is the same blow moving to the 卡尔顿, so kill
+              // credit and the damage stats stay with the enemy that hit 莫菲丝 (upstream reserveTransfer semantics).
+              if (transfer > 0) battle.dealDamage(ctx.source ?? ctx.credit ?? null, list[0], { amount: transfer, type: 'true',
+                isSkill: true, ignoreSleep: true, tags: ['skill', 'morphs:transfer'] });
             }, { owner: unit, priority: 20 });
             // The nightmare's accumulated damage: absorb the HP loss and wake at 40 % of the entry max HP.
             battle.on('hpDamage', (ctx) => {

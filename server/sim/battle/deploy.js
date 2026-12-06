@@ -9,6 +9,16 @@ import { fin } from './util.js';
 
 export class BattleDeploy {
   /**
+   * A living 卡尔顿 yields its tile when its owner has 美梦无尽时 selected (`skchr_morphs_3`, active or not).
+   * Any other occupant does not. The deployer is an operator; tokens do not knock a 卡尔顿 out.
+   * @param {any} occ the unit standing on the tile
+   */
+  yieldsDeployTile(occ) {
+    return !!(occ && occ.alive && occ.deployed && occ.defId === 'token_10073_morphs_ghost'
+      && occ.ownerUnit && occ.ownerUnit.alive && occ.ownerUnit.skill && occ.ownerUnit.skill.id === 'skchr_morphs_3');
+  }
+
+  /**
    * Deploy `u` on its home tile, or on `tile` ([r, c]: a one-off landing tile — the home stays the board tile; an
    * operator that left the field comes back on its body tile, restTile). `keepSp` = { sp, charges }
    * restored right after the skill reset, before the `deploy` hook fires.
@@ -26,7 +36,19 @@ export class BattleDeploy {
     const occ = this._occ[k];
     // mobile: a Leithania pursuer is a mobile token that may share a deployment tile (and a knocked-out body) with
     // another unit and never claims `_occ` (content/bonds/regulation.js, battle/blocking.js).
-    if (!mobile && occ && occ !== u && occ.alive && occ.deployed) { this.log(`tile ${R0},${C0} occupied; ${u} not deployed`); return false; }
+    if (!mobile && occ && occ !== u && occ.alive && occ.deployed) {
+      // 莫菲丝 S3 「干员部署在卡尔顿所在位置时会将其击倒」. Rebirth is queued, so the tile stays empty for this deploy.
+      if (!(u.kind === 'op' && this.yieldsDeployTile(occ))) {
+        this.log(`tile ${R0},${C0} occupied; ${u} not deployed`);
+        return false;
+      }
+      this.kill(occ, u);
+      const again = this._occ[k];
+      if (again && again !== u && again.alive) {
+        this.log(`tile ${R0},${C0} occupied; ${u} not deployed`);
+        return false;
+      }
+    }
     // "倒地干员所在地块视为可部署，但所有我方单位在此处的部署行为将被阻止" (PRTS 卫戍协议/帮助 §作战阶段 单位部署)
     if (!mobile && this.downOn(R0, C0, u)) { this.log(`a knocked-out operator lies on ${R0},${C0}; ${u} not deployed`); return false; }
     const first = u.deploySeq === 0;
