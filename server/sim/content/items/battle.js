@@ -464,6 +464,56 @@ const BY_BUFF = {
       for (const a of alliesAround(battle, u, SIDES)) if (a.kind === 'op') S.buff(a, { key, duration: 0.6, mods, refresh: 'replace' });
     }, { immediate: true });
   },
+  // 伊比利亚骨刺刀 (规程): each non-proc, non-ADDITION damage also deals `1 + double_damage` arts hits of atk_scale × ATK.
+  // Not bond-gated. The extra hits are 附加伤害 themselves, so a module / bond rider and the knife do not feed each other.
+  act3autochess_equip_acarm133_global_buff(battle, u, p, S) {
+    const sc = num(p.atk_scale);
+    const hits = 1 + Math.max(0, Math.floor(num(p.double_damage)));
+    if (!(sc > 0) || !(hits > 0)) return;
+    onDamageEnemies(S, u, (t, c) => {
+      if (isProc(c.dmg) || c.dmg?.tags?.includes('addition')) return;
+      for (let i = 0; i < hits && t.alive; i++) {
+        battle.dealDamage(u, t, { amount: u.s.atk * sc, type: 'arts', tags: [...procTags('bone'), 'addition'] });
+      }
+    });
+  },
+  // 汲取者之喙 (规程): heal self heal_scale × the damage dealt. `can_double` (the fused 镰) doubles it while a skill runs.
+  act3autochess_equip_acarm152_global_buff(battle, u, p, S) {
+    const sc = num(p.heal_scale);
+    if (!(sc > 0)) return;
+    const doubled = () => p.can_double != null && num(p.can_double) !== 0 && u.skill && u.skill.active;
+    onDamageEnemies(S, u, (_t, c) => {
+      if (isProc(c.dmg)) return;
+      const amt = c.amount * sc * (doubled() ? 2 : 1);
+      // Lifesteal carries `lifesteal: true`: 遥 S2 splashes on her other heals and skips this one.
+      if (amt > 0) battle.heal(u, u, amt, { self: true, lifesteal: true });
+    });
+  },
+  // 汲取者之心 / 镰 (规程): atk / attack_speed, lose hp_ratio_base of max HP per second (流失, never below 1). The fused
+  // 镰 (`can_double`) doubles all of it during a skill and sets 无法被治疗.
+  act3autochess_equip_acarm153_global_buff(battle, u, p, S) {
+    const atk = num(p.atk), aspd = num(p.attack_speed), ratio = num(p.hp_ratio_base);
+    const doubled = () => p.can_double != null && num(p.can_double) !== 0 && u.skill && u.skill.active;
+    const key = S.key('noheal');
+    S.every(0.5, () => {
+      const m = doubled() ? 2 : 1;
+      const mods = { ...directMods({ atk: atk * m }) };
+      if (aspd) mods.aspd = aspd * m;
+      if (atk || aspd) S.stat('core', mods);
+      if (m === 2) S.buff(u, { key, duration: 0.6, flags: { noHeal: true }, refresh: 'replace' });
+      else battle.removeBuff(u, key);
+    }, { immediate: true });
+    if (ratio > 0) {
+      S.every(1, () => {
+        if (!onField(u)) return;
+        const want = u.s.maxHp * ratio * (doubled() ? 2 : 1);
+        const room = u.hp - 1;
+        if (room > 0) battle.loseHp(u, Math.min(want, room), { source: u, silent: true });
+      });
+    }
+  },
+  // 汲取者之镰's marker buff: the numbers live on its sibling 152 / 153 blackboards.
+  act3autochess_equip_acarm154_global_buff() {},
 };
 
 /** Item-key behaviours. */

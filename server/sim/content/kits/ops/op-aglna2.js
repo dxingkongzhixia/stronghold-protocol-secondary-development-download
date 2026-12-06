@@ -262,9 +262,12 @@ export default {
           const hi = num(t0.atk_scale_hi), lo = num(t0.atk_scale_lo), mass = num(t0.mass_level, 3);
           const extra = (target, dmg) => {
             if (!up(unit) || !target || target.side !== 'enemy' || !target.alive || !hasHp(target) || !dmg) return;
-            if (dmg.type === 'element' || dmg.type === 'elemental' || (dmg.tags && (dmg.tags.includes(TAG_EXTRA) || dmg.tags.includes('dot')))) return;
+            // 附加伤害 (ADDITION) and continuous damage do not trigger the talent. The extra hit is ADDITION itself, so
+            // 伊比利亚骨刺刀 (a NORMAL item hit) follows once and does not chain.
+            if (dmg.type === 'element' || dmg.type === 'elemental' || dmg.tags?.includes('addition')) return;
+            if (dmg.tags && (dmg.tags.includes(TAG_EXTRA) || dmg.tags.includes('dot'))) return;
             const s = target.weight <= mass ? hi : lo;
-            if (s > 0) battle.dealDamage(unit, target, { amount: unit.s.atk * s, type: 'arts', tags: ['talent', TAG_EXTRA] });
+            if (s > 0) battle.dealDamage(unit, target, { amount: unit.s.atk * s, type: 'arts', tags: ['talent', TAG_EXTRA, 'addition'] });
           };
           battle.on('damaged', (ctx) => { if (ctx.source === unit && ctx.type !== 'element') extra(ctx.target, ctx.dmg); }, { owner: unit });
           battle.on('dodge', (ctx) => { if (ctx.source === unit) extra(ctx.target, ctx.dmg); }, { owner: unit });

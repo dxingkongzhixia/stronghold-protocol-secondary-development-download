@@ -39,7 +39,7 @@
         },
         {
           "round": 8,
-          "ai_0": [1,21,11,0,0,4,8,"3ff55edf",135,"deputShip 2/20, docShip 1/22, indomShip 0/9, skillfulShip 0/6, soloShip 0/2, steadShip 1/45, swiftShip 1/24, yanShip 1/24",20,24,4,75]
+          "ai_0": [1,18,11,0,0,4,8,"3ff55edf",135,"deputShip 2/20, docShip 1/22, indomShip 0/9, skillfulShip 0/6, soloShip 0/2, steadShip 1/45, swiftShip 1/24, yanShip 1/24",17,24,7,75]
         }
       ],
       "players": {
@@ -53,7 +53,7 @@
           "title": {"id":"comment_2","name":"坚实盟约","picId":"comment_icon_1_1","text":"激活的盟约层数总和最高"},
           "trophies": 0,
           "reward": 0,
-          "stats": {"activatedLayers":178,"bossDamage":0,"dmgDealt":529275,"gold":90,"itemsEquipped":8,"kills":121,"leaks":8,"lpLost":8,"merges":0,"perfectRounds":4,"refreshes":30},
+          "stats": {"activatedLayers":178,"bossDamage":0,"dmgDealt":508300,"gold":90,"itemsEquipped":8,"kills":118,"leaks":11,"lpLost":11,"merges":0,"perfectRounds":4,"refreshes":30},
           "lineup": ["3_19_a@20,4[3_02_e_a+3_14_e_a]","3_06_a@20,5","3_27_a@20,6","5_05_a@19,3","1_15_a@19,6","3_20_a@19,7[1_05_e_a+1_01_e_b]","2_13_a@18,4[3_10_e_a]","4_20_a@17,8"],
           "bonds": ["deputShip 1/29","docShip 2/26","indomShip 0/9","skillfulShip 0/6","soloShip 0/2","steadShip 1/57","swiftShip 1/29","visiShip 0/4","yanShip 1/37"]
         }
@@ -1696,7 +1696,7 @@
           "title": {"id":"comment_5","name":"可靠后盾","picId":"comment_icon_2_1","text":"装备配发数量最多"},
           "trophies": 1,
           "reward": 0,
-          "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":719943,"gold":73,"itemsEquipped":8,"kills":107,"leaks":30,"lpLost":29,"merges":1,"perfectRounds":3,"refreshes":4},
+          "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":723533,"gold":73,"itemsEquipped":8,"kills":107,"leaks":30,"lpLost":29,"merges":1,"perfectRounds":3,"refreshes":4},
           "lineup": [],
           "bonds": ["deputShip 0/44","siracusaShip 0/2","skillfulShip 0/64","soloShip 0/16","steadShip 0/28"]
         },
