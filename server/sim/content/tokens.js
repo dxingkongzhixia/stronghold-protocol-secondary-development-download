@@ -1791,6 +1791,8 @@ const RAW_KITS = {
   [TOKEN_IDS.yanyou]: yanyouKit,
   [TOKEN_IDS.reserveMedic]: reserveMedicKit,
   [TOKEN_IDS.touch]: touchKit,
+  // 莫菲丝's 卡尔顿 (token_10073_morphs_ghost): a plain summon body; her chess kit carries the stacks/respawn rules.
+  'token_10073_morphs_ghost': () => ({ skill: null, talents: [] }),
 };
 /** tokenId → kit fn; kits built here carry `fromTokens: true` (deploy limits only police those). */
 export const kits = Object.freeze(Object.fromEntries(Object.entries(RAW_KITS).map(([id, f]) => [id, (bb, raw, def) => {

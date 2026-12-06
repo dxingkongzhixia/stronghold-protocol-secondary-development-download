@@ -582,6 +582,7 @@ export const SUB = Object.freeze({
   phalanx: P({ noAttackUnlessSkill: true, rangeAoe: true, install: installPhalanx }),
   primcaster: P({}),
   corecaster: P({}),
+  soulcaster: P({}),   // 塑灵术师 (莫菲丝, the imported act3 shop chess): her attacks/summons are her kit
   // --- MEDIC
   physician: P({ heal: { mode: 'single' } }),
   watchman: P({ heal: { mode: 'single' } }),   // 守望者: 恢复友方单位生命，并且可以起飞 (the 起飞 is the kit/talent's)

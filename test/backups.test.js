@@ -34,9 +34,9 @@ const isFiniteNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const ELITES = ['char_608_acpion', 'char_609_acguad', 'char_610_acfend', 'char_611_acnipe', 'char_612_accast', 'char_613_acmedc', 'char_614_acsupo', 'char_615_acspec', 'char_617_sharp2'];
 const RESERVES = ['char_600_cpione', 'char_601_cguard', 'char_602_cdfend', 'char_603_csnipe', 'char_604_ccast', 'char_605_cmedic', 'char_606_csuppo', 'char_607_cspec'];
 
-test('chess: 152 base chess — 74 PRESET / 74 NORMAL / 4 DIY (our CUSTOM_CHESS adds 19 always-owned NORMAL chess) — and every record keeps the five official backup fields', () => {
-  assert.equal(base.length, 152);
-  assert.deepEqual([ofType('PRESET').length, ofType('NORMAL').length, ofType('DIY').length], [74, 74, 4]);
+test('chess: 153 base chess — 74 PRESET / 75 NORMAL / 4 DIY (our CUSTOM_CHESS adds 20 always-owned NORMAL chess) — and every record keeps the five official backup fields', () => {
+  assert.equal(base.length, 153);
+  assert.deepEqual([ofType('PRESET').length, ofType('NORMAL').length, ofType('DIY').length], [74, 75, 4]);
   for (const c of all) {
     assert.deepEqual(Object.keys(c.backup), ['charId', 'tmplId', 'skillIndex', 'uniEquipId', 'potRank'], `${c.chessId}: backup fields`);
     assert.deepEqual(c.backup, chess[c.baseId].backup, `${c.chessId}: the elite shares its base row's backup`);
@@ -70,7 +70,7 @@ const STAT_KEYS = ['maxHp', 'atk', 'def', 'res', 'cost', 'blockCnt', 'bat', 'asp
 test('backups: the 17 stand-in characters, each with a form for every status it fights at', () => {
   const ids = Object.keys(backups.units).filter((id) => backups.units[id].standsIn.length);
   assert.deepEqual(ids, [...RESERVES, ...ELITES]);
-  assert.deepEqual(Object.keys(backups.units), [...RESERVES, ...ELITES, ...backups.diy.ownedPool, ...backups.diy.officialPool], 'the stand-ins, then the owned 6★ picks and the official-DIY pool');
+  assert.deepEqual(Object.keys(backups.units), [...RESERVES, ...ELITES, ...backups.diy.ownedPool, ...backups.diy.officialPool, 'char_4152_morphs'], 'the stand-ins, then the owned 6★ picks and the official-DIY pool, then the imported shop unit');
   assert.deepEqual([...new Set(ofType('NORMAL').map((c) => c.backup.charId).filter((x) => x != null))].sort(), [...ids].sort(), 'the stand-ins are exactly the NORMAL chess backups (our CUSTOM_CHESS have none)');
   const statKeys = STAT_KEYS;
   for (const id of ids) {

@@ -31,7 +31,7 @@
 // waves · stages · bosses · config · validation · main.
 
 import { mkdir, readFile, writeFile, rename, readdir, unlink } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
@@ -832,6 +832,24 @@ const CUSTOM_CHESS = [
     normal: { evolvePhase: 'PHASE_1', charLevel: 55, skillLevel: 4, equipLevel: 0 },
     golden: { evolvePhase: 'PHASE_1', charLevel: 55, skillLevel: 7, equipLevel: 0 },
   },
+  // 莫菲丝 (char_4152_morphs): a 规程-only custom unit (VERSION_DIY_CHARS), imported into the default season as the
+  // Victoria boost's tier-4 shop chess. Her forms come from data/versions/act3autochess-v3_1_1/backups.json
+  // (applyCustomUnits) — the character_table has no row for her. The original kit, skills and talents stay; the new
+  // on-kill trait lives in the chess-id kit (chess_char_4152_morphs-morphs.js).
+  {
+    charId: 'char_4152_morphs',
+    baseId: 'chess_char_4152_morphs_a',
+    goldenId: 'chess_char_4152_morphs_b',
+    tier: 4,
+    identifier: 1090,
+    shopLevelSortId: 81,
+    defaultSkillIndex: 2,
+    defaultUniEquipId: 'uniequip_002_morphs',
+    bonds: ['victoriaShip', 'arcaneShip'],
+    normalForm: '2/1/4/0',
+    goldenForm: '2/60/7/1',
+    fromVersion: 'act3autochess@V3_1_1',
+  },
 ];
 
 /** The base chess ids of CUSTOM_CHESS: always-owned — they have no official 补位 stand-in (data/backups.json). */
@@ -876,6 +894,7 @@ const CUSTOM_FACTION_OF = new Map([
   ['char_4138_narant', 'sargon'],
   ['char_4231_clemnt', 'egir'],
   ['char_4229_aphris', 'columbia'],
+  ['char_4152_morphs', 'victoria'], // imported from the act3 version's backups (tier-4 shop chess, 2026-12-06)
   ['char_421_crow', 'bolivar'],
   ['char_486_takila', 'bolivar'],
   ['char_4234_pedro', 'bolivar'],
@@ -972,6 +991,89 @@ function splitCustomShop(files) {
   return out;
 }
 
+/**
+ * Import the custom units a CUSTOM_CHESS entry names with `fromVersion` into the default season: the chess records
+ * are composed from that version's `backups.json` forms (the character_table has no row for them) and their summons
+ * are copied into `backups.tokens`. The unit itself stays out of `backups.units` — it is a shop chess, not a DIY pick;
+ * its art and skill icons come from the local manifest. Call before `splitCustomShop`, which hides the new records
+ * and adds them to the faction patch.
+ * @param {{ chess: Record<string, any>, backups: any }} files
+ */
+function applyCustomUnits(files) {
+  for (const c of CUSTOM_CHESS) {
+    if (!c.fromVersion) continue;
+    const version = versionById(c.fromVersion);
+    if (!version) { warn(`custom unit ${c.charId}: unknown version ${c.fromVersion}`); continue; }
+    const dir = join(ROOT, 'data', ...version.dir.split('/').filter(Boolean));
+    let vb;
+    try { vb = JSON.parse(readFileSync(join(dir, 'backups.json'), 'utf8')); }
+    catch (e) { warn(`custom unit ${c.charId}: cannot read ${c.fromVersion} backups (${e.message})`); continue; }
+    const unit = vb.units?.[c.charId];
+    if (!unit) { warn(`custom unit ${c.charId}: not in ${c.fromVersion} backups`); continue; }
+    // the unit itself (its forms carry the summon variants the token's owners name); it stays out of the DIY pools
+    files.backups.units[c.charId] ??= unit;
+    for (const [id, golden, key] of [[c.baseId, false, c.normalForm], [c.goldenId, true, c.goldenForm]]) {
+      const f = unit.forms?.[key];
+      if (!f) { warn(`custom unit ${c.charId}: no form ${key}`); continue; }
+      const talents = [...(f.talents || [])];
+      talents.push({
+        index: talents.length,
+        name: '维多利亚的援护',
+        desc: '每击杀一个敌人，使已激活的【维多利亚】【奥术】层数 +3（每回合每个盟约至多叠加 12 层）',
+        descRaw: '每击杀一个敌人，使已激活的<@ba.vup>【维多利亚】【奥术】</>层数<@ba.vup>+3</>（每回合每个盟约至多叠加<@ba.vup>12</>层）',
+        bb: { n: 3, cap: 12 }, bbStr: {}, rangeGrid: null, tokenKey: null, hidden: false, fromModule: false,
+      });
+      // `skills[]` carries the `isDefault` marker; the selected `skill` field is the same record without it (the
+      // content-set validator strips the marker before comparing, so the two must otherwise be identical).
+      const rawSkills = (f.skills || []).map((s) => (s?.trigger && typeof s.trigger.rule === 'string'
+        ? s : { ...s, trigger: { rule: 'DEFAULT', rawRule: 'DEFAULT', customRangeGrid: null } }));
+      const skills = rawSkills.map((s, i) => ({ ...s, isDefault: i === c.defaultSkillIndex }));
+      const defSkill = rawSkills[c.defaultSkillIndex] ? { ...rawSkills[c.defaultSkillIndex] } : (rawSkills[0] ? { ...rawSkills[0] } : null);
+      const mod = (f.modules || [])[0] ?? null;
+      const mn = mod ? (unit.moduleNames?.[mod.uniEquipId] ?? {}) : {};
+      files.chess[id] = {
+        chessId: id, baseId: c.baseId, goldenId: c.goldenId, isGolden: golden, tier: c.tier,
+        identifier: c.identifier + (golden ? 1 : 0), isHidden: false, isDiy: false, visible: false,
+        chessType: 'NORMAL', backup: { charId: null, tmplId: null, skillIndex: null, uniEquipId: null, potRank: null },
+        shopSortId: c.shopLevelSortId, charId: c.charId, name: unit.name, appellation: unit.appellation,
+        rarity: unit.rarity, profession: unit.profession, subProfessionId: unit.subProfessionId,
+        subProfessionName: unit.subProfessionName, position: unit.position, nationId: 'victoria',
+        bonds: [...c.bonds], garrisonIds: [], price: c.tier >= 6 ? 4 : 3, sellPrice: 1, upgradeNum: 3,
+        upgradeChessId: golden ? null : c.goldenId, status: f.status, stats: f.stats, immunities: f.immunities,
+        rangeId: f.rangeId, rangeGrid: f.rangeGrid, dmgType: f.dmgType, attackKind: f.attackKind,
+        projectile: f.projectile, canHitFly: f.canHitFly, targetPriority: f.targetPriority, trait: f.trait,
+        skill: defSkill, talents, skills, tokens: f.tokens || [], displayTokens: f.displayTokens || [],
+        module: mod ? { id: mod.uniEquipId, name: mn.name ?? '', type: mn.typeName ?? '', level: mod.level ?? (golden ? 1 : 0), active: !!golden } : null,
+        assets: {
+          avatar: unit.assets?.avatar ?? c.charId,
+          portrait: unit.assets?.portrait ?? `${c.charId}_1`,
+          spine: unit.assets?.spine ?? c.charId,
+          skillIcon: defSkill?.iconId ?? c.charId,
+          subProfIcon: unit.assets?.subProfIcon ?? null,
+        },
+        potDown: {},
+      };
+    }
+    // its bond membership, restored by the faction patch when splitCustomShop hides the record below.
+    for (const b of c.bonds) {
+      const bond = files.bonds?.[b];
+      if (!bond) continue;
+      for (const key of ['members', 'visibleMembers']) {
+        if (Array.isArray(bond[key]) && !bond[key].includes(c.baseId)) bond[key].push(c.baseId);
+      }
+    }
+    // its summons (the soulcaster's 卡尔顿) are `backups.tokens` rows; copy the ones the forms name.
+    files.backups.tokens ||= {};
+    for (const f of Object.values(unit.forms || {})) {
+      for (const t of [...(f.tokens || []), ...(f.displayTokens || [])]) {
+        const rec = vb.tokens?.[t];
+        // `tokens.json` owners are the chess ids that may summon it (the version's backup token names char@form keys).
+        if (rec && !files.tokens[t]) files.tokens[t] = { ...rec, owners: [c.baseId, c.goldenId] };
+      }
+    }
+  }
+}
+
 /** Merge CUSTOM_CHESS into the official season tables (idempotent). */
 function applyCustomChess(act, charTable) {
   act.charChessDataDict ||= {};
@@ -980,6 +1082,7 @@ function applyCustomChess(act, charTable) {
   act.bondInfoDict ||= {};
   act.garrisonDataDict ||= {};
   for (const c of CUSTOM_CHESS) {
+    if (c.fromVersion) continue; // a custom unit imported from another version's backups (applyCustomUnits)
     if (!charTable?.[c.charId]) { warn(`custom chess ${c.baseId}: char ${c.charId} missing from character_table`); continue; }
     // one or more 特质 (a chess may carry several: each is its own record with its own effectKey).
     // The elite copy may carry its own 盟约/整备 trait (eliteGarrison / eliteGarrisons): the
@@ -4844,12 +4947,19 @@ function withPotentialData(vals, label, errors) {
 function attachPotential(passes) {
   const errors = [];
   const full = passes[FULL_RANK];
+  // A unit imported from another version's backups (CUSTOM_CHESS `fromVersion`) exists only in the full pass: its forms
+  // are already the composed final records, so it carries no lower-potential ranks. Its summon likewise.
+  const importedIds = new Set(CUSTOM_CHESS.filter((c) => c.fromVersion).flatMap((c) => [c.baseId, c.goldenId]));
+  const importedChars = new Set(CUSTOM_CHESS.filter((c) => c.fromVersion).map((c) => c.charId));
+  const importedOwner = (key) => importedChars.has(String(key).split('@')[0]);
   for (const id of Object.keys(full.chess)) {
+    if (importedIds.has(id)) continue;
     const vals = passes.map((p) => p.chess[id]);
     if (vals.some((v) => !v)) { errors.push(`potential chess ${id}: missing at a rank`); continue; }
     full.chess[id] = withPotentialData(vals, `chess ${id}`, errors);
   }
   for (const [charId, unit] of Object.entries(full.backups.units)) {
+    if (importedChars.has(charId)) continue;
     for (const key of Object.keys(unit.forms)) {
       const vals = passes.map((p) => p.backups.units[charId]?.forms?.[key]);
       if (vals.some((v) => !v)) { errors.push(`potential unit ${charId}@${key}: missing at a rank`); continue; }
@@ -4858,6 +4968,7 @@ function attachPotential(passes) {
   }
   for (const [file, pick] of [['tokens', (p) => p.tokens], ['backups tokens', (p) => p.backups.tokens]]) {
     for (const [tokenId, rec] of Object.entries(pick(full))) {
+      if (Object.keys(rec.variants || {}).some(importedOwner) || (rec.owners || []).some(importedOwner)) continue;
       for (const owner of Object.keys(rec.variants || {})) {
         const vals = passes.map((p) => pick(p)[tokenId]?.variants?.[owner]);
         if (vals.some((v) => !v)) { errors.push(`potential ${file} ${tokenId}@${owner}: missing at a rank`); continue; }
@@ -5146,6 +5257,7 @@ async function main() {
   }
   // 阵营加强 (owner 2026-10-24): the custom shop operators leave the vanilla tables; each faction's built-in plugin
   // restores its own records through one data patch (data/builtin/faction-<id>.json, written below).
+  if (!VERSION) applyCustomUnits(files); // custom units imported from another version's backups (莫菲丝)
   const builtinFiles = VERSION ? {} : splitCustomShop(files); // the fork's custom shop and factions are covenant-only
   // A version's own tables decide which owned picks it carries: a pick whose summons have no backup variant in this
   // version (our fork's 王, a custom shop chess of the covenant season) is left out of the DIY pool instead of

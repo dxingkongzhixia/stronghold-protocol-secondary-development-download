@@ -26,6 +26,10 @@ const HAS_CACHE = ['excel/activity_table.json', 'excel/character_table.json', 'e
   'levels/enemydata/enemy_database.json', 'levels/activities/act1autochess/level_autochess_enemy_data.json']
   .every((rel) => existsSync(join(CACHE, rel)));
 const FILES = ['config', 'chess', 'bonds', 'garrisons', 'items', 'bands', 'effects', 'choices', 'enemies', 'factions', 'waves', 'stages', 'bosses', 'tokens', 'backups'];
+// 莫菲丝 is imported from act3's `backups.json` (CUSTOM_CHESS `fromVersion`): her forms are that version's composed
+// records (including the 规程 soulcaster triggers/module loadout), not the default build's skill/module schema. The
+// content set and the kit validate her; the default-schema guards below skip the imported records.
+const IMPORTED = new Set(['chess_char_4152_morphs_a', 'chess_char_4152_morphs_b']);
 
 /** Load one data file (fails with a helpful message when the build has not run). */
 function load(name) {
@@ -75,8 +79,8 @@ test('numbers: every stats/bb/enemyScale object holds only finite numbers (no nu
   assert.deepEqual(bad.slice(0, 10), [], `${bad.length} bad numeric fields`);
 });
 
-test('chess: 304 records, 112 visible non-DIY (16/17/19/22/19/19 per tier)', () => {
-  assert.equal(Object.keys(chess).length, 304);
+test('chess: 306 records, 112 visible non-DIY (16/17/19/22/19/19 per tier)', () => {
+  assert.equal(Object.keys(chess).length, 306);
   assert.equal(visible.length, 112);
   const perTier = {};
   for (const c of visible) perTier[c.tier] = (perTier[c.tier] || 0) + 1;
@@ -478,6 +482,7 @@ test('chess/tokens: talent tokens resolve and every token variant says where it 
 
 test('chess: skills[] = every skill unlocked at the status, at the chess skill level; exactly one default = skill', () => {
   for (const c of Object.values(chess)) {
+    if (IMPORTED.has(c.chessId)) continue;
     if (c.isDiy) { assert.equal(c.skills, undefined, `${c.chessId}: DIY has no skills`); continue; }
     assert.ok(Array.isArray(c.skills) && c.skills.length >= 1 && c.skills.length <= 3, `${c.chessId}: skills`);
     const idx = c.skills.map((s) => s.index);
@@ -545,7 +550,8 @@ test('chess: skills[] = every skill unlocked at the status, at the chess skill l
   // ACTIVE_RANGE on that range (rawRule keeps the official row)
   const tiles = (g) => new Set((g || []).map(([r, c]) => `${r},${c}`));
   const wider = (a, b) => { const A = tiles(a), B = tiles(b); return A.size > B.size && [...B].every((k) => A.has(k)); };
-  const active = Object.values(chess).flatMap((c) => (c.skills || []).filter((s) => s.trigger.rule === 'ACTIVE_RANGE').map((s) => [c, s]));
+  const active = Object.values(chess).filter((c) => !IMPORTED.has(c.chessId))
+    .flatMap((c) => (c.skills || []).filter((s) => s.trigger.rule === 'ACTIVE_RANGE').map((s) => [c, s]));
   for (const [c, s] of active) {
     assert.equal(s.skillType, 'MANUAL', `${c.chessId} ${s.skillId}`);
     const dev = c.baseId === 'chess_char_1_04_a' && s.skillId === 'skchr_udflow_2';
@@ -588,6 +594,7 @@ test('chess: golden modules[] (+ statsBase/traitBase/talentsBase) compose back t
   const statKeys = ['maxHp', 'atk', 'def', 'res', 'aspd', 'cost', 'blockCnt', 'respawnTime', 'bat', 'deployLimit', 'deckStack'];
   let nMods = 0;
   for (const c of Object.values(chess)) {
+    if (IMPORTED.has(c.chessId)) continue;
     if (c.isDiy) continue;
     if (!c.isGolden || !(c.status.equipLevel > 0)) {
       for (const k of ['modules', 'statsBase', 'traitBase', 'talentsBase']) assert.equal(c[k], undefined, `${c.chessId}: normal chess has no ${k}`);

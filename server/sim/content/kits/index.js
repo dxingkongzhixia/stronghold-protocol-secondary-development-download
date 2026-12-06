@@ -59,7 +59,7 @@ export const KIT_FILES = Object.freeze([
     'chess_char_4_25-cetsyr.js', 'chess_char_4_26-bldsk.js',
     // custom (tools/build-data.mjs CUSTOM_CHESS)
     'chess_char_1052_kalts2-kalts2.js', 'chess_char_421_crow-crow.js', 'chess_char_486_takila-takila.js',
-    'chess_char_4027_heyak-heyak.js'],
+    'chess_char_4027_heyak-heyak.js', 'chess_char_4152_morphs-morphs.js'],
   // tier 5
   ['chess_char_5_01-excu2.js', 'chess_char_5_02-titi.js', 'chess_char_5_03-blaze2.js', 'chess_char_5_04-bldsk.js',
     'chess_char_5_05-ulpia.js', 'chess_char_5_06-etlchi.js', 'chess_char_5_07-surtr.js', 'chess_char_5_08-horn.js',

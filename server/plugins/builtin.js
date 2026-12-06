@@ -28,7 +28,7 @@ export const BUILTIN_FACTIONS = Object.freeze([
   { id: 'siracusa', name: { zh: '叙拉古', en: 'Siracusa' }, operators: { zh: '予愿安洁莉娜', en: 'Virtuosa' } },
   { id: 'laterano', name: { zh: '拉特兰', en: 'Laterano' }, operators: { zh: '结城理', en: 'Makoto Yuki' } },
   { id: 'yan', name: { zh: '炎', en: 'Yan' }, operators: { zh: '望', en: 'Wang' } },
-  { id: 'victoria', name: { zh: '维多利亚', en: 'Victoria' }, operators: { zh: '澄闪', en: 'Goldenglow' } },
+  { id: 'victoria', name: { zh: '维多利亚', en: 'Victoria' }, operators: { zh: '澄闪、莫菲丝', en: 'Goldenglow, Morphs' } },
   { id: 'sargon', name: { zh: '萨尔贡', en: 'Sargon' }, operators: { zh: '娜仁图亚', en: 'Narantuya' } },
   { id: 'egir', name: { zh: '阿戈尔', en: 'Ægir' }, operators: { zh: '克莱门莎', en: 'Clementia' } },
   // 玻利瓦尔 is held until the `plugins/bolivar` bond plugin is finished; 哥伦比亚 existed only for 谬因 (a member of

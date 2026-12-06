@@ -100,6 +100,17 @@ test('rhodes on: the four act3 support operators join the two, with their kits a
   for (const id of bases.filter((x) => !x.includes('1052') && !x.includes('4132'))) assert.equal(typeof KITS[id], 'function', `${id} kit`);
 });
 
+test('victoria on: 澄闪 and 莫菲丝 (the tier-4 trait chess) join the shop, with their kits', { skip }, () => {
+  const set = buildContentSet({ registry: registry(), ids: ['faction-victoria'] });
+  assert.deepEqual(set.problems, []);
+  for (const id of ['chess_char_377_gdglow_a', 'chess_char_4152_morphs_a', 'chess_char_4152_morphs_b']) {
+    assert.equal(set.data.chess[id].visible, true, `${id} visible`);
+  }
+  assert.ok(set.data.bonds.victoriaShip.members.includes('chess_char_4152_morphs_a'));
+  assert.ok(set.data.bonds.arcaneShip.members.includes('chess_char_4152_morphs_a'));
+  assert.equal(typeof KITS['chess_char_4152_morphs_a'], 'function', 'the chess-id kit carries her original kit + the trait');
+});
+
 test('a faction description names only what its patch restores (rhodes: six support operators)', { skip }, () => {
   const rhodes = BUILTIN_FACTIONS.find((f) => f.id === 'rhodes');
   assert.equal(rhodes.operators.zh, '阿斯卡纶、凯尔希·思衡托、承曦格雷伊、霍尔海雅、云迹、逻各斯');
