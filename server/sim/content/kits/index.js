@@ -37,7 +37,7 @@ export const KIT_FILES = Object.freeze([
     'chess_char_2_13-tippi.js', 'chess_char_2_14-flower.js', 'chess_char_2_15-akkord.js', 'chess_char_2_16-whitew.js',
     'chess_char_2_17-branch.js', 'chess_char_2_18-ashlok.js', 'chess_char_2_19-tinman.js',
     // custom (tools/build-data.mjs CUSTOM_CHESS)
-    'chess_char_122_beagle-beagle.js'],
+    'chess_char_122_beagle-beagle.js', 'chess_char_4165_ctrail-ctrail.js'],
   // tier 3
   ['chess_char_3_01-angel.js', 'chess_char_3_02-ayer.js', 'chess_char_3_03-swire.js', 'chess_char_3_04-swire2.js',
     'chess_char_3_05-skadi.js', 'chess_char_3_06-philae.js', 'chess_char_3_07-forcer.js', 'chess_char_3_08-mint.js',
@@ -58,7 +58,8 @@ export const KIT_FILES = Object.freeze([
     'chess_char_4_21-plosis.js', 'chess_char_4_22-svrash.js', 'chess_char_4_23-gvial2.js', 'chess_char_4_24-billro.js',
     'chess_char_4_25-cetsyr.js', 'chess_char_4_26-bldsk.js',
     // custom (tools/build-data.mjs CUSTOM_CHESS)
-    'chess_char_1052_kalts2-kalts2.js', 'chess_char_421_crow-crow.js', 'chess_char_486_takila-takila.js'],
+    'chess_char_1052_kalts2-kalts2.js', 'chess_char_421_crow-crow.js', 'chess_char_486_takila-takila.js',
+    'chess_char_4027_heyak-heyak.js'],
   // tier 5
   ['chess_char_5_01-excu2.js', 'chess_char_5_02-titi.js', 'chess_char_5_03-blaze2.js', 'chess_char_5_04-bldsk.js',
     'chess_char_5_05-ulpia.js', 'chess_char_5_06-etlchi.js', 'chess_char_5_07-surtr.js', 'chess_char_5_08-horn.js',
@@ -77,7 +78,7 @@ export const KIT_FILES = Object.freeze([
     'chess_char_6_20-agoat2.js',
     // custom (tools/build-data.mjs CUSTOM_CHESS)
     'chess_char_2027_wang-wang.js', 'chess_char_4231_clemnt-clemnt.js',
-    'chess_char_4229_aphris-aphris.js', 'chess_char_2013_cerber-cerber.js'],
+    'chess_char_4229_aphris-aphris.js', 'chess_char_2013_cerber-cerber.js', 'chess_char_4133_logos-logos.js'],
 ].map((group) => Object.freeze(group)));
 
 /**

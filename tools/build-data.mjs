@@ -707,17 +707,64 @@ const CUSTOM_CHESS = [
     golden: { evolvePhase: 'PHASE_2', charLevel: 60, skillLevel: 7, equipLevel: 1 },
   },
   {
+    // 承曦格雷伊 keeps the act3 version's shop form (tier 2, E1 Lv60 / E2 Lv55 + her module); the custom kit below
+    // (chess_char_1027_greyy2-greyy2.js) stays the source of her traits.
     charId: 'char_1027_greyy2',
     baseId: 'chess_char_1027_greyy2_a',
     goldenId: 'chess_char_1027_greyy2_b',
-    tier: 5,
+    tier: 2,
     identifier: 1000,
     shopLevelSortId: 90,
     defaultSkillIndex: 1,                        // 迅捷打击 (S2)
     defaultUniEquipId: 'uniequip_002_greyy2',
-    bonds: ['emptyShip'],
+    bonds: ['preciShip', 'skillfulShip'],
+    normal: { evolvePhase: 'PHASE_1', charLevel: 60, skillLevel: 4, equipLevel: 0 },
+    golden: { evolvePhase: 'PHASE_2', charLevel: 55, skillLevel: 7, equipLevel: 1 },
+  },
+  // ---- 其他助力干员 (2026-12-06, owner): the act3 operators that join the renamed Rhodes boost ----------------
+  // Their traits stay the act3 kits: op-logos / op-heyak (verbatim) and ver-ctrail; the chess-id kit files beside
+  // this roster only register those functions under the custom chess ids.
+  {
+    // 云迹 — 4★ 特种·巡空者, tier 2, 灵巧 / 奇迹 (act3 chess_char_2_11)
+    charId: 'char_4165_ctrail',
+    baseId: 'chess_char_4165_ctrail_a',
+    goldenId: 'chess_char_4165_ctrail_b',
+    tier: 2,
+    identifier: 1060,
+    shopLevelSortId: 84,
+    defaultSkillIndex: 1,
+    defaultUniEquipId: null,
+    bonds: ['skillfulShip', 'miraShip'],
+    normal: { evolvePhase: 'PHASE_1', charLevel: 60, skillLevel: 4, equipLevel: 0 },
+    golden: { evolvePhase: 'PHASE_2', charLevel: 55, skillLevel: 7, equipLevel: 0 },
+  },
+  {
+    // 逻各斯 — 6★ 术师·中坚, tier 6, 奥秘 / 远见 (act3 chess_char_6_08)
+    charId: 'char_4133_logos',
+    baseId: 'chess_char_4133_logos_a',
+    goldenId: 'chess_char_4133_logos_b',
+    tier: 6,
+    identifier: 1070,
+    shopLevelSortId: 83,
+    defaultSkillIndex: 2,
+    defaultUniEquipId: null,
+    bonds: ['arcaneShip', 'visiShip'],
     normal: { evolvePhase: 'PHASE_2', charLevel: 1, skillLevel: 4, equipLevel: 0 },
-    golden: { evolvePhase: 'PHASE_2', charLevel: 60, skillLevel: 7, equipLevel: 1 },
+    golden: { evolvePhase: 'PHASE_2', charLevel: 60, skillLevel: 7, equipLevel: 0 },
+  },
+  {
+    // 霍尔海雅 — 6★ 术师·中坚, tier 4, 奥秘 / 精准 (act3 chess_char_4_18)
+    charId: 'char_4027_heyak',
+    baseId: 'chess_char_4027_heyak_a',
+    goldenId: 'chess_char_4027_heyak_b',
+    tier: 4,
+    identifier: 1080,
+    shopLevelSortId: 82,
+    defaultSkillIndex: 2,
+    defaultUniEquipId: null,
+    bonds: ['arcaneShip', 'preciShip'],
+    normal: { evolvePhase: 'PHASE_2', charLevel: 1, skillLevel: 4, equipLevel: 0 },
+    golden: { evolvePhase: 'PHASE_2', charLevel: 60, skillLevel: 7, equipLevel: 0 },
   },
   {
     charId: 'char_421_crow',
@@ -802,6 +849,9 @@ const CUSTOM_OFFICIAL_DIY = new Set([
   'char_4132_ascln', 'char_377_gdglow', 'char_4138_narant', 'char_1015_aglna2',
   'char_2027_wang', 'char_1052_kalts2', 'char_4231_clemnt', 'char_4229_aphris', 'char_2013_cerber',
 ]);
+// The two 6★ 规程 operators that join 其他助力干员 keep their official 自选 role (op-heyak / op-logos), 2026-12-06.
+// Default-only: the regulation build carries its own roster and must not change when the covenant boost grows.
+if (!VERSION) { CUSTOM_OFFICIAL_DIY.add('char_4027_heyak'); CUSTOM_OFFICIAL_DIY.add('char_4133_logos'); }
 
 /**
  * 阵营加强 (owner 2026-10-24): these custom shop operators are a BUILT-IN content plugin of this project, not part of
@@ -816,6 +866,10 @@ const CUSTOM_FACTION_OF = new Map([
   ['char_4132_ascln', 'rhodes'],
   ['char_1015_aglna2', 'siracusa'],
   ['char_1052_kalts2', 'rhodes'],
+  ['char_1027_greyy2', 'rhodes'],
+  ['char_4165_ctrail', 'rhodes'],
+  ['char_4133_logos', 'rhodes'],
+  ['char_4027_heyak', 'rhodes'],
   ['char_4217_makoto', 'laterano'],
   ['char_2027_wang', 'yan'],
   ['char_377_gdglow', 'victoria'],
@@ -827,14 +881,14 @@ const CUSTOM_FACTION_OF = new Map([
   ['char_4234_pedro', 'bolivar'],
 ]);
 /**
- * Custom shop operators that belong to NO 阵营加强 plugin (owner 2026-11-02, 罗德岛 keeps 凯尔希·思衡托 and 阿斯卡纶
- * only): their records stay hidden in the vanilla tables and no faction restores them — they are not offered anywhere,
- * and the build does not warn about them.
+ * Custom shop operators that belong to NO 阵营加强 plugin: their records stay hidden in the vanilla tables and no
+ * faction restores them — they are not offered anywhere, and the build does not warn about them. 承曦格雷伊 left this
+ * set on 2026-12-06 (she joins 其他助力干员 with the act3 operators below); 刻俄柏 / 杜宾 / 米格鲁 stay factionless.
  */
-const CUSTOM_FACTIONLESS = new Set(['char_1027_greyy2', 'char_122_beagle', 'char_130_doberm', 'char_2013_cerber']);
+const CUSTOM_FACTIONLESS = new Set(['char_122_beagle', 'char_130_doberm', 'char_2013_cerber']);
 /** The built-in 阵营加强 plugins, in the panel's order, with the text a player reads. */
 const CUSTOM_FACTIONS = [
-  { id: 'rhodes', name: { zh: '罗德岛', en: 'Rhodes Island' } },
+  { id: 'rhodes', name: { zh: '其他助力干员', en: 'Other support operators' } },
   { id: 'siracusa', name: { zh: '叙拉古', en: 'Siracusa' } },
   { id: 'laterano', name: { zh: '拉特兰', en: 'Laterano' } },
   { id: 'yan', name: { zh: '炎', en: 'Yan' } },

@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { createPluginRegistry } from '../../server/plugins/registry.js';
 import { buildContentSet } from '../../server/plugins/contentSet.js';
 import { BUILTIN_FACTIONS, builtinId } from '../../server/plugins/builtin.js';
+import { KITS } from '../../server/sim/content/kits/index.js';
 import { hasGeneratedData } from '../../server/sim/simdata.js';
 
 const skip = hasGeneratedData() && fs.existsSync('data/builtin/faction-yan.json') ? false : 'generated data with data/builtin/ is not present';
@@ -85,18 +86,36 @@ test('two factions on: both are restored (patches append, they do not overwrite 
   assert.equal(set.data.chess[OPERATOR.egir[0]].visible, false, 'the factions not chosen stay off');
 });
 
-test('a faction description names only what its patch restores (rhodes: Ascalon + Kal\'tsit the Shaper)', { skip }, () => {
+test('rhodes on: the four act3 support operators join the two, with their kits and bond membership', { skip }, () => {
+  const set = buildContentSet({ registry: registry(), ids: ['faction-rhodes'] });
+  assert.deepEqual(set.problems, []);
+  const bases = [
+    'chess_char_1027_greyy2_a', 'chess_char_1052_kalts2_a', 'chess_char_4027_heyak_a',
+    'chess_char_4132_ascln_a', 'chess_char_4133_logos_a', 'chess_char_4165_ctrail_a',
+  ];
+  for (const id of bases) assert.equal(set.data.chess[id].visible, true, `${id} visible`);
+  assert.ok(set.data.bonds.skillfulShip.members.includes('chess_char_4165_ctrail_a'));
+  assert.ok(set.data.bonds.arcaneShip.members.includes('chess_char_4133_logos_a'));
+  // the act3 kits are registered under the custom chess ids (the traits are unchanged)
+  for (const id of bases.filter((x) => !x.includes('1052') && !x.includes('4132'))) assert.equal(typeof KITS[id], 'function', `${id} kit`);
+});
+
+test('a faction description names only what its patch restores (rhodes: six support operators)', { skip }, () => {
   const rhodes = BUILTIN_FACTIONS.find((f) => f.id === 'rhodes');
-  assert.equal(rhodes.operators.zh, '阿斯卡纶、凯尔希·思衡托');
-  assert.equal(rhodes.operators.en, "Ascalon, Kal'tsit the Shaper");
+  assert.equal(rhodes.operators.zh, '阿斯卡纶、凯尔希·思衡托、承曦格雷伊、霍尔海雅、云迹、逻各斯');
+  assert.equal(rhodes.operators.en, "Ascalon, Kal'tsit the Shaper, Greyy the Lightningbearer, Ho'olheyak, Contrail, Logos");
   const doc = JSON.parse(fs.readFileSync('data/builtin/faction-rhodes.json', 'utf8'));
   const shown = doc.ops
     .filter((op) => op.file === 'chess' && op.path[0] === 'visible' && op.value === true)
     .map((op) => op.id)
     .sort();
   assert.deepEqual(shown, [
+    'chess_char_1027_greyy2_a', 'chess_char_1027_greyy2_b',
     'chess_char_1052_kalts2_a', 'chess_char_1052_kalts2_b',
+    'chess_char_4027_heyak_a', 'chess_char_4027_heyak_b',
     'chess_char_4132_ascln_a', 'chess_char_4132_ascln_b',
+    'chess_char_4133_logos_a', 'chess_char_4133_logos_b',
+    'chess_char_4165_ctrail_a', 'chess_char_4165_ctrail_b',
   ].sort());
 });
 

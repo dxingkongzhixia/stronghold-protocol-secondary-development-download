@@ -35,7 +35,7 @@ test('slots: two per tier (5, 6), each with its elite twin', () => {
   assert.equal(diyTokenOwner(SIEGE, chess.chess_char_6_diy1_b.status), 'char_112_siege@2/60/7/3');
 });
 
-test('diyPool: tier 5 = 15 prototypes + 67 owned + 9 official 6★; tier 6 = 9 + 67 + 9; no preset, no collab; with the kit registry only kitted operators', () => {
+test('diyPool: tier 5 = 15 prototypes + 65 owned + 11 official 6★; tier 6 = 9 + 65 + 11; no preset, no collab; with the kit registry only kitted operators', () => {
   const p5 = diyPool(5, { data: DATA }), p6 = diyPool(6, { data: DATA });
   assert.deepEqual(p5, [...RESERVES5, ...ELITES, ...ownedPool, ...officialPool]);
   assert.deepEqual(p6, [...ELITES, ...ownedPool, ...officialPool]);
@@ -59,7 +59,8 @@ test('diyPool: tier 5 = 15 prototypes + 67 owned + 9 official 6★; tier 6 = 9 +
 
 test('official 0.3.1 op kits coexist with our custom shop operators: same charId, two roles', () => {
   const expected = ['char_377_gdglow', 'char_1015_aglna2', 'char_1052_kalts2', 'char_2027_wang',
-    'char_4132_ascln', 'char_4138_narant', 'char_4231_clemnt', 'char_4229_aphris', 'char_2013_cerber'];
+    'char_4132_ascln', 'char_4138_narant', 'char_4231_clemnt', 'char_4229_aphris', 'char_2013_cerber',
+    'char_4027_heyak', 'char_4133_logos'];
   assert.deepEqual([...officialPool].sort(), [...expected].sort(), 'the nine official-DIY picks');
   for (const id of officialPool) {
     assert.ok(!ownedPool.includes(id), `${id}: not an owned-pool pick (it is a roster operator)`);
@@ -123,7 +124,7 @@ test('checkDiyPick: an owned 6★ chooses any of its 3 skills and any module of 
 test('validateDiyPicks: a roster never carries a module of another game mode — 集成战略 ISW-A / SO-A / SO-B, 生息演算 RA-A [ASSUMED, the owner\'s decision of 2026-10-05 for ISW-A]; the record still composes it', () => {
   const backups = DATA.backups;
   const refused = new Set();
-  for (const charId of backups.diy.ownedPool) {
+  for (const charId of [...backups.diy.ownedPool, ...backups.diy.officialPool]) {
     for (const [slot, key] of [[T5, '2/60/7/1'], [T6, '2/60/7/3']]) {
       for (const mod of backups.units[charId].forms[key]?.modules ?? []) {
         const pick = { charId, skillIndex: 0, uniEquipId: mod.uniEquipId };

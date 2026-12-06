@@ -31,6 +31,9 @@ describe('assetUrls', () => {
     let n = 0;
     for (const c of Object.values(chess)) {
       if (!c.charId || c.isDiy) continue;
+      // The plugin-only act3 operators (承曦格雷伊 / 霍尔海雅 / 云迹 / 逻各斯) draw from the local manifest; the web
+      // manifest only carries the default roster's art. The room that switches the boost on composes the local layer.
+      if (!c.visible && !m.chars[c.charId]) continue;
       const a = chessAvatarUrl(m, c);
       const p = chessPortraitUrl(m, c);
       assert.ok(a && inManifest(a), `avatar ${c.chessId}`);
