@@ -702,7 +702,7 @@
 .hub-public__rowhead { display: flex; align-items: center; justify-content: space-between; gap: calc(0.08 * var(--ui-unit, 1rem)); }
 .hub-public__name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: max(calc(.16 * var(--utility-text, var(--t))), 11px); font-weight: 800; color: var(--text-hi); }
 .hub-public__meta { display: flex; flex-wrap: wrap; align-items: center; gap: calc(0.05 * var(--ui-unit, 1rem)); }
-.hub-public__state, .hub-public__mod, .hub-public__diff {
+.hub-public__state, .hub-public__mod, .hub-public__diff, .hub-public__version {
   padding: 0 calc(0.05 * var(--ui-unit, 1rem)); font-size: max(calc(.1 * var(--utility-text, var(--t))), 8px);
   line-height: max(calc(.18 * var(--ui-unit, 1rem)), 13px); border: 1px solid rgba(223, 230, 226, .18); color: var(--text-dim);
 }

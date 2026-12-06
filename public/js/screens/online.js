@@ -9,6 +9,13 @@ import { openPlayerStats } from './stats.js';
 import { data as dataset, useData } from '../data.js';
 import { avatarUrl } from '../ui/assetUrls.js';
 import { t, N_ } from '../../../shared/i18n.js';
+import { versionById } from '../versions.js';
+
+/** The official version label of an /online/api row; a player outside a room has none. */
+const versionName = (id) => {
+  const v = versionById(id);
+  return v ? t(v.label) : '—';
+};
 
 /** Status key → label + tone (distinct hues, all from the theme tokens; mirrors server/admin.js STATUS). */
 const ONLINE_STATUS = {
@@ -42,7 +49,8 @@ export function filterOnlinePlayers(list, query) {
   if (!q) return arr;
   return arr.filter((p) => {
     const status = ONLINE_STATUS[p?.status];
-    const hay = [p?.name, p?.roomCode, p?.status, status ? t(status.label) : '', p?.guest ? t('游客') : t('已登录')];
+    const hay = [p?.name, p?.roomCode, p?.status, p?.version, p?.version ? versionName(p.version) : '',
+      status ? t(status.label) : '', p?.guest ? t('游客') : t('已登录')];
     return hay.some((s) => typeof s === 'string' && s.toLowerCase().includes(q));
   });
 }
@@ -135,6 +143,7 @@ export function OnlineOverlay({ onClose }) {
           <span class="online-row__name">${p.name}<${RoleTag} role=${p.role} /></span>
           ${p.guest ? html`<span class="online-row__tag">${t('游客')}</span>` : html`<span class="online-row__tag is-acc">${t('已登录')}</span>`}
           <span class=${`online-row__status is-${st(p.status).c}`}>${t(st(p.status).label)}</span>
+          <span class="online-row__version" title=${t('版本')}>${p.version ? versionName(p.version) : '—'}</span>
           <span class="online-row__room num">${p.roomCode || '—'}</span>
           ${target ? html`<span class="online-row__go" aria-hidden="true"><${Icon} name="chevronRight" /></span>` : null}
         </div>`;

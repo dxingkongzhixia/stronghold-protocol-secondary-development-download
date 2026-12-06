@@ -9,6 +9,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   store, initialState, emptyMatch, setOnlineOpen, setOnlineFilter, setOnlineStatsReturn, consumeOnlineStatsReturn,
 } from '../../public/js/store.js';
@@ -47,6 +48,11 @@ describe('在线玩家 search filter (filterOnlinePlayers)', () => {
     assert.deepEqual(names('zz99'), ['Medic']);
   });
 
+  test('matches the version id of a player in a room', () => {
+    const vlist = [P({ name: 'Old', version: 'act3autochess@V3_1' }), P({ name: 'New', version: 'act3autochess@V3_1_1' })];
+    assert.deepEqual(filterOnlinePlayers(vlist, 'v3_1_1').map((p) => p.name), ['New']);
+  });
+
   test('matches the status key or its (translated) label, and the guest tag', () => {
     assert.deepEqual(names('queue'), ['Amiya']);
     assert.deepEqual(names('野排排队'), ['Amiya']);
@@ -59,6 +65,12 @@ describe('在线玩家 search filter (filterOnlinePlayers)', () => {
     assert.deepEqual(filterOnlinePlayers(null, 'x'), []);
     assert.deepEqual(filterOnlinePlayers(undefined, 'x'), []);
   });
+});
+
+test('在线玩家 rows show the current room version', () => {
+  const src = readFileSync(new URL('../../public/js/screens/online.js', import.meta.url), 'utf8');
+  assert.match(src, /online-row__version/);
+  assert.match(src, /versionById\(/, 'the row maps the version id through the shared registry');
 });
 
 describe('在线玩家 row → 统计数据', () => {

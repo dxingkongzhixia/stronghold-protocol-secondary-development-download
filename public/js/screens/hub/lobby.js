@@ -39,7 +39,7 @@ import { HubBackdrop, HubRadar, BackdropGlyph, BackdropSettings } from '../../ui
 import { useHubBackdrop, backdropTheme } from '../../ui/hub/appearance.js';
 import { RegulationBackdrop, seasonOf, REGULATION, REGULATION_ART } from '../../ui/regulationBackdrop.js';
 import { VersionChip } from '../../ui/versionChip.js';
-import { hubVersion } from '../../versions.js';
+import { hubVersion, roomVersion, versionById } from '../../versions.js';
 import { ProtocolScene } from '../../ui/hub/protocolScene.js';
 import { contentSet } from '../../content.js';
 
@@ -94,6 +94,12 @@ function SweepPlate({ onClick }) {
   </button>`;
 }
 
+/** The room's official version label; a room without `version` is the default. */
+const roomVersionName = (room) => {
+  const v = versionById(roomVersion(room));
+  return v ? t(v.label) : '';
+};
+
 /**
  * 公开房间 (adapted from the reference hub's RECRUITING panel): the live public co-op rooms of /online/api — the
  * waiting ones (组队中, 加入) and the ones already playing (正在模拟, 观战), four at most, each with 原版 / MOD and the
@@ -147,6 +153,7 @@ function PublicRoomsPanel({ onAll, onJoin, onSpectate }) {
         </div>
         <div class="hub-public__meta">
           <span class=${`hub-public__state${r.state === 'playing' ? ' is-live' : ''}`}>${r.state === 'playing' ? t('正在模拟') : t('组队中')}</span>
+          <span class="hub-public__version">${roomVersionName(r)}</span>
           <span class=${`hub-public__mod${r.modded ? ' is-mod' : ''}`}>${r.modded ? 'MOD' : t('原版')}</span>
           <span class="hub-public__diff">${r.difficultyName || ''}</span>
           <span class="hub-public__seats num"><${Icon} name="users" />${r.humans}/${MAX_SEATS}</span>

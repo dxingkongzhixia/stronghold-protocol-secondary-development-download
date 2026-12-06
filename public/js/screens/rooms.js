@@ -17,8 +17,15 @@ import { t, tc } from '../../../shared/i18n.js';
 import { MAX_SEATS, DIFFICULTIES, DIFFICULTY_NAMES, DIFFICULTY_COLORS, modeIdFor } from '../../../shared/constants.js';
 import { getMode, data as dataset } from '../data.js';
 import { avatarUrl } from '../ui/assetUrls.js';
+import { roomVersion, versionById } from '../versions.js';
 
 const REFRESH_MS = 4000;
+
+/** The room's official version label (a room without `version` is the default). */
+function versionName(room) {
+  const v = versionById(roomVersion(room));
+  return v ? t(v.label) : '';
+}
 
 /**
  * A room's co-op seats normalised for the directory: always MAX_SEATS entries, null = empty (a seat the server sent as
@@ -101,6 +108,7 @@ function RoomBar({ room, kind, onAct }) {
   const running = kind === 'play';
   const watch = running || roomIsFull(room); // 观战: a running match, or a 组队中 lobby with no free seat left
   const seats = roomSeats(room);
+  const version = versionName(room);
   const diff = DIFFICULTY_NAMES[room.difficulty] ? t(DIFFICULTY_NAMES[room.difficulty]) : (room.difficultyName || room.difficulty || '');
   const rounds = roundsOf(room.difficulty);
   return html`<article class="rooms-bar brackets" style=${`--d-color:${DIFFICULTY_COLORS[room.difficulty] || 'var(--amber)'}`}>
@@ -114,6 +122,7 @@ function RoomBar({ room, kind, onAct }) {
         <div class="rooms-bar__meta">
           <${MicroLabel}>${running ? 'MATCH IN PROGRESS' : 'ALLIANCE LOBBY'}<//>
           <span class="rooms-bar__mode">${t('同盟模拟')}</span>
+          ${version ? html`<span class="rooms-version">${version}</span>` : null}
           <span class=${`rooms-mod${room.modded ? ' is-mod' : ''}`}>${room.modded ? 'MOD' : t('原版')}</span>
           <span class="t-dim">·</span>
           <span><b class="num">${room.humans ?? 0}</b><span class="t-dim">/${MAX_SEATS}</span></span>

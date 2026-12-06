@@ -183,6 +183,40 @@ test('buildPublicSnapshot.openRooms lists public hand-made 同盟 rooms, not-ful
   assert.deepEqual(snap.openRooms.map((x) => x.full), [false, false, true], 'no full room before a joinable one');
 });
 
+test('buildPublicSnapshot carries each room version and the players\' current room version', () => {
+  const seat = (playerId, name) => ({ playerId, name, isBot: false, left: false });
+  const room = (code, over = {}) => {
+    const r = {
+      code, mode: 'coop', public: true, match: null, auto: false, hostId: 'h', difficulty: 'NORMAL', content: null,
+      seats: [seat('h', 'Host'), null, null, null], ...over,
+      get modded() { return this.content?.vanilla === false; },
+    };
+    r.seatOf = (id) => r.seats.find((s) => s && s.playerId === id) || null;
+    r.freeSeat = () => r.seats.indexOf(null);
+    return r;
+  };
+  const open = room('OPEN', {
+    hostId: 'h1', version: 'act3autochess@V3_1', seats: [seat('h1', 'Host1'), null, null, null],
+  });
+  const play = room('PLAY', {
+    hostId: 'h2', version: 'act3autochess@V3_1_1', match: {}, seats: [seat('h2', 'Host2'), null, null, null],
+  });
+  const def = room('DEF', { hostId: 'h3', seats: [seat('h3', 'Host3'), null, null, null] });
+  const rooms = new Map([['OPEN', open], ['PLAY', play], ['DEF', def]]);
+  const registry = { all: () => [
+    { playerId: 'h1', name: 'Host1', role: null, accountId: null, connected: true, roomCode: 'OPEN' },
+    { playerId: 'h2', name: 'Host2', role: null, accountId: null, connected: true, roomCode: 'PLAY' },
+    { playerId: 'idle', name: 'Idle', role: null, accountId: null, connected: true, roomCode: null },
+  ] };
+  const snap = buildPublicSnapshot({ registry, lobby: { rooms, getRoom: (code) => rooms.get(code) || null }, matchmaker: null, now: 0 });
+  assert.equal(snap.openRooms.find((x) => x.code === 'OPEN')?.version, 'act3autochess@V3_1');
+  assert.ok(!('version' in snap.openRooms.find((x) => x.code === 'DEF')), 'the default room omits version (the client falls back)');
+  assert.equal(snap.playRooms.find((x) => x.code === 'PLAY')?.version, 'act3autochess@V3_1_1');
+  assert.equal(snap.online.find((x) => x.name === 'Host1')?.version, 'act3autochess@V3_1');
+  assert.equal(snap.online.find((x) => x.name === 'Host2')?.version, 'act3autochess@V3_1_1');
+  assert.equal(snap.online.find((x) => x.name === 'Idle')?.version, null);
+});
+
 // 公开房间 directory (docs/MATCHMAKING.md §36, owner 2026-10-18): the screen asks `/online/api?all=1` and must see EVERY
 // public room — the lobby's mini rows keep the capped default (12 open / 4 running) and slice themselves.
 test('buildPublicSnapshot all:1 lifts the room caps for the 公开房间 screen; the default stays capped', () => {

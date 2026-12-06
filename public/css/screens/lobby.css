@@ -289,7 +289,7 @@
 .online-modal__clear:hover { color: var(--mint-400); border-color: var(--mint-400); }
 .online-modal__clear .icon { width: .18rem; height: .18rem; }
 .online-modal__list { display: flex; flex-direction: column; gap: .04rem; overflow-y: auto; min-height: 0; }
-.online-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; align-items: center; gap: .14rem;
+.online-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto auto auto; align-items: center; gap: .14rem;
   padding: .1rem .12rem; border: 1px solid var(--line); background: rgba(0, 0, 0, .25); }
 /* a registered player's row opens their public match records (screen/lobby.js OnlineOverlay → stats.view) */
 .online-row.is-viewable { cursor: pointer; }
@@ -309,6 +309,7 @@
 .online-row__status.is-violet { color: #b28cff; }
 .online-row__status.is-green { color: var(--tier-3); }
 .online-row__status.is-dim { color: var(--text-dim); }
+.online-row__version { color: var(--text-lo); font-size: calc(.14 * var(--t)); white-space: nowrap; }
 .online-row__room { color: var(--text-lo); font-size: calc(.15 * var(--t)); }
 .online-modal__empty { text-align: center; color: var(--text-dim); padding: .4rem; font-size: calc(.16 * var(--t)); }
 
@@ -451,6 +452,8 @@
 .rooms-bar__meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem; font-size: calc(.14 * var(--t)); color: var(--text-lo); }
 .rooms-bar__meta b { color: var(--text-hi); }
 .rooms-bar__mode { color: var(--text-md); }
+/* the official version the room plays, beside the mode (a room without version is the default) */
+.rooms-version { padding: .01rem .09rem; font-size: calc(.12 * var(--t)); font-weight: 700; letter-spacing: .04em; color: var(--mint-400); border: 1px solid currentColor; border-radius: .03rem; }
 /* 原版 / MOD beside the mode: MOD = the room plays a content set of its own (gameplay plugins), not cosmetics */
 .rooms-mod { padding: .01rem .09rem; font-size: calc(.12 * var(--t)); font-weight: 700; letter-spacing: .08em; color: var(--text-dim); border: 1px solid var(--line-2); border-radius: .03rem; }
 .rooms-mod.is-mod { color: var(--amber); border-color: var(--amber); background: var(--amber-a20); }

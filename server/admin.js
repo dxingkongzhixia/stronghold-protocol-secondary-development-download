@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync, appendFileSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path';
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { DIFFICULTY_NAMES, MAX_SEATS } from '../shared/constants.js';
+import { DEFAULT_VERSION } from '../shared/versions.js';
 import { isLocalOrigin } from '../shared/origins.js';
 import { presenceOnline } from './net.js';
 import { scriptProbeStats } from './plugins/scriptPreflight.js';
@@ -371,12 +372,25 @@ export function writePluginPolicy({ pluginsDir, body, now = Date.now(), root = p
  */
 export function buildPublicSnapshot({ registry, lobby, matchmaker, now = Date.now(), all = false }) {
   const mm = matchmaker || (lobby && lobby.mm) || null;
+  const roomOf = (s) => {
+    if (!s.roomCode) return null;
+    if (typeof lobby.getRoom === 'function') return lobby.getRoom(s.roomCode);
+    return lobby.rooms?.get?.(s.roomCode) ?? null;
+  };
+  // The version a player is playing right now: the room's own version while seated in it (a lobby or a running match).
+  // A player only in the lobby / queue has no room to name, so the row carries null.
+  const versionOfSession = (s) => {
+    const r = roomOf(s);
+    const seat = r && typeof r.seatOf === 'function' ? r.seatOf(s.playerId) : null;
+    return r && seat && !seat.left ? (r.version || DEFAULT_VERSION) : null;
+  };
   const online = [...registry.all()].filter((s) => presenceOnline(s, now)).map((s) => ({
     name: s.name,
     role: s.role ?? null,
     guest: s.accountId == null,
     status: statusOf(s, { lobby, matchmaker: mm, now }),
     roomCode: s.roomCode ?? null,
+    version: versionOfSession(s),
     ...(typeof s.avatar === 'string' && s.avatar ? { avatar: s.avatar } : {}),
   }));
   const counts = { online: online.length, guests: online.filter((x) => x.guest).length };
@@ -428,6 +442,8 @@ export function buildPublicSnapshot({ registry, lobby, matchmaker, now = Date.no
       freeSeats: freeSeatsOf(r),
       // gameplay mods (a content set with its own cs), not cosmetic-only rooms: the directory's 原版 / mod badge
       modded: r.modded,
+      // the official version the room plays; the default is omitted like room.state (the client falls back to it)
+      ...(r.version && r.version !== DEFAULT_VERSION ? { version: r.version } : {}),
       seats: seatsOf(r),
     }))
     .sort((a, b) => (a.full - b.full) || (b.humans - a.humans));
@@ -448,6 +464,7 @@ export function buildPublicSnapshot({ registry, lobby, matchmaker, now = Date.no
       spectators: Array.isArray(r.spectators) ? r.spectators.length : 0,
       auto: !!r.auto,
       modded: r.modded,
+      ...(r.version && r.version !== DEFAULT_VERSION ? { version: r.version } : {}),
       seats: seatsOf(r),
     }))
     .sort((a, b) => (b.auto - a.auto) || ((b.bots > 0) - (a.bots > 0)) || (b.humans - a.humans));

@@ -291,7 +291,7 @@
 
 看**已注册账号**与**实时在线状态**的管理后台（对局 / 账号只读；通知、反馈状态、插件市场、来源配置是写操作）：
 
-- **公开在线数据** `/online/api`（**免令牌**）：返回当前在线玩家（名字 / 是否登录 / 状态 / 房间）+ **公开同盟房间 `openRooms`**（`[{ code, difficulty, difficultyName, host, humans, full, freeSeats, seats }]`，含**房主设为公开**、**手建 coop、未开局**的房间——大厅已满的也在内并标 `full:true`，**未满在前**、组内按人数降序、最多 12 条），**不含账号列表、IP、最后登录**；由大厅顶栏「在线 N」徽标的**游戏内浮层** `OnlineOverlay` 每 4s 拉取。**没有独立网页版**（数据来自 `server/admin.js` 的 `buildPublicSnapshot`）。
+- **公开在线数据** `/online/api`（**免令牌**）：返回当前在线玩家（名字 / 是否登录 / 状态 / 房间 / **版本**）+ **公开同盟房间 `openRooms`**（`[{ code, difficulty, difficultyName, host, humans, full, freeSeats, version?, seats }]`，含**房主设为公开**、**手建 coop、未开局**的房间——大厅已满的也在内并标 `full:true`，**未满在前**、组内按人数降序、最多 12 条），**不含账号列表、IP、最后登录**；由大厅顶栏「在线 N」徽标的**游戏内浮层** `OnlineOverlay` 每 4s 拉取。**没有独立网页版**（数据来自 `server/admin.js` 的 `buildPublicSnapshot`）。`version` 只在非默认版本出现（客户端回落到 `act2autochess`）；`online[]` 的玩家在房间 / 对局中有座位时带 `version`，大厅 / 野排排队为 `null`。公开房间全屏、Hub 右侧小条、在线玩家弹窗都显示版本标签，在线搜索也匹配版本 id / 名称。
 - **建房可见性（公开 / 不公开）**：大厅「创建同盟」按钮上方有 `公开 / 不公开` 二选一（`public/js/screens/lobby.js`，仅同盟模式显示，选择记忆在 `lobby.public`）；创建时作为 `room.create.public` 发送（`shared/protocol.js` 的**可选**布尔字段，**缺省＝公开**）。服务端存进 `room.public`（`server/lobby.js`：**单人房恒为 `false`**；野排房 `false`；`toState().public` 下发），房间屏「同盟密钥」框据此显示 **公开 / 仅密钥** 徽标（`public/js/screens/room.js`）。**只有 `public:true` 的手建同盟房才会进 `openRooms`。**
 - **公开同盟（大厅「加入同盟」区）**：`public/js/screens/lobby.js` 的 `PublicAlliances` 同样 **4s 异步轮询** `/online/api`，把 `openRooms` 里**未满的最多 3 个**密钥显示为 `code-chip`（悬停看「难度 · 人数/4 · 房主」），**点一下即填入密钥并加入**（已满的 `full` 房跳过，不显示）；无公开房间时整行不渲染。
 - **在线 / 离线判定**（`server/net.js presenceOnline`，`/admin`、`/online/api`、`/healthz` 与大厅徽标同源）：socket 连着即在线；**游客断线立即离线**；**登录用户断线后保留"在线"5 分钟**（`PRESENCE_GRACE_MS`，覆盖刷新 / 网络抖动）再离线。
@@ -482,7 +482,7 @@ const lungeK = this.lunge > 0 && !(this.actor && this.spineReady) ? Math.sin(thi
 上游 v0.1.3 自带的观战入口（「加入同盟」旁边的 `观战` 按钮）体验不好，按需求改掉：
 
 ### 17.1 入口：从「正在模拟」列表进入（`/online/api` → `playRooms`）
-- `server/admin.js` 的 `buildPublicSnapshot` 新增 **`playRooms`**：**正在打**（`r.match` 存在）且**至少一名真人**（`humansOf(r) > 0`）的 coop 房间，字段 `{ code, difficulty, difficultyName, host, hostRole, humans, agents, bots, spectators, auto, modded, seats }`（初版只有 `{ code, difficultyName, host, humans, bots, auto }`，后随 Agent 席位与观战人数扩过）；**排序 = 野排优先 → 有 AI 席位优先 → 人多优先**，**最多 4 个**（`/online/api?all=1` 时不分页 —— §12 的在线目录用它）。
+- `server/admin.js` 的 `buildPublicSnapshot` 新增 **`playRooms`**：**正在打**（`r.match` 存在）且**至少一名真人**（`humansOf(r) > 0`）的 coop 房间，字段 `{ code, difficulty, difficultyName, host, hostRole, humans, agents, bots, spectators, auto, modded, version?, seats }`（初版只有 `{ code, difficultyName, host, humans, bots, auto }`，后随 Agent 席位与观战人数扩过）；**排序 = 野排优先 → 有 AI 席位优先 → 人多优先**，**最多 4 个**（`/online/api?all=1` 时不分页 —— §12 的在线目录用它）。
 - 大厅「加入同盟」面板下方两行（`public/js/screens/lobby.js` 的 `PublicAlliances`，4 s 轮询）：
   - **公开同盟**（`openRooms`）→ 点击**加入**；
   - **正在模拟**（`playRooms`）→ 点击**观战**（`room.spectate`）。
