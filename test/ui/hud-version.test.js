@@ -1,5 +1,5 @@
-// test/ui/hud-version.test.js — the 规程 HUD mark (public/js/ui/hud.js versionMarkModel): the season label and the room's
-// mode name for version data, nothing for the default 盟约 config.
+// test/ui/hud-version.test.js — the HUD mark (public/js/ui/hud.js versionMarkModel): the season label and the room's
+// mode name, for both the default 盟约 and the version builds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,8 +16,8 @@ test('规程 shows 规程·序列Ⅰ + the exact mode name', () => {
   assert.deepEqual(versionMarkModel(config, { modeId: 'mode_multi_hard' }), { label: '规程·序列Ⅰ', level: '绝境模拟' });
 });
 
-test('the default 盟约 HUD has no version mark', () => {
-  assert.equal(versionMarkModel(load('data/config.json'), { modeId: 'mode_multi_hard' }), null);
+test('the default 盟约 HUD carries the same version + mode mark', () => {
+  assert.deepEqual(versionMarkModel(load('data/config.json'), { modeId: 'mode_multi_hard' }), { label: '第二期下半', level: '绝境模拟' });
   assert.equal(versionMarkModel(null, { modeId: 'mode_multi_hard' }), null);
   assert.equal(versionMarkModel({ version: { id: 'x', family: 'covenant' } }, { modeId: 'mode_multi_hard' }), null);
 });

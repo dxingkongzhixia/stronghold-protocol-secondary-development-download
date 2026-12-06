@@ -40,7 +40,7 @@ import { overtimeState, overtimeDrainPerSec, remainAt } from './matchStatus.js';
 import { hotkeyLabelOf } from './settings.js';
 import { t, tParts, N_ } from '../../../shared/i18n.js';
 import { UnofficialMark } from './pluginTag.js';
-import { versionById } from '../../../shared/versions.js';
+import { DEFAULT_VERSION, versionById } from '../../../shared/versions.js';
 import { usePrefabPack } from './prefab/view.js';
 import { RegHudBand, packHud } from './prefab/hud.js';
 
@@ -57,11 +57,15 @@ const PREFAB_BAR_SCALE = 0.9;
  * @returns {{ label: string, level: string|null }|null}
  */
 export function versionMarkModel(config, pub) {
+  if (!config) return null;
   const v = config?.version;
-  if (!v || typeof v !== 'object' || v.family !== 'regulation') return null;
-  const entry = versionById(v.id);
+  // The default 盟约 build has no config.version; pub.version (the room's version) is omitted for it too. Both versions
+  // still get the same HUD mark, so the default falls back to the registry's default id.
+  const id = (v && typeof v.id === 'string' && v.id) || (typeof pub?.version === 'string' && pub.version) || DEFAULT_VERSION;
+  const entry = versionById(id);
+  if (!entry) return null;
   const mode = config?.modes?.[pub?.modeId];
-  return { label: entry?.label || v.id, level: typeof mode?.name === 'string' ? mode.name : null };
+  return { label: entry.label || id, level: typeof mode?.name === 'string' ? mode.name : null };
 }
 
 /**
