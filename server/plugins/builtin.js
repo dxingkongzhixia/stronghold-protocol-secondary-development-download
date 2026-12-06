@@ -24,7 +24,7 @@ import { keelToV2 } from '../../shared/keel/legacy.js';
  * the source of truth); keep the text in sync with `CUSTOM_CHESS` in tools/build-data.mjs.
  */
 export const BUILTIN_FACTIONS = Object.freeze([
-  { id: 'rhodes', name: { zh: '罗德岛', en: 'Rhodes Island' }, operators: { zh: '阿斯卡纶、凯尔希·思衡托、刻俄柏、承曦格雷伊、杜宾、米格鲁', en: "Ascalon, Kal'tsit the Shaper, Ceobe, Greyy the Lightningbearer, Dobermann, Beagle" } },
+  { id: 'rhodes', name: { zh: '罗德岛', en: 'Rhodes Island' }, operators: { zh: '阿斯卡纶、凯尔希·思衡托', en: "Ascalon, Kal'tsit the Shaper" } },
   { id: 'siracusa', name: { zh: '叙拉古', en: 'Siracusa' }, operators: { zh: '予愿安洁莉娜', en: 'Virtuosa' } },
   { id: 'laterano', name: { zh: '拉特兰', en: 'Laterano' }, operators: { zh: '结城理', en: 'Makoto Yuki' } },
   { id: 'yan', name: { zh: '炎', en: 'Yan' }, operators: { zh: '望', en: 'Wang' } },

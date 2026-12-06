@@ -85,6 +85,21 @@ test('two factions on: both are restored (patches append, they do not overwrite 
   assert.equal(set.data.chess[OPERATOR.egir[0]].visible, false, 'the factions not chosen stay off');
 });
 
+test('a faction description names only what its patch restores (rhodes: Ascalon + Kal\'tsit the Shaper)', { skip }, () => {
+  const rhodes = BUILTIN_FACTIONS.find((f) => f.id === 'rhodes');
+  assert.equal(rhodes.operators.zh, '阿斯卡纶、凯尔希·思衡托');
+  assert.equal(rhodes.operators.en, "Ascalon, Kal'tsit the Shaper");
+  const doc = JSON.parse(fs.readFileSync('data/builtin/faction-rhodes.json', 'utf8'));
+  const shown = doc.ops
+    .filter((op) => op.file === 'chess' && op.path[0] === 'visible' && op.value === true)
+    .map((op) => op.id)
+    .sort();
+  assert.deepEqual(shown, [
+    'chess_char_1052_kalts2_a', 'chess_char_1052_kalts2_b',
+    'chess_char_4132_ascln_a', 'chess_char_4132_ascln_b',
+  ].sort());
+});
+
 test('the built-in patch is a plain data patch the content set hashes (cs changes; no files of its own)', { skip }, () => {
   const doc = JSON.parse(fs.readFileSync('data/builtin/faction-yan.json', 'utf8'));
   assert.equal(doc.patch, 1);
