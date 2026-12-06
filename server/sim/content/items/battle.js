@@ -679,8 +679,13 @@ const BY_ITEM = {
     if (!partner || !(sc > 0)) return;
     S.on('damaged', (c) => {
       if (c.source !== u || isProc(c.dmg) || c.type === 'element' || !c.target || c.target.side !== 'enemy' || !c.target.alive) return;
+      // 天马之耀's extra hit is 附加伤害 (tag addition, as 天马之枪's half): an ADDITION hit — a bond rider (奥术 /
+      // 卡西米尔 / 伊比利亚), a module addition — does not trigger it, so rider and this hit cannot chain each other
+      // (第三期下半 golden roster-022). The unreleased-drone component of an attack (tags addition + funnel) is part
+      // of that attack action and still procs (the 洛洛 test's one rider per component).
+      if (c.dmg?.tags?.includes('addition') && !c.dmg.tags.includes('funnel')) return;
       if (!carries(battle, u, partner)) return;
-      battle.dealDamage(u, c.target, { amount: u.s.atk * sc, type: 'true', canDodge: false, tags: procTags('pegasus') });
+      battle.dealDamage(u, c.target, { amount: u.s.atk * sc, type: 'true', canDodge: false, tags: [...procTags('pegasus'), 'addition'] });
     });
   },
   // 铳骑之威 (拉特兰): on attack 35 % ⇒ extra bullet at 1 enemy in range, atk_scale_1 (with 拉特兰桥夹 atk_scale_2) × ATK phys

@@ -74,12 +74,13 @@ test('矩兽: overload below half HP, and it brings its 后兽 (PRTS)', () => {
   const h = field('enemy_2124_dyjsfg');
   h.step(1);
   const boss = h.enemies()[0];
-  assert.equal(boss.blockWeight, 3, '占用 3 阻挡数');
+  // The handbook / base record is one slot; the 最终攻势 level override raises it to 2 (test/sim/r100-beast-block.test.js).
+  assert.equal(boss.blockWeight, 1, 'base record: one slot');
   assert.ok(h.b.enemies.some((e) => e.alive && e.defId === 'enemy_2123_dyjsww'), '后兽 spawns with 矩兽');
   h.b.dealDamage(null, boss, { amount: boss.s.maxHp * 0.6, type: 'true' });
   h.step(2);
   assert.ok(buffs(boss, 'reg:overload').length > 0, 'overload');
-  assert.equal(boss.blockWeight, 4, '【非命】block +1');
+  assert.equal(boss.blockWeight, 1, 'Overload.block_volume 1');
 });
 
 test('假想敌：械 enters its armour form below half HP (PRTS) and summons two 冲击之械', () => {

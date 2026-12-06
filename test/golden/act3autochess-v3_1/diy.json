@@ -788,13 +788,13 @@
       "time": 209.43,
       "ticks": 6283,
       "reason": "cleared",
-      "killed": 2,
+      "killed": 4,
       "total": 51,
       "unspawned": 0,
       "bossHpLeft": null,
       "rngDraws": 0,
       "errors": {"count":0,"kinds":[]},
-      "players": {"p1":{"killed":2,"total":51,"perfect":false,"leaks":49,"leaksUncounted":0,"coins":0,"dmg":155937,"bossDmg":0,"heal":26214,"deaths":19,"layerGains":{}}},
+      "players": {"p1":{"killed":4,"total":51,"perfect":false,"leaks":49,"leaksUncounted":0,"coins":0,"dmg":155937,"bossDmg":0,"heal":26214,"deaths":19,"layerGains":{}}},
       "units": [
         ["p1",1,"op","chess_char_5_diy1_b",0,"uniequip_002_huang",0,0,61,0,0,8469,2823,0,0],
         ["p1",2,"op","chess_char_5_diy2_b",1,"uniequip_002_huang",0,0,67,0,5554,8469,2823,4,0],
@@ -818,7 +818,7 @@
       "hooks": [1,21,6283,240,240,402,403,20,23,72,8,8,0,11106,19,26,53,49,1,28,0,0,0],
       "events": {"atk":322,"deploy":21,"die":23,"dmg":351,"engage":8,"fx":224,"heal":20,"leak":49,"rate":103,"skill":16,"spawn":65,"status":43},
       "fx": {"aoe":16,"explode":93,"heal":20,"summon":2,"telegraph":93},
-      "snaps": "f6db9e3e b9f1b6ff faa75f5e ba0a8005 18e5065c 8550d7b4 3f664b77 dbd78650 111e21b0 7cc7f891 e9fa8b4f 6a5db341 1ead6118 50563fa7 e0f67667 e0c8cd7a 1e82b025 74d86eba c407c828 27d12e58 e79f2e12"
+      "snaps": "f6db9e3e b9f1b6ff faa75f5e ba0a8005 18e5065c f6233810 5be4d30d c7ba1df5 970e736f d63b4212 624f1be3 c346bde7 82b24e47 f4176efc 7859d72f f996228c f3e9979a 566db63d 601b5306 531297b1 4b89c975"
     },
     "diy-021": {
       "about": "6_diy1_b=huang/S1/002_huang 6_diy2_b=huang/S2/002_huang 6_diy3_b=huang/S3/002_huang 6_diy4_b=huang/S1/003_huang 6_diy5_b=huang/S2/003_huang 6_diy6_b=huang/S3/003_huang 5_diy1_a=shwaz/S1 5_diy2_a=shwaz/S2 5_diy3_a=shwaz/S3 5_diy4_b=shwaz/S1 5_diy5_b=shwaz/S2 5_diy6_b=shwaz/S3",
@@ -1364,7 +1364,7 @@
       "bossHpLeft": null,
       "rngDraws": 0,
       "errors": {"count":0,"kinds":[]},
-      "players": {"p1":{"killed":2,"total":42,"perfect":false,"leaks":40,"leaksUncounted":2,"coins":0,"dmg":187119,"bossDmg":0,"heal":0,"deaths":20,"layerGains":{}}},
+      "players": {"p1":{"killed":2,"total":42,"perfect":false,"leaks":42,"leaksUncounted":0,"coins":0,"dmg":187119,"bossDmg":0,"heal":0,"deaths":20,"layerGains":{}}},
       "units": [
         ["p1",1,"op","chess_char_5_diy1_a",0,null,0,0,60,0,3649,5996,0,8,1],
         ["p1",2,"op","chess_char_5_diy2_a",1,null,0,0,65,0,2448,5996,0,6,0],
@@ -1526,13 +1526,13 @@
       "time": 214.1,
       "ticks": 6423,
       "reason": "cleared",
-      "killed": 8,
+      "killed": 22,
       "total": 99,
       "unspawned": 0,
       "bossHpLeft": null,
       "rngDraws": 135,
       "errors": {"count":0,"kinds":[]},
-      "players": {"p1":{"killed":8,"total":99,"perfect":false,"leaks":91,"leaksUncounted":99,"coins":0,"dmg":312331,"bossDmg":0,"heal":0,"deaths":19,"layerGains":{}}},
+      "players": {"p1":{"killed":22,"total":99,"perfect":false,"leaks":97,"leaksUncounted":93,"coins":0,"dmg":312331,"bossDmg":0,"heal":0,"deaths":19,"layerGains":{}}},
       "units": [
         ["p1",1,"op","chess_char_6_diy1_b",0,"uniequip_003_phenxi",0,0,1,1,26747,1796,0,11,1],
         ["p1",2,"op","chess_char_6_diy2_b",1,"uniequip_003_phenxi",0,0,3,2,20782,1796,0,8,0],
@@ -1556,7 +1556,7 @@
       "hooks": [1,20,6423,170,170,626,1440,0,45,235,7,6,0,2472,48,21,216,190,1,45,0,0,0],
       "events": {"atk":209,"deploy":20,"die":45,"dmg":626,"engage":12,"fx":119,"leak":190,"rate":11,"skill":13,"spawn":228,"status":83},
       "fx": {"aoe":13,"overload":1,"summon":105},
-      "snaps": "73ee6f3c e0b54299 44768bf6 4c205f14 cbc789b3 33e5f5ef 247f1461 b0c4cb6e dcd3cd3c 806c1487 edab6f7f dd4c3670 3bfd3382 3f9dd60e 44c0e6cd 0ca25a51 81f58b33 708dad77 1ca910e4 3223de8a 23058b0f a033bfea"
+      "snaps": "5e66c27c faa991d6 2772f1e5 fd5a8134 550e8082 dcd4e2b2 0d2e8ef3 b6d60baf d880e92e b0d9aa1a 39e7151c 7e615323 90e48d85 b9c9862c 6990b2ff dde9a6a5 bfdb8457 e07722c9 0c8462bc ba1497df 4d7f8fa9 907935c0"
     },
     "diy-039": {
       "about": "5_diy1_b=wisdel/S1/002_wisdel 5_diy2_b=wisdel/S2/002_wisdel 5_diy3_b=wisdel/S3/002_wisdel 6_diy1_a=wisdel/S1 6_diy2_a=wisdel/S2 6_diy3_a=wisdel/S3 6_diy4_b=wisdel/S1 6_diy5_b=wisdel/S2 6_diy6_b=wisdel/S3 6_diy1_b=wisdel/S1/002_wisdel 6_diy2_b=wisdel/S2/002_wisdel 6_diy3_b=wisdel/S3/002_wisdel",

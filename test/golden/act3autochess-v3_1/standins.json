@@ -508,13 +508,13 @@
       "time": 53.83,
       "ticks": 1615,
       "reason": "cleared",
-      "killed": 8,
+      "killed": 13,
       "total": 8,
       "unspawned": 0,
       "bossHpLeft": null,
       "rngDraws": 58,
       "errors": {"count":0,"kinds":[]},
-      "players": {"p1":{"killed":8,"total":8,"perfect":true,"leaks":0,"leaksUncounted":5,"coins":8,"dmg":85000,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{"preciShip":8}}},
+      "players": {"p1":{"killed":13,"total":8,"perfect":false,"leaks":5,"leaksUncounted":0,"coins":8,"dmg":85000,"bossDmg":0,"heal":0,"deaths":0,"layerGains":{"preciShip":8}}},
       "units": [
         ["p1",1,"op","chess_char_5_17_b",2,"uniequip_002_acfend",3371,1,1,0,0,0,0,0,0],
         ["p1",2,"op","chess_char_5_11_b",2,"uniequip_002_acpion",1904,1,3,0,0,0,0,0,0],
@@ -544,7 +544,7 @@
       "hooks": [1,12,1615,41,41,60,60,0,13,18,6,6,0,4675,0,0,18,5,1,13,1,0,0],
       "events": {"atk":45,"bounty":4,"deploy":12,"die":13,"dmg":60,"engage":2,"fx":9,"layer":1,"leak":5,"rate":2,"skill":14,"spawn":30,"status":8},
       "fx": {"dp":4,"garrison":1,"summon":4},
-      "snaps": "e77dcf09 ab254cd3 961c5b30 9d437d4c 25d29ef4 75e90f45"
+      "snaps": "e77dcf09 ab254cd3 961c5b30 a548cc1e 5553838b cab7958b"
     },
     "standin-11": {
       "about": "elite band 7 as stand-ins: chess_char_6_04_b→char_617_sharp2 chess_char_6_01_b→char_615_acspec chess_char_6_05_b→char_601_cguard chess_char_5_25_b→char_611_acnipe chess_char_6_02_b→char_604_ccast chess_char_6_03_b→char_614_acsupo chess_char_6_06_b→char_612_accast chess_char_6_07_b→char_614_acsupo chess_char_6_08_b→char_612_accast chess_char_6_09_b→char_604_ccast chess_char_6_10_b→char_604_ccast chess_char_6_11_b→char_614_acsupo",
@@ -564,7 +564,7 @@
       "bossHpLeft": null,
       "rngDraws": 113,
       "errors": {"count":0,"kinds":[]},
-      "players": {"p1":{"killed":12,"total":89,"perfect":false,"leaks":77,"leaksUncounted":8,"coins":4,"dmg":304514,"bossDmg":0,"heal":3853,"deaths":27,"layerGains":{}}},
+      "players": {"p1":{"killed":12,"total":89,"perfect":false,"leaks":81,"leaksUncounted":4,"coins":4,"dmg":304514,"bossDmg":0,"heal":3853,"deaths":27,"layerGains":{}}},
       "units": [
         ["p1",1,"op","chess_char_6_04_b",0,"uniequip_002_sharp2",0,0,1,3,84004,2734,0,24,1],
         ["p1",2,"op","chess_char_6_01_b",2,"uniequip_002_acspec",1370.08,1,131,0,0,10502,0,0,0],

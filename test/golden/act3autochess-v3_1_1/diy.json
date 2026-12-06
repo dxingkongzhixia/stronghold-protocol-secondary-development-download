@@ -875,7 +875,7 @@
       "bossHpLeft": null,
       "rngDraws": 111,
       "errors": {"count":0,"kinds":[]},
-      "players": {"p1":{"killed":1,"total":99,"perfect":false,"leaks":98,"leaksUncounted":90,"coins":0,"dmg":115673,"bossDmg":0,"heal":0,"deaths":20,"layerGains":{}}},
+      "players": {"p1":{"killed":1,"total":99,"perfect":false,"leaks":101,"leaksUncounted":87,"coins":0,"dmg":115673,"bossDmg":0,"heal":0,"deaths":20,"layerGains":{}}},
       "units": [
         ["p1",1,"op","chess_char_5_diy1_b",0,"uniequip_002_shwaz",1815,1,211,1,18330,5445,0,16,2],
         ["p1",2,"op","chess_char_5_diy2_b",1,"uniequip_002_shwaz",1815,1,213,0,16392,5445,0,14,1],
@@ -1364,7 +1364,7 @@
       "bossHpLeft": null,
       "rngDraws": 0,
       "errors": {"count":0,"kinds":[]},
-      "players": {"p1":{"killed":2,"total":42,"perfect":false,"leaks":40,"leaksUncounted":2,"coins":0,"dmg":187119,"bossDmg":0,"heal":0,"deaths":20,"layerGains":{}}},
+      "players": {"p1":{"killed":2,"total":42,"perfect":false,"leaks":42,"leaksUncounted":0,"coins":0,"dmg":187119,"bossDmg":0,"heal":0,"deaths":20,"layerGains":{}}},
       "units": [
         ["p1",1,"op","chess_char_5_diy1_a",0,null,0,0,60,0,3649,5996,0,8,1],
         ["p1",2,"op","chess_char_5_diy2_a",1,null,0,0,65,0,2448,5996,0,6,0],
@@ -1532,7 +1532,7 @@
       "bossHpLeft": null,
       "rngDraws": 62,
       "errors": {"count":0,"kinds":[]},
-      "players": {"p1":{"killed":1,"total":42,"perfect":false,"leaks":41,"leaksUncounted":1,"coins":0,"dmg":85538,"bossDmg":0,"heal":0,"deaths":19,"layerGains":{}}},
+      "players": {"p1":{"killed":1,"total":42,"perfect":false,"leaks":42,"leaksUncounted":0,"coins":0,"dmg":85538,"bossDmg":0,"heal":0,"deaths":19,"layerGains":{}}},
       "units": [
         ["p1",1,"op","chess_char_6_diy1_b",0,"uniequip_003_phenxi",0,0,1,0,8054,1796,0,6,0],
         ["p1",2,"op","chess_char_6_diy2_b",1,"uniequip_003_phenxi",0,0,3,0,8157,1796,0,6,0],

@@ -687,8 +687,7 @@ function kitBeast(ab) {
     {
       spawn(b, e) {
         e.profile.noAttack = true;
-        // PRTS 矩兽: 占用 3 个阻挡数 (the def normaliser starts at the record's blockCnt 1).
-        e.blockWeight = 3;
+        // 占用阻挡数 comes from the record / the level override (`stats.blockCnt`; 最终攻势 sets blockVolume 2).
         const v = -(tv(ab, 'Huge.one_minus_status_resistance', -0.8));
         b.applyStatus(e, 'resist', { source: e, value: v > 0 ? Math.min(1, v) : 0.5 });
         if (!b.aliveEnemies().some((o) => o !== e && o.defId === TAIL)) {
@@ -705,8 +704,9 @@ function kitBeast(ab) {
             key: 'reg:overload', persist: true, visible: true,
             mods: { moveMul: tv(ab, 'Overload.move_speed', 2), atkPct: tv(ab, 'Overload.atk', 0.5) },
           });
-          // 【非命】占用阻挡数 +1 (3 -> 4); Overload.block_volume is the increment, not the absolute weight.
-          e.blockWeight = 3 + tv(ab, 'Overload.block_volume', 1);
+          // 【非命】占用阻挡数 drops to Overload.block_volume (1; PRTS 更新记录 2026-11-06 「占用阻挡数变为2」,
+          // and the kit's Overload.blackboard 1 afterwards).
+          e.blockWeight = tv(ab, 'Overload.block_volume', 1);
           b.fx('phase', { x: e.x, y: e.y, id: e.id, kind: 'overload' });
         }
         a.tram = (a.tram ?? 0) + dt;

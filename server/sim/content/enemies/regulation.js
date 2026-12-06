@@ -48,11 +48,13 @@ function timed(sk, fire, extra = {}) {
   return null;
 }
 
-function replaceLater(b, e, key, delay, n = 1) {
-  if (!key || !(n > 0)) return;
+function replaceLater(b, e, key, delay, count = 1) {
+  if (!key || !(count > 0)) return;
   const pos = [e.y, e.x];
   const route = remainingRoute(e);
-  const spawn = () => spawnChildren(b, e, key, n, { countInTotal: false, pos, route });
+  // The child's data controls LP accounting (notCountInTotal); a deathrattle replacement is a real enemy of the round,
+  // so a child that walks into the goal costs LP like any other. Periodic / SummonToken spawns keep countInTotal:false.
+  const spawn = () => spawnChildren(b, e, key, count, { pos, route });
   if (!(delay > 0)) { spawn(); return; }
   // Keep an otherwise empty field alive until its replacement arrives; ordinary visual timers must not do so.
   b.after(delay, spawn, { holdsBattle: true });
@@ -391,7 +393,7 @@ function kitDklord(ab) {
   const delay = tv(ab, 'deathrattle.delay', 1);
   return [{
     tick(b, e) { auraOf(b, e, ab); },
-    death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, delay, 1); },
+    death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, delay); },
   }];
 }
 
@@ -417,7 +419,7 @@ function kitDfat(ab) {
         }
       },
     },
-    { death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, 0, 1); } },
+    { death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, 0); } },
   ];
 }
 
@@ -447,7 +449,7 @@ function kitDkmage(ab) {
         }
       },
     },
-    { death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, delay, 1); } },
+    { death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, delay); } },
   ];
 }
 

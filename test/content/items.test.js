@@ -34,10 +34,10 @@ const DUMMY = (key = 'e_d', o = {}) => enemyRec({ key, hp: 1e7, speed: 0, ...o }
 /**
  * Battle with synthetic ops (`ops`: { id: record }), units (board coords), static dummies at `foes` [[r, c, key?]…].
  */
-function fight({ ops = { t_op: op('t_op') }, units, foes = [], enemies = {}, kits, bonds, players, stageId, round, setup } = {}) {
+function fight({ ops = { t_op: op('t_op') }, units, foes = [], enemies = {}, kits, bonds, players, stageId, round, setup, captureNoisy } = {}) {
   const defsEnemies = { e_d: DUMMY(), ...enemies };
   return makeBattle({
-    defs: { chess: ops, enemies: defsEnemies }, units, players, stageId, round, kits, bonds, setup,
+    defs: { chess: ops, enemies: defsEnemies }, units, players, stageId, round, kits, bonds, setup, captureNoisy,
     enemies: foes.map(([r, c, key]) => ({ key: key ?? 'e_d', pos: [r, c] })), timeLimit: 999, autoFinish: false,
   });
 }
@@ -481,6 +481,22 @@ test('天马之盔 + 天马之枪 (either quality): regen 8 % max HP / s and +30
     h.run(2.05);
     close(u.hp, hp0, `${id} alone: no regen`);
   }
+});
+
+test('天马之耀: its extra true hit is 附加伤害 — an ADDITION hit does not trigger it (no rider chain)', () => {
+  const h = fight({ units: [{ chessId: 't_op', row: 10, col: 3, items: [A('5_09'), A('6_01')] }], foes: [[10, 9]], captureNoisy: true });
+  h.step(1);
+  const u = h.unit('t_op'), e = foe(h);
+  // an 奥术-like bond rider appends an ADDITION hit; it must not append a second 天马之耀 hit
+  const hp0 = e.hp;
+  h.b.dealDamage(u, e, { amount: 1000, type: 'true', canDodge: false, tags: ['addition', 'bond:arcane'] });
+  close(hp0 - e.hp, 1000, 'ADDITION hit: no extra hit');
+  const hp1 = e.hp;
+  h.b.dealDamage(u, e, { amount: 1000, type: 'true', canDodge: false });
+  close(hp1 - e.hp, 1000 + 0.3 * u.s.atk, 'NORMAL hit: one extra hit');
+  const procs = h.hooksOf('damaged').filter((c) => c.dmg?.tags?.includes('item:pegasus'));
+  assert.ok(procs.length > 0, 'the proc fired');
+  assert.ok(procs.every((c) => c.dmg.tags.includes('addition')), 'and its own hit is ADDITION');
 });
 
 test('铳骑之威 (拉特兰): 35 % per attack an extra bullet of 150 % ATK (300 % with 拉特兰桥夹) at an enemy in range', () => {

@@ -48,7 +48,11 @@ test('skills map: each alternate spec is built from its OWN record whichever ski
     const d0 = ds.getChess(id);
     const kit = KITS[r.chessId](d0.skill.bb, d0.raw, d0);
     const alts = r.skills.filter((s) => !s.isDefault).map((s) => s.skillId);
-    assert.deepEqual(Object.keys(kit.skills ?? {}).sort(), alts.slice().sort(), `${id} skills keys`);
+    const all = r.skills.map((s) => s.skillId);
+    const keys = Object.keys(kit.skills ?? {});
+    // every non-default skill is authored; a kit may also author its selected default (swire S2, whose spec is shared)
+    assert.ok(alts.every((sid) => keys.includes(sid)), `${id} skills keys ${keys}`);
+    assert.ok(keys.every((sid) => all.includes(sid)), `${id} unknown skill ${keys}`);
     for (const sid of alts) {
       const dS = LD(id, sid);
       assert.equal(skillSpecSource(dS, KITS), 'skills', `${id} ${sid}`);
@@ -198,6 +202,25 @@ test('3_03 诗怀雅 S1 指挥调度: the talent covers the skill range (x-1 / x
     h.run(0.5);
     approx(far.s.atk, far.base.atk);
     approx(near.s.atk, near.base.atk * (1 + t0.atk));
+    done(h);
+  }
+});
+
+test('3_03 诗怀雅 S2 协同作战: the alternate skill keeps its ATK bonus and refreshes the ×talent_scale aura', () => {
+  for (const id of BOTH('chess_char_3_03_a')) {
+    const b = SB(id, 'skchr_swire_2'), t0 = TB(id, 0);
+    const h = makeBattle({ defs: { enemies: { enemy_d: dummy('enemy_d') } }, timeLimit: 60,
+      units: [U(id, 'skchr_swire_2', 10, 4), { chessId: 'chess_char_3_16_a', row: 10, col: 6 }, { chessId: 'chess_char_3_18_a', row: 11, col: 4 }],
+      enemies: [{ key: 'enemy_d', pos: [10, 5] }] });
+    const u = h.unit(id), far = h.unit('chess_char_3_16_a'), near = h.unit('chess_char_3_18_a');
+    h.run(0.5);
+    approx(near.s.atk, near.base.atk * (1 + t0.atk), 1e-6, 'base aura before the cast');
+    fill(u);
+    assert.ok(h.runUntil(() => u.skill.active, 5));
+    h.step();
+    approx(u.s.atk, u.base.atk * (1 + b.atk + t0.atk * b.talent_scale), 1e-6, 'S2 ATK + its own scaled aura');
+    approx(near.s.atk, near.base.atk * (1 + t0.atk * b.talent_scale), 1e-6, 'adjacent ally scaled on cast');
+    approx(far.s.atk, far.base.atk, 1e-6, 'S2 does not enlarge the talent range');
     done(h);
   }
 });
