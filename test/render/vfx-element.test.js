@@ -61,6 +61,8 @@ test('the extracted generic status table keeps the official freeze / stealth loo
   assert.ok(idx.prefabs.buff_autochess_frozen, 'the frozen loop prefab');
   assert.equal(idx.generic.status.stealth, 'common_stealth');
   assert.ok(idx.prefabs.common_stealth, 'the 隐匿 loop prefab');
+  assert.equal(idx.generic.status.camou, 'common_buff_micai_01');
+  assert.ok(idx.prefabs.common_buff_micai_01, 'the 迷彩 loop prefab');
   assert.equal(idx.generic.element.burn, 'common_firedamage_hit');
   assert.ok(idx.prefabs.common_firedamage_hit);
 });

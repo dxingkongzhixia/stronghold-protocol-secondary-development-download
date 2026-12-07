@@ -1067,10 +1067,14 @@ placed under the charpack's `Graphic`; enemies' and tokens' from their own prefa
 `HitPoint`, `HeadPoint`, `HeadAnchor`, `Muzzle` / `MuzzlePoint`, `Special0` / `SpecialPoint0` (… `1`, `2`).
 
 **generic**: `{ hit: { phys, arts, heal, enemy, fire, cut, ranger }, die: { char, enemy }, birth: { char },
-status: { <sim status>: key }, keys: [every generic key exported] }` — the keys the client binds in code (no data file
-names them): the hit by damage type, deaths, deploy, and the status loops by the sim's status names (render/style.js
+status: { <sim status>: key }, element: { <element>: key }, elementBurst: { <element>: key },
+keys: [every generic key exported] }` — the keys the client binds in code (no data file
+names them): the hit by damage type, deaths, deploy, the status loops by the sim's status names (render/style.js
 `STATUS_ICON` keys; e.g. `stun` → `buff_stun`, `freeze` → `buff_autochess_frozen` — this mode's own frozen effect —,
-`cold` → `buff_cold`, `sleep` → `buff_sleep`, `burn` → `buff_burn`). The map is the extractor's default
+`cold` → `buff_cold`, `sleep` → `buff_sleep`, `burn` → `buff_burn`, `camou` → `common_buff_micai_01`), and the element
+gauge fill / burst by element (`burn` 灼燃 → `common_firedamage_hit`, `erosion` 侵蚀 → `common_waterdamage_hit`,
+`neural` 神经 → `common_darkdamage_hit`, `apoptosis` 凋亡 → `common_maniadamage_hit`; only 侵蚀 has its own
+`common_waterElementExplosion`, the others fall back to their hit key). The map is the extractor's default
 (`FX_GENERIC`); `keys` also holds every prefab of `buff.ab`.
 
 **prefabs**: key → `{ file, bundle, nodes, particleSystems, liveParticles, duration, looping, refs, spawn?, follow? }`

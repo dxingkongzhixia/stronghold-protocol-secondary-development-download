@@ -978,4 +978,13 @@ describe('flag-driven official statuses', () => {
     ally.sync(sample(UF.STEALTH), 0);
     assert.equal(calls.length, 2, 'the ally’s stealth bit means 隐匿 / 迷彩, not the enemy loop');
   });
+
+  test('an ally’s 迷彩 snapshot bit drives the camou loop', () => {
+    const calls = [];
+    const v = view({ side: 'ally', kind: 'chess', defId: 'char_x' });
+    v.ctx.onFlagStatus = (viewArg, name, on) => calls.push([name, on]);
+    v.sync(sample(UF.CAMOU), 0);
+    v.sync(sample(0), 0.1);
+    assert.deepEqual(calls, [['camou', true], ['camou', false]]);
+  });
 });

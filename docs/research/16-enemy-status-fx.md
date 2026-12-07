@@ -89,7 +89,21 @@ should be used before judging their exact blend. Track it as an extraction-envir
 
 `generic.status.freeze` is already the official `buff_autochess_frozen`; the sim's `applyStatus('freeze')` emits the
 status event and the wiring plays it. `test/render/vfx-element.test.js` now guards the generic keys (`freeze`,
-`stealth`) and the prefab presence against an accidental remap.
+`stealth`, `camou`) and the prefab presence against an accidental remap.
+
+### 2.5 迷彩 is split from 隐匿 (same day, second batch)
+
+`UF.STEALTH` used to mean both 隐匿 and 迷彩 (`snapshot.js flagsOf`), so the official `common_stealth` loop played for
+either. They are different states in the client: 迷彩 has its own `common_buff_micai_01..03` prefabs, and it is not
+隐匿 for the talents that read the stealth flag. The snapshot now has a separate **`UF.CAMOU`** bit (1024);
+`common_buff_micai_01` is the loop played (the full variant of the three extracted; `[ASSUMED]`, 02 / 03 are the
+smaller variants). The client shows the same see-through alpha and status icon for both, and `wiring.status` starts /
+stops the official loop from the flag bit like 隐匿.
+
+Tests: `test/sim/snapshot-flags.test.js` (the two bits), `test/render/unitview.test.js` (an ally's 迷彩 bit drives
+`camou`), `test/render/vfx-element.test.js` (the generic table). Changing the snapshot bit moves the `.snaps` hashes of
+scenarios with a camou operator; `test/golden/{roster,bonds,diy}.json` were regenerated in their own commit — gameplay
+numbers, event counts and kills are unchanged (only the snapshot hash chain).
 
 ## 3. Verification
 
@@ -98,18 +112,18 @@ status event and the wiring plays it. `test/render/vfx-element.test.js` now guar
   all pass (381 tests at this point).
 - New: `test/render/vfx-element.test.js` (element hit / burst and the generic-status guard), the
   `EFFECT_USE_OVERRIDES` case in `test/render/vfx-skills.test.js`, the stealth-flag case in
-  `test/render/unitview.test.js`.
+  `test/render/unitview.test.js`, and `test/sim/snapshot-flags.test.js` + the camou case in `unitview.test.js` for
+  §2.5. The camouflage snapshot bit moved only `.snaps` in `test/golden/{roster,bonds,diy}.json` (regenerated
+  separately).
 
 ## 4. Next batches (not in this one)
 
-1. **Enemy own attack rows** 295 / 350: list the 55 units without one, separate `combat`-only / no-effect rows from
-   real gaps, and add the missing `attack.cast/hit` rows.
+1. **Enemy own attack rows** 295 / 350: an audit of `data/enemies.json` × `index.units` finds 105 with attack rows, **122 combat-only** (their blocked melee blow already plays the mode's `combat` — no gap), and **22 with neither**. Of those 22, most are specials with no normal attack or whose hit is a skill/talent already bound; the real remaining candidates need the per-unit pass, not a blanket fallback.
 2. **Enemy talents** 181 / 262 bindings: bind the 11 `no-trigger-signal` ones on the kit's own `fx` (the
    `ENEMY_FX_BINDINGS` mechanism), and decide the 31 unmapped / 25 no-effects rows.
-3. **3 skills absent from the index**: `enemy_1174_duholy` / `_2` `flame`, `enemy_9023_acdums` `skill` — the
-   extractor's name-to-prefab lookup misses them; add the alias / `--fx-keys` entries.
-4. **迷彩**: split it from 隐匿 (a separate `UF` bit or a status event), map `common_buff_micai_01..03`, and keep
-   the ally's see-through alpha; do not reuse `common_stealth`.
+3. **3 skills absent from the index**: `enemy_1174_duholy` / `_2` `flame`, `enemy_9023_acdums` `skill` — audited: the units have no skill nodes in the index (their data lists a skill the prefab does not carry). The visuals are already owned by other entries: duholy's `flame` is the passive `refracting` talent loop `enemy_dushdo_2_buff_01` (`talent:passive`), and acdums' skill is its common abilities (`enemy_acdums_a_skill_start`, `_b_skill_start`, `_a_skill_start_2`). No missing effect; the coverage tool's `enemy-skill` label is a data/prefab classification difference. Keep as a note rather than an extraction.
+4. ~~**迷彩**: split it from 隐匿 (a separate `UF` bit or a status event), map `common_buff_micai_01..03`, and keep
+   the ally's see-through alpha; do not reuse `common_stealth`.~~ **Done in §2.5** (`UF.CAMOU` + `common_buff_micai_01`).
 5. **Element gauge HUD**: the bar/disc is still procedural (`render/textures.js` `hudRings`, documented as no
    battle-HUD sprites in the extraction); extract the client's gauge sprites if available, else keep the drawn
    fallback.
@@ -120,8 +134,11 @@ status event and the wiring plays it. `test/render/vfx-element.test.js` now guar
 
 - `public/js/render/vfx/skills.js` — `EFFECT_USE_OVERRIDES`, `place`
 - `public/js/render/vfx/wiring.js` — `ELEMENT_TYPES`, `damage`, `simFx('burst')`
-- `public/js/render/units.js` — stealth flag → `ctx.onFlagStatus` in `sync`
+- `public/js/render/units.js` — stealth flag → `ctx.onFlagStatus` in `sync`; camou bit → the same; the see-through alpha
 - `public/js/render/app.js` — `ctx.onFlagStatus`
-- `tools/local-extract/fx.py` — `FX_GENERIC.element` / `elementBurst`
+- `shared/constants.js` — `UF.CAMOU`
+- `server/sim/snapshot.js` — `flagsOf` splits 隐匿 / 迷彩
+- `public/js/render/style.js` — the camou status icon
+- `tools/local-extract/fx.py` — `FX_GENERIC.element` / `elementBurst`, `status.camou`
 - `public/assets/local/fx/{index.json,prefabs/common_*damage*,tex/…}` — the extracted official prefabs
 - `test/render/vfx-element.test.js`, `test/render/vfx-skills.test.js`, `test/render/unitview.test.js`

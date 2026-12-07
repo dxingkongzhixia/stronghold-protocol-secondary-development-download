@@ -353,7 +353,8 @@ test('#3 忍冬 with 6 叙拉古: the bond 隐匿 ends at 32 + 0.4 × layers s; 
   h.runUntil(() => h.b.time >= 32 + 0.4 * L + 0.1, 60);
   assert.ok(!u.s.flags.stealth, 'the bond 隐匿 is over at its time');
   assert.ok(u.s.flags.camou && !u.blocking.length);
-  assert.ok(flagsOf(u) & UF.STEALTH, 'the 迷彩 shows (see-through)');
+  assert.ok(flagsOf(u) & UF.CAMOU, 'the 迷彩 shows (see-through)');
+  assert.equal(flagsOf(u) & UF.STEALTH, 0, 'and is not 隐匿');
   const r = h.spawn('enemy_r', { pos: [11, 6] });
   assert.equal(canTargetAlly(r, u, true), false, 'and works (no ranged target)');
   // an enemy she blocks: only that one may attack her — 迷彩, like 隐匿, is not lifted by blocking (PRTS 异常效果)
@@ -361,7 +362,7 @@ test('#3 忍冬 with 6 叙拉古: the bond 隐匿 ends at 32 + 0.4 × layers s; 
   const b = h.spawn('enemy_b', { pos: [10, 4] });
   h.step(2);
   assert.equal(b.blockedBy, u);
-  assert.ok(flagsOf(u) & UF.STEALTH, 'blocking: still shown camouflaged');
+  assert.ok(flagsOf(u) & UF.CAMOU, 'blocking: still shown camouflaged');
   assert.equal(canTargetAlly(b, u, true), true, 'the enemy she blocks may target her');
   assert.equal(canTargetAlly(r, u, true), false, 'the ranged enemy still may not');
   h.run(3);

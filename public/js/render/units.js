@@ -1147,6 +1147,8 @@ export class UnitView {
     // snapshot's bit drives the official `common_stealth` loop through the status wiring. Enemies only: the bit also
     // means 迷彩 on an ally, whose own official effect is a different prefab.
     if (this.isEnemy && ((prevFlags ^ this.flags) & UF.STEALTH)) this.ctx.onFlagStatus?.(this, 'stealth', !!(this.flags & UF.STEALTH));
+    // 迷彩 is its own snapshot bit (snapshot.js flagsOf): the official common_buff_micai_* loop, not 隐匿's.
+    if ((prevFlags ^ this.flags) & UF.CAMOU) this.ctx.onFlagStatus?.(this, 'camou', !!(this.flags & UF.CAMOU));
     if (this.anim === ANIM.DIE && this.alive) this.die();
     if (this.actor && this.alive) this.actor.setBase(this._baseFromAnim());
   }
@@ -2104,7 +2106,7 @@ export class UnitView {
       if (this.dying < tail) alpha *= Math.max(0, this.dying / tail);
       if (this.dying <= 0) { this.dying = 0; this.remove = true; alpha = 0; }
     }
-    if (this.flags & UF.STEALTH) alpha *= 0.45;
+    if (this.flags & (UF.STEALTH | UF.CAMOU)) alpha *= 0.45;
     if (this.dimmed) alpha *= 0.35;
     this.alpha = alpha;
 
@@ -2890,6 +2892,7 @@ export class UnitView {
     if (f & UF.COLD && !(f & UF.FROZEN)) push('cold');
     if (f & UF.INVULN) push('invuln');
     if (f & UF.STEALTH) push('stealth');
+    if (f & UF.CAMOU) push('stealth');
     for (const k of this.statuses) {
       if (out.length >= 4) break;
       if (k === 'skill') continue;

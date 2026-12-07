@@ -123,7 +123,7 @@ FX_GENERIC = {
     'status': {'stun': 'buff_stun', 'freeze': 'buff_autochess_frozen', 'cold': 'buff_cold', 'sleep': 'buff_sleep',
                'burn': 'buff_burn', 'silence': 'buff_silence', 'slow': 'buff_slowdown', 'sluggish': 'buff_sluggish',
                'fear': 'common_buff_fear', 'levitate': 'common_levitate_01', 'bind': 'common_root_01',
-               'groundbind': 'common_root_01', 'stealth': 'common_stealth', 'shield': 'common_shield_01',
+               'groundbind': 'common_root_01', 'stealth': 'common_stealth', 'camou': 'common_buff_micai_01', 'shield': 'common_shield_01',
                'weaken': 'buff_weak', 'fragile': 'buff_ fragile_01', 'artsFragile': 'buff_ fragile_01',
                'physFragile': 'buff_ fragile_01', 'elemFragile': 'buff_ fragile_01', 'defDown': 'buff_defdown',
                'resDown': 'buff_magic_resistance_down', 'aspdDown': 'buff_attack_speed_reduction_01',
