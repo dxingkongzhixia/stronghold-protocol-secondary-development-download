@@ -1046,6 +1046,26 @@ export class SpineActor {
   }
 
   /**
+   * End the attack clip at once: a displacement's 失衡 (UNBALANCE) is a state-machine switch, and the states are
+   * exclusive (PRTS 状态机; 失衡期间无法…发动攻击) — the swing / wind-up it stood for does not play on while the enemy
+   * slides. A strike already past its damage frame stays landed (the sim's rule); only the animation is cut. No-op
+   * outside an attack. Returns true when a swing was playing.
+   */
+  cancelAttack() {
+    const was = this.mode === 'attack';
+    if (this.dead || !was) return false;
+    this.mode = 'base';
+    this.wound = false;
+    this.windUntil = null;
+    this.attackUntil = 0;
+    this.holdAt = null;
+    this.hold = 0;
+    this.strike = null;
+    this._play(this._baseName(), true, { fallback: MIX_ATTACK_END });
+    return true;
+  }
+
+  /**
    * A one-off trigger clip: a trap used up by its own effect (sim fx `{ consumed: true }`, render/app.js
    * UnitView.consume) plays its ATTACK clip once from the start at its own speed as its end — 望's 棋子, 香槟炸弹, 多萝西's
    * 共振装置: the piece has no normal attack (`noAttack`, no 'atk' event), the trigger IS its attack animation (its

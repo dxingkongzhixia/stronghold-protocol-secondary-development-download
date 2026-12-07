@@ -1178,7 +1178,11 @@ export class UnitView {
     if (this.down) { this.slide = null; return; }
     const dx = x - this.x, dy = y - this.y;
     const D = Math.hypot(dx, dy);
-    if (!this.alive || !(D > 0.05)) { this.x = x; this.y = y; this.slide = null; return; }
+    if (!this.alive || !(D > 0.05)) {
+      this.x = x; this.y = y; this.slide = null;
+      if (this.alive) this.interruptAttack();   // a 急停 / 静态刚体 still enters 失衡: the swing is cut
+      return;
+    }
     const f = Number.isFinite(opts.friction) && opts.friction > 0 ? opts.friction : SLIDE_FRICTION;
     // the sim's 失衡 time (game s) at the playback rate; a slippery tile (f < 1) slides longer
     const rate = this.ctx.animRate?.() || 1;
@@ -1193,6 +1197,20 @@ export class UnitView {
       x1: x, y1: y, sx: this.x, sy: this.y, ux: dx / D, uy: dy / D, D, done: 0, v: v0, a: v0 / T, t: 0, dur: T,
       at, live: at === -Infinity, lx: x, ly: y, ox: 0, oy: 0, run: false, wait: 0, keepFacing: opts.keepFacing === true,
     };
+    // the fx shown now (no look-ahead `at`): the 失衡 starts here, so the attack clip ends here too
+    if (at === -Infinity) this.interruptAttack();
+  }
+
+  /**
+   * A displacement's 失衡 cuts the attack animation it stood for (PRTS 状态机: UNBALANCE and ATTACK are exclusive;
+   * 失衡期间无法…发动攻击). The sim already cut the swing before its damage frame; a strike already made stays made —
+   * only the clip is stopped. The look-ahead's predicted wind-up is cancelled too, and stays off while the slide runs.
+   */
+  interruptAttack() {
+    this._pendingAttack = null;
+    this._windUpAt = NaN;
+    if (this.actor) this.actor.cancelAttack?.();
+    if (this.imp) this.imp.dirty = true;
   }
 
   setFacing(f) {
@@ -1634,6 +1652,7 @@ export class UnitView {
    */
   windUp(lead, kind, target = null, castSlot = null, interval = this.atkInterval, area = false) {
     if (!this.alive || !this.actor || !this.spineReady) return false;
+    if (this.slide && (this.slide.live || this.slide.run)) return false;   // a displacement's 失衡 holds the attack
     this._attackForm(kind);
     // an attack-class skill cast in this attack's tick: wind its strike clip up instead of the normal attack clip
     this.actor.castStrike?.(this._strikeClip(castSlot));
@@ -1730,6 +1749,7 @@ export class UnitView {
   _predictWindUp() {
     const a = this.actor;
     if (!a || !this.alive || this.destroyed || !this.spineReady) return;
+    if (this.slide && (this.slide.live || this.slide.run)) return;    // a displacement's 失衡: no attack while it slides
     if (this.prep) return;                                           // a prep piece has no battle rhythm to predict
     if (!Number.isFinite(this.gameT) || !(this.atkInterval > 0) || !(this.lastAtk >= 0)) return;
     if (a.mode !== 'base') return;                                   // an attack / stun / die / form change runs on its own
@@ -2017,7 +2037,10 @@ export class UnitView {
         // destination the fx named
         if ((sl.wait += dt) > 0.5) sl.live = true;
       } else {
-        if (!sl.run) { sl.run = true; sl.ox = sl.sx - sl.lx; sl.oy = sl.sy - sl.ly; }
+        if (!sl.run) {
+          sl.run = true; sl.ox = sl.sx - sl.lx; sl.oy = sl.sy - sl.ly;
+          this.interruptAttack();                      // the 失衡 begins now: the attack clip it stood for ends here
+        }
         const step = Math.min(dt, 0.1);                // a hidden tab's catch-up frame must not overshoot
         const v0 = sl.v;
         sl.v = Math.max(0, sl.v - sl.a * step);        // friction: the velocity decays every frame

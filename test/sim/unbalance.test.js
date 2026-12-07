@@ -158,6 +158,31 @@ test('the displace fx carries the state\'s game seconds for the client\'s slide'
 // the branch review (fb7-unbalance): exact frames, a 静态刚体 pulled, 弧光锋卫's bleed, skills and scripted moves, the
 // forced state switches
 
+test('a swing short of its damage frame is cut by the 失衡 — no strike; a new wind-up starts after it (the stun rule)', () => {
+  const rec = {
+    ...enemyRec({ key: 'enemy_sw', hp: 1e9, atk: 100, bat: 2, speed: 0, range: 6 }),
+    attackAnim: { clip: 'Attack', dur: 1, hit: 0.4 },
+  };
+  const h = makeBattle({
+    defs: { chess: { t_wall: WALL }, enemies: { enemy_sw: rec } },
+    units: [{ chessId: 't_wall', row: 10, col: 4 }],
+    enemies: [{ key: 'enemy_sw', pos: [10, 8] }],
+    content: 'none', autoFinish: false, timeLimit: 60, captureNoisy: true, hooks: ['attack'],
+  });
+  h.step();
+  const e = h.enemy('enemy_sw');
+  const strikes = () => h.hooksOf('attack').filter((c) => c.attacker === e).length;
+  assert.ok(h.runUntil(() => e.swing, 3), 'a wind-up starts');
+  const t0 = h.b.time;
+  h.b.push(e, 0, { from: { x: e.x - 1, y: e.y } });     // 受力等级 0: 0.8 s
+  h.run(0.8 - 2 * TICK);
+  assert.equal(strikes(), 0, 'the cut swing never struck');
+  assert.ok(h.b.time - t0 < 0.8, 'still inside the 失衡');
+  assert.ok(h.runUntil(() => strikes() > 0, 3), 'then it attacks again');
+  assert.ok(h.b.time - t0 >= 0.8 - 1e-9, 'not before the state ends');
+  checkInvariants(h.b);
+});
+
 test('every push row holds its exact frames at 30 fps (6, 12, 24, 27, 32, 35) — the enemy walks on the next frame', () => {
   for (const [force, frames] of [[-1, 6], [0, 12], [1, 24], [2, 27], [3, 32], [4, 35]]) {
     const { h, e } = field();
