@@ -13,7 +13,7 @@ import {
   hurt, elem, areaAllies, auraAllies, remainingRoute, stayRoute, spawnChildren, nthOf, canCast, BOOM_RADIUS, auraBuff, watchDeaths,
   unbalancedNow, alliesInTiles, castSlot, stepToward,
 } from './helpers.js';
-import { skill, stealth, ep, refraction, reborn, blockWeight, noAirTargets } from './archetypes.js';
+import { skill, stealth, ep, refraction, reborn, noAirTargets } from './archetypes.js';
 
 const num = (v, d) => {
   if (typeof v === 'number' && Number.isFinite(v)) return v;
@@ -901,87 +901,6 @@ function kitDsuply(ab) {
 }
 
 /**
- * 狂暴凶豕兽 (PRTS 「占用2个阻挡数；拥有冲撞光环：碰撞半径0.5，可对空，只会选择位于低地地块的我方单位，造成当前移动速度×800的预计算近战
- * 途径物理伤害与0秒晕眩；每0.1秒检测一次：①若受晕眩/冻结/浮空/束缚影响，停止冲撞 ②若未受上述异常效果影响、且未被阻挡，开始冲撞；冲撞时，
- * 每0.333秒尝试获得1层移动速度+33.3%的增益，最多尝试35次（增益于停止冲撞时解除；每次开始冲撞后3秒内的加速尝试将失败），同时普通攻击附加
- * 的Buff会额外造成一次当前移动速度×600的预计算近战途径物理伤害，成功造成该额外伤害后停止冲撞」), as the templates enemy_mhboar_t_listener
- * [a]–[e] / [trigger] / _t_atk / _crash read:
- *   - block weight BOAR_BLOCK (the handbook 「只能被阻挡数大于等于2的单位阻挡」; the data's blockCnt is 1);
- *   - the listener every BOAR_LISTEN s, its first look at the spawn (as 萨卡兹穿刺手's): 晕眩 / 冻结 / 浮空 / 束缚 (statuses
- *     stun / freeze / levitate / bind — not 沉睡) end the rush and its layers; free of them and unblocked it starts one —
- *     a block does not end it;
- *   - every `Rush.mhboar_t[trigger].interval` s of a rush one try, at most `trig_cnt`, each a layer of move speed
- *     +`move_speed` (MULTIPLIER, the layers add up) unless it falls inside the first `Rush.mhboar_t_predelay.predelay` s;
- *   - a normal attack that lands during a rush adds 当前移动速度 × `FirstAttack.atk_scale` and, once that settles, ends it;
- *   - the crash aura: an ally on low ground (`ground`) coming within BOAR_CRASH_RADIUS — flyers there too, the area
- *     selection's rules otherwise — takes 当前移动速度 × `Crash.atk_scale` if the boar walks on its own then
- *     (IfEnemyIsMovingBySelf), and `Crash.stun` s of stun (0 in the data); once per entry.
- * Both extra hits are precomputed melee physical damage (calculation 'precomputed', applyWay MELEE) that gives 受击回复 SP
- * (`_ignoreForSp` false, unlike 穿刺手's). [ASSUMED] neither can be dodged (as 穿刺手's), and the aura's entry bookkeeping.
- */
-const BOAR_LISTEN = 0.1, BOAR_BLOCK = 2, BOAR_CRASH_RADIUS = 0.5;
-
-function kitMhboar(ab) {
-  const ms = tv(ab, 'Rush.mhboar_t[trigger].move_speed', 0.333);
-  const iv = tv(ab, 'Rush.mhboar_t[trigger].interval', 0.333);
-  const tries = Math.max(0, Math.min(100, Math.round(tv(ab, 'Rush.mhboar_t[trigger].trig_cnt', 35))));
-  const predelay = tv(ab, 'Rush.mhboar_t_predelay.predelay', 3);
-  const firstScale = tv(ab, 'FirstAttack.atk_scale', 600);
-  const crashScale = tv(ab, 'Crash.atk_scale', 800);
-  const crashStun = tv(ab, 'Crash.stun', 0);
-  const P = { on: false, tries: 0, n: 0, acc: 0 };
-  const held = (e) => e.buffs.some((x) => x.status === 'stun' || x.status === 'freeze' || x.status === 'levitate' || x.status === 'bind');
-  const start = () => { P.on = true; P.tries = 0; P.n = 0; P.acc = 0; };
-  const stop = (b, e) => { P.on = false; P.n = 0; b.removeBuff(e, 'reg:boarRush'); };
-  const hit = (b, e, u, amount, tag, onApplied = null) => b.dealDamage({
-    source: e, target: u, amount, type: 'phys', calculation: 'precomputed', applyWay: 'MELEE', attackType: 'NORMAL', canDodge: false,
-    isSkill: true, tags: ['enemyAbility', tag], ...(onApplied ? { onApplied } : {}),
-  });
-  return [blockWeight(BOAR_BLOCK), {
-    iv: BOAR_LISTEN,
-    spawn(b, e) { if (!e.blockedBy && !held(e)) start(); },
-    tick(b, e) {
-      if (held(e)) { if (P.on) stop(b, e); return; }
-      if (!P.on && !e.blockedBy) start();
-    },
-  }, {
-    tick(b, e, a, dt) {
-      if (!P.on || P.tries >= tries || !(iv > 0)) return;
-      P.acc += dt;
-      let grew = false;
-      for (let k = 0; k < 8 && P.acc >= iv - 1e-9 && P.tries < tries; k++) {
-        P.acc -= iv;
-        P.tries++;
-        if (P.tries * iv >= predelay - 1e-9) { P.n++; grew = true; }
-      }
-      if (grew) b.addBuff(e, { key: 'reg:boarRush', persist: true, mods: { moveMul: 1 + ms * P.n } });
-    },
-    dealt(c, b, e) {
-      const t = c.target;
-      if (!P.on || !t || !t.alive || !(t.hp > 0)) return;
-      const amount = e.s.moveSpeed * firstScale;
-      if (amount > 0) hit(b, e, t, amount, 'boarRush', () => { if (P.on) stop(b, e); });
-    },
-  }, {
-    spawn(b, e, a) { a.inside = new Map(); },
-    tick(b, e, a) {
-      const now = new Set();
-      for (const u of areaAllies(b, e, e.x, e.y, BOAR_CRASH_RADIUS)) {
-        if (!u.ground) continue;
-        now.add(u);
-        if (a.inside.get(u) === u.deploySeq) continue;
-        a.inside.set(u, u.deploySeq);
-        if (!e.moving) continue;
-        const amount = e.s.moveSpeed * crashScale;
-        if (amount > 0) hit(b, e, u, amount, 'boarCrash');
-        if (crashStun > 0 && u.alive) b.applyStatus(u, 'stun', { duration: crashStun, source: e });
-      }
-      for (const u of [...a.inside.keys()]) if (!now.has(u)) a.inside.delete(u);
-    },
-  }];
-}
-
-/**
  * 神勇的帕拉杜利斯 冲锋 (`rush`, cooldown 10, initCooldown 5; PRTS: [初始模式] 「仅未被阻挡、且移动方向同一行/列的前方存在非飞行我方单位时
  * 可触发：标记并开始追踪目标所在地块中心；技能结束时进入冲锋模式」; 冲锋模式 「无法攻击/被阻挡；①仅一次，对进入半径0.45的我方单位造成攻击力
  * 200%的无途径物理伤害（每次进入此模式时刷新次数，不可对空），成功造成伤害后停止进行追踪并强制触发技能【正常结束】 ②到达追踪位置后强制
@@ -1145,7 +1064,6 @@ export const REGULATION_KITS = Object.freeze({
   enemy_1403_gunsho: kitGunsho,
   enemy_1403_gunsho_2: same(kitGunsho),
   enemy_1405_boomer_2: kitBoomer,
-  enemy_1309_mhboar_2: kitMhboar,
   enemy_10163_mnctur_2: kitMnctur,
   enemy_1436_dsdivi: kitDsdivi,
   enemy_1436_dsdivi_2: same(kitDsdivi),

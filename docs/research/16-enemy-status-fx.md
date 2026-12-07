@@ -297,6 +297,18 @@ regenerated with that note, not a gameplay change.
 Still open: `enemy_9040_accrit` (its crit buff row has no clean moment), `enemy_10123_uareap` (no kit), and the three
 left from §2.15 (dklord / dyjsww / spnshd's bomb-car aura).
 
+### 2.18 Engineering debt cleared with this batch (same day)
+
+- **Hashed bundle names everywhere**: `scenes.py`'s scene dependencies and `regulation_scenes.py`'s `STAGE_DEPS` now go
+  through `bundles.find_bundle` too (the last two extractor paths that still joined a logical name onto the AB root; a
+  missing dependency is logged and skipped instead of failing the scene).
+- **Dead kit removed**: `regulation.js` carried a second `kitMhboar` (and the `blockWeight` import) that
+  `REGULATION_EXTRA_KITS` always overrode; the effective copy is the extra one (which the mhboar crash fx from §2.15
+  uses). `KITS` still has `enemy_1309_mhboar_2`.
+- **Real-browser check of the gauge**: `RENDER_E2E=1 node --test test/render/elembar.browser.test.js` passes (3/3) with
+  the new overlays; the demo page requests all nine `ui/battlecommon` sprites (HTTP 200), the atlas' overlay cells fill
+  once they arrive, and `test/e2e/out/elembar-cooldown.png` shows the refill glow on the disc.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

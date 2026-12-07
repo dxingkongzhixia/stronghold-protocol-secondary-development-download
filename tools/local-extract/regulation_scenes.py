@@ -72,6 +72,7 @@ import re
 from pathlib import Path
 
 import scenes
+from bundles import find_bundle
 
 # m01–m06 and m09–m12. m07 / m08 are not in the season's levelprefab list.
 REGULATION_IDS = (
@@ -1167,13 +1168,19 @@ def export_regulation(ab_root, out_root, manifest, log, ids, roots, material_inf
     `roots` is the same list as the covenant scenes (the client, then --scenes, then .cache/official-scenes).
     Materials are read from `ab_root` (the installed client), not from the backup.
     """
-    root = Path(ab_root)
     shaders = [Path(p) for p in shader_deps]
     written = 0
     for stage_id in REGULATION_IDS:
         if stage_id not in ids:
             continue
-        deps = [root / rel for rel in STAGE_DEPS[stage_id]] + shaders
+        deps = []
+        for rel in STAGE_DEPS[stage_id]:
+            p = find_bundle(ab_root, rel)
+            if p is None:
+                log(f'  warn {stage_id}: dependency {rel} missing (its materials are skipped)')
+            else:
+                deps.append(p)
+        deps += shaders
         paths = []
         missing = None
         for piece in (1, 2, 3):

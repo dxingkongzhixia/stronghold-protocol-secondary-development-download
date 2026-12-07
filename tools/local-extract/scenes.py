@@ -31,6 +31,8 @@ import re
 import struct
 from pathlib import Path
 
+from bundles import find_bundle
+
 SAND = ['arts/maps/map_autochesssand/res.ab', 'arts/maps/map_survivaloasis_city/res.ab', 'arts/maps/map_yumen/res.ab']
 SHORE = ['arts/maps/map_doss_shore/res.ab']
 # (stage id, theme bundles of the local client that hold the scene's materials / textures / shared meshes): the
@@ -383,7 +385,13 @@ def export_scene(stage_id, deps, scene_path, ab_root, out_root, manifest, log, m
     scene_objs = list(objects.values())
     light_bundle = scene_path.with_suffix('') / 'lightingdata.ab'
     extra = [light_bundle] if light_bundle.is_file() else []
-    for dep in [*(Path(ab_root) / d for d in [*deps, *COMMON_DEPS]), *shader_deps]:
+    for rel in [*deps, *COMMON_DEPS]:
+        dep = find_bundle(ab_root, rel)
+        if dep is not None and dep.is_file():
+            extra.append(dep)
+        else:
+            log(f'  warn {stage_id}: dependency {rel} missing (its materials are skipped)')
+    for dep in shader_deps:
         if Path(dep).is_file():
             extra.append(Path(dep))
         else:
