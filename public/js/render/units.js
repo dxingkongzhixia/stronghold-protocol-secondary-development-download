@@ -1143,6 +1143,10 @@ export class UnitView {
     // a scripted sign (心虚设计师, b.snap face) wins while the unit stands: a block freezes vx, so velocity never turns it
     if (this.isEnemy && (s.face === -1 || s.face === 1) && !this.slide) this.visFacing = s.face;
     if ((prevFlags ^ this.flags) & UF.SKILL) this.setSkill(!!(this.flags & UF.SKILL));
+    // 隐匿 has no buff status event (the sim keeps it as a buff FLAG that a block / 反隐 switches off), so the
+    // snapshot's bit drives the official `common_stealth` loop through the status wiring. Enemies only: the bit also
+    // means 迷彩 on an ally, whose own official effect is a different prefab.
+    if (this.isEnemy && ((prevFlags ^ this.flags) & UF.STEALTH)) this.ctx.onFlagStatus?.(this, 'stealth', !!(this.flags & UF.STEALTH));
     if (this.anim === ANIM.DIE && this.alive) this.die();
     if (this.actor && this.alive) this.actor.setBase(this._baseFromAnim());
   }

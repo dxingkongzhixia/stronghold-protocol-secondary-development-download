@@ -849,11 +849,64 @@ function entryOf(key, role, u, prefabs, describe) {
 const oneShotHold = (e) => (e.loop ? 'cast' : null);
 
 /**
+ * Effect rows the index's own role cannot place, by prefab key (unique across the index). Each is an enemy skill's
+ * buff-template / action row whose event the client never sees, but whose moment the skill's own cast / attacks / buff
+ * supply: the index records them as `trigger` / `tick` / `hit-no-attack` and reports them unmapped (tools/
+ * vfx-skill-coverage.mjs). The placement is the closest client signal — the effect's own prefab role, its `on` carrier
+ * and the owning skill's action decide which plan list it joins. A key absent here keeps the index's rules.
+ *
+ * `place`: 'eachHit' (at the target of every hit of the skill's attacks), 'start' (at the owner on the skill's cast),
+ * 'loop' (on the owner for the skill), 'targets' (on each target the skill's attacks hit, held for the skill).
+ */
+export const EFFECT_USE_OVERRIDES = Object.freeze({
+  // enemy_1320_wdrrl_2 `aoeattack`: the `enemy_wdrrl[AOE_attack]` buff's ON_OUTPUT_MODIFIER rows (AOEDamage / CreateEffect
+  // on the owner) — the hit and its range at every struck target.
+  enemy_wdrrl_skill_hit_01: Object.freeze({ place: 'eachHit' }),
+  enemy_wdrrl_skill_hit_rangre_01: Object.freeze({ place: 'eachHit' }),
+  // enemy_1512_mcmstr `cuttree` (SpawnTokenOnTileAbility, no attack): the tree burst / cut effect is the cast's; the
+  // client has no tile signal for the spawned tree, so it stands at the owner [ASSUMED].
+  mcmstr_skill_01_hit: Object.freeze({ place: 'start' }),
+  map_tree_brust_02_start: Object.freeze({ place: 'start' }),
+  // enemy_1513_dekght_2 `tripleattack`: `enemy_dekght_2[aoe]` on the targets, its ON_BUFF_TRIGGER range — held on each
+  // target for the skill.
+  dekght_2_skill_01_range: Object.freeze({ place: 'targets' }),
+  // enemy_1521_dslily `doom`: `dslily_doom[effect]` (LIMITED 3.2 s, tick 1) on the owner — its ring for the skill.
+  enemy_dslily_skill_04_range: Object.freeze({ place: 'loop' }),
+  // enemy_1535_wlfmster `fearcage`: the `enemy_wlfmster_damage_record` buff's ON_APPLIED_MODIFIER loop on the owner.
+  enemy_wlfmster_a_skill_end_start_03: Object.freeze({ place: 'loop' }),
+  // enemy_9012_acloon `skill_2`: `acloon_s_2` on the targets, its ON_BUFF_TRIGGER hit (looping) — on each target hit.
+  enemy_acloon_skill_hit: Object.freeze({ place: 'targets' }),
+  // enemy_9014_acstma / enemy_9015_acstmb `1`: the `acstma_s_1` / `acstmb_s_1` dizzy loop on the owner.
+  enemy_acstma_dizzy_loop: Object.freeze({ place: 'loop' }),
+  // enemy_9017_achunt_2 `3`: `achunt_line_damage` on the targets, its chain hit (CreateEffect) at every struck one.
+  enemy_achunt_chain_hit: Object.freeze({ place: 'eachHit' }),
+  // enemy_10141_xdpeng_2 `switch`: the AnimatedActionToOwnerAbility's one-shot hit effect on the owner.
+  enemy_xdpeng_die_01: Object.freeze({ place: 'start' }),
+  // enemy_10144_xdelk_2 `skill`: the AnimatedActionToTargetAbility's hit on its targets, and its cast-target buff (looping)
+  // on the same targets for the skill.
+  enemy_xdelk_skill_hit_01: Object.freeze({ place: 'eachHit' }),
+  enemy_xdelk_buff_03: Object.freeze({ place: 'targets' }),
+});
+
+/**
  * Put one entry into the plan; returns an unmapped reason, or null when placed.
  * @returns {string|null}
  */
 function place(plan, e, u, { attackOf, eachHit }) {
   const role = e.role;
+  const ov = EFFECT_USE_OVERRIDES[e.key];
+  if (ov) {
+    if (ov.place === 'eachHit') {
+      e.at = 'target'; e.hold = oneShotHold(e); eachHit.push(e);
+    } else if (ov.place === 'start') {
+      e.hold = e.loop ? 'skill' : null; plan.start.push(e);
+    } else if (ov.place === 'loop') {
+      e.hold = 'skill'; plan.loop.push(e);
+    } else if (ov.place === 'targets') {
+      e.at = 'targets'; e.hold = 'skill'; plan.targets.push(e);
+    }
+    return null;
+  }
   if (role === 'other') return 'other';
   if (PATH_FIELD.test(u.from)) return 'path';
   if (TILE_FIELD.test(u.from)) return 'tiles';

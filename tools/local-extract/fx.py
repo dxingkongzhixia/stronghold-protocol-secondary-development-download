@@ -108,6 +108,16 @@ FX_GENERIC = {
             'ranger': 'common_ranger_hit_01'},
     'die': {'char': 'common_char_die_01', 'enemy': 'common_enemy_die_01'},
     'birth': {'char': 'common_char_birth_01'},
+    # element damage: a gauge fill (a rider, a tick) and the burst of a full gauge, per element. The client's own
+    # common_*damage_hit keys (the icons' elements: fire = 灼燃, water = 侵蚀, dark = 神经, mania = 凋亡); the only
+    # element explosion in the effects bundles is common_waterElementExplosion (侵蚀), so the other elements' burst
+    # falls back to their hit key [ASSUMED: their own burst prefabs are not in this build's effects bundles].
+    'element': {'burn': 'common_firedamage_hit', 'erosion': 'common_waterdamage_hit',
+                'neural': 'common_darkdamage_hit', 'apoptosis': 'common_maniadamage_hit',
+                'necrosis': 'common_maniadamage_hit'},
+    'elementBurst': {'burn': 'common_firedamage_hit', 'erosion': 'common_waterElementExplosion',
+                     'neural': 'common_darkdamage_hit', 'apoptosis': 'common_maniadamage_hit',
+                     'necrosis': 'common_maniadamage_hit'},
     # the terrain loops the client plays on a tile (render/app.js syncGrassFx): 规程 MAP09's 隐匿地块
     'tile': {'duelGrass': 'mapeff_079_dikuai_01'},
     'status': {'stun': 'buff_stun', 'freeze': 'buff_autochess_frozen', 'cold': 'buff_cold', 'sleep': 'buff_sleep',

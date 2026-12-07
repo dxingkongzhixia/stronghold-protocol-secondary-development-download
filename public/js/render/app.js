@@ -536,6 +536,9 @@ export async function createFieldView(host, options = {}) {
     view: (id) => views.get(id) || null,
   });
   ctx.ofx = ofx;
+  // A status the sim carries as a snapshot flag rather than a buff status event (隐匿, render/units.js sync): its
+  // official loop is driven like an event status (render/vfx/wiring.js `status`).
+  ctx.onFlagStatus = (v, name, on) => wiring.status(v, name, on);
   // Read the index only after the existing effects path loads it; role selection never calls ready()/index().
   ctx.skillAttackIndex = () => wiring.index;
   const pluginFx = new PluginFxPlayer({ P, layer: layers.vfxOver, assets, cam: () => cam, enabled: () => settings.officialFx !== 'off',

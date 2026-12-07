@@ -14,7 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   resolveSkill, skillPlan, attackFx, slotKey, planKeys, anchorOf, chargePlan, chargeStep, chargeKeys, hitGroups, unitKeyOf,
-  skillRecordOf, skillIdsOf, mountPointName, CHARGE_EMITTERS, UNMAPPED,
+  skillRecordOf, skillIdsOf, mountPointName, CHARGE_EMITTERS, UNMAPPED, EFFECT_USE_OVERRIDES,
 } from '../../public/js/render/vfx/skills.js';
 import { coverage, roster } from '../../tools/vfx-skill-coverage.mjs';
 import { talentBindings, LOOP_BUFF_BOUND } from '../../public/js/render/vfx/talents.js';
@@ -158,6 +158,21 @@ describe('skill plans (synthetic)', () => {
     assert.equal(skillPlan(idx, 'char_100_foo', 'sk_buff', { rec: { skillType: 'PASSIVE', duration: 0 } }).kind, 'passive');
     assert.equal(skillPlan(idx, 'char_100_foo', 'sk_buff', { rec: { durationType: 'AMMO' } }).kind, 'ammo');
     assert.equal(skillPlan(idx, 'char_100_foo', 'sk_buff', { rec: { duration: 0 } }).kind, 'instant');
+  });
+  test('enemy rows the index cannot place get explicit client placements (EFFECT_USE_OVERRIDES)', () => {
+    const keys = Object.keys(EFFECT_USE_OVERRIDES);
+    const prefabs = Object.fromEntries(keys.map((k) => [k, P(k === 'enemy_acloon_skill_hit' || k === 'enemy_acstma_dizzy_loop'
+      || k === 'enemy_xdelk_buff_03')]));
+    const o = {
+      units: { enemy_1_baz: { kind: 'enemy', skills: { sk_over: { uses: keys.map((k) => ({ role: 'trigger', keys: [k], from: 'x' })) } } } },
+      skills: {}, prefabs, projectiles: {},
+    };
+    const p = skillPlan(o, 'enemy_1_baz', 'sk_over');
+    assert.deepEqual(p.unmapped, [], 'every override key is placed');
+    const lists = { eachHit: p.each.hit.flat(), start: p.start, loop: p.loop, targets: p.targets };
+    for (const [k, ov] of Object.entries(EFFECT_USE_OVERRIDES)) {
+      assert.ok(lists[ov.place].some((e) => e.key === k), `${k}: ${ov.place}`);
+    }
   });
   test('rows of the skill\'s attack abilities play per attack: cast / range / hit, cast-target aims, hooks, one entry per ability', () => {
     const p = skillPlan(idx, null, 'sk_attack');

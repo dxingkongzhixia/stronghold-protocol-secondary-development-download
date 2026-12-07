@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installFakePixi, fakeViewCtx } from './fakepixi.js';
 import { presetCamera } from '../../public/js/render/projection.js';
+import { UF } from '../../shared/constants.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ASSETS = JSON.parse(readFileSync(path.join(ROOT, 'data/assets.json'), 'utf8'));
@@ -958,5 +959,23 @@ describe('prep equipment icons', () => {
       v.update(1 / 60, cam(), 0);
       assert.equal(v.itemPips.length, 0);
     } finally { v.destroy(); }
+  });
+});
+
+describe('flag-driven official statuses', () => {
+  const sample = (flags) => ({ x: 5, y: 12, hp: 100, maxHp: 100, sp: 0, spMax: 0, flags, anim: 0, vx: 0 });
+
+  test('an enemy’s 隐匿 snapshot bit starts / stops the official stealth loop; an ally’s 迷彩 bit does not', () => {
+    const calls = [];
+    const e = view({ side: 'enemy', kind: 'enemy', defId: 'enemy_1007_slime' });
+    e.ctx.onFlagStatus = (v, name, on) => calls.push([name, on, v === e]);
+    e.sync(sample(UF.STEALTH), 0);
+    e.sync(sample(0), 0.1);
+    assert.deepEqual(calls, [['stealth', true, true], ['stealth', false, true]]);
+
+    const ally = view({ side: 'ally', kind: 'chess', defId: 'char_x' });
+    ally.ctx.onFlagStatus = (v, name, on) => calls.push([name, on, v === ally]);
+    ally.sync(sample(UF.STEALTH), 0);
+    assert.equal(calls.length, 2, 'the ally’s stealth bit means 隐匿 / 迷彩, not the enemy loop');
   });
 });

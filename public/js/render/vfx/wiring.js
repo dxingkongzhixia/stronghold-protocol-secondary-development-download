@@ -75,6 +75,8 @@ const CHAIN_WINDOW = 0.5;
 const BLOCK_REACH = 0.75, BLOCK_REACH_AIR = 0.95;
 /** 'dmg' types of HP damage (shared/protocol.js; an element gauge fill names its element instead). */
 const HP_TYPES = new Set(['phys', 'arts', 'true']);
+/** Element gauge fills: their official generic effects are index.generic.element (fx.py FX_GENERIC). */
+const ELEMENT_TYPES = new Set(['burn', 'erosion', 'neural', 'apoptosis', 'necrosis']);
 /** The identity rotation: the root of a projectile's flying effect (the client parents it to the projectile's body). */
 const ID_ROT = Object.freeze([0, 0, 0, 1]);
 
@@ -1361,6 +1363,12 @@ export class FxWiring {
     // an element gauge fill ('dmg' typed by its element: a rider, a 灼燃 tick …) is no hit of the attack and no damage
     // taken in the skills' sense (the sim's TAKE_DAMAGE skips it too)
     const hpHit = type == null || HP_TYPES.has(type);
+    // an element gauge fill draws the official element hit on the unit (the client's common_*damage_hit; the numbers
+    // stay, the procedural spark is suppressed by the caller when this returns true)
+    if (!hpHit && ELEMENT_TYPES.has(type)) {
+      const key = this.idx.generic?.element?.[type];
+      if (key && this.playOn(key, v, {})) return true;
+    }
     if (hpHit) this.skills.trigger(v);
     const id = v.id ?? v.info?.id;
     const m = this._pending(id, time);
@@ -1554,6 +1562,15 @@ export class FxWiring {
       if (h) {
         if (Number.isFinite(ex.dur) && ex.dur > 0) setTimeout0(this.ofx, h, ex.dur);
         return true;
+      }
+    }
+    // an element gauge burst (damage.js `b.fx('burst', { element })`): the official element explosion / hit at the unit
+    if (kind === 'burst') {
+      const key = this.idx.generic?.elementBurst?.[ex.element] ?? this.idx.generic?.element?.[ex.element];
+      if (key) {
+        const v = this.view(ex.id);
+        const at = v || { x, y, z: 0, visFacing: 1 };
+        if (this.playOn(key, at, { follow: !!v, important: true })) return true;
       }
     }
     const t = this.talents.fx(kind, extra);
