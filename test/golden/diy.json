@@ -2590,7 +2590,7 @@
       "hooks": [1,32,6599,412,412,7994,7994,8709,59,124,219,219,22,36464,1617,28,105,65,1,59,0,0,0],
       "events": {"atk":607,"deploy":32,"die":59,"dmg":7994,"engage":12,"fx":440,"leak":65,"rate":45,"skill":438,"spawn":128,"status":1358},
       "fx": {"aoe":198,"camouflage":8,"liberate":26,"overload":5,"phase":4,"strike":188,"summon":11},
-      "snaps": "a0007230 16f1521b c2936f9e 0691326b 88fc1f0c f321a4d2 bb5727c7 ccd74f02 419a87b0 c7d196cc 2f50f92e e6892b32 97ec1d1a 5efca30a a43b74d7 2df93a8d 518bb631 d3f85c85 c1065497 f7a5d93d c179a8c5 51a3f1f0"
+      "snaps": "5a26b216 b2db1149 ebdef65b df99cca0 170e2746 bc28f028 bb5c061e cdd4cd57 e092a37d 5d6077c9 abf17b40 db119d58 d0e5804c 304977c4 ed430be1 129896d3 24eba5a3 cafd996b db6e447d 5478d80f 96ab933f 84f3c7ca"
     },
     "diy-062": {
       "about": "5_diy1_a=thorns/S1 5_diy2_a=thorns/S2 5_diy1_a=thorns/S3 5_diy2_b=thorns/S1 5_diy1_b=thorns/S2 5_diy2_b=thorns/S3 5_diy1_b=thorns/S1/002_thorns 5_diy2_b=thorns/S2/002_thorns 5_diy1_b=thorns/S3/002_thorns 5_diy2_b=thorns/S1/003_thorns 5_diy1_b=thorns/S2/003_thorns 5_diy2_b=thorns/S3/003_thorns",
@@ -3502,7 +3502,7 @@
       "hooks": [1,26,6900,615,615,726,700,1093,51,159,39,38,0,37477,13302,45,144,108,1,55,0,0,0],
       "events": {"atk":615,"deploy":26,"die":51,"dmg":700,"engage":10,"fx":116,"leak":108,"rate":1262,"skill":77,"spawn":156,"status":725},
       "fx": {"aoe":17,"dp":39,"ember":4,"revive":2,"shieldBreak":4,"summon":17,"telegraph":4,"zone":29},
-      "snaps": "da013901 c7869362 7e47748c 446ab08e 00988211 8a2b2ade e56098c0 500d57e0 a13ad574 aed3131c 5cfad002 edc4cf7a c2571297 94e87344 d526d90b 279d3483 097e3309 5efbb45e 10a034b8 45917bd8 9f663a0f 726dcb45 dfe39c47"
+      "snaps": "da013901 a4f1793f f284bf89 9393b60e 036cb791 b7020f40 229cb696 aeeef676 e1e38b26 d970b826 db0899b4 d371eb14 ce510aad 52f4bbfe 1cc58f59 21da875b e7061b31 5e954976 49e5662c 99675651 56ec3d80 fe1c8715 c023aa68"
     },
     "diy-084": {
       "about": "6_diy1_b=sleach/S1/002_sleach 6_diy2_b=sleach/S2/002_sleach 6_diy1_b=sleach/S3/002_sleach 6_diy2_b=sleach/S1/003_sleach 6_diy1_b=sleach/S2/003_sleach 6_diy2_b=sleach/S3/003_sleach 5_diy1_a=closur/S1 5_diy2_a=closur/S2 5_diy1_a=closur/S3 5_diy2_b=closur/S1 5_diy1_b=closur/S2 5_diy2_b=closur/S3",
@@ -3548,7 +3548,7 @@
       "hooks": [1,42,6464,1640,1640,2595,2595,423,58,162,45,59,0,35328,4296,102,135,104,1,100,0,0,0],
       "events": {"atk":2575,"deploy":40,"die":58,"dmg":2580,"engage":12,"fx":201,"leak":104,"rate":1345,"skill":129,"spawn":154,"status":315},
       "fx": {"aoe":4,"disappear":15,"dp":54,"ember":42,"revive":3,"shield":56,"summon":20,"zone":7},
-      "snaps": "d57b1c14 fff231ce 0c53540b 04a5e818 6e2e092b a1029e1c 6a0ee325 7dacc8dd 60f87d67 b8ff796a 208cec35 1ec49633 cbc37c20 6445907e ed6a0175 e32e8170 82f54eca 262882ce e4dbacbd 911dd95d 22f92dda 2bed7a8f"
+      "snaps": "d57b1c14 53a4a6c9 d284297c c8d021da 5969744d d36e05fe e03b6ba9 f4b5bca9 38772e1b 59c56a96 4953bc09 a80c54ef 0823036c 1e7a467a 5abf20f9 ad0b5564 ea6d9c76 c2166c3a 185c5591 4edce5f1 f5496196 5e6cd1b3"
     },
     "diy-085": {
       "about": "5_diy1_b=closur/S1/002_closur 5_diy2_b=closur/S2/002_closur 5_diy1_b=closur/S3/002_closur 6_diy1_a=closur/S1 6_diy2_a=closur/S2 6_diy1_a=closur/S3 6_diy2_b=closur/S1 6_diy1_b=closur/S2 6_diy2_b=closur/S3 6_diy1_b=closur/S1/002_closur 6_diy2_b=closur/S2/002_closur 6_diy1_b=closur/S3/002_closur",
@@ -4780,7 +4780,7 @@
       "hooks": [1,48,6900,1612,1612,5058,12250,0,78,111,131,127,0,19745,845,180,102,9,1,78,0,731,0],
       "events": {"atk":1612,"deploy":46,"die":102,"dmg":12250,"engage":12,"fx":1476,"leak":9,"rate":1426,"skill":258,"spawn":148,"status":1892},
       "fx": {"burst":731,"palsy":713,"summon":32},
-      "snaps": "9db421a7 99456945 152ddd42 be413ae6 c01bc249 59787786 2bddc615 42f925d3 e010adfc c6762c52 faa495f3 a7d5f668 46cf5cde a970a93e 19731b42 ee463bdf 90057ef6 0648a85d dc2c3fef 1ce7f2df f5c0a804 41e49e1c d8e58255"
+      "snaps": "9db421a7 99456945 8d8d1829 f4c6a535 310968b7 5c3c5307 d2b3895c d51a24af 69c04572 32980d9e fe1d5641 4500681c 84c1117f 2bae1122 c44494d5 763ca8e6 f4f44382 1c06bda9 5a1593fa 2c1b3d60 9d0de3b6 ff7750cb db96d73a"
     },
     "diy-111": {
       "about": "5_diy1_a=ironmn/S1 5_diy2_a=ironmn/S2 5_diy1_a=ironmn/S3 5_diy2_b=ironmn/S1 5_diy1_b=ironmn/S2 5_diy2_b=ironmn/S3 6_diy1_b=phatm2/S1 6_diy2_b=phatm2/S2 6_diy1_b=phatm2/S3 6_diy2_b=phatm2/S1/002_phatm2 6_diy1_b=phatm2/S2/002_phatm2 6_diy2_b=phatm2/S3/002_phatm2",
@@ -4897,7 +4897,7 @@
       "hooks": [1,28,6454,1050,1050,1404,3916,0,109,164,67,63,0,23814,330,105,150,52,1,109,0,284,0],
       "events": {"atk":1079,"deploy":25,"die":112,"dmg":3916,"engage":12,"fx":651,"leak":52,"rate":394,"skill":130,"spawn":172,"status":798},
       "fx": {"burst":284,"palsy":304,"shieldBreak":56,"summon":7},
-      "snaps": "634fd13a 76114f0c 10f1e03b bd301fe5 b7c3b43a e3eb9b0e 47f80cc8 48f09613 86400367 9a3ff1ee a61b2e62 996134a7 b72d6913 15444ccf 02caea07 74820397 2e2f3b23 ae7f427c 1c00335a c855e582 91de284d 35118157"
+      "snaps": "634fd13a 76114f0c ab7ec1d4 3e7f3a66 4516ed25 9c80ab35 6635af6f 45fe8420 efae537c 93c5388d 4f1277c5 1d1b5e73 89e3cf8f 65c7b53f 26ec3460 1ec558b4 407795b5 0b2df096 5e946673 911832ff ea74da80 69a88a06"
     },
     "diy-112": {
       "about": "5_diy1_b=ironmn/S1/002_ironmn 5_diy2_b=ironmn/S2/002_ironmn 5_diy1_b=ironmn/S3/002_ironmn 5_diy2_b=ironmn/S1/003_ironmn 5_diy1_b=ironmn/S2/003_ironmn 5_diy2_b=ironmn/S3/003_ironmn 6_diy1_a=ironmn/S1 6_diy2_a=ironmn/S2 6_diy1_a=ironmn/S3 6_diy2_b=ironmn/S1 6_diy1_b=ironmn/S2 6_diy2_b=ironmn/S3",

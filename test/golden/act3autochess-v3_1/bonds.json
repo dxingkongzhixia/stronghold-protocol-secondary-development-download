@@ -45,7 +45,7 @@
       "hooks": [1,11,1440,141,141,247,248,5377,24,24,7,4,0,7790,226,17,24,0,1,24,0,0,0],
       "events": {"atk":241,"deploy":8,"die":24,"dmg":248,"engage":5,"fx":4,"heal":32,"skill":11,"spawn":35,"status":15},
       "fx": {"alchemy":1,"devour":1,"spirit":1,"takeoff":1},
-      "snaps": "50455185 9101f91f 95618ccf 78b8445c 8644da77"
+      "snaps": "50455185 f9e354b4 168204d0 c8de4541 6a37eea2"
     },
     "bond-arcaneShip-high": {
       "about": "奥术 high: tier 2 layers 999; chess_char_4_07_b chess_char_4_03_b chess_char_3_18_b chess_char_1_09_b chess_char_2_09_b chess_char_4_01_b chess_char_4_05_b chess_char_4_06_b token_10009_weedy_cannon",
@@ -1598,7 +1598,7 @@
       "hooks": [1,8,3300,293,293,270,286,1609,8,19,10,9,0,11007,163,6,18,11,1,8,2,0,0],
       "events": {"atk":372,"deploy":8,"die":8,"dmg":286,"engage":4,"fx":24,"heal":77,"layer":2,"leak":11,"rate":2,"skill":19,"spawn":26,"status":41},
       "fx": {"alchemy":2,"drone":18,"garrison":2,"takeoff":2},
-      "snaps": "3d3efa8f 29c9d979 5873e2af 3579bf0b d15c58f8 45e5cae4 839bfa7f 85a41e90 89b0ba58 c50885ac a0619f6f"
+      "snaps": "3d3efa8f 3f7b9192 f325c5d0 29805f84 627543df 7306bb45 cd4e75a7 8789bead 8bd607a5 f4a2a989 a2cfd0b0"
     },
     "bond-soloShip-high": {
       "about": "独行 high: tier 1 layers 999; chess_char_1_02_b chess_char_5_05_b chess_char_5_02_b chess_char_5_03_b chess_char_5_04_b chess_char_5_06_b chess_char_5_01_b chess_char_5_07_b",
@@ -1956,7 +1956,7 @@
       "hooks": [1,15,2151,136,136,174,935,369,24,55,9,8,0,6448,172,4,53,29,1,24,0,0,0],
       "events": {"atk":369,"deploy":13,"die":26,"dmg":877,"engage":6,"fx":19,"heal":94,"leak":29,"rate":116,"skill":17,"spawn":64,"status":142},
       "fx": {"aoe":1,"shield":1,"summon":14,"teleport":3},
-      "snaps": "566e8282 9892b842 7ca8b67c 3aa9f6e3 b154bb8a 6745e831 888dddfd ce9794e1"
+      "snaps": "af23c47b e9d86e2e f302fb8f e80b43b5 63edf984 0931a5eb 12eb5a01 e846fefa"
     },
     "bond-victoriaShip-low": {
       "about": "维多利亚 low: tier 1 layers 1; chess_char_4_13_a chess_char_4_16_a chess_char_1_05_a chess_char_2_09_a chess_char_2_10_a chess_char_4_12_a chess_char_4_17_a chess_char_4_18_a",

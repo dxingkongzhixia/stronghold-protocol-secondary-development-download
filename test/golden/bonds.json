@@ -1317,7 +1317,7 @@
       "hooks": [1,11,1748,178,178,340,340,152,20,20,8,6,7,7228,34,24,17,0,1,22,4,0,0],
       "events": {"atk":229,"deploy":9,"die":20,"dmg":337,"engage":9,"fx":65,"layer":4,"rate":305,"skill":14,"spawn":28,"status":101},
       "fx": {"aoe":1,"camouflage":1,"counter":7,"displace":21,"dp":3,"drone":8,"garrison":4,"liberate":3,"phase":6,"ripple":7,"sermon":1,"shield":2,"wolfShadow":1},
-      "snaps": "28f31821 b3ec9f55 6633a517 b91bda03 ef81614d 5a0480d9"
+      "snaps": "28f31821 b3ec9f55 cddeef10 c9cf5977 19474c8b 6c2a45c3"
     },
     "bond-soloShip-high": {
       "about": "独行 high: tier 1 layers 999; chess_char_5_19_b chess_char_1_08_b chess_char_5_13_b chess_char_5_14_b chess_char_5_17_b chess_char_5_12_b chess_char_5_15_b chess_char_5_20_b",
@@ -1791,7 +1791,7 @@
       "hooks": [1,12,1949,214,214,344,344,101,23,23,10,7,0,7231,67,17,22,0,1,28,0,0,0],
       "events": {"atk":278,"deploy":9,"die":23,"dmg":344,"engage":6,"fx":9,"rate":507,"skill":17,"spawn":34,"status":169},
       "fx": {"camouflage":1,"dp":3,"sleep":1,"volley":3,"wolfShadow":1},
-      "snaps": "3c0af6ea 8b5f803a 0b1f12aa 758a2d2a e1f3b91b ac588539 48f51328"
+      "snaps": "3c0af6ea 8b5f803a e44941be 7f7fc7e2 8e214692 d4f7aa8c 9c23f035"
     },
     "bond-yanShip-high": {
       "about": "炎 high: tier 3 layers 999; chess_char_4_17_b chess_char_6_03_b chess_char_3_03_b chess_char_3_04_b chess_char_1_03_b chess_char_2_04_b chess_char_5_03_b chess_char_5_12_b chess_char_5_23_b",

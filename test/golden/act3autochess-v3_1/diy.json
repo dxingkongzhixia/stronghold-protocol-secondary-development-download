@@ -2050,7 +2050,7 @@
       "hooks": [1,31,6461,265,265,288,288,475,23,146,13,13,0,18608,3877,30,123,123,1,23,0,0,0],
       "events": {"atk":265,"deploy":31,"die":23,"dmg":288,"engage":11,"fx":29,"leak":123,"rate":855,"skill":26,"spawn":135,"status":192},
       "fx": {"aoe":5,"dp":13,"zone":11},
-      "snaps": "734f5b4b 0c8f497a 3880eb99 289c2c2a c490ae6f 31a484e6 fb256de8 9a257a65 23a350c0 4e12dd88 c71ce785 bb34c7d4 7a94f338 bc6b40d9 6b35ede0 9599cec6 988b9eec da1c80ad 496248dc 46688188 3eb1acdb 3cde613d"
+      "snaps": "734f5b4b e65b1080 6241d81b 036d9b4b 30b918fe b867913f d6a1893d 426500a4 d3b27a75 7e34b419 81bcd6b4 a859c0bd be709755 fc8615d4 afa877f1 10693163 47d40de5 318fd5ec bfc24615 39256165 b5deb98a 2c6172ac"
     },
     "diy-051": {
       "about": "6_diy1_b=sleach/S1/002_sleach 6_diy2_b=sleach/S2/002_sleach 6_diy3_b=sleach/S3/002_sleach 6_diy4_b=sleach/S1/003_sleach 6_diy5_b=sleach/S2/003_sleach 6_diy6_b=sleach/S3/003_sleach 5_diy1_a=haak/S1 5_diy2_a=haak/S2 5_diy3_a=haak/S3 5_diy4_b=haak/S1 5_diy5_b=haak/S2 5_diy6_b=haak/S3",
