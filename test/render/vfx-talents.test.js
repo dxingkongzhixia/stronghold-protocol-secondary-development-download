@@ -389,4 +389,30 @@ describe("skills' projectiles and buff lives, attacks' shots and group choice (i
     const burst = { class: 'BurstAttackGroup', select: { method: 'trigger', burst: 0 }, abilities: [{ class: 'MeleeAttack', k: 'burst' }, { class: 'MeleeAttack', k: 'plain' }] };
     assert.equal(pickAttacks(burst, { ranged: false }, 0)[1].k, 'plain');
   });
+
+  test('enemy talents / abilities with no `when` but a mode play as passive (TALENT_WHEN_OVERRIDES)', () => {
+    const idx = {
+      format: 'fx-index', version: 3,
+      units: {
+        enemy_1050_lslime: {
+          kind: 'enemy', skills: {}, modes: [{ name: 'Default' }],
+          abilities: [{ name: 'RangeDamageAbility', class: 'AnimatedActionToTargetAbility', when: null, modes: ['Default'],
+            uses: [{ role: 'loop', keys: ['x_loop'], from: 'ActiveBuffAbility._buffs', on: 'owner' }] }],
+        },
+        enemy_9023_acdums: {
+          kind: 'enemy', skills: {}, modes: [{ name: 'Default' }],
+          abilities: [{ name: 'PassionSkill', class: 'MeleeAttack', when: null,
+            uses: [{ role: 'start', keys: ['x_loop'], from: 'UberEffectEmitter._castEffects' }] }],
+        },
+      },
+      prefabs: { x_loop: { looping: true } }, skills: {}, projectiles: {},
+    };
+    const [over] = talentBindings(idx, 'enemy_1050_lslime');
+    assert.equal(over.id, 'a:RangeDamageAbility#0');
+    assert.equal(over.when, 'passive', 'the override makes its mode-bound aura a passive binding');
+    assert.equal(bindable(over).ok, true);
+    const [plain] = talentBindings(idx, 'enemy_9023_acdums');
+    assert.equal(plain.when, null);
+    assert.equal(bindable(plain).reason, 'no-trigger-signal', 'an ability with no mode / signal stays unmapped');
+  });
 });

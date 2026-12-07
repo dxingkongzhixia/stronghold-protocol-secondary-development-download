@@ -94,6 +94,32 @@ export const LOOP_BUFF_BOUND = Object.freeze({
 });
 
 /**
+ * Enemy talents / general abilities whose index entry has no `when` but whose effects are always in force while the
+ * unit (or its mode) is on the field. The extractor leaves `when` null for an ability that has no `Mode`/`Talent.when`
+ * field; a passive general ability is still active in its mode, so the binding is `passive` (talentfx plays its start
+ * once when the mode turns on and its loops for as long as it lasts). Only the entries whose plan really has a
+ * start / loop / range are listed — an ability with no effects stays `no-effects` / `no-trigger-signal`.
+ *
+ * `enemy_1050_lslime` RangeDamageAbility: the heat slime's damage aura (its range + hit rows).
+ * `enemy_1535_wlfmster` FearAura: the fear aura's buff loop.
+ * `enemy_10065_ftzlc` boom (mode OnFire): the burning loop.
+ * `enemy_9010_acpupp` anim_trigger (mode Prop): the transform's start.
+ * `enemy_1525_blkswb` ClearSp (mode Reborn): its start rows.
+ * `enemy_1121_lifbos` / `_2`, `enemy_1516_jakill` LibertyOthersAbility (modes L / R): the open start.
+ * `[ASSUMED]` for the exact mode boundaries; the sim's mode form is the client's own signal.
+ */
+export const TALENT_WHEN_OVERRIDES = Object.freeze({
+  'enemy_1050_lslime|a:RangeDamageAbility#0': 'passive',
+  'enemy_1535_wlfmster|a:FearAura#0': 'passive',
+  'enemy_10065_ftzlc|t:boom#0': 'passive',
+  'enemy_9010_acpupp|a:anim_trigger#0': 'passive',
+  'enemy_1525_blkswb|t:ClearSp#0': 'passive',
+  'enemy_1121_lifbos|a:LibertyOthersAbility#0': 'passive',
+  'enemy_1121_lifbos_2|a:LibertyOthersAbility#0': 'passive',
+  'enemy_1516_jakill|a:LibertyOthersAbility#0': 'passive',
+});
+
+/**
  * Every talent node and ability of a unit as a binding (module header): talents in force only (activeTalentKeys), and
  * only the nodes valid with the equipped skill (`skills`).
  * @returns {any[]}
@@ -111,9 +137,10 @@ export function talentBindings(idx, unitKey, { info = null, rec = null } = {}) {
       if (Array.isArray(n.skills) && n.skills.length && !(sk != null && n.skills.includes(sk))) return;
       const uses = nodeUses(t, i);
       const plan = planUses(idx, emptyPlan(unitKey, key), uses, { mode: null, abilities: t.abilities });
+      const id = `t:${key}#${i}`;
       out.push({
-        id: `t:${key}#${i}`, source: 'talent', key, kind: null, node: n.node ?? null, class: n.class ?? null, ability: n.ability ?? null,
-        when: n.when ?? null, mode: typeof n.mode === 'string' ? n.mode : null, modes: null, skills: n.skills ?? null,
+        id, source: 'talent', key, kind: null, node: n.node ?? null, class: n.class ?? null, ability: n.ability ?? null,
+        when: TALENT_WHEN_OVERRIDES[`${unitKey}|${id}`] ?? (n.when ?? null), mode: typeof n.mode === 'string' ? n.mode : null, modes: null, skills: n.skills ?? null,
         toggle: n.toggle ?? null, reborn: n.reborn ?? null, triggers: n.triggers ?? null, stops: n.stops ?? null,
         switchMode: n.switchMode ?? null, bb: typeof t.bb === 'string' ? t.bb : null, plan, uses: uses.length,
         follow: LOOP_BUFF_BOUND[unitKey]?.[key] ?? null,   // a loop the sim's own buff ends (LOOP_BUFF_BOUND)
@@ -124,9 +151,10 @@ export function talentBindings(idx, unitKey, { info = null, rec = null } = {}) {
     if (!isObj(a)) return;
     const uses = Array.isArray(a.uses) ? a.uses : [];
     const plan = planUses(idx, emptyPlan(unitKey, a.name ?? `ability${i}`), uses, { mode: null, abilities: a.abilities });
+    const id = `a:${a.name ?? i}#${i}`;
     out.push({
-      id: `a:${a.name ?? i}#${i}`, source: 'ability', key: a.name ?? null, kind: a.kind ?? null, node: a.node ?? null, class: a.class ?? null,
-      ability: a.class ?? null, when: a.when ?? null, mode: typeof a.mode === 'string' ? a.mode : null,
+      id, source: 'ability', key: a.name ?? null, kind: a.kind ?? null, node: a.node ?? null, class: a.class ?? null,
+      ability: a.class ?? null, when: TALENT_WHEN_OVERRIDES[`${unitKey}|${id}`] ?? (a.when ?? null), mode: typeof a.mode === 'string' ? a.mode : null,
       modes: Array.isArray(a.modes) && a.modes.length ? a.modes : null, skills: null, toggle: a.toggle ?? null, reborn: null,
       triggers: a.triggers ?? null, stops: a.stops ?? null, switchMode: a.switchMode ?? null, bb: null, plan, uses: uses.length,
       follow: null,   // a general ability's loops follow its mode (LOOP_BUFF_BOUND is a talent's shield)
