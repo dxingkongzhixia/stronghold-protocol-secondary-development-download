@@ -104,6 +104,12 @@ Recommendations:
 - For the HUD, extract `ui/battlecommon` (sprites only) and replace the procedural discs' glyphs with the four
   `sprite_ep_*_icon` sprites, keeping the drawn discs as the no-art fallback.
 
+Done 2026-12-07: `extract.py` job `('arts/ui/[uc]battlecommon.ab', 'ui/battlecommon', {'Sprite'}, r'^sprite_ep_')`
+committed the nine sprites; `textures.js` maps the elements to the client's glyphs (`ELEMENT_HUD_ICON`: 神经
+`sprite_ep_icon`, 侵蚀 `sprite_ep_water_icon`, 灼燃 `sprite_ep_fire_icon`, 凋亡 / 坏死 `sprite_ep_dark_icon`) and redraws
+the disc row of the atlas in place once they load (`hudRings(assets)`, `ensureElementIcons`). The disc colours and the
+drawn glyphs stay the fallback for a clone / a machine without the extraction.
+
 ## 4. Shader names in the partial extraction
 
 The `--fx-keys` extraction of this build left several non-default material shader names `null`. The cause was not the

@@ -232,6 +232,17 @@ signal); `RangeTileToggleChecker` stays blocked. Effect: `enemy_9008_acbunn`'s `
 - **magmot** (`enemy_1162_magmot`): `ENEMY_FLAG_FX.move` → `enemy_magmot_move_01` (the Swim locomotion loop).
 - **spnaxe_2** (`enemy_1364_spnaxe_2`): the heal in `otherDeath` plays `enemy_spnaxe_heal` through `b.fx('official')`.
 
+### 2.14 Element HUD icons and the hashed bundle names in extract.py (same day)
+
+- The battle HUD's element readout is a new opt-in-free job `arts/ui/[uc]battlecommon.ab` → `ui/battlecommon`, keeping
+  only `sprite_ep_*` (9 sprites). `render/textures.js` now draws the client's own glyphs in the element discs
+  (`ELEMENT_HUD_ICON`, `ensureElementIcons`), redrawing the atlas in place when they arrive; the drawn glyphs remain the
+  fallback. Test: `test/render/downring.test.js` (the map and the shipped files).
+- The same hashed-name fix as `fx.find_bundle` now covers the general extractor: `bundles.find_bundle` is shared by
+  `fx.py`, `extract.py` (`export_bundle`, the enemy icon packs), `operators.py` and `season_entry.py`, so a packaged
+  `<name>.<hash>.ab` is found from its logical name (before this, every such job silently logged `skip (missing)`).
+- `expected.mjs` / `setup-local-freshness` expect **176** groups now (`ui/battlecommon` added).
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

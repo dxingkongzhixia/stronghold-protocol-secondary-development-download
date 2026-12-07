@@ -17,6 +17,7 @@ from pathlib import Path
 
 import autochess_themes as at
 import ui_components as uic
+from bundles import find_bundle
 
 SUB = 'ui/season/act3autochess/entry'
 BUNDLE = 'activity/[uc]act3autochess.ab'
@@ -168,8 +169,8 @@ def build(env, objects, dest, version):
 
 def export(ab_root, out_root, manifest, log, repo_root):
     """The opening's files under out_root/SUB, listed in manifest[SUB]. Returns the file count."""
-    src = Path(ab_root) / BUNDLE
-    if not src.exists():
+    src = find_bundle(ab_root, BUNDLE)
+    if src is None:
         log(f'skip (missing) {BUNDLE} for {SUB}')
         return 0
     try:

@@ -7,6 +7,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from bundles import find_bundle
+
 SUB = 'plugin-art'
 CHAR = re.compile(r'^char_[0-9]+_[a-z0-9]+$')
 # [ASSUMED] Defence in depth for the bounded table-backed JS discovery (artReferences.js).
@@ -85,8 +87,9 @@ def export(ab_root, out_root, groups, log, ids):
         for name in sorted(wanted):
             log(f'skip (not found) {kind} {name}')
     for job in jobs:
-        cid, bundle = job['id'], Path(ab_root) / job['bundle']
-        if not bundle.is_file():
+        cid = job['id']
+        bundle = find_bundle(ab_root, job['bundle'])
+        if bundle is None:
             log(f'skip (not found) {job["bundle"]}')
             continue
         try:

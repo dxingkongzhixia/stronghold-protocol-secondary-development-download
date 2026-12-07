@@ -5,6 +5,8 @@
 // of the remaining 元素值, refilling in the element's colour over a 爆发冷却 (headless fake PIXI, test/render/fakepixi.js). User playtest #5 item 2: an operator entering
 // 联防 knocked out ('die' reason FORCED_EXIT) goes straight to the held pose, no burst.
 
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakePixi, fakeViewCtx } from './fakepixi.js';
@@ -269,5 +271,18 @@ describe('element gauge row (official: element icon + white bar of the remaining
     for (const el of ['neural', 'erosion', 'burn', 'apoptosis', 'necrosis']) { assert.ok(R.disc[el]); assert.ok(R.discEnemy[el]); }
     assert.equal(T.ringArc(0.001), R.arcs[1], 'a sliver never shows as empty');
     assert.equal(T.ringArc(2), R.arcs[T.RING_STEPS]);
+  });
+
+  test('every element names a client HUD glyph that the local extraction ships', () => {
+    // the glyphs are the client's own battle-HUD sprites (arts/ui/[uc]battlecommon, extract.py job `ui/battlecommon`);
+    // the atlas falls back to the drawn stand-ins when they are absent, so a rename here must not go unnoticed
+    assert.deepEqual({ ...T.ELEMENT_HUD_ICON }, {
+      neural: 'sprite_ep_icon', erosion: 'sprite_ep_water_icon', burn: 'sprite_ep_fire_icon',
+      apoptosis: 'sprite_ep_dark_icon', necrosis: 'sprite_ep_dark_icon',
+    });
+    for (const name of new Set(Object.values(T.ELEMENT_HUD_ICON))) {
+      const file = path.join(process.cwd(), 'public/assets/local/ui/battlecommon', name + '.png');
+      assert.ok(existsSync(file), `missing ${file}`);
+    }
   });
 });

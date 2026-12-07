@@ -2607,7 +2607,7 @@ export class UnitView {
   _updateElementBar(show, x0, bw, top, h, s, t = 0) {
     let r = this._elBar;
     if (!show) { if (r) r.root.visible = false; return; }
-    const tex = hudRings();
+    const tex = hudRings(this.ctx.assets);
     if (!r) {
       const P = this.P;
       const root = new P.Container();
@@ -2646,7 +2646,7 @@ export class UnitView {
   _updateDownRing(show, cx, cy, s, t) {
     let r = this._downRing;
     if (!show) { if (r) r.root.visible = false; return; }
-    const tex = hudRings();
+    const tex = hudRings(this.ctx.assets);
     if (!r) {
       const P = this.P;
       const root = new P.Container();

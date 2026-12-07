@@ -37,7 +37,6 @@ carrying its file's content hash):
   mesh/<key>.json      meshes of mesh particles, MeshRenderers, SkinnedMeshRenderers and mesh shapes
 Everything is (c) Hypergryph; for private, non-commercial fan use only. Nothing of it is ever committed.
 """
-import glob
 import hashlib
 import json
 import math
@@ -49,6 +48,8 @@ import time
 import zlib
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+
+from bundles import find_bundle  # noqa: F401  (re-exported: the logical → hashed bundle name, see bundles.py)
 
 FX_SUB = 'fx'
 FORMAT_VERSION = 1      # the descriptors and textures.json (§33.4–§33.8)
@@ -72,21 +73,6 @@ LINK_BEHAVIOURS = ('ChainLightningEffectBehaviour', 'HarpoonRenderer')
 SKILLS = 'battle/prefabs/[uc]skills.ab'
 ENEMY_GLOB = 'battle/enm_pfb_*.ab'
 TOKEN_GLOB = 'pkgrps/btl_pfb_tokens_*.ab'
-
-
-def find_bundle(ab_root, rel):
-    """The bundle file a logical path names: `<name>.ab`, or the client's packaged `<name>.<hash>.ab` (the Windows
-    client names every bundle with its content hash since 2026-11; bundles.py keeps that name in the linked tree).
-    None when the bundle is not in the tree (a hot-update bundle the install does not have)."""
-    p = Path(ab_root) / rel
-    if p.is_file():
-        return p
-    name = str(rel).replace('\\', '/').split('/')[-1]
-    stem, dot, suffix = name.rpartition('.')
-    if not dot or not stem:
-        return None
-    hits = sorted(Path(p.parent).glob(f'{glob.escape(stem)}.*{glob.escape(suffix)}'))
-    return max(hits, key=lambda q: q.stat().st_mtime) if hits else None
 
 # The Phase 1a sample (handoff/vfx-feasibility.md): these effect keys, every effect the sample units reference, the
 # generic keys (FX_GENERIC + every buff_* of buff.ab) and a few prefabs that cover the rarer features of the format
@@ -2927,7 +2913,7 @@ def crawl_units(ab_root, cabs, unit_ids, gd, eff, enemy_idx, token_idx, log):
         try:
             if uid.startswith('char_'):
                 rel = f'charpack/{uid}.ab'
-                u = parse_unit(env, rel, uid, 'char') if (Path(ab_root) / rel).exists() else None
+                u = parse_unit(env, rel, uid, 'char') if find_bundle(ab_root, rel) else None
             elif uid.startswith('enemy_'):
                 rel = enemy_idx.get(uid)
                 u = parse_unit(env, rel, uid, 'enemy') if rel else None
@@ -3003,7 +2989,7 @@ def crawl_units(ab_root, cabs, unit_ids, gd, eff, enemy_idx, token_idx, log):
             if uid.startswith('char_'):
                 arts = f'chararts/{uid}.ab'
                 pts = skin_points(env, arts, 'defaultskin', u.get('graphic'), container=f'/{uid}/defaultskin.prefab') \
-                    if (Path(ab_root) / arts).exists() else None
+                    if find_bundle(ab_root, arts) else None
                 src = f'{arts} defaultskin'
             else:
                 pts, src = skin_points(env, rel, uid, None), f'{rel} {uid}'

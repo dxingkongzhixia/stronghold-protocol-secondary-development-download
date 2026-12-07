@@ -74,7 +74,7 @@ import regulation_scenes  # noqa: E402  (规程's three-piece fields → the sam
 import season_entry  # noqa: E402  (规程's title-screen opening; UnityPy only when it runs)
 import operators  # noqa: E402 (installed plugin operators' optional official art)
 import fx  # noqa: E402  (the official battle effects, DESIGN §33; imports UnityPy only when it runs)
-from bundles import client_bundles  # noqa: E402 (packaged client + its downloaded hot-update bundles as one root)
+from bundles import client_bundles, find_bundle  # noqa: E402 (packaged client + its downloaded hot-update bundles as one root)
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = Path.home()
@@ -115,6 +115,9 @@ JOBS = [
     ('ui/autochess/[uc]autochesscommon.ab', 'ui/common', {'Sprite'}),
     ('ui/autochess/[uc]autochessbattle.ab', 'ui/battle', {'Sprite', 'TextAsset'}),
     ('ui/autochess/[uc]autochessouter.ab', 'ui/outer', {'Sprite'}),
+    # the battle HUD's element readout (`arts/ui/[uc]battlecommon`): the per-element icons the in-match element discs
+    # use (render/textures.js hudRings; research 17 §3)
+    ('arts/ui/[uc]battlecommon.ab', 'ui/battlecommon', {'Sprite'}, r'^sprite_ep_'),
     *[(f'ui/emoticon/theme/[uc]{theme}.ab', f'emoticon/{sub}', {'Sprite'}, BATTLE_EMOTE) for theme, sub in EMOTE_THEMES],
     ('arts/guidebookpages/[pack]autochess.ab', 'guide', {'Sprite', 'Texture2D'}),
     ('battle/prefabs/[uc]projectiles.ab', 'projectiles', {'Sprite', 'Texture2D'}),
@@ -619,8 +622,8 @@ def export_bundle(ab_root, job, out_root, manifest, log):
     import aklz4  # noqa: F401  (registers the LZ4AK decoder)
     import UnityPy
     rel, sub, kinds, keep = job_parts(job)
-    src = ab_root / rel
-    if not src.exists():
+    src = find_bundle(ab_root, rel)
+    if src is None:
         log(f'skip (missing) {rel}')
         return 0
     try:
@@ -964,8 +967,8 @@ def export_enemy_icons(ab_root, out_root, manifest, log, ids=None):
     out_dir.mkdir(parents=True, exist_ok=True)
     n = 0
     for rel in ENEMY_ICON_PACKS:
-        src = Path(ab_root) / rel
-        if not src.exists():
+        src = find_bundle(ab_root, rel)
+        if src is None:
             continue
         try:
             env = UnityPy.load(str(src))

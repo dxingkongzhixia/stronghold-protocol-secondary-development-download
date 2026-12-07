@@ -1,10 +1,26 @@
 """Read a Windows client's active hot update over its packaged bundles, without modifying either tree."""
+import glob
 import json
 import os
 import shutil
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
+
+
+def find_bundle(ab_root, rel):
+    """The bundle file a logical path names: `<name>.ab`, or the client's packaged `<name>.<hash>.ab` (the Windows
+    client names every bundle with its content hash since 2026-11; `client_bundles` keeps that name in the linked tree).
+    None when the bundle is not in the tree (a hot-update bundle the install does not have)."""
+    p = Path(ab_root) / rel
+    if p.is_file():
+        return p
+    name = str(rel).replace('\\', '/').split('/')[-1]
+    stem, dot, suffix = name.rpartition('.')
+    if not dot or not stem:
+        return None
+    hits = sorted(Path(p.parent).glob(f'{glob.escape(stem)}.*{glob.escape(suffix)}'))
+    return max(hits, key=lambda q: q.stat().st_mtime) if hits else None
 
 
 def resource_index(path):
