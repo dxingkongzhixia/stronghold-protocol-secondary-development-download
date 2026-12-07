@@ -477,6 +477,30 @@ No table-only win exists in the batch; these are kit tickets.
 
 Both prefabs loop except the flash, which is why that one is a `officialKey` play instead of a snapshot entry.
 
+### 2.30 The `conditional` queue (91 rows): two sure pairs, the rest need kit semantics (same day)
+
+The queue is 54 units; for each the client key is a buff template's own visual on a specific node. Pairing them with the
+kit's buffs by name gives candidates, but most stay ambiguous — e.g. 夕's `dusk_buff_03_*` are her S3 realm effects while
+the kit's `dusk:realm` is the kill-stack talent; 号角's `horn_buff_01_start_front` is the fortress talent while
+`horn:overload` is the S3 state. Wiring those would put the wrong art on the wrong moment, so they stay open until the
+kit's own record names the same thing.
+
+Two pairs are exact (same talent/node, and the prefab loops):
+
+- 信仰搅拌机 `char_4194_rmixer` `t:1#0` → `rmixer_buff_01`: the kit's `rmixer:t1` (扫尘迎风雪 stacks, 10 s × 3).
+- 莎草 `char_4139_papyrs` `t:1#0` → `papyrs_skill1_buff_01`: the shield her heal grants **while skill 1 is active**; an
+  inert `papyrs:s1` marker rides the shield (the shield buff itself is untouched, so the cleanse rules stay theirs).
+
+PRTS also settled a few candidates that stay **open**, which is worth recording so nobody re-tries them blind:
+
+- 引星棘刺 `char_1039_thorn2` `t:1#0/#1` → `thorn2_weapon_buff_05`: `t:1` is 心相 (ATK +10 %, longer alchemy units), an
+  alchemy-weapon visual; the kit's only ASPD aura `thorn2:vision` is **视界** (talent 2), so the two do not correspond.
+- 蕾缪安 `char_4193_lemuen` `t:2#0` → `lemuen_talent_buff_02`: his talent 2 is 逃犯引渡手续 (extradition marks), while
+  the client key reads as a generic talent-2 buff; the kit's `lemuen:extradition` may or may not be its carrier and the
+  node does not say, so it stays.
+
+The rest of the queue is a per-kit reading job with the notes in this section; no blanket mapping.
+
 ### 2.31 PRTS-verified pairs from the queue (same day)
 
 Checked against PRTS (and the local `data/chess.json` for the operator names), four more rows are exact:
