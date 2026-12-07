@@ -37,6 +37,25 @@ function py(code) {
 }
 
 describe('fx.py encodings (no UnityPy needed)', { skip: !PY && 'no python3' }, () => {
+  test('find_bundle: a logical path resolves the client\'s hashed bundle name, and only that name', () => {
+    const out = py(`
+import tempfile
+from pathlib import Path
+d = tempfile.mkdtemp()
+p = Path(d, 'battle', 'prefabs')
+p.mkdir(parents=True)
+(p / '[uc]skills.9ad938.ab').write_bytes(b'x')
+(p / 'common.ab').write_bytes(b'x')
+print(json.dumps([
+  Path(fx.find_bundle(d, 'battle/prefabs/[uc]skills.ab')).name,
+  Path(fx.find_bundle(d, 'battle/prefabs/common.ab')).name,
+  fx.find_bundle(d, 'battle/prefabs/[uc]projectiles.ab'),
+  fx.find_bundle(d, 'battle/prefabs/'),
+]))
+`);
+    assert.deepEqual(out, ['[uc]skills.9ad938.ab', 'common.ab', null, null]);
+  });
+
   test('fx_file: URL-safe keys are their own file stem; others get the safe form + the key\'s CRC32', () => {
     const out = py(`print(json.dumps([fx.fx_file(k) for k in ['common_hit_01', 'buff_ fragile_01', 'buff_weak[limit]', 'x#1', 'x_1']]))`);
     assert.equal(out[0], 'common_hit_01');

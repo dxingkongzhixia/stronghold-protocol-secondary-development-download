@@ -142,6 +142,13 @@ the descriptor keeps Unity's names so that every field can also be looked up in 
 extractor adds is the resolution of references (other files, other nodes, shaders' render states, clip bindings) and the
 decoding of compressed data (animation clips, textures, meshes).
 
+The Windows client names every packaged bundle `<name>.<content-hash>.ab` (`[uc]shaders.dd62c9.ab`,
+`battle/prefabs/effects/common.5176c4.ab`). `fx.find_bundle` maps the logical names the extractor uses (`[uc]shaders.ab`,
+`[uc]skills.ab`, `config/buff_template_holder.ab`, …) to the file in the active tree — the exact name first, else the
+hashed sibling, newest when several exist — for both `scan_cabs` (the CAB → file map that resolves a material's shader
+PPtr) and `AssetEnv.load_rel`. Without it the shared shader bundle is never indexed and every material whose shader
+lives there loses its name and pass states (research 17 §4, fixed 2026-12-07).
+
 **Status (Phase 1d).** The extractor and this format cover the full set the mode uses (§33.14; the Phase 1a sample,
 §33.13, is a subset) and, since Phase 1c (§33.15), every emitter of the units' attacks, the charge groups and the
 enemies' and summons' skills; since Phase 1d (§33.17) the units' talents, common and general abilities, which ability

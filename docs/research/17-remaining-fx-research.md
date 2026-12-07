@@ -85,25 +85,41 @@ UI scan (5 likely autochess/UI bundles):
   gauge disc/bar sprites**;
 - the existing procedural gauge (`render/textures.js hudRings`) is therefore the current fallback, not an oversight.
 
+2026-12-07 follow-up — the official gauge art is in the **battle HUD** bundle `arts/ui/[uc]battlecommon.<hash>.ab`
+(465 sprites), not in the autochess bundles. It carries the whole element readout by name: `sprite_ep_fire_icon`,
+`sprite_ep_water_icon`, `sprite_ep_dark_icon`, `sprite_ep_anger_icon`, `sprite_ep_icon`, `sprite_ep_color`,
+`sprite_ep_break_hint`, `sprite_ep_break_spread`, `sprite_ep_hit_spread`, `slider_ep_back` / `_back_enemy` /
+`_fill` / `_fill_enemy` / `_color_enemy`, plus the GameObjects `ep_slider`, `enemy_ep_slider`, `ep_icon`,
+`ep_break_hint`, `ep_break_spread`, `ep_hit_spread`, `ep_center_color`. So replacing `hudRings` is possible: add a
+`('arts/ui/[uc]battlecommon.ab', 'ui/battlecommon', {'Sprite'}, keep=sprites matching `(ep|damage)`)` job and read the
+icons/slider sprites from `data/local-assets.json`. The autochess HUD itself draws no per-element gauge.
+
+`common_waterElementExplosion` is **water-only**: its materials name only water art (`enemy_divman_water 4`,
+`water_18_add_ZT`) and the shared `star_02_add_ZT` / `buff_bg_02`. There is no per-element recolour parameter, so the
+other elements keep their `_hit` effect for a burst (no recoloured water explosion ships).
+
 Recommendations:
 
-- Verify in the client whether `common_waterElementExplosion` is a **shared** ElementBreak effect (its texture is water
-  themed; likely water-only) or a per-element recolour is done by the material. If shared, map it for all elements;
-  otherwise keep the element hit as the burst fallback.
-- For the HUD, the official gauge is likely a **UI prefab** (Image components), not loose sprites. Dump the autochess
-  battle UI prefab hierarchy / `Image` sprite names (`ui_components.py` / a one-off UnityPy walk) and extract the atlas
-  it names; only then replace `hudRings`.
-- Do not ship a recoloured water explosion as "official" without a client/source match.
+- Keep the `_hit` series as the element burst fallback; only 侵蚀 has an explosion prefab in the whole client.
+- For the HUD, extract `ui/battlecommon` (sprites only) and replace the procedural discs' glyphs with the four
+  `sprite_ep_*_icon` sprites, keeping the drawn discs as the no-art fallback.
 
 ## 4. Shader names in the partial extraction
 
-The `--fx-keys` extraction of this build leaves several non-default material shader names `null`: the hot-update overlay
-lists 2,074 bundles as unavailable on this machine, and `scan_cabs` maps only the CABs it can read, so a material's
-external shader PPtr cannot be resolved. `common_invisible` was reverted for exactly this regression.
+The `--fx-keys` extraction of this build left several non-default material shader names `null`. The cause was not the
+2,074 unavailable hot-update bundles: the Windows client names every packaged bundle `<name>.<content-hash>.ab`
+(`[uc]shaders.dd62c9.ab`, `battle/prefabs/effects/common.5176c4.ab`), while `fx.py` looked the shared bundles up by
+their logical names (`CAB_FILES`, `PROJECTILES`, `SKILLS`, `BUFF_TEMPLATES`), so `scan_cabs` never indexed the
+`[uc]shaders` CAB and every material whose shader lived there resolved to `null`.
 
-Solution: run a full `--fx-set used` extraction (or fix the overlay to fetch the missing shader CABs) on a machine with
-the complete client; the runtime `materials.js` family fallback keeps the effects drawable meanwhile. Track this as an
-environment issue, not a runtime design choice.
+Fixed 2026-12-07 with `fx.find_bundle`: a logical path resolves the exact name first, else the hashed sibling (the
+newest when several exist); `scan_cabs` and `AssetEnv.load_rel` both use it. Re-extracting the 50 affected prefabs
+(`--fx-keys`) resolved all 40,049 materials (0 `null`) and restored the shader pass states (`Torappu/Particles/Additive`
+→ `SrcAlpha One`, `AlphaBlend`, `Disturb`), which the runtime family fallback had been guessing. `common_hidden` /
+`common_stealth_03` / `common_buff_micai_*` / the element hits and `common_waterElementExplosion` are among them.
+
+Remaining environment note: 2,074 hot-update bundles are still absent (their prefabs, if any of those are new effects,
+would fall back to the family), but no *extracted* material is unresolved any more.
 
 ## 5. Already closed by audit (no action)
 

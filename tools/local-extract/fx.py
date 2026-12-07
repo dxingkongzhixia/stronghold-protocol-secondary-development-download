@@ -37,6 +37,7 @@ carrying its file's content hash):
   mesh/<key>.json      meshes of mesh particles, MeshRenderers, SkinnedMeshRenderers and mesh shapes
 Everything is (c) Hypergryph; for private, non-commercial fan use only. Nothing of it is ever committed.
 """
+import glob
 import hashlib
 import json
 import math
@@ -71,6 +72,21 @@ LINK_BEHAVIOURS = ('ChainLightningEffectBehaviour', 'HarpoonRenderer')
 SKILLS = 'battle/prefabs/[uc]skills.ab'
 ENEMY_GLOB = 'battle/enm_pfb_*.ab'
 TOKEN_GLOB = 'pkgrps/btl_pfb_tokens_*.ab'
+
+
+def find_bundle(ab_root, rel):
+    """The bundle file a logical path names: `<name>.ab`, or the client's packaged `<name>.<hash>.ab` (the Windows
+    client names every bundle with its content hash since 2026-11; bundles.py keeps that name in the linked tree).
+    None when the bundle is not in the tree (a hot-update bundle the install does not have)."""
+    p = Path(ab_root) / rel
+    if p.is_file():
+        return p
+    name = str(rel).replace('\\', '/').split('/')[-1]
+    stem, dot, suffix = name.rpartition('.')
+    if not dot or not stem:
+        return None
+    hits = sorted(Path(p.parent).glob(f'{glob.escape(stem)}.*{glob.escape(suffix)}'))
+    return max(hits, key=lambda q: q.stat().st_mtime) if hits else None
 
 # The Phase 1a sample (handoff/vfx-feasibility.md): these effect keys, every effect the sample units reference, the
 # generic keys (FX_GENERIC + every buff_* of buff.ab) and a few prefabs that cover the rarer features of the format
@@ -643,7 +659,7 @@ def scan_cabs(ab_root, dirs=CAB_DIRS, files=CAB_FILES):
         base = Path(ab_root) / d
         if base.is_dir():
             paths += [p for p in base.rglob('*') if p.is_file() and p.suffix in ('.ab', '.bin')]
-    paths += [Path(ab_root) / f for f in files if (Path(ab_root) / f).is_file()]
+    paths += [q for f in files for q in [find_bundle(ab_root, f)] if q is not None]
     for p in paths:
         try:
             for name in bundle_nodes(p, lz4.block, decompress_lz4ak):
@@ -719,7 +735,8 @@ class AssetEnv:
         return self.loaded[path]
 
     def load_rel(self, rel):
-        return self.load(self.ab_root / rel)
+        p = find_bundle(self.ab_root, rel)
+        return self.load(p) if p is not None else []
 
     def _index(self):
         def walk(f):
