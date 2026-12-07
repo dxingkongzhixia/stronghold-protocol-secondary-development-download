@@ -75,6 +75,19 @@ test('the magmot swim loop follows its MOVE anim', () => {
   assert.deepEqual(calls, ['enemy_magmot_move_01', 'stop:enemy_magmot_move_01']);
 });
 
+test('the regulation bind and slow statuses play their client loops', () => {
+  const bind = wiring('enemy_9036_acweb');
+  bind.w.talents = { status() {} };
+  assert.equal(bind.w.status({ id: 11 }, 'reg:acwebBind', true), true);
+  assert.deepEqual(bind.calls, ['enemy_acweb_02', 'enemy_acweb_01']);
+  const slow = wiring('enemy_1363_spnshd_2');
+  slow.w.talents = { status() {} };
+  assert.equal(slow.w.status({ id: 12 }, 'reg:spnshdSlow', true), true);
+  assert.deepEqual(slow.calls, ['enemy_spnshd_debuff']);
+  assert.equal(slow.w.status({ id: 12 }, 'reg:spnshdSlow', false), true);
+  assert.deepEqual(slow.calls.slice(1), ['stop:enemy_spnshd_debuff']);
+});
+
 test('every table names an extracted key with a client signal', () => {
   assert.deepEqual(ENEMY_DAMAGE_FX.enemy_1430_lrrook, ['enemy_irrook_hit_01']);
   assert.deepEqual(ENEMY_BIRTH_FX.enemy_10081_mpplai, ['enemy_mpplai_brith_01']);

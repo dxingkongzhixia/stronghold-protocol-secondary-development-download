@@ -556,6 +556,9 @@ function kitWeb(ab) {
         if (Math.abs(u.x - e.x) < 0.5 && Math.abs(u.y - e.y) < 0.5) {
           b.addBuff(u, {
             key: bind, duration: dur, refresh: 'replace',
+            // the client's acweb[bundling] buff loops enemy_acweb_01/02 on the bound operator (AuraAbility._buffs,
+            // `on: targets`); the status event carries it (render/vfx/skills.js EXTRA_STATUS_LOOPS)
+            status: 'reg:acwebBind',
             flags: { disarm: true, silence: true }, mods: { blockCnt: -99 },
           });
         }

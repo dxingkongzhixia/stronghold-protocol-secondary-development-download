@@ -693,7 +693,8 @@ function kitSpnshd(ab) {
     taken(c, b, e) {
       const s = c.source;
       if (!(dur > 0) || !s || s.side !== 'ally' || isHpLoss(c.dmg) || !areaSelectable(e, s)) return;
-      b.addBuff(s, { key: 'reg:spnshdSlow', duration: dur, refresh: 'keep', mods: { aspd } });
+      // the template enemy_spnshd_atk_speed's own effect (enemy_spnshd_debuff, a loop) plays on the slowed operator
+      b.addBuff(s, { key: 'reg:spnshdSlow', duration: dur, refresh: 'keep', status: 'reg:spnshdSlow', mods: { aspd } });
     },
   }];
 }

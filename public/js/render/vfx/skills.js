@@ -1411,6 +1411,11 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // ab:parasite is that buff (the blocked operator, element damage per second) and is visible, so its status event
   // carries the loop; the key is the sim buff's, not a skill status.
   'ab:parasite': Object.freeze(['enemy_acelem_buff']),
+  // 规程 enemy_9036_acweb Bundling: the client's acweb[bundling] buff loops both keys on the operator it binds
+  // (AuraAbility._buffs, `on: targets`); the sim marks that bind with `reg:acwebBind`
+  'reg:acwebBind': Object.freeze(['enemy_acweb_02', 'enemy_acweb_01']),
+  // 规程 萨卡兹骸骨卫士长 (enemy_1363_spnshd_2) enemy_spnshd_atk_speed: enemy_spnshd_debuff loops on the slowed operator
+  'reg:spnshdSlow': Object.freeze(['enemy_spnshd_debuff']),
 });
 
 /**

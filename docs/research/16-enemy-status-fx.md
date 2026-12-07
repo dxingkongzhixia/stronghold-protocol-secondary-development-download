@@ -243,6 +243,27 @@ signal); `RangeTileToggleChecker` stays blocked. Effect: `enemy_9008_acbunn`'s `
   `<name>.<hash>.ab` is found from its logical name (before this, every such job silently logged `skip (missing)`).
 - `expected.mjs` / `setup-local-freshness` expect **176** groups now (`ui/battlecommon` added).
 
+### 2.15 Regulation enemies' buff signals (same day)
+
+Three 规程 kits now expose the buff the client's aura/template loops hang on (all act3-only, so the default league's
+digests do not move):
+
+- `enemy_9036_acweb` `Bundling`: the bind buff carries `status: 'reg:acwebBind'`; `EXTRA_STATUS_LOOPS` plays
+  `enemy_acweb_02` / `enemy_acweb_01` on the bound operator (removed with the bind).
+- `enemy_1363_spnshd_2` `enemy_spnshd_atk_speed`: `reg:spnshdSlow` carries its own status; `enemy_spnshd_debuff` loops
+  on the slowed operator for the 5 s.
+- `enemy_1309_mhboar_2` `Crash`: the collision plays `enemy_mhboar_hit_02` on the unit it hits (`b.fx('official')`);
+  the live kit is `REGULATION_EXTRA_KITS` (it is spread after `REGULATION_KITS`, so `regulation.js`'s copy is unused).
+
+Left out, with the reason: `enemy_1226_dklord`'s `GlobalAuraAbility` buffs the *allies* (the sim's `reg:lord` is the
+lord's own ATK buff — a per-tick visible buff on every ally would be a new mechanic), `enemy_2123_dyjsww`'s
+`ReturnToDust` buffs the units it turns to dust (they leave the board the same tick), and `enemy_1363_spnshd_2`'s
+`BmbcarBuff` aura has no counterpart in this mode (the kit comment says so).
+
+Golden: the act3 corpus (`test/golden/act3autochess-v3_1`) moves — `roster-024` status 22 → 38, another scenario
+173 → 191, and two `official` fx; the default corpus is untouched. `vfx-enemyfx.test.js` pins the two new status
+mappings.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

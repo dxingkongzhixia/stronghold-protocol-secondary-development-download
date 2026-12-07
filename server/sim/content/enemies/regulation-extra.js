@@ -651,6 +651,8 @@ function kitMhboar(ab) {
         if (hypot(u.x - e.x, u.y - e.y) > R) continue;
         r.hit.add(u.id);
         hurt(b, e, u, e.s.moveSpeed * CRASH, 'phys', { tags: ['crash'] });
+        // the Crash aura's own effect (enemy_mhboar_hit_02, the client's mhboar_crash buff on the hit unit)
+        b.fx('official', { x: u.x, y: u.y, id: u.id, officialKey: 'enemy_mhboar_hit_02' });
       }
       while (r.rush && r.t + 1e-9 >= r.next && r.stacks < MAX) {
         r.stacks++;
