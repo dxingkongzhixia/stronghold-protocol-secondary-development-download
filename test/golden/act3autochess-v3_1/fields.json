@@ -201,7 +201,7 @@
       ],
       "enemies": {},
       "hooks": [1,0,6000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],
-      "events": {"status":1},
+      "events": {"status":2},
       "fx": {},
       "snaps": "0a2e8dec 173e6e61 cb1c5aeb 7f21cb7d e8117713 57d661dc 7966401d 767ac35f b5e2516b 1ee0e5b4 db224be0 1af99ea1 69e89cf1 a8799c8a a1a65c47 aefbdf09 41637c2c 3612055d f1b21af9 a0e9af94"
     },
@@ -456,7 +456,7 @@
       ],
       "enemies": {"enemy_10031_cnvsld":[22,0,22,0,0],"enemy_10085_hllevi_2":[2,0,2,0,0],"enemy_9032_aclionk":[1,0,0,0,0]},
       "hooks": [1,6,6000,0,0,0,0,0,0,24,0,0,0,0,0,0,25,24,1,0,0,0,0],
-      "events": {"fx":104,"leak":24,"spawn":31,"status":1},
+      "events": {"fx":104,"leak":24,"spawn":31,"status":2},
       "fx": {"appear":48,"disappear":48,"telegraph":8},
       "snaps": "05dfdfec 2c5c584f c36dac27 95c1ece5 8c948a65 0d0ec766 43db5220 54c247be 0a57c209 00c06ef8 c2441644 e6d93850 38c13576 579f4df9 92181035 c2de73c7 5676449b cc08c942 31b69dfe b92bc00b"
     },
@@ -655,7 +655,7 @@
         "enemy_9015_acstmb": [1,0,0,0,0]
       },
       "hooks": [1,6,6000,0,0,0,0,0,0,15,0,0,0,0,0,0,21,15,1,0,0,0,0],
-      "events": {"cast":4,"fx":61,"leak":15,"spawn":27,"status":3},
+      "events": {"cast":4,"fx":61,"leak":15,"spawn":27,"status":4},
       "fx": {"appear":28,"disappear":28,"garrisonGrant":1,"summon":4},
       "snaps": "41a9eb86 a07b35e9 b1b4be40 eb88adea 1bfab21b a722b02b e5832079 5d43e380 5e86a97b 5147ca4a 32dc9775 090e1006 1ac64082 adb76c54 86c62e03 953baa00 03718231 39207add 2750ae34 dec8441f"
     },
@@ -964,7 +964,7 @@
       ],
       "enemies": {"enemy_1005_yokai_2":[22,0,22,0,0],"enemy_10196_ubba_2":[6,0,6,0,0],"enemy_9029_acfnc":[1,0,0,0,0]},
       "hooks": [1,6,6000,0,0,0,0,0,0,28,0,0,0,0,0,0,29,28,1,0,0,0,0],
-      "events": {"cast":8,"fx":113,"leak":28,"spawn":35},
+      "events": {"cast":8,"fx":113,"leak":28,"spawn":35,"status":1},
       "fx": {"appear":56,"disappear":56,"garrisonGrant":1},
       "snaps": "223aba85 45f9fac2 8ea4a940 552b3a60 c9b3372e a128acd8 2c0f7ff2 d29448a5 9f9ec316 a61bc854 c31537ea 07fb549a a2603319 2fa82790 31d1c436 ef38e6ad 7995459e f5abfad1 7e525705 01c76354"
     },
@@ -1160,7 +1160,7 @@
       ],
       "enemies": {"enemy_1005_yokai":[22,0,22,0,0],"enemy_1435_dsflys":[6,0,6,0,0],"enemy_9037_aceel":[1,0,1,0,0]},
       "hooks": [1,6,6000,0,0,0,0,0,0,29,0,0,0,0,0,0,29,29,1,0,0,0,0],
-      "events": {"fx":113,"leak":29,"spawn":35,"status":1},
+      "events": {"fx":113,"leak":29,"spawn":35,"status":2},
       "fx": {"appear":56,"disappear":56,"garrisonGrant":1},
       "snaps": "c9ee4d80 a6b734c3 27ef28fc 567b1592 f4ba243d 6795bcbe d62ca6ed 065f9da5 c9d36993 cb87b53f ecab86de 32cf676f fbc21da2 07041eb1 258c5158 22ed7b23 9ed6cb42 d6598db8 c8ac7534 3208dc57"
     },
@@ -1395,7 +1395,7 @@
       ],
       "enemies": {},
       "hooks": [1,0,6000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],
-      "events": {"status":1},
+      "events": {"status":2},
       "fx": {},
       "snaps": "0a2e8dec 173e6e61 cb1c5aeb 7f21cb7d e8117713 57d661dc 7966401d 767ac35f b5e2516b 1ee0e5b4 db224be0 1af99ea1 69e89cf1 a8799c8a a1a65c47 aefbdf09 41637c2c 3612055d f1b21af9 a0e9af94"
     },
@@ -1630,7 +1630,7 @@
       ],
       "enemies": {"enemy_10028_vtswd":[1,0,0,0,0],"enemy_1249_lysdb_2":[3,0,3,0,0],"enemy_1251_lysyta":[4,0,4,0,0],"enemy_1328_cbjedi":[3,0,3,0,0]},
       "hooks": [1,6,5100,0,0,0,0,0,0,10,0,0,0,0,0,0,11,10,1,0,0,0,0],
-      "events": {"leak":10,"spawn":17,"status":1},
+      "events": {"leak":10,"spawn":17,"status":2},
       "fx": {},
       "snaps": "a5fce409 73a31848 9b32047b ad8599e1 f8bb8efe 2172ba53 76c22d45 07e3894a 99c87f2a d79ee157 8be579aa 9e3d70b9 627f0c51 c9cf823d f20147b6 c7ab9e4d d440a3d3"
     },

@@ -156,7 +156,7 @@
       ],
       "enemies": {},
       "hooks": [1,8,1,0,0,0,0,0,0,0,0,0,0,7,0,0,0,0,1,0,1,0,0],
-      "events": {"deploy":8,"fx":1,"layer":1,"spawn":8},
+      "events": {"deploy":8,"fx":1,"layer":1,"spawn":8,"status":1},
       "fx": {"garrison":1},
       "snaps": ""
     },
@@ -309,7 +309,7 @@
       ],
       "enemies": {},
       "hooks": [1,8,1,0,0,0,7,0,2,2,1,0,0,4,0,0,0,0,1,2,0,0,0],
-      "events": {"deploy":8,"die":2,"dmg":7,"fx":8,"skill":1,"spawn":8,"status":2},
+      "events": {"deploy":8,"die":2,"dmg":7,"fx":8,"skill":1,"spawn":8,"status":5},
       "fx": {"devour":7,"shield":1},
       "snaps": ""
     },
@@ -423,7 +423,7 @@
       ],
       "enemies": {},
       "hooks": [1,11,1,0,0,0,0,0,0,0,0,0,0,6,0,0,0,0,1,0,1,0,0],
-      "events": {"deploy":8,"fx":1,"layer":1,"spawn":11},
+      "events": {"deploy":8,"fx":1,"layer":1,"spawn":11,"status":1},
       "fx": {"garrison":1},
       "snaps": ""
     },
@@ -1288,7 +1288,7 @@
       ],
       "enemies": {"enemy_1195_sfyin":[11,11,0,745,25344],"enemy_1196_msfyin":[22,22,0,0,44],"enemy_1197_sfshu":[5,5,0,2189,14400],"enemy_1198_msfshu":[15,14,1,0,43]},
       "hooks": [1,9,1530,125,125,181,181,145,52,54,14,13,0,6916,267,12,53,1,1,52,1,0,0],
-      "events": {"atk":126,"deploy":9,"die":53,"dmg":181,"engage":7,"fx":31,"heal":11,"layer":1,"leak":1,"rate":70,"skill":27,"spawn":62,"status":89},
+      "events": {"atk":126,"deploy":9,"die":53,"dmg":181,"engage":7,"fx":31,"heal":11,"layer":1,"leak":1,"rate":70,"skill":27,"spawn":62,"status":90},
       "fx": {"displace":4,"firewall":1,"frostNova":8,"garrison":1,"substitute":1,"summon":16},
       "snaps": "a14d7424 833e90ea 6e269b9b 17b7d0c0 8f8795a2 d808e0d1"
     },
@@ -1326,7 +1326,7 @@
       ],
       "enemies": {"enemy_1249_lysdb_2":[7,7,0,937,104509],"enemy_1251_lysyta":[20,19,1,2197,136755],"enemy_1329_cbshld":[5,4,1,10280,114347]},
       "hooks": [1,12,2983,288,288,609,589,0,33,38,26,26,20,4368,43,27,32,2,1,43,0,0,0],
-      "events": {"atk":399,"deploy":12,"die":36,"dmg":589,"engage":7,"fx":20,"leak":2,"rate":13,"skill":52,"spawn":43,"status":84},
+      "events": {"atk":399,"deploy":12,"die":36,"dmg":589,"engage":7,"fx":20,"leak":2,"rate":13,"skill":52,"spawn":43,"status":85},
       "fx": {"aoe":7,"dilemma":3,"link":1,"shieldBreak":7,"substitute":1,"swap":1},
       "snaps": "cc7e8a72 b39e14d9 95feb148 2b54b1a4 5a2b66e8 d233bd73 82219a10 106bba3c f92d1291 c0a67db8"
     },
@@ -1909,7 +1909,7 @@
       ],
       "enemies": {"enemy_1166_dusbr":[15,10,5,0,47284],"enemy_1169_duphlx":[5,0,5,0,6541],"enemy_1170_dushld":[2,0,2,0,1949]},
       "hooks": [1,11,1714,90,90,150,150,57,10,22,9,7,0,7276,306,0,22,12,1,10,6,0,0],
-      "events": {"atk":121,"deploy":8,"die":10,"dmg":150,"engage":5,"fx":8,"layer":6,"leak":12,"rate":61,"skill":16,"spawn":33,"status":160},
+      "events": {"atk":121,"deploy":8,"die":10,"dmg":150,"engage":5,"fx":8,"layer":6,"leak":12,"rate":61,"skill":16,"spawn":33,"status":161},
       "fx": {"dilemma":1,"frostNova":5,"garrison":1,"substitute":1},
       "snaps": "78af0931 7dd68a84 b84edf52 44904fc2 5669be3e 69044bf8"
     },
