@@ -51,6 +51,18 @@ from pathlib import Path
 
 from bundles import find_bundle  # noqa: F401  (re-exported: the logical → hashed bundle name, see bundles.py)
 
+
+def bundle_name(rel):
+    """The logical name of a bundle path: the client's packaged `<name>.<content-hash>.ab` drops its hash
+    (`battle/prefabs/effects/buff.1a2b3c.ab` → `battle/prefabs/effects/buff.ab`); a name without one is its own."""
+    dirname, _, base = str(rel).replace('\\', '/').rpartition('/')
+    stem, dot, ext = base.rpartition('.')
+    if not dot:
+        return str(rel)
+    hashed = re.match(r'^(.*)\.[0-9a-f]{6,}$', stem)
+    name = f'{hashed.group(1) if hashed else stem}.{ext}'
+    return f'{dirname}/{name}' if dirname else name
+
 FX_SUB = 'fx'
 FORMAT_VERSION = 1      # the descriptors and textures.json (§33.4–§33.8)
 MESH_VERSION = 2        # the meshes (§33.9): 2 since Phase 1c — vertex colours 0…1 (version 1 wrote the bytes, 0…255)
@@ -1440,7 +1452,22 @@ def write_atomic(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f'.{path.name}.{os.getpid()}.tmp')
     tmp.write_bytes(data)
-    os.replace(tmp, path)
+    for attempt in range(6):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            # a reader (or another worker exporting the same shared texture) holds the destination: when the bytes are
+            # already there the write is done; else back off and retry (Windows keeps a loaded file locked for a moment)
+            try:
+                if path.is_file() and path.stat().st_size == len(data) and path.read_bytes() == data:
+                    tmp.unlink(missing_ok=True)
+                    return
+            except OSError:
+                pass
+            if attempt == 5:
+                raise
+            time.sleep(0.05 * (attempt + 1))
 
 
 # ---- container indexes ----------------------------------------------------------------------------------------------
@@ -3216,10 +3243,11 @@ def export_fx(ab_root, out_root, manifest, log, selection='sample', keys=None, j
 
     t0 = time.time()
     gd = game_data(root)
+    explicit_units = list(units) if units else None    # the --fx-units list, before `units` becomes the parsed dict
     if keys:
         unit_ids = []
-    elif units:
-        unit_ids = list(units)
+    elif explicit_units:
+        unit_ids = explicit_units
     elif selection == 'sample':
         unit_ids = list(FX_SAMPLE_UNITS)
     else:
@@ -3232,10 +3260,10 @@ def export_fx(ab_root, out_root, manifest, log, selection='sample', keys=None, j
     timings['units'] = time.time() - t0
 
     generic = {v for group in FX_GENERIC.values() for v in group.values()}
-    generic |= {k for k, rel in eff.items() if rel in FX_GENERIC_BUNDLES}
+    generic |= {k for k, rel in eff.items() if bundle_name(rel) in FX_GENERIC_BUNDLES}
     if keys:
         wanted = set(keys)
-    elif units:                   # only what these units reference: the rest of the extracted set stays as it was
+    elif explicit_units:          # --fx-units: only what these units reference (the rest of the set stays as it was)
         wanted = set(referenced)
     else:                         # the used set holds the sample too (a full run never drops a key a sample has)
         wanted = set(FX_SAMPLE_KEYS) | set(FX_COVERAGE_KEYS) | referenced | generic

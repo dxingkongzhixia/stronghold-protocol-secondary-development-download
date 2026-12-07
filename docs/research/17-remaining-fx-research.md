@@ -130,7 +130,28 @@ newest when several exist); `scan_cabs` and `AssetEnv.load_rel` both use it. Re-
 Remaining environment note: 2,074 hot-update bundles are still absent (their prefabs, if any of those are new effects,
 would fall back to the family), but no *extracted* material is unresolved any more.
 
-## 5. Already closed by audit (no action)
+## 5. A full `--fx-set used` run and the two bugs it exposed
+
+The index in the repository was built by an older tool chain; re-running the full set on the current client (into a
+staging directory, never over `public/assets/local/fx`) surfaced two defects in `fx.py`:
+
+1. **The generic keys were dropped.** `if keys: … elif units: …` tested the *parsed* units dict (always non-empty after
+   `crawl_units`), so a full run never reached the `else` that adds `FX_SAMPLE_KEYS | FX_COVERAGE_KEYS | referenced |
+   generic` — 19 keys the runtime maps (隐匿 `common_stealth`, 迷彩 `common_buff_micai_01`, the element hits,
+   `buff_ fragile_01`, `common_shield_01`, …) were missing from the exported set. Fixed with an `explicit_units` flag
+   taken before `units` is overwritten.
+2. **`FX_GENERIC_BUNDLES` never matched.** It lists `battle/prefabs/effects/buff.ab`, but the client names the bundle
+   `buff.<hash>.ab`; the "every `buff_*` of buff.ab" extras were therefore never added. Fixed with `bundle_name()`
+   (drops the packaged content hash) and a unit test.
+
+Also hardened `write_atomic`: two workers exporting the same shared texture raced on `os.replace` (`WinError 5` on
+Windows); it now retries with a backoff and treats an identical destination as success.
+
+The first (buggy) full run measured: 672 units / 681 projectiles / 704 skills / 5480 prefabs, 0 materials with a null
+shader, and 5,430 prefab files differing from the repository only in their `bundle` field (logical name → hashed name).
+The 19 "removed" operators are not in `data/chess.json` at all — dead entries accumulated by earlier runs, not a loss.
+
+## 6. Already closed by audit (no action)
 
 - **22 enemies with no attack / combat row**: every one is `applyWay: NONE` (no normal attack); no missing effect.
 - **7 combat-only ranged units**: `atk = 0` / aura / static-body, or already covered by `ENEMY_FX_BINDINGS`

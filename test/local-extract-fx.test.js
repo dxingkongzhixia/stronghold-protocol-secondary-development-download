@@ -37,6 +37,20 @@ function py(code) {
 }
 
 describe('fx.py encodings (no UnityPy needed)', { skip: !PY && 'no python3' }, () => {
+  test('bundle_name: a packaged <name>.<hash>.ab maps to its logical name', () => {
+    const out = py(`print(json.dumps([
+      fx.bundle_name('battle/prefabs/effects/buff.1a2b3c.ab'),
+      fx.bundle_name('battle/prefabs/effects/buff.ab'),
+      fx.bundle_name('pkgrps/btl_pfb_fx_enemy_4.ab'),
+      fx.bundle_name('[uc]shaders.dd62c9.ab'),
+      fx.bundle_name('common.5176c4.ab'),
+    ]))`);
+    assert.deepEqual(out, [
+      'battle/prefabs/effects/buff.ab', 'battle/prefabs/effects/buff.ab', 'pkgrps/btl_pfb_fx_enemy_4.ab',
+      '[uc]shaders.ab', 'common.ab',
+    ]);
+  });
+
   test('find_bundle: a logical path resolves the client\'s hashed bundle name, and only that name', () => {
     const out = py(`
 import tempfile
