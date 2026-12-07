@@ -1001,7 +1001,7 @@
         "enemy_9016_acstmr": [7,7,0,0,51]
       },
       "hooks": [1,59,6000,618,618,2447,2533,3054,72,80,69,68,3,13826,455,15,34,3,1,67,0,6,3],
-      "events": {"atk":668,"cast":17,"deploy":59,"die":77,"dmg":2532,"engage":18,"fx":528,"heal":19,"leak":3,"rate":415,"skill":137,"spawn":56,"status":410},
+      "events": {"atk":668,"cast":17,"deploy":59,"die":77,"dmg":2532,"engage":18,"fx":530,"heal":19,"leak":3,"rate":415,"skill":137,"spawn":56,"status":410},
       "fx": {
         "aoe": 14,
         "appear": 22,
@@ -1020,6 +1020,7 @@
         "extraAttack": 33,
         "frostNova": 9,
         "iceSpike": 3,
+        "official": 2,
         "overclock": 2,
         "palsy": 2,
         "phase": 1,
@@ -1314,7 +1315,7 @@
         "enemy_9023_acdums": [12,8,1,122475,831]
       },
       "hooks": [1,57,6000,837,912,3427,3962,6251,59,63,86,84,24,20276,1047,17,18,2,1,64,0,41,2],
-      "events": {"atk":963,"cast":165,"deploy":55,"die":61,"dmg":3831,"engage":19,"fx":1911,"heal":273,"leak":2,"rate":557,"skill":170,"spawn":42,"status":896},
+      "events": {"atk":963,"cast":165,"deploy":55,"die":61,"dmg":3831,"engage":19,"fx":1917,"heal":273,"leak":2,"rate":557,"skill":170,"spawn":42,"status":896},
       "fx": {
         "aoe": 28,
         "appear": 15,
@@ -1337,6 +1338,7 @@
         "garrisonGrant": 1,
         "iceSpike": 106,
         "levitate": 6,
+        "official": 6,
         "overclock": 1,
         "phase": 103,
         "pull": 2,
