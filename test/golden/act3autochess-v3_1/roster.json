@@ -1667,7 +1667,7 @@
         "enemy_9028_acfncb": [1,1,0,0,4500]
       },
       "hooks": [1,21,2535,178,178,336,386,23,27,28,11,9,10,7147,5,10,20,0,1,27,0,3,2],
-      "events": {"atk":182,"bounty":7,"cast":3,"deploy":18,"die":28,"dmg":374,"engage":6,"fx":216,"heal":21,"rate":38,"skill":20,"spawn":38,"status":22},
+      "events": {"atk":182,"bounty":7,"cast":3,"deploy":18,"die":28,"dmg":374,"engage":6,"fx":216,"heal":21,"rate":38,"skill":20,"spawn":38,"status":38},
       "fx": {"blast":26,"blink":1,"bombard":10,"bombardShell":10,"burst":3,"copy":1,"dodge":2,"dp":2,"explode":4,"lock":10,"shield":3,"summon":4,"talent":2,"wave":138},
       "snaps": "8347bd56 ada1d5d4 0a459727 37de2426 741ded0d b05d5b27 9a27f059 07559633 16090967"
     },
@@ -3062,7 +3062,7 @@
         "enemy_2034_sythef": [1,1,0,360,8000]
       },
       "hooks": [1,14,1927,137,137,221,235,8,17,17,17,16,0,6297,182,6,16,0,1,19,5,0,0],
-      "events": {"atk":153,"bounty":4,"deploy":14,"die":17,"dmg":234,"engage":4,"fx":42,"heal":4,"layer":5,"rate":19,"skill":33,"spawn":30,"status":173},
+      "events": {"atk":153,"bounty":4,"deploy":14,"die":17,"dmg":234,"engage":4,"fx":42,"heal":4,"layer":5,"rate":19,"skill":33,"spawn":30,"status":191},
       "fx": {"aoe":6,"buff":2,"dp":9,"garrison":5,"shield":2,"shieldBreak":1,"sp":2,"summon":4,"volley":6,"wolfShadow":3,"wolfShadowLost":2},
       "snaps": "516915dc 0645ba19 a86cd18e 60ac4124 a9a3c417 d85f1f9e 9a8596c8"
     },
@@ -3590,8 +3590,8 @@
         "enemy_9034_acblk": [1,1,0,3291,12000]
       },
       "hooks": [1,22,2684,131,131,199,232,140,12,21,19,17,0,13230,48,11,10,3,1,13,0,2,0],
-      "events": {"atk":167,"bounty":4,"deploy":20,"die":18,"dmg":232,"engage":7,"fx":49,"heal":7,"leak":3,"rate":42,"skill":36,"spawn":27,"status":94},
-      "fx": {"allyMark":9,"aoe":2,"beam":3,"burst":2,"disappear":2,"logosLexicon":11,"lure":4,"mantraGate":2,"revive":1,"sp":3,"summon":2,"sunBurst":1,"talent":3,"telegraph":1,"zone":3},
+      "events": {"atk":167,"bounty":4,"deploy":20,"die":18,"dmg":232,"engage":7,"fx":51,"heal":7,"leak":3,"rate":42,"skill":36,"spawn":27,"status":94},
+      "fx": {"allyMark":9,"aoe":2,"beam":3,"burst":2,"disappear":2,"logosLexicon":11,"lure":4,"mantraGate":2,"official":2,"revive":1,"sp":3,"summon":2,"sunBurst":1,"talent":3,"telegraph":1,"zone":3},
       "snaps": "4cbb335e 641f1945 027c94db 58d1b68f 3c98f423 fa5db6b3 2cbe6d5a b6445e24 993d546d"
     },
     "roster-058": {
