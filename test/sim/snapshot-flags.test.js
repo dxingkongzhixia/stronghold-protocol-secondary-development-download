@@ -4,8 +4,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { flagsOf } from '../../server/sim/snapshot.js';
-import { UF } from '../../shared/constants.js';
+import { flagsOf, fxBuffView } from '../../server/sim/snapshot.js';
+import { UF, FX_BUFF_KEYS } from '../../shared/constants.js';
 
 const unit = (flags, extra = {}) => ({
   side: 'ally', s: { flags, shield: 0 }, blocking: [], buffs: [], skill: null, motion: 'WALK', ...extra,
@@ -19,4 +19,14 @@ test('迷彩 and 隐匿 are distinct bits', () => {
   assert.ok(stealth & UF.STEALTH, '隐匿 sets STEALTH');
   assert.equal(stealth & UF.CAMOU, 0, 'and not 迷彩');
   assert.ok(flagsOf(unit({ stealth: true, camou: true })) & (UF.STEALTH | UF.CAMOU));
+});
+
+test('fxBuffView lists only the whitelisted buffs a unit carries, sorted', () => {
+  const withBuffs = (...keys) => unit(0, { buffs: keys.map((key) => ({ key })) });
+  assert.equal(fxBuffView(withBuffs()), null, 'no buffs');
+  assert.equal(fxBuffView(withBuffs('ab:rage')), null, 'a buff outside the list');
+  assert.deepEqual(fxBuffView(withBuffs('titi:vigor')), ['titi:vigor']);
+  assert.deepEqual(fxBuffView(withBuffs('titi:vigor', 'ghost2:abyss', 'ab:rage', 'titi:vigor')),
+    ['ghost2:abyss', 'titi:vigor'], 'sorted, deduplicated, whitelist only');
+  for (const key of FX_BUFF_KEYS) assert.ok(key.length > 0);
 });

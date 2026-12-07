@@ -288,6 +288,17 @@ describe('element gauge row (official: element icon + white bar of the remaining
     assert.deepEqual([...e._iconKeys()], ['fragile'], 'the element gauge carries the 爆发冷却');
   });
 
+  test('the snapshot\'s whitelisted buffs drive their official loops on and off', () => {
+    const v = view({ id: 21 });
+    const calls = [];
+    v.ctx.onBuffFx = (_view, key, on) => calls.push(`${key}:${on ? 1 : 0}`);
+    v.sync(sample({ buffs: ['titi:vigor'] }), 1);
+    v.sync(sample({ buffs: ['titi:vigor', 'ghost2:abyss'] }), 2);
+    v.sync(sample({ buffs: ['ghost2:abyss'] }), 3);
+    v.sync(sample({ buffs: null }), 4);
+    assert.deepEqual(calls, ['titi:vigor:1', 'ghost2:abyss:1', 'titi:vigor:0', 'ghost2:abyss:0']);
+  });
+
   test('the atlas: one ring frame per step (the redeploy ring), every element disc in both styles', () => {
     const R = T.hudRings();
     assert.equal(R.arcs.length, T.RING_STEPS + 1);

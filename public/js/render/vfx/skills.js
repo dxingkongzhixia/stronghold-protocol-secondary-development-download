@@ -1431,6 +1431,10 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 奥斯塔's bleed on an unblocked enemy (Talent row aosta_bleed_buff) and 伊桑's poison (ethan_attack_01_buff)
   aostaBleed: Object.freeze(['aosta_bleed_buff']),
   ethanPoison: Object.freeze(['ethan_attack_01_buff']),
+  // ally auras carried by the snapshot's `fxbuffs` (shared/constants.js FX_BUFF_KEYS): the buff itself is untouched
+  'angel2:covenant': Object.freeze(['angel2_buff_02']),
+  'ghost2:abyss': Object.freeze(['ghost2_beidong_buff_02']),
+  'titi:vigor': Object.freeze(['common_full_of_energy_buff_02']),
 });
 
 /**

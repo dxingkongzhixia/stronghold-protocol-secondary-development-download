@@ -539,6 +539,8 @@ export async function createFieldView(host, options = {}) {
   // A status the sim carries as a snapshot flag rather than a buff status event (隐匿, render/units.js sync): its
   // official loop is driven like an event status (render/vfx/wiring.js `status`).
   ctx.onFlagStatus = (v, name, on) => wiring.status(v, name, on);
+  // a whitelisted buff's official loop (shared/constants.js FX_BUFF_KEYS: ally auras, render/units.js sync)
+  ctx.onBuffFx = (v, key, on) => wiring.status(v, key, on);
   // A talent loop keyed to a snapshot flag (ENEMY_FLAG_FX: 守墓石像's shield, render/units.js sync).
   ctx.onFlagFx = (v, name, on) => wiring.flagFx(v, name, on);
   // Read the index only after the existing effects path loads it; role selection never calls ready()/index().

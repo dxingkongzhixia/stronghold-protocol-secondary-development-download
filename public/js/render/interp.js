@@ -39,6 +39,7 @@
 //     and two the official effects read (render/vfx/talentfx.js, skillfx.js), the same way:
 //       `layers`  [[id, n]] (the hit-negating 护盾 layers, n ≥ 1)                → sample().layers  number (0: none)
 //       `charges` [[id, stored, maximum]] (a charge skill's stored charges)   → sample().charges [stored, maximum] | null
+//       `fxbuffs` [[id, buff key…]] (shared/constants.js FX_BUFF_KEYS, 光环)   → sample().buffs   string[] | null
 //     An entry that is malformed, or names a unit the snapshot does not list, is dropped; a snapshot without the list
 //     clears the readout (render/units.js: the segmented ammo bar, the wolf pips, the red bar of 斩业星熊's 我执).
 //   * `stand` [[id, until]] — the game time an enemy's attack recovery ends (sim atkStandUntil, PR #381): the position
@@ -133,6 +134,15 @@ export function normalizeSnapshot(snap) {
       (layers || (layers = new Map())).set(e[0], e[1]);
     }
   }
+  // the whitelisted buffs whose official loop the client runs (shared/constants.js FX_BUFF_KEYS): id → keys, sorted
+  let buffs = null;
+  if (Array.isArray(snap.fxbuffs)) {
+    for (const e of snap.fxbuffs) {
+      if (!Array.isArray(e) || !units.has(e[0]) || e.length < 2) continue;
+      const keys = e.slice(1).filter((k) => typeof k === 'string' && k);
+      if (keys.length) (buffs || (buffs = new Map())).set(e[0], keys.sort());
+    }
+  }
   let neg = null;
   if (Array.isArray(snap.neg)) {
     for (const e of snap.neg) {
@@ -178,7 +188,7 @@ export function normalizeSnapshot(snap) {
       (face || (face = new Map())).set(e[0], e[1]);
     }
   }
-  return { t, units, down, ammo, wolves, coins, energy, charges, layers, neg, motes, stand, standCut, face, raw: snap };
+  return { t, units, down, ammo, wolves, coins, energy, charges, layers, buffs, neg, motes, stand, standCut, face, raw: snap };
 }
 
 /**
@@ -462,6 +472,7 @@ export class SnapshotBuffer {
       o.energy = A.energy?.get(id) ?? null;
       o.charges = A.charges?.get(id) ?? null;
       o.layers = A.layers?.get(id) ?? 0;
+      o.buffs = A.buffs?.get(id) ?? null;
       o.neg = A.neg ? A.neg.get(id) || 0 : 0;
       o.motes = A.motes ? A.motes.get(id) || null : null;
       o.face = A.face ? A.face.get(id) ?? null : null;

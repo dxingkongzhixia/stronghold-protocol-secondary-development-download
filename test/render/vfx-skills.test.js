@@ -358,6 +358,17 @@ describe('the extracted effects (when fx was extracted on this machine)', { skip
     }
   });
 
+  test('every FX_BUFF_KEYS buff has a loop table entry with extracted prefabs', async () => {
+    const { EXTRA_STATUS_LOOPS } = await import('../../public/js/render/vfx/skills.js');
+    const { FX_BUFF_KEYS } = await import('../../shared/constants.js');
+    assert.ok(FX_BUFF_KEYS.length > 0);
+    for (const key of FX_BUFF_KEYS) {
+      const keys = EXTRA_STATUS_LOOPS[key];
+      assert.ok(Array.isArray(keys) && keys.length, `${key}: EXTRA_STATUS_LOOPS entry`);
+      for (const k of keys) assert.ok(real.prefabs[k], `${key} → ${k}`);
+    }
+  });
+
   test('the multi-hit skills get the client\'s hit groups ([uc]skills.ab, client 26-09-13)', () => {
     const groups = (sid, node) => {
       const p = skillPlan(real, ownerOf(sid), sid);

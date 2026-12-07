@@ -248,3 +248,11 @@ describe('SnapshotBuffer', () => {
     }
   });
 });
+
+test('snapshot fxbuffs: the whitelisted buff keys per unit, sorted', () => {
+  const s = normalizeSnapshot({ ...snap(0, [U(1, 1, 1)]), fxbuffs: [[1, 'titi:vigor', 'ghost2:abyss'], [9, 'x'], ['junk'], []] });
+  assert.deepEqual(s.buffs.get(1), ['ghost2:abyss', 'titi:vigor']);
+  assert.equal(s.buffs.has(9), false);
+  assert.equal(s.buffs.size, 1);
+  assert.equal(normalizeSnapshot(snap(0, [U(1, 1, 1)])).buffs, null, 'no list, no buffs');
+});

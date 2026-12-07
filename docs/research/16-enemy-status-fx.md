@@ -391,6 +391,20 @@ belongs on the *allies* the aura buffs. Two attempts, both reverted:
 Reverted in `84e581527` (the whole batch, golden included). Ally auras need the deferred **buff-visibility wire event**
 (research 17 §2, option 2) — a client signal that never touches the buff — rather than a status on the mechanic buff.
 
+### 2.23 Ally auras, solved as a display-only snapshot list (same day)
+
+The solution is a **snapshot view**, not an event and not a buff field: `shared/constants.js` `FX_BUFF_KEYS` lists the
+buff keys whose official effect is a client loop; `snapshot.js` `fxBuffView(u)` returns the ones a unit carries (sorted,
+deduplicated, `null` without any) and `battle/events.js` rides them as `snap.fxbuffs = [[id, key…]]`. The client parses
+it (`interp.js` → `sample().buffs`), diffs it per unit (`units.js` sync → `ctx.onBuffFx`), and `app.js` routes that to
+`wiring.status(v, key, on)`, so the loops come from the existing `EXTRA_STATUS_LOOPS` table keyed by the **buff key**
+(`angel2:covenant`, `ghost2:abyss`, `titi:vigor`).
+
+Why this shape: the buff is untouched (the doll-switch clean-up keeps its meaning — `kits_alt_t5` still passes), a client
+joining mid-battle gets the list with its first snapshot, and the list costs one array entry per aura-carrying unit. Tests:
+`fxBuffView`, the interp parsing, the UnitView diff, and "every `FX_BUFF_KEYS` key has a table entry with extracted
+prefabs". Golden does not move (no scenario samples one of those buffs).
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

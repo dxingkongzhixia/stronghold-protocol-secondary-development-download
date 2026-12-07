@@ -1160,6 +1160,18 @@ export class UnitView {
     }
     // 迷彩 is its own snapshot bit (snapshot.js flagsOf): the official common_buff_micai_* loop, not 隐匿's.
     if ((prevFlags ^ this.flags) & UF.CAMOU) this.ctx.onFlagStatus?.(this, 'camou', !!(this.flags & UF.CAMOU));
+    // whitelisted buffs whose official effect is a client loop (shared/constants.js FX_BUFF_KEYS, snapshot `fxbuffs`:
+    // ally auras — the buff itself is untouched, so the doll-switch cleanse keeps its meaning): diff and run the loops
+    {
+      const now = Array.isArray(s.buffs) ? s.buffs : null;
+      const before = this._fxBuffs;
+      if (now || before) {
+        const on = new Set(now || []);
+        for (const k of now || []) if (!before || !before.includes(k)) this.ctx.onBuffFx?.(this, k, true);
+        for (const k of before || []) if (!on.has(k)) this.ctx.onBuffFx?.(this, k, false);
+        this._fxBuffs = now ? now.slice() : null;
+      }
+    }
     // a talent loop tied to a snapshot flag (守墓石像's shield loops): ENEMY_FLAG_FX, render/vfx/wiring.js flagFx
     if (this.isEnemy && ((prevFlags ^ this.flags) & UF.SHIELD)) this.ctx.onFlagFx?.(this, 'shield', !!(this.flags & UF.SHIELD));
     if (this.anim === ANIM.DIE && this.alive) this.die();

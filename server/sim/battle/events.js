@@ -5,7 +5,7 @@
 import { bondTimerView } from '../content/bonds/timers.js';
 import { EVENT_BUFFER_CAP } from '../constants.js';
 import { elementView } from '../damage.js';
-import { unitInfo, snapshotUnits, ammoView, wolfView, negView, moteView, coinView, mysticView, layerView, chargeView } from '../snapshot.js';
+import { unitInfo, snapshotUnits, ammoView, wolfView, negView, moteView, coinView, mysticView, layerView, chargeView, fxBuffView } from '../snapshot.js';
 import { protocolSnapshot } from '../content/bossProtocol.js';
 
 export class BattleEvents {
@@ -87,6 +87,8 @@ export class BattleEvents {
    *         effect it shows;
    *   charges: [[id, stored, maximum]] — the charges an ally's charge skill stores (snapshot.js chargeView: 卡涅利安's): the
    *         official sand armour of her charges;
+   *   fxbuffs: [[id, buff key…]] — the whitelisted buffs a unit carries (snapshot.js fxBuffView, shared/constants.js
+   *         FX_BUFF_KEYS: ally auras): the client runs each key's official loop (render/vfx skills.js EXTRA_STATUS_LOOPS);
    *   bondTimers: [[id, [{ id: effectId, count, remaining }]]] — selected-unit timed bond readouts (#746);
    *         count + next expiry in simulation seconds; omitted when no declared effect is active.
    *   stand: [[id, until]] — when each enemy's attack recovery ends (atkStandUntil; alive, deployed, visible, not
@@ -178,6 +180,8 @@ export class BattleEvents {
       if (en) (energy || (energy = [])).push([u.id, en[0], en[1]]);
       const ly = layerView(u);
       if (ly) (snap.layers || (snap.layers = [])).push([u.id, ly]);
+      const fxb = fxBuffView(u);
+      if (fxb) (snap.fxbuffs || (snap.fxbuffs = [])).push([u.id, ...fxb]);
       const ch = chargeView(u);
       if (ch) (snap.charges || (snap.charges = [])).push([u.id, ch[0], ch[1]]);
     }

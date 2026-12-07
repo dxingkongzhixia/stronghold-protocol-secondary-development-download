@@ -15,9 +15,11 @@
 // is blocked or revealed, nor in the seconds after a block before it hides again — targeting.js enemyStealthed), an
 // ally's = 隐匿 / 迷彩 whatever it blocks.
 
-import { UF, ANIM } from '../../shared/constants.js';
+import { UF, ANIM, FX_BUFF_KEYS } from '../../shared/constants.js';
 import { DIE_ANIM_TIME, ATTACK_ANIM_TIME, DEPLOY_ANIM_TIME } from './constants.js';
 import { enemyStealthed } from './targeting.js';
+
+const FX_BUFF_KEY_SET = new Set(FX_BUFF_KEYS);
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -205,6 +207,17 @@ export function layerView(u) {
   let n = 0;
   for (const b of u.buffs) if (b.shieldHits > 0) n += b.shieldHits;
   return n >= 1 ? Math.min(999, Math.floor(n)) : null;
+}
+
+/**
+ * `fxBuffView(u)` = the whitelisted buff keys a unit carries (`FX_BUFF_KEYS`, shared/constants.js), sorted; null without
+ * any. Display only: the client diffs the list and runs each key's official loop (`EXTRA_STATUS_LOOPS`) — the buff itself
+ * is untouched, so cleanses (a doll switch) keep their normal meaning.
+ */
+export function fxBuffView(u) {
+  let out = null;
+  for (const b of u.buffs) if (FX_BUFF_KEY_SET.has(b.key)) (out || (out = new Set())).add(b.key);
+  return out ? [...out].sort() : null;
 }
 
 /**
