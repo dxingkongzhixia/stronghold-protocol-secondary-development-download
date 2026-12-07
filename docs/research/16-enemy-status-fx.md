@@ -477,6 +477,22 @@ No table-only win exists in the batch; these are kit tickets.
 
 Both prefabs loop except the flash, which is why that one is a `officialKey` play instead of a snapshot entry.
 
+### 2.31 PRTS-verified pairs from the queue (same day)
+
+Checked against PRTS (and the local `data/chess.json` for the operator names), four more rows are exact:
+
+- 烛煌 `char_1040_blaze2` `t:2#0` → `blaze2_revive_buff`: 绝处重燃 — on a lethal hit she goes **倒地** with a shield,
+  cannot attack or be healed, regenerates, then revives; the kit's `blaze2:downed` is that form.
+- 妮芙 `char_4146_nymph` `t:2#0` → `nymph_talent_buff_02`: 窥心钥 — +2 % ATK per apoptosis burst in her range, ×10; the
+  kit's `nymph:key` stack buff.
+- 异客 `char_472_pasngr` `t:2#0` → `pasngr_beidong_buff_02`: 孤卒 — +8 % ATK while the 4 surrounding tiles hold no
+  enemy; the kit's `pasngr:lone` (the PRTS check also corrected the operator's name: `pasngr` is 异客, not 远牙).
+- 阿斯卡纶 `char_4132_ascln` `t:1#0` → `ascln_buff_01`: 噬光残影 — ASPD +8, +6 more with a high tile adjacent; the kit's
+  `talent:ascln_shadow` (+ the `_high` variant).
+
+The knock-down check also settled the `resist` status: the engine applies it (寒檀's born buff and other resistance
+sources) and `common_ resistance_01` is its loop, so one `EXTRA_STATUS_LOOPS` entry covers every carrier.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

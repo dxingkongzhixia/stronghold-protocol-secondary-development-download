@@ -63,6 +63,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-07 PRTS 核对后的 `conditional` 配对（**未部署**） | 逐条查 PRTS 后新增 4 条确定配对：烛煌「绝处重燃」`blaze2:downed` → `blaze2_revive_buff`；妮芙「窥心钥」`nymph:key` → `nymph_talent_buff_02`；异客「孤卒」`pasngr:lone` → `pasngr_beidong_buff_02`；阿斯卡纶「噬光残影」`talent:ascln_shadow` → `ascln_buff_01`。另 `resist` 状态统一 → `common_ resistance_01`。同时按 `data/chess.json` 修正了 9 个干员名（异客/山/古米/灵知/阿罗玛/深巡/缇缇/莎草/信仰搅拌机/寒檀）。 |
 | 2026-12-07 `conditional` 队列首批（**未部署**） | 54 个单位逐对审计后只两条是**同名同节点**的确定匹配：信仰搅拌机 `t:1#0` → `rmixer:t1` → `rmixer_buff_01`（10 s × 3 层）；莎草 `t:1#0` → 技能 1 期间治疗给盾时挂惰性 `papyrs:s1` → `papyrs_skill1_buff_01`。其余（夕 S3 realm vs 化境层、号角堡垒 vs S3 overload 等）语义不一致，留在队列。 |
 | 2026-12-07 特效目录重建（**未部署**） | 特效集刷新后 `public/js/render/fx/official.js` 过期（`test/local-extract.test.js` 会红），用 `node tools/build-fx-official.mjs` 重建；变更仅为目录里新增 `"official"` 条目。流程记入 `docs/research/17-remaining-fx-research.md` §5。 |
 | 2026-12-07 召唤物审计 + 诗怀雅/焰尾（**未部署**） | 召唤物 8 条全部是 kit 债：无人机 S3 无 buff、水人 c 阶跃未建模、灵知副弓降防未实现、令的魂灵未建模、skadi2 条件光环。能做的两条改做干员：`trait:swire2_module` → `swire2_buff_01_start/_02`（诗怀雅模块层数循环）、`flamtl:evade` → `flamtl_buff_01`（焰尾闪避循环）+ `flamtl_flash_01` 用 `b.fx('official')` 在获得时播一次。 |

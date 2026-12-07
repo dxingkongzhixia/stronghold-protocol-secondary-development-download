@@ -1452,6 +1452,9 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 异客's 孤卒 state (owner loop) and 阿斯卡纶's second talent (shadow ASPD on a high tile)
   'pasngr:lone': Object.freeze(['pasngr_beidong_buff_02']),
   'talent:ascln_shadow': Object.freeze(['ascln_buff_01']),
+  // 烛煌's 绝处重燃 downed form and 妮芙's 窥心钥 stack (both PRTS-verified against the kits)
+  'blaze2:downed': Object.freeze(['blaze2_revive_buff']),
+  'nymph:key': Object.freeze(['nymph_talent_buff_02']),
   // the engine's `resist` status (寒檀's born-buff resistance and other resistance rows): one loop per carrier
   resist: Object.freeze(['common_ resistance_01']),
 });
