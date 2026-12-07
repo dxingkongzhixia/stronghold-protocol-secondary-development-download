@@ -1455,6 +1455,9 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 烛煌's 绝处重燃 downed form and 妮芙's 窥心钥 stack (both PRTS-verified against the kits)
   'blaze2:downed': Object.freeze(['blaze2_revive_buff']),
   'nymph:key': Object.freeze(['nymph_talent_buff_02']),
+  // 焰影苇草's scorch debuff on the enemy and 卡涅利安's S3 attack state on herself (both loops)
+  'reed2:scorch': Object.freeze(['reed2_debuff_01']),
+  'billro:s3atk': Object.freeze(['billro_skill_03_buff_03_01', 'billro_skill_03_buff_03_02']),
   // the engine's `resist` status (寒檀's born-buff resistance and other resistance rows): one loop per carrier
   resist: Object.freeze(['common_ resistance_01']),
 });

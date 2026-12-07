@@ -517,6 +517,19 @@ Checked against PRTS (and the local `data/chess.json` for the operator names), f
 The knock-down check also settled the `resist` status: the engine applies it (寒檀's born buff and other resistance
 sources) and `common_ resistance_01` is its loop, so one `EXTRA_STATUS_LOOPS` entry covers every carrier.
 
+### 2.32 Two more queue pairs: 焰影苇草's scorch and 卡涅利安's S3 state (same day)
+
+- 焰影苇草 `char_1020_reed2` `t:1#1` → `reed2_debuff_01`: the kit's `reed2:scorch` — the burn debuff its attacks leave
+  on an enemy (visible, `refresh: 'extend'`); the loop runs on the burning enemy while it holds. (The talent's own owner
+  row already rides `TALENT_LOOP_OVERRIDES`, §2.20 — the client carries both rows, so both play.)
+- 卡涅利安 `char_426_billro` `a:Trait#0` → `billro_skill_03_buff_03_01` / `_02`: the kit's `billro:s3atk`, which exists
+  only while S3 runs (added on start, removed on end) — the S3 attack state's loop.
+
+Checked and left open: 号角's `horn_buff_01_start_front` (its `horn:fortress` is an **ally** aura for TANKs, the client
+key reads as a front-facing start effect); 玛恩纳's `mlynar_attack_01_buff_l_01…03` (three ramp tiers whose thresholds the
+data does not pin, so `trait:libratorRamp` cannot pick one without a guess); 羽毛笔's `crow_attack_buff_02/03` (its
+`talent:crow` is one stack buff, the two keys read as variants the node does not distinguish).
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.
