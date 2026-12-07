@@ -179,6 +179,22 @@ Three more enemy talents have a clear client signal but no drivable plan row; ea
 like a status loop. Tests: `test/render/vfx-enemyfx.test.js` (damage / birth / shield, table contents) and the shield
 case in `test/render/unitview.test.js`.
 
+### 2.10 Unbalance / move / stealth loops (seventh batch, same day)
+
+The same `ENEMY_FLAG_FX` table now covers three more client states:
+
+| state signal | unit | loop |
+|---|---|---|
+| `unbalance` (the `displace` fx's `dur` game seconds) | `enemy_1328_cbjedi` | `weedy_skill_03_buff` |
+| `move` (the snapshot's `ANIM.MOVE`) | `enemy_10043_sailor` | `enemy_sailor_move` |
+| `move` | `enemy_1158_divman` | `enemy_divman_2_buff` |
+| `stealth` (beside `common_stealth`) | `enemy_1283_sgkill` / `_2` | `enemy_sgkill_eye_02` |
+
+`UnitView.slideTo` stores the fx's `dur`; when the slide starts, `_startUnbalance` opens the state for that many game
+seconds (a longer running window is kept), and `update` closes it. The MOVE and stealth bits go through the same
+`ctx.onFlagFx` hook; `wiring.flagFx` starts / stops the loops. Tests: the three cases in `unitview.test.js` and the
+table in `vfx-enemyfx.test.js`.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.
@@ -195,8 +211,8 @@ case in `test/render/unitview.test.js`.
 1. **Enemy own attack rows** 295 / 350: an audit of `data/enemies.json` × `index.units` finds 105 with attack rows, **122 combat-only** (their blocked melee blow already plays the mode's `combat` — no gap), and **22 with neither**. Of those 22, most are specials with no normal attack or whose hit is a skill/talent already bound; the real remaining candidates need the per-unit pass, not a blanket fallback.
 2. **Enemy talents** 194 / 262 bindings: the §2.6 pass binds eight `no-trigger-signal` entries (181 → 189, 11 → 3),
    §2.8 binds six more passive loop bindings (189 → 194, `unmapped` 31 → 26); the 26 `unmapped` / 25 `no-effects` /
-   9 `targets-only` / 5 `toggle-no-signal` remain. Explicit runtime tables now play 10 of the `unmapped` rows
-   (`ENEMY_DEATH_FX` 6, `ENEMY_DAMAGE_FX` / `ENEMY_BIRTH_FX` / `ENEMY_FLAG_FX` 4) even though the static coverage
+   9 `targets-only` / 5 `toggle-no-signal` remain. Explicit runtime tables now play 14 of the `unmapped` rows
+   (`ENEMY_DEATH_FX` 6, `ENEMY_DAMAGE_FX` / `ENEMY_BIRTH_FX` / `ENEMY_FLAG_FX` 8) even though the static coverage
    count does not see them; the rest need per-unit signal work (a kit `fx` or a status the client sees), not a blanket
    `when:null` rule.
 3. **3 skills absent from the index**: `enemy_1174_duholy` / `_2` `flame`, `enemy_9023_acdums` `skill` — audited: the units have no skill nodes in the index (their data lists a skill the prefab does not carry). The visuals are already owned by other entries: duholy's `flame` is the passive `refracting` talent loop `enemy_dushdo_2_buff_01` (`talent:passive`), and acdums' skill is its common abilities (`enemy_acdums_a_skill_start`, `_b_skill_start`, `_a_skill_start_2`). No missing effect; the coverage tool's `enemy-skill` label is a data/prefab classification difference. Keep as a note rather than an extraction.

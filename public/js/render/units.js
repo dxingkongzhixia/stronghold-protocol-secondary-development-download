@@ -539,6 +539,8 @@ export class UnitView {
     this.x = Number(info.x) || 0; this.y = Number(info.y) || 0; this.z = 0;
     this.zTarget = null;          // battle: standing height the feet ease towards (tile top under the unit; 0 for enemies)
     this.slide = null;            // a push / pull slide (slideTo): held, then easing into the sim's position (update)
+    this.unbalanceUntil = 0;      // game time the displacement's 失衡 ends (ENEMY_FLAG_FX 'unbalance')
+    this._unbalanceOn = false;
     /** @type {number|null} */
     this.shadowZ = null;          // an enemy flyer's shadow height (the tile top under it), else null: the shadow is at z
     /** @type {number|null} */
@@ -1126,8 +1128,13 @@ export class UnitView {
     this.coins = s.coins || null;
     this.energy = s.energy || null;
     const prevFlags = this.flags;
+    const prevAnim = this.anim;
     this.flags = s.flags | 0;
     this.anim = s.anim | 0;
+    // a talent loop tied to walking (ENEMY_FLAG_FX 'move'): the snapshot's anim code is the client's own signal
+    if (this.isEnemy && (prevAnim === ANIM.MOVE) !== (this.anim === ANIM.MOVE)) {
+      this.ctx.onFlagFx?.(this, 'move', this.anim === ANIM.MOVE);
+    }
     // a stealth-driven form (STEALTH_FORMS: 假想敌：骨刺) follows this snapshot's stealth bit at once — before a DIE in the
     // same snapshot, so it dies in the form it had
     const stealthForm = this.isEnemy && this.alive ? STEALTH_FORMS[this.info.spine || this.info.defId] : null;
@@ -1146,7 +1153,11 @@ export class UnitView {
     // 隐匿 has no buff status event (the sim keeps it as a buff FLAG that a block / 反隐 switches off), so the
     // snapshot's bit drives the official `common_stealth` loop through the status wiring. Enemies only: the bit also
     // means 迷彩 on an ally, whose own official effect is a different prefab.
-    if (this.isEnemy && ((prevFlags ^ this.flags) & UF.STEALTH)) this.ctx.onFlagStatus?.(this, 'stealth', !!(this.flags & UF.STEALTH));
+    if (this.isEnemy && ((prevFlags ^ this.flags) & UF.STEALTH)) {
+      const on = !!(this.flags & UF.STEALTH);
+      this.ctx.onFlagStatus?.(this, 'stealth', on);
+      this.ctx.onFlagFx?.(this, 'stealth', on);   // a talent's own 隐匿 loop beside common_stealth (ENEMY_FLAG_FX)
+    }
     // 迷彩 is its own snapshot bit (snapshot.js flagsOf): the official common_buff_micai_* loop, not 隐匿's.
     if ((prevFlags ^ this.flags) & UF.CAMOU) this.ctx.onFlagStatus?.(this, 'camou', !!(this.flags & UF.CAMOU));
     // a talent loop tied to a snapshot flag (守墓石像's shield loops): ENEMY_FLAG_FX, render/vfx/wiring.js flagFx
@@ -1204,6 +1215,7 @@ export class UnitView {
     this.slide = {
       x1: x, y1: y, sx: this.x, sy: this.y, ux: dx / D, uy: dy / D, D, done: 0, v: v0, a: v0 / T, t: 0, dur: T,
       at, live: at === -Infinity, lx: x, ly: y, ox: 0, oy: 0, run: false, wait: 0, keepFacing: opts.keepFacing === true,
+      unbalance: Number(opts.dur) > 0 ? Number(opts.dur) : 0,
     };
     // the fx shown now (no look-ahead `at`): the 失衡 starts here, so the attack clip ends here too
     if (at === -Infinity) this.interruptAttack();
@@ -1219,6 +1231,19 @@ export class UnitView {
     this._windUpAt = NaN;
     if (this.actor) this.actor.cancelAttack?.();
     if (this.imp) this.imp.dirty = true;
+  }
+
+  /**
+   * The displacement's 失衡 window (the `displace` fx's `dur`, game seconds): a talent loop keyed to the state
+   * (ENEMY_FLAG_FX 'unbalance') runs until it ends. A running longer window is kept, like the sim's `_unbalance`.
+   */
+  _startUnbalance(dur) {
+    if (!this.isEnemy || !(dur > 0)) return;
+    this.unbalanceUntil = Math.max(this.unbalanceUntil, this.gameT + dur);
+    if (!this._unbalanceOn) {
+      this._unbalanceOn = true;
+      this.ctx.onFlagFx?.(this, 'unbalance', true);
+    }
   }
 
   setFacing(f) {
@@ -2048,6 +2073,7 @@ export class UnitView {
         if (!sl.run) {
           sl.run = true; sl.ox = sl.sx - sl.lx; sl.oy = sl.sy - sl.ly;
           this.interruptAttack();                      // the 失衡 begins now: the attack clip it stood for ends here
+          this._startUnbalance(sl.unbalance);
         }
         const step = Math.min(dt, 0.1);                // a hidden tab's catch-up frame must not overshoot
         const v0 = sl.v;
@@ -2062,6 +2088,10 @@ export class UnitView {
         // the clock or the spent velocity lands it on the sampled position
         if (sl.t >= sl.dur - 1e-9 || sl.done >= sl.D - 1e-9 || sl.v <= 1e-9) { this.x = sl.lx; this.y = sl.ly; this.slide = null; }
       }
+    }
+    if (this._unbalanceOn && this.gameT >= this.unbalanceUntil - 1e-9) {
+      this._unbalanceOn = false;
+      this.ctx.onFlagFx?.(this, 'unbalance', false);
     }
     const P = this.P;
     // the cast's clip still on screen: once it played out and the skill is off, the Back model comes back (_skillFacesFront)

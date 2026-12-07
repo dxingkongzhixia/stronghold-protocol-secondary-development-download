@@ -104,6 +104,14 @@ export const ENEMY_BIRTH_FX = Object.freeze({
 /** Enemy talents' loops while a snapshot flag holds, by unit key and flag name (the `UF` bits). */
 export const ENEMY_FLAG_FX = Object.freeze({
   enemy_1387_winshd: Object.freeze({ shield: Object.freeze(['enemy_winshd_buff_01', 'enemy_winshd_buff_02']) }),
+  // 失衡 (UNBALANCE) loops: the displacement's slide carries its game-second duration
+  enemy_1328_cbjedi: Object.freeze({ unbalance: Object.freeze(['weedy_skill_03_buff']) }),
+  // movement loops (the view's MOVE anim)
+  enemy_10043_sailor: Object.freeze({ move: Object.freeze(['enemy_sailor_move']) }),
+  enemy_1158_divman: Object.freeze({ move: Object.freeze(['enemy_divman_2_buff']) }),
+  // 隐匿 loop beside the generic common_stealth
+  enemy_1283_sgkill: Object.freeze({ stealth: Object.freeze(['enemy_sgkill_eye_02']) }),
+  enemy_1283_sgkill_2: Object.freeze({ stealth: Object.freeze(['enemy_sgkill_eye_02']) }),
 });
 /** The identity rotation: the root of a projectile's flying effect (the client parents it to the projectile's body). */
 const ID_ROT = Object.freeze([0, 0, 0, 1]);

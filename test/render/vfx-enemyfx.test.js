@@ -52,4 +52,7 @@ test('every table names an extracted key with a client signal', () => {
   assert.deepEqual(ENEMY_DAMAGE_FX.enemy_1430_lrrook, ['enemy_irrook_hit_01']);
   assert.deepEqual(ENEMY_BIRTH_FX.enemy_10081_mpplai, ['enemy_mpplai_brith_01']);
   assert.deepEqual(ENEMY_FLAG_FX.enemy_1387_winshd.shield, ['enemy_winshd_buff_01', 'enemy_winshd_buff_02']);
+  assert.deepEqual(ENEMY_FLAG_FX.enemy_1328_cbjedi.unbalance, ['weedy_skill_03_buff']);
+  assert.deepEqual(ENEMY_FLAG_FX.enemy_10043_sailor.move, ['enemy_sailor_move']);
+  assert.deepEqual(ENEMY_FLAG_FX.enemy_1283_sgkill.stealth, ['enemy_sgkill_eye_02']);
 });

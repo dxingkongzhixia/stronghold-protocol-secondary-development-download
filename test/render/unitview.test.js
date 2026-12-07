@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installFakePixi, fakeViewCtx } from './fakepixi.js';
 import { presetCamera } from '../../public/js/render/projection.js';
-import { UF } from '../../shared/constants.js';
+import { UF, ANIM } from '../../shared/constants.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ASSETS = JSON.parse(readFileSync(path.join(ROOT, 'data/assets.json'), 'utf8'));
@@ -963,7 +963,7 @@ describe('prep equipment icons', () => {
 });
 
 describe('flag-driven official statuses', () => {
-  const sample = (flags) => ({ x: 5, y: 12, hp: 100, maxHp: 100, sp: 0, spMax: 0, flags, anim: 0, vx: 0 });
+  const sample = (flags, anim = 0) => ({ x: 5, y: 12, hp: 100, maxHp: 100, sp: 0, spMax: 0, flags, anim, vx: 0 });
 
   test('an enemy’s 隐匿 snapshot bit starts / stops the official stealth loop; an ally’s 迷彩 bit does not', () => {
     const calls = [];
@@ -995,5 +995,29 @@ describe('flag-driven official statuses', () => {
     v.sync(sample(UF.SHIELD), 0);
     v.sync(sample(0), 0.1);
     assert.deepEqual(calls, [['shield', true], ['shield', false]]);
+  });
+
+  test('the MOVE anim and the stealth bit drive the same flag-fx hook for an enemy', () => {
+    const calls = [];
+    const v = view({ side: 'enemy', kind: 'enemy', defId: 'enemy_10043_sailor' });
+    v.ctx.onFlagFx = (viewArg, name, on) => calls.push([name, on]);
+    v.sync(sample(0, ANIM.MOVE), 0);
+    v.sync(sample(0, ANIM.IDLE), 0.1);
+    v.sync(sample(UF.STEALTH, ANIM.IDLE), 0.2);
+    v.sync(sample(0, ANIM.IDLE), 0.3);
+    assert.deepEqual(calls, [['move', true], ['move', false], ['stealth', true], ['stealth', false]]);
+  });
+
+  test('a displacement starts the unbalance flag and stops it after its game-second duration', () => {
+    const calls = [];
+    const v = view({ side: 'enemy', kind: 'enemy', defId: 'enemy_1328_cbjedi' });
+    v.ctx.onFlagFx = (viewArg, name, on) => calls.push([name, on]);
+    v.gameT = 0;
+    v.slideTo(7, 10, { dur: 0.8 });
+    v.update(1 / 60, cam(), 0);
+    assert.deepEqual(calls, [['unbalance', true]]);
+    v.gameT = 0.9;
+    v.update(1 / 60, cam(), 0.1);
+    assert.deepEqual(calls, [['unbalance', true], ['unbalance', false]]);
   });
 });
