@@ -346,6 +346,18 @@ describe('the extracted effects (when fx was extracted on this machine)', { skip
     }
     assert.ok(skills > 400, `${skills} skills`);
   });
+  test('owner-loop overrides move a key the index recorded on `targets` (苇草, 凯尔希)', async () => {
+    const { talentBindings, bindable } = await import('../../public/js/render/vfx/talents.js');
+    for (const [u, id, key] of [['char_1020_reed2', 't:1#0', 'reed2_debuff_01'], ['char_1052_kalts2', 'a:Aura#2', 'common_block_01']]) {
+      const b = talentBindings(real, u).find((x) => x.id === id);
+      assert.ok(b, `${u} ${id}`);
+      assert.equal(bindable(b).ok, true, `${u} ${id} is bound`);
+      assert.ok(b.plan.loop.some((e) => e.key === key), `${key} loops on the owner`);
+      assert.ok(!b.plan.targets.some((e) => e.key === key), `${key} no longer waits on targets`);
+      assert.ok(real.prefabs[key]?.looping, `${key} loops`);
+    }
+  });
+
   test('the multi-hit skills get the client\'s hit groups ([uc]skills.ab, client 26-09-13)', () => {
     const groups = (sid, node) => {
       const p = skillPlan(real, ownerOf(sid), sid);

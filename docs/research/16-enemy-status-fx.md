@@ -335,6 +335,25 @@ So the event has no enemy customer today. What was built instead, and why it was
 With no enemy customer, the buff event stays unbuilt; the operator-side gap (§2.2: 84 / 207 bindings) is where the
 remaining work is, and its rows can be solved with the same per-kit / status techniques the enemy pass used.
 
+### 2.20 Operator side, first pass (same day)
+
+The client's tables now cover two operator talents whose loop the index only recorded on `targets`:
+
+- `char_1020_reed2` `t:1#0` → `reed2_debuff_01` — the same key also loops on the owner through 苇草's
+  `PassiveBuffAbility`; `applyLoopOverrides` now strips the key from `plan.targets` as well as `unmapped` before adding
+  the owner loop.
+- `char_1052_kalts2` `a:Aura#2` → `common_block_01` (凯尔希's barrier ring, an owner row recorded beside the targets
+  one).
+
+Operator bindings **84 → 86**, `targets-only` 24 → 22 (with §2.19's `SpRatioToggleChecker`, 极光's `aurora_buff_01`
+loop also starts). All client-side: no sim event, no golden change.
+
+**The `attack` rows were investigated and deliberately left**: the five `when: 'attack'` bindings (克洛丝, 淬羽赫默
+S1–S3, 芬) are `ProbReplaceNextAtkTalent` attack abilities — the client plays their cast / hit rows on the sim's
+`extraAttack` event (`talentfx.fx`), not on every attack. Our kits implement those procs as damage maths without
+emitting `extraAttack`, so the missing piece is a sim event per kit (克洛丝's crit, 淬羽赫默's replaced attack, 芬's S2
+attack), with the usual act3 / default golden update — the next operator batch.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

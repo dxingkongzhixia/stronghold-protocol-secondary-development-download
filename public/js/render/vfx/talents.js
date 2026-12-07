@@ -137,9 +137,14 @@ export const TALENT_LOOP_OVERRIDES = Object.freeze({
   // 深池方阵's DEF aura: the buff is applied to the owner (kitPhalanx auraBuff), the template row is on `targets`
   'enemy_1169_duphlx|t:auraDefup#0': Object.freeze(['enemy_duphx_2_buff']),
   'enemy_1169_duphlx_2|t:auraDefup#0': Object.freeze(['enemy_duphx_2_buff']),
+  // 苇草 S3's holder rows are on `targets`, but the same key loops on the OWNER through 苇草's PassiveBuffAbility (the
+  // talent's own glow): the index de-duplicates by key and kept the target rows
+  'char_1020_reed2|t:1#0': Object.freeze(['reed2_debuff_01']),
+  // 凯尔希's aura ability's `common_block_01` row is the owner's (M3 shield ring), recorded beside the targets row
+  'char_1052_kalts2|a:Aura#2': Object.freeze(['common_block_01']),
 });
 
-/** Move a binding's override loops from `unmapped` into `plan.loop` (TALENT_LOOP_OVERRIDES). */
+/** Move a binding's override loops from `unmapped` / `targets` into `plan.loop` (TALENT_LOOP_OVERRIDES). */
 function applyLoopOverrides(plan, unitKey, id, idx) {
   const keys = TALENT_LOOP_OVERRIDES[`${unitKey}|${id}`];
   if (!keys) return plan;
@@ -147,6 +152,7 @@ function applyLoopOverrides(plan, unitKey, id, idx) {
     const sum = idx?.prefabs?.[key];
     if (!sum) continue;
     plan.unmapped = plan.unmapped.filter((u) => u.key !== key);
+    plan.targets = plan.targets.filter((u) => u.key !== key);
     if (!plan.loop.some((e) => e.key === key)) {
       plan.loop.push({ key, role: 'loop', at: 'owner', loop: !!sum.looping, hold: 'skill', from: 'client:TALENT_LOOP_OVERRIDES' });
     }

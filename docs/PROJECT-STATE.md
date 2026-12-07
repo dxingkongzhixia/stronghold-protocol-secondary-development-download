@@ -63,6 +63,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-07 干员侧首批（**未部署**） | `TALENT_LOOP_OVERRIDES` 扩展为可从 `targets` 挪到 owner 循环，接入 `char_1020_reed2|t:1#0` → `reed2_debuff_01`、`char_1052_kalts2|a:Aura#2` → `common_block_01`；配合 `SpRatioToggleChecker`，极光的 `aurora_buff_01` 也生效。干员绑定 **84 → 86**，`targets-only` 24 → 22，纯客户端、无 golden 变化。`attack` 类 5 条查清：是 `ProbReplaceNextAtkTalent` 的“替换下一次攻击”，客户端靠模拟的 `extraAttack` 事件播放，需要逐 kit 补事件，留到下一批。 |
 | 2026-12-07 白名单 buff 事件评估 + SpRatio（**未部署**） | 计划中的 `['buff', id, key, on]` 事件先做了 checker 审计：4 条 `toggle-no-signal` 里 3 条是 `RangeTileToggleChecker`（仍无解），`mnctpt` 的 `FilterBuffToggleChecker` 依赖本模式不存在的 pirene 场 → **无敌人侧收益，暂不实现**。改为补 `SpRatioToggleChecker`（按 SP 比例判定，极光天赋生效）；并新增“客户端表引用的 prefab 必须在 index 里”的守卫测试——它抓到了刷新后丢失的 `oxi_skill_03_trail_01` / `_hit_01`（已用 `--fx-keys` 补回）。 |
 | 2026-12-07 特效集按当前客户端重抽（**未部署**） | `--fx-set used` 全量重建后替换：**5,514 prefab / 3,951 贴图 / 1,426 网格 / 672 单位 / 681 弹道 / 704 技能**，`set: used`，材质 shader=null 0 个。运行时客户端表 75 个 key 全在；`data` 里 331 个技能 id 只有 `skcom_magic_rage` 缺（客户端本来没有，旧集也没有）；被删 119 个 prefab 无一被引用（都是 `data/chess.json` 已移除干员的死数据）。相对旧集：5,092 个只差 `bundle` 命名、366 个多 `_delayToPlay` 字段、37 个逐字节相同；体积 294 MB → 235 MB。干员特效堆 `fx/<op>/` 未动。 |
 | 2026-12-07 工程债（**未部署**） | `scenes.py` / `regulation_scenes.py` 的依赖也改走 `bundles.find_bundle`（缺依赖记日志跳过）；删掉 `regulation.js` 里被 `REGULATION_EXTRA_KITS` 覆盖的死 `kitMhboar` 与 `blockWeight` 导入；`RENDER_E2E=1` 跑 `elembar.browser.test.js` 3/3 通过，demo 页请求 9 张 `ui/battlecommon` 全 200，冷却截图可见官方回流光环。`index.json` 过期问题用 staging 全量 `--fx-set used` 评估中。 |
