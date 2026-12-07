@@ -1223,8 +1223,8 @@
         "enemy_9008_acbunn": [1,1,0,7429,25879]
       },
       "hooks": [1,24,5856,577,577,1502,1735,4736,126,132,50,45,34,26090,493,7,122,0,1,126,11,7,0],
-      "events": {"atk":692,"bounty":6,"deploy":22,"die":132,"dmg":1635,"engage":13,"fx":287,"heal":275,"layer":11,"rate":96,"skill":95,"spawn":146,"status":523},
-      "fx": {"beam":9,"bombard":31,"bombardShell":31,"burst":7,"camouflage":2,"copy":2,"dp":5,"garrison":8,"lightning":111,"link":1,"lock":34,"lure":3,"scorchBurst":14,"snow":7,"split":4,"storm":7,"summon":2,"talent":1,"tide":5,"wanted":3},
+      "events": {"atk":692,"bounty":6,"deploy":22,"die":132,"dmg":1635,"engage":13,"fx":300,"heal":275,"layer":11,"rate":96,"skill":95,"spawn":146,"status":523},
+      "fx": {"beam":9,"bombard":31,"bombardShell":31,"burst":7,"camouflage":2,"copy":2,"dp":5,"garrison":8,"lightning":111,"link":1,"lock":34,"lure":3,"official":13,"scorchBurst":14,"snow":7,"split":4,"storm":7,"summon":2,"talent":1,"tide":5,"wanted":3},
       "snaps": "a2b4d9e8 609faf43 21991ad6 51d4675b 7b43b688 7c38d686 9039eceb c4aa0fcc ddbb091b 608c0f45 9f2603b7 cedd2f4b 50ba82e8 e0f3f62a 27d780b6 384a39d3 9fa7755c 3c84e5da 7593a536 1410a3d9"
     },
     "roster-019": {
@@ -2078,8 +2078,8 @@
         "enemy_9011_acrefr": [1,0,1,0,5376]
       },
       "hooks": [1,36,6900,794,794,3017,3035,6959,68,191,53,53,0,16759,141,107,167,122,1,73,13,0,5],
-      "events": {"atk":860,"bounty":2,"deploy":34,"die":69,"dmg":3033,"engage":12,"fx":85,"heal":41,"layer":13,"leak":122,"rate":532,"skill":106,"spawn":182,"status":173},
-      "fx": {"aoe":3,"crit":5,"disappear":5,"dodge":5,"dollEnd":4,"garrison":13,"healAoe":6,"hpShare":1,"palsy":8,"reborn":2,"revive":7,"sp":3,"substitute":5,"summon":1,"swap":1,"zone":16},
+      "events": {"atk":860,"bounty":2,"deploy":34,"die":69,"dmg":3033,"engage":12,"fx":88,"heal":41,"layer":13,"leak":122,"rate":532,"skill":106,"spawn":182,"status":173},
+      "fx": {"aoe":3,"crit":5,"disappear":5,"dodge":5,"dollEnd":4,"garrison":13,"healAoe":6,"hpShare":1,"official":3,"palsy":8,"reborn":2,"revive":7,"sp":3,"substitute":5,"summon":1,"swap":1,"zone":16},
       "snaps": "d3ba447b f551253d 733657af 03ee10d0 5ff7564f f0198c6d a0d739b9 2f9dbcfa a2702da1 3784fe0a c81499b4 8702d8e3 4dd1ee7d c3fbdb53 0d7f3f1c f8e7fcdd 4c685fc9 78e33088 2be25bdb 68116965 38e4e39d 2f521bdd 412b7461"
     },
     "roster-034": {
