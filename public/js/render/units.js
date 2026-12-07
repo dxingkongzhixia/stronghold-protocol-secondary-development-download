@@ -1149,6 +1149,8 @@ export class UnitView {
     if (this.isEnemy && ((prevFlags ^ this.flags) & UF.STEALTH)) this.ctx.onFlagStatus?.(this, 'stealth', !!(this.flags & UF.STEALTH));
     // 迷彩 is its own snapshot bit (snapshot.js flagsOf): the official common_buff_micai_* loop, not 隐匿's.
     if ((prevFlags ^ this.flags) & UF.CAMOU) this.ctx.onFlagStatus?.(this, 'camou', !!(this.flags & UF.CAMOU));
+    // a talent loop tied to a snapshot flag (守墓石像's shield loops): ENEMY_FLAG_FX, render/vfx/wiring.js flagFx
+    if (this.isEnemy && ((prevFlags ^ this.flags) & UF.SHIELD)) this.ctx.onFlagFx?.(this, 'shield', !!(this.flags & UF.SHIELD));
     if (this.anim === ANIM.DIE && this.alive) this.die();
     if (this.actor && this.alive) this.actor.setBase(this._baseFromAnim());
   }

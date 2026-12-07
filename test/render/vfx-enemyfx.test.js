@@ -1,0 +1,55 @@
+// test/render/vfx-enemyfx.test.js — the enemy talent effects keyed to a client signal: taking HP damage
+// (ENEMY_DAMAGE_FX), birth (ENEMY_BIRTH_FX) and a snapshot flag (ENEMY_FLAG_FX, the shield loops). The client plays
+// them beside the normal hit / deploy / flag path; no PIXI.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  FxWiring, ENEMY_DAMAGE_FX, ENEMY_BIRTH_FX, ENEMY_FLAG_FX,
+} from '../../public/js/render/vfx/wiring.js';
+
+function wiring(unitKey) {
+  const calls = [];
+  const w = Object.create(FxWiring.prototype);
+  w.ofx = { active: true, time: 0 };
+  w.idx = { generic: {} };
+  w.loops = new Map();
+  w.unitKeyOf = () => unitKey;
+  w.playOn = (key) => { calls.push(key); return { key, stop() { calls.push('stop:' + key); } }; };
+  w.talents = { deployed: () => false };
+  w.skills = { trigger() {}, seen: () => false, auraHit: () => false, status() {} };
+  w.funnels = { damage: () => false };
+  w._pending = () => null; w._inAir = () => false; w.arrived = new Map(); w.pendingHit = new Map();
+  return { w, calls };
+}
+
+test('damage plays an enemy takeDmg effect, birth plays its birth effect', () => {
+  const { w, calls } = wiring('enemy_1430_lrrook');
+  assert.equal(w.damage({ id: 3 }, 'phys', null, 0), false);
+  assert.deepEqual(calls, ['enemy_irrook_hit_01']);
+  const b = wiring('enemy_10081_mpplai');
+  b.w.spawned({ id: 4 });
+  assert.deepEqual(b.calls, ['enemy_mpplai_brith_01']);
+  // a unit outside the tables stays silent
+  const n = wiring('enemy_1007_slime');
+  n.w.damage({ id: 5 }, 'phys', null, 0);
+  n.w.spawned({ id: 5 });
+  assert.deepEqual(n.calls, []);
+});
+
+test('the shield flag starts / stops the enemy shield loops', () => {
+  const { w, calls } = wiring('enemy_1387_winshd');
+  assert.equal(w.flagFx({ id: 6 }, 'shield', true), true);
+  assert.deepEqual(calls, ['enemy_winshd_buff_01', 'enemy_winshd_buff_02']);
+  assert.equal(w.flagFx({ id: 6 }, 'shield', true), true, 'the running loops are reused');
+  assert.equal(calls.length, 2);
+  assert.equal(w.flagFx({ id: 6 }, 'shield', false), true);
+  assert.deepEqual(calls.slice(2), ['stop:enemy_winshd_buff_01', 'stop:enemy_winshd_buff_02']);
+  assert.equal(w.flagFx({ id: 6 }, 'shield', false), false);
+});
+
+test('every table names an extracted key with a client signal', () => {
+  assert.deepEqual(ENEMY_DAMAGE_FX.enemy_1430_lrrook, ['enemy_irrook_hit_01']);
+  assert.deepEqual(ENEMY_BIRTH_FX.enemy_10081_mpplai, ['enemy_mpplai_brith_01']);
+  assert.deepEqual(ENEMY_FLAG_FX.enemy_1387_winshd.shield, ['enemy_winshd_buff_01', 'enemy_winshd_buff_02']);
+});

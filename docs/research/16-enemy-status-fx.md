@@ -165,6 +165,20 @@ standing and a toggle while its checker holds), removing the `unmapped` row:
 **31 → 26** (the extra loop rows on already-bound toggle bindings are fixed too). `test/render/vfx-talents.test.js`
 locks the conditional-row promotion.
 
+### 2.9 Damage / birth / shield signals (sixth batch, same day)
+
+Three more enemy talents have a clear client signal but no drivable plan row; each gets a small explicit table:
+
+| table | unit | effect | signal |
+|---|---|---|---|
+| `ENEMY_DAMAGE_FX` | `enemy_1430_lrrook` | `enemy_irrook_hit_01` | taking HP damage (`wiring.damage`) |
+| `ENEMY_BIRTH_FX` | `enemy_10081_mpplai` | `enemy_mpplai_brith_01` | birth (`wiring.spawned`) |
+| `ENEMY_FLAG_FX` | `enemy_1387_winshd` | `enemy_winshd_buff_01` / `_02` | `UF.SHIELD` (shield loops) |
+
+`UnitView.sync` calls `ctx.onFlagFx(v, 'shield', on)` on the snapshot bit; `wiring.flagFx` starts / stops the loops
+like a status loop. Tests: `test/render/vfx-enemyfx.test.js` (damage / birth / shield, table contents) and the shield
+case in `test/render/unitview.test.js`.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.
@@ -181,9 +195,10 @@ locks the conditional-row promotion.
 1. **Enemy own attack rows** 295 / 350: an audit of `data/enemies.json` × `index.units` finds 105 with attack rows, **122 combat-only** (their blocked melee blow already plays the mode's `combat` — no gap), and **22 with neither**. Of those 22, most are specials with no normal attack or whose hit is a skill/talent already bound; the real remaining candidates need the per-unit pass, not a blanket fallback.
 2. **Enemy talents** 194 / 262 bindings: the §2.6 pass binds eight `no-trigger-signal` entries (181 → 189, 11 → 3),
    §2.8 binds six more passive loop bindings (189 → 194, `unmapped` 31 → 26); the 26 `unmapped` / 25 `no-effects` /
-   9 `targets-only` / 5 `toggle-no-signal` remain (six of the `unmapped` rows are death bursts now played by
-   `ENEMY_DEATH_FX`, §2.5 — the static count does not see the table). The next step is per-unit signal work (a kit
-   `fx` or a status the client sees), not a blanket `when:null` rule.
+   9 `targets-only` / 5 `toggle-no-signal` remain. Explicit runtime tables now play 10 of the `unmapped` rows
+   (`ENEMY_DEATH_FX` 6, `ENEMY_DAMAGE_FX` / `ENEMY_BIRTH_FX` / `ENEMY_FLAG_FX` 4) even though the static coverage
+   count does not see them; the rest need per-unit signal work (a kit `fx` or a status the client sees), not a blanket
+   `when:null` rule.
 3. **3 skills absent from the index**: `enemy_1174_duholy` / `_2` `flame`, `enemy_9023_acdums` `skill` — audited: the units have no skill nodes in the index (their data lists a skill the prefab does not carry). The visuals are already owned by other entries: duholy's `flame` is the passive `refracting` talent loop `enemy_dushdo_2_buff_01` (`talent:passive`), and acdums' skill is its common abilities (`enemy_acdums_a_skill_start`, `_b_skill_start`, `_a_skill_start_2`). No missing effect; the coverage tool's `enemy-skill` label is a data/prefab classification difference. Keep as a note rather than an extraction.
 4. ~~**迷彩**: split it from 隐匿 (a separate `UF` bit or a status event), map `common_buff_micai_01..03`, and keep
    the ally's see-through alpha; do not reuse `common_stealth`.~~ **Done in §2.7** (`UF.CAMOU` + `common_buff_micai_01`).
@@ -197,7 +212,7 @@ locks the conditional-row promotion.
 
 - `public/js/render/vfx/skills.js` — `EFFECT_USE_OVERRIDES`, `place`
 - `public/js/render/vfx/talents.js` — `TALENT_WHEN_OVERRIDES` (no-`when` general abilities in their modes), `TALENT_LOOP_OVERRIDES`
-- `public/js/render/vfx/wiring.js` — `ELEMENT_TYPES`, `ENEMY_DEATH_FX`, `damage`, `simFx('burst')`, `death`
+- `public/js/render/vfx/wiring.js` — `ELEMENT_TYPES`, `ENEMY_DEATH_FX`, `ENEMY_DAMAGE_FX`, `ENEMY_BIRTH_FX`, `ENEMY_FLAG_FX`, `damage`, `spawned`, `flagFx`, `simFx('burst')`, `death`
 - `public/js/render/units.js` — stealth flag → `ctx.onFlagStatus` in `sync`; camou bit → the same; the see-through alpha
 - `public/js/render/app.js` — `ctx.onFlagStatus`
 - `shared/constants.js` — `UF.CAMOU`
@@ -205,4 +220,4 @@ locks the conditional-row promotion.
 - `public/js/render/style.js` — the camou status icon
 - `tools/local-extract/fx.py` — `FX_GENERIC.element` / `elementBurst`, `status.camou`
 - `public/assets/local/fx/{index.json,prefabs/common_*damage*,tex/…}` — the extracted official prefabs
-- `test/render/vfx-element.test.js`, `test/render/vfx-skills.test.js`, `test/render/vfx-talents.test.js`, `test/render/vfx-deathfx.test.js`, `test/render/unitview.test.js`
+- `test/render/vfx-element.test.js`, `test/render/vfx-skills.test.js`, `test/render/vfx-talents.test.js`, `test/render/vfx-deathfx.test.js`, `test/render/vfx-enemyfx.test.js`, `test/render/unitview.test.js`

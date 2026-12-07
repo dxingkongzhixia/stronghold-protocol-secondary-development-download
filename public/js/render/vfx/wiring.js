@@ -90,6 +90,21 @@ export const ENEMY_DEATH_FX = Object.freeze({
   enemy_10138_xdsnow: Object.freeze(['enemy_xdsnow_die_01']),
   enemy_10156_mncrer: Object.freeze(['enemy_mncrer_die_start']),
 });
+
+/** Enemy talents' one-shot effects on taking HP damage, by unit key (the index row is a conditional `takeDmg` aura). */
+export const ENEMY_DAMAGE_FX = Object.freeze({
+  enemy_1430_lrrook: Object.freeze(['enemy_irrook_hit_01']),
+});
+
+/** Enemy talents' effects on birth, by unit key (a `brith`/birth trigger the index cannot place). */
+export const ENEMY_BIRTH_FX = Object.freeze({
+  enemy_10081_mpplai: Object.freeze(['enemy_mpplai_brith_01']),
+});
+
+/** Enemy talents' loops while a snapshot flag holds, by unit key and flag name (the `UF` bits). */
+export const ENEMY_FLAG_FX = Object.freeze({
+  enemy_1387_winshd: Object.freeze({ shield: Object.freeze(['enemy_winshd_buff_01', 'enemy_winshd_buff_02']) }),
+});
 /** The identity rotation: the root of a projectile's flying effect (the client parents it to the projectile's body). */
 const ID_ROT = Object.freeze([0, 0, 0, 1]);
 
@@ -1376,6 +1391,10 @@ export class FxWiring {
     // an element gauge fill ('dmg' typed by its element: a rider, a 灼燃 tick …) is no hit of the attack and no damage
     // taken in the skills' sense (the sim's TAKE_DAMAGE skips it too)
     const hpHit = type == null || HP_TYPES.has(type);
+    // an enemy talent's own effect on taking HP damage (ENEMY_DAMAGE_FX; the index row is a conditional takeDmg aura)
+    if (hpHit) {
+      for (const key of ENEMY_DAMAGE_FX[this.unitKeyOf(v)] || []) this.playOn(key, v, {});
+    }
     // an element gauge fill draws the official element hit on the unit (the client's common_*damage_hit; the numbers
     // stay, the procedural spark is suppressed by the caller when this returns true)
     if (!hpHit && ELEMENT_TYPES.has(type)) {
@@ -1523,6 +1542,30 @@ export class FxWiring {
     return !!h;
   }
 
+  /**
+   * A snapshot-flag-driven talent loop (ENEMY_FLAG_FX): e.g. 守墓石像's shield loops while `UF.SHIELD` holds. The
+   * flag bits have no buff status event; UnitView.sync calls this from `ctx.onFlagFx`.
+   */
+  flagFx(v, name, on) {
+    if (!v || !this.idx) return false;
+    const keys = ENEMY_FLAG_FX[this.unitKeyOf(v)]?.[name];
+    if (!keys) return false;
+    const id = v.id ?? v.info?.id;
+    const slot = `${id}|flag:${name}`;
+    const prev = this.loops.get(slot);
+    if (!on) { if (prev) { prev.stop(); this.loops.delete(slot); } return !!prev; }
+    if (!this.ofx.active) return false;
+    if (prev && prev.alive) return true;
+    const hs = [];
+    for (const key of keys) {
+      const h = this.playOn(key, v, { follow: true, loop: true, important: true });
+      if (h) hs.push(h);
+    }
+    if (!hs.length) return false;
+    this.loops.set(slot, { alive: true, effect: hs[0].effect, stop: () => { for (const h of hs) h.stop(); } });
+    return true;
+  }
+
   /** Stop every loop of a unit (it died / left): its status loops, its skill / charge loops, the skills' loops on it. */
   release(v) {
     const id = v?.id ?? v?.info?.id;
@@ -1634,7 +1677,9 @@ export class FxWiring {
    */
   spawned(v) {
     if (!v || !this.idx) return false;
-    return this.talents.deployed(v);
+    let drew = this.talents.deployed(v);
+    for (const key of ENEMY_BIRTH_FX[this.unitKeyOf(v)] || []) if (this.playOn(key, v, {})) drew = true;
+    return drew;
   }
 
   /** Battle reset. */

@@ -63,6 +63,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-07 敌人受击 / 出生 / 护盾特效（**未部署**） | 新增 `ENEMY_DAMAGE_FX`（lrrook 受击 `enemy_irrook_hit_01`）、`ENEMY_BIRTH_FX`（mpplai 出生 `enemy_mpplai_brith_01`）、`ENEMY_FLAG_FX`（winshd 护盾 `enemy_winshd_buff_01/02`，由快照 `UF.SHIELD` 驱动）；`UnitView.sync` 增加 `ctx.onFlagFx`。新增 `test/render/vfx-enemyfx.test.js` + unitview 护盾 flag 用例。 |
 | 2026-12-07 敌人被动天赋循环（**未部署**） | `TALENT_LOOP_OVERRIDES`：把被动 / toggle 天赋里被标成 `unmapped` conditional 的持续循环接回 plan：axetro 攻击光环、csdcr 攻速、hlchgr 属性存储、uacann / uashld 额外效果、ymkilr 隐匿眼睛；死亡特效表补 `enemy_10156_mncrer`。敌人天赋绑定 **189 → 194**，`unmapped` **31 → 26**。`test/render/vfx-talents.test.js` 加 conditional 行提升回归。 |
 | 2026-12-07 敌人死亡特效（**未部署**） | `ENEMY_DEATH_FX`：把索引里 5 条 `unmapped`（ON_OWNER_KILLED / die 动作）的敌人天赋死亡特效接到 `wiring.death`，在通用 / 覆盖死亡特效之后于本体播放：lysyta / lysytb、hummbd、xdsnow。新增 `test/render/vfx-deathfx.test.js`。 |
 | 2026-12-07 敌人无 `when` 天赋 / 能力接入（**已部署**，`f340baa49ae6`） | `TALENT_WHEN_OVERRIDES`：提取器没有 `when` 字段的常驻能力改为 `passive` 绑定（按 mode 开关），接入 lslime 灼热光环、wlfmster 恐惧光环、ftzlc 燃烧、acpupp 变身、blkswb 重生、lifbos / jakill 解放开场共 8 条；敌人天赋绑定 **181 → 189**，`no-trigger-signal` **11 → 3**（只剩 acdums 三个模式攻击，不是常驻状态）。`test/render/vfx-talents.test.js` 加回归。 |

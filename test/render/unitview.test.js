@@ -987,4 +987,13 @@ describe('flag-driven official statuses', () => {
     v.sync(sample(0), 0.1);
     assert.deepEqual(calls, [['camou', true], ['camou', false]]);
   });
+
+  test('an enemy’s shield bit drives the flag-fx hook', () => {
+    const calls = [];
+    const v = view({ side: 'enemy', kind: 'enemy', defId: 'enemy_1387_winshd' });
+    v.ctx.onFlagFx = (viewArg, name, on) => calls.push([name, on]);
+    v.sync(sample(UF.SHIELD), 0);
+    v.sync(sample(0), 0.1);
+    assert.deepEqual(calls, [['shield', true], ['shield', false]]);
+  });
 });
