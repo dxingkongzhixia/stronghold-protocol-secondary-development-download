@@ -433,6 +433,37 @@ enemy while they last. Sorted/deduplicated like the exact keys; the guard test c
 
 Both ride the display list through their prefixes; nothing else changes, golden 16/16.
 
+### 2.27 Operator `unmapped` audit: 111 rows (same day)
+
+`talentBindings`'s `unmapped` rows for operators, counted by the index's reason:
+
+| class | rows | verdict |
+|---|---:|---|
+| `conditional` (a buff template's own condition) | 91 | the client cannot evaluate it; needs a sim moment per kit |
+| `tick` (a periodic effect) | 5 | 1 done below; the rest have no buff carrier in the sim |
+| `hit-no-attack` | 3 | no attack row to hang on (弩/延迟类) |
+| `after-end` | 1 | 流明's heal-end effect, no sim end event |
+| `other` | 3 | 年/赫拉格-style resistance rows the index cannot classify |
+| `tiles` / `path` | 2 | 戴菲恩's range/tile effects (no range object) |
+| **already a generic status** | **6** | drawn today: 星熊 `buff_stun`, 涟漪 `common_levitate_01`, 初雪 `buff_cold`, 陨星 `buff_defdown` ×3 |
+| **total** | **111** (56 units) | |
+
+Implemented from it: 涟漪's mark now plays `aroma_skill_02_hit_02` through `b.fx('official')` at the moment she marks an
+enemy (the client row is a one-shot under an aura's tick; a loop would repeat it wrongly). The golden moves in
+`events.fx` only (`official` +3 in one scenario).
+
+For the `conditional` rows the path is the one the enemy pass used: find the kit's buff/event for the talent (the
+`alga:aura:` / `pasngr:enhance:` pattern), add it to `FX_BUFF_KEYS` (or emit `officialKey` at the moment), then the
+table. The rows listed here are the work queue; no blanket `when: null` rule.
+
+
+
+- 阿勒黛 `char_4245_alga` `t:1#0` / `t:1#1` → `alga_buff`: the kit's `alga:aura:<id>` on the allies it buffs.
+- 远牙 `char_472_pasngr` `t:1#0` → `pasngr_beidong_buff_01`: the 机理分析 mark, the kit's `pasngr:enhance:<id>` on the
+  enemy it hits (HP ≥ 80 %), refreshed while the talent's damage bonus applies.
+
+Both ride the display list through their prefixes; nothing else changes, golden 16/16.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

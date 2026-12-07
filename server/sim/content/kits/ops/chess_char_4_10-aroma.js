@@ -39,6 +39,8 @@ export default withDefaults({
           if (c.source !== unit || !c.dmg.isAttack || e.side !== 'enemy' || e.findBuff(AROMA_MARK)) return;
           battle.addBuff(e, { key: AROMA_MARK, source: unit });
           unit.mem.bubbled.add(e.id);
+          // her skill-2 hit effect (`aroma_skill_02_hit_02`, the client's one-shot under the AuraAbility's tick) at the mark
+          battle.fx('official', { x: e.x, y: e.y, id: e.id, officialKey: 'aroma_skill_02_hit_02' });
           c.dmg.mul *= num(t0.damage_scale, 1.1);
           if (battle.applyStatus(e, 'levitate', { duration: num(t0.levitate_duration, 2.5), source: unit })) battle.fx('levitate', { x: e.x, y: e.y, id: e.id });
         }, { owner: unit });
