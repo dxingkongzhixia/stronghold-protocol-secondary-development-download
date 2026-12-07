@@ -484,7 +484,7 @@
       ],
       "enemies": {"enemy_1229_darmy":[10,10,0,0,62899],"enemy_1229_darmy_2":[7,7,0,0,57658],"enemy_1275_dwlock_2":[3,3,0,7923,62899],"enemy_5601_entlec":[1,1,0,0,3088]},
       "hooks": [1,13,2518,145,145,218,400,131,21,22,7,7,56,4466,0,5,21,0,1,64,0,2,0],
-      "events": {"atk":153,"deploy":10,"die":22,"dmg":251,"engage":4,"fx":75,"rate":12,"skill":16,"spawn":32,"status":5},
+      "events": {"atk":153,"deploy":10,"die":22,"dmg":251,"engage":4,"fx":75,"rate":12,"skill":16,"spawn":32,"status":6},
       "fx": {"anchor":2,"aoe":1,"beam":3,"burst":2,"candle":1,"coin":4,"downed":1,"ember":1,"explode":1,"revive":3,"splash":56},
       "snaps": "7aa83de6 a47fc6ab 1689e943 01f0edf7 f10d6e6f 206265cd 0bf64e08 59fba33c 565926df"
     },
@@ -711,7 +711,7 @@
       ],
       "enemies": {"enemy_1006_shield_3":[3,3,0,3203,388178],"enemy_1043_zomsbr":[23,23,0,566,200413],"enemy_1402_tgshd_2":[4,4,0,4165,168210]},
       "hooks": [1,8,2363,434,434,771,771,5625,32,32,14,12,225,4865,28,13,30,0,1,41,0,0,0],
-      "events": {"atk":527,"deploy":8,"die":32,"dmg":767,"engage":8,"fx":313,"rate":41,"skill":26,"spawn":38,"status":124},
+      "events": {"atk":527,"deploy":8,"die":32,"dmg":767,"engage":8,"fx":313,"rate":41,"skill":26,"spawn":38,"status":125},
       "fx": {"aoe":5,"buff":2,"counter":3,"displace":43,"expose":245,"reload":1,"ripple":9,"sermon":1,"shield":3,"substitute":1},
       "snaps": "6eafa13a d5bc0ee2 e8180170 54800a40 b88f4327 cfdd7a2c 40badbb1 694df11d"
     },
@@ -1263,7 +1263,7 @@
       ],
       "enemies": {"enemy_1116_liprr_2":[10,10,0,0,112320],"enemy_1119_vofsd":[5,5,0,0,82368],"enemy_1121_lifbos_2":[3,3,0,0,112320]},
       "hooks": [1,10,2206,179,179,297,534,789,19,20,9,6,0,4683,252,0,18,0,1,64,0,0,0],
-      "events": {"atk":184,"deploy":10,"die":20,"dmg":297,"engage":5,"fx":11,"rate":3,"skill":15,"spawn":26,"status":106},
+      "events": {"atk":184,"deploy":10,"die":20,"dmg":297,"engage":5,"fx":11,"rate":3,"skill":15,"spawn":26,"status":107},
       "fx": {"anchor":2,"aoe":1,"ember":1,"overload":1,"sleep":1,"wake":5},
       "snaps": "0cc5ddfa 7aa4e285 00df0816 5a575e24 1f495d1b d2da6a84 2405dfc7 d6251410"
     },
@@ -1360,7 +1360,7 @@
         "enemy_1208_msfji": [3,0,3,0,123]
       },
       "hooks": [1,13,2809,186,186,651,649,710,67,70,29,29,0,8905,102,14,67,3,1,72,0,0,2],
-      "events": {"atk":299,"deploy":10,"die":67,"dmg":649,"engage":8,"fx":138,"leak":3,"rate":114,"skill":58,"spawn":78,"status":226},
+      "events": {"atk":299,"deploy":10,"die":67,"dmg":649,"engage":8,"fx":138,"leak":3,"rate":114,"skill":58,"spawn":78,"status":227},
       "fx": {"aoe":11,"crit":7,"dodge":2,"dp":2,"sp":2,"substitute":2,"summon":21,"swap":2,"weightless":2,"zone":87},
       "snaps": "0133c18d 9498a3b8 4b6be971 c3e0f745 c736e7e4 bc649456 6154baf0 6f8210ea f4698480 1e0ba007"
     },
