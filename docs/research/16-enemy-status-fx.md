@@ -369,7 +369,7 @@ Six rows already have a sim moment; the only missing piece was the status key th
 - 蓝毒 `char_129_bluep` `t:1#0` → `buff_poison`: her poison uses the generic `status: 'poison'` (was a visible buff with
   a per-source key, so the client showed no poison loop and an odd HUD icon).
 
-Audited as **already drawn** (no code): 拉普兰德's `silence` (the trait's `onHitStatus`) → `buff_silence`; 芙兰卡's
+Audited as **already drawn** (no code): 拉普兰德's `silence` (the trait's `onHitStatus`) → `buff_silence`; 山's
 `weaken` (her kit's `status: 'weaken'`) → `buff_weak`.
 
 The two new keys are in `EXTRA_STATUS_LOOPS` (`aostaBleed`, `ethanPoison`); the static coverage counters do not see
@@ -378,7 +378,7 @@ operators, so the corpus is unchanged.
 
 ### 2.22 Ally auras — attempted, reverted (same day)
 
-The next `targets-only` candidates were the ally auras (新约能天使 铳弹协约, 提提 精力充沛, 幽灵鲨 深海猎手 HP): the loop
+The next `targets-only` candidates were the ally auras (新约能天使 铳弹协约, 缇缇 精力充沛, 幽灵鲨 深海猎手 HP): the loop
 belongs on the *allies* the aura buffs. Two attempts, both reverted:
 
 1. **`status` on the aura buff** changed real gameplay — the doll-switch clean-up (`professions.js`, "切换时会清除自身
@@ -422,13 +422,13 @@ pattern for the remaining aura-family rows (`akkord`, `angel2`, `pasngr`, …) t
 Two operator rows hang on a buff whose key carries its source (`texas2:drizzleDot:<id>`, `udflow:dot:<id>`), which an
 exact whitelist cannot match. A `FX_BUFF_KEYS` entry ending with `:` is now a **prefix**: `fxBuffView` matches
 `key.startsWith(entry)` and the snapshot carries the *entry* (`udflow:dot:`), which is the client table's key — so
-缄默德克萨斯's S1 hit DoT (`texas2_skill_01_hit_buff`) and 隐现's talent DoT (`udflow_debuff_01`) loop on every affected
+缄默德克萨斯's S1 hit DoT (`texas2_skill_01_hit_buff`) and 深巡's talent DoT (`udflow_debuff_01`) loop on every affected
 enemy while they last. Sorted/deduplicated like the exact keys; the guard test checks the table and the prefabs for both.
 
-### 2.26 Two more prefix users: 阿勒黛's aura and 远牙's mark (same day)
+### 2.26 Two more prefix users: `char_4245_alga`'s aura and 异客's mark (same day)
 
-- 阿勒黛 `char_4245_alga` `t:1#0` / `t:1#1` → `alga_buff`: the kit's `alga:aura:<id>` on the allies it buffs.
-- 远牙 `char_472_pasngr` `t:1#0` → `pasngr_beidong_buff_01`: the 机理分析 mark, the kit's `pasngr:enhance:<id>` on the
+- `char_4245_alga` `t:1#0` / `t:1#1` → `alga_buff`: the kit's `alga:aura:<id>` on the allies it buffs.
+- 异客 `char_472_pasngr` `t:1#0` → `pasngr_beidong_buff_01`: the 机理分析 mark, the kit's `pasngr:enhance:<id>` on the
   enemy it hits (HP ≥ 80 %), refreshed while the talent's damage bonus applies.
 
 Both ride the display list through their prefixes; nothing else changes, golden 16/16.
@@ -443,13 +443,13 @@ Both ride the display list through their prefixes; nothing else changes, golden 
 | `tick` (a periodic effect) | 5 | 1 done below; the rest have no buff carrier in the sim |
 | `hit-no-attack` | 3 | no attack row to hang on (弩/延迟类) |
 | `after-end` | 1 | 流明's heal-end effect, no sim end event |
-| `other` | 3 | 年/赫拉格-style resistance rows the index cannot classify |
+| `other` | 3 | resistance rows the index cannot classify |
 | `tiles` / `path` | 2 | 戴菲恩's range/tile effects (no range object) |
-| **already a generic status** | **6** | drawn today: 星熊 `buff_stun`, 涟漪 `common_levitate_01`, 初雪 `buff_cold`, 陨星 `buff_defdown` ×3 |
+| **already a generic status** | **6** | drawn today: 古米 `buff_stun`, 阿罗玛 `common_levitate_01`, 灵知 `buff_cold`, `char_340_shwaz` `buff_defdown` ×3 |
 | **total** | **111** (56 units) | |
 
-Implemented from it: 涟漪's mark now plays `aroma_skill_02_hit_02` through `b.fx('official')` at the moment she marks an
-enemy (the client row is a one-shot under an aura's tick; a loop would repeat it wrongly). The golden moves in
+Implemented from it: 阿罗玛's mark now plays `aroma_skill_02_hit_02` through `b.fx('official')` at the moment she marks
+an enemy (the client row is a one-shot under an aura's tick; a loop would repeat it wrongly). The golden moves in
 `events.fx` only (`official` +3 in one scenario).
 
 For the `conditional` rows the path is the one the enemy pass used: find the kit's buff/event for the talent (the
@@ -462,67 +462,20 @@ table. The rows listed here are the work queue; no blanket `when: null` rule.
 |---|---:|---|
 | `token_10005_mgllan_drone1/2/3` | 3 | the drone copies an operator; the sim has no S3 buff on it (`token_mgllan_skill_03_buff_02`) |
 | `token_10030_mlyss_wtrman` | 5 | the `_c1_to_c0` / `_c2_to_c0` / `_c3_to_c0` rows are stage transitions; the sim tracks stolen stats, not the c-tiers |
-| `token_10026_bgsnow_subbow` | 1 | 初雪's subbow DEF-down talent is not implemented (the sim's only `defDown` is an enemy kit) |
+| `token_10026_bgsnow_subbow` | 1 | the subbow's DEF-down talent is not implemented (the sim's only `defDown` is an enemy kit) |
 | `token_10020_ling_soul3` | 2 | 令's souls are not modelled (their reborn start / die effects have no moment) |
 | `token_10017_skadi2_dedant` | 1 | the conditional aura from §2.15 (targets-only, no buff in the sim) |
 
-No table-only win exists in the batch; these are kit tickets. Two operator rows did have a sim buff and are wired below.
+No table-only win exists in the batch; these are kit tickets.
 
-### 2.29 Two more display-list users: 诗怀雅's module stacks and 焰尾's evade (same day)
+### 2.29 Two more display-list users: 琳琅诗怀雅's module stacks and 焰尾's evade (same day)
 
-- 诗怀雅 `char_1033_swire2` `a:Trait#1` → `swire2_buff_01_start` / `_02`: the kit's `trait:swire2_module` stack
+- 琳琅诗怀雅 `char_1033_swire2` `a:Trait#1` → `swire2_buff_01_start` / `_02`: the kit's `trait:swire2_module` stack
   buff (MER-Y, up to 5).
 - 焰尾 `char_420_flamtl` `t:1#0` → `flamtl_buff_01` (loop) — the kit's `flamtl:evade` state — and its one-shot
   `flamtl_flash_01` plays through `b.fx('official')` at the cast that grants it.
 
 Both prefabs loop except the flash, which is why that one is a `officialKey` play instead of a snapshot entry.
-
-
-
-`talentBindings`'s `unmapped` rows for operators, counted by the index's reason:
-
-| class | rows | verdict |
-|---|---:|---|
-| `conditional` (a buff template's own condition) | 91 | the client cannot evaluate it; needs a sim moment per kit |
-| `tick` (a periodic effect) | 5 | 1 done below; the rest have no buff carrier in the sim |
-| `hit-no-attack` | 3 | no attack row to hang on (弩/延迟类) |
-| `after-end` | 1 | 流明's heal-end effect, no sim end event |
-| `other` | 3 | 年/赫拉格-style resistance rows the index cannot classify |
-| `tiles` / `path` | 2 | 戴菲恩's range/tile effects (no range object) |
-| **already a generic status** | **6** | drawn today: 星熊 `buff_stun`, 涟漪 `common_levitate_01`, 初雪 `buff_cold`, 陨星 `buff_defdown` ×3 |
-| **total** | **111** (56 units) | |
-
-Implemented from it: 涟漪's mark now plays `aroma_skill_02_hit_02` through `b.fx('official')` at the moment she marks an
-enemy (the client row is a one-shot under an aura's tick; a loop would repeat it wrongly). The golden moves in
-`events.fx` only (`official` +3 in one scenario).
-
-For the `conditional` rows the path is the one the enemy pass used: find the kit's buff/event for the talent (the
-`alga:aura:` / `pasngr:enhance:` pattern), add it to `FX_BUFF_KEYS` (or emit `officialKey` at the moment), then the
-table. The rows listed here are the work queue; no blanket `when: null` rule.
-
-
-
-- 阿勒黛 `char_4245_alga` `t:1#0` / `t:1#1` → `alga_buff`: the kit's `alga:aura:<id>` on the allies it buffs.
-- 远牙 `char_472_pasngr` `t:1#0` → `pasngr_beidong_buff_01`: the 机理分析 mark, the kit's `pasngr:enhance:<id>` on the
-  enemy it hits (HP ≥ 80 %), refreshed while the talent's damage bonus applies.
-
-Both ride the display list through their prefixes; nothing else changes, golden 16/16.
-
-### 2.30 The `conditional` queue (91 rows): two sure pairs, the rest need kit semantics (same day)
-
-The queue is 54 units; for each the client key is a buff template's own visual on a specific node. Pairing them with the
-kit's buffs by name gives candidates, but most stay ambiguous — e.g. 夕's `dusk_buff_03_*` are her S3 realm effects while
-the kit's `dusk:realm` is the kill-stack talent; 号角's `horn_buff_01_start_front` is the fortress talent while
-`horn:overload` is the S3 state. Wiring those would put the wrong art on the wrong moment, so they stay open until the
-kit's own record names the same thing.
-
-Two pairs are exact (same talent/node, and the prefab loops):
-
-- 涤墨 `char_4194_rmixer` `t:1#0` → `rmixer_buff_01`: the kit's `rmixer:t1` (扫尘迎风雪 stacks, 10 s × 3).
-- 派派 `char_4139_papyrs` `t:1#0` → `papyrs_skill1_buff_01`: the shield her heal grants **while skill 1 is active**; an
-  inert `papyrs:s1` marker rides the shield (the shield buff itself is untouched, so the cleanse rules stay theirs).
-
-The rest of the queue is a per-kit reading job with the notes in this section; no blanket mapping.
 
 ## 3. Verification
 

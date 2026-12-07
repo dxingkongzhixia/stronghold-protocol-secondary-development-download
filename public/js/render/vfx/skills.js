@@ -1437,18 +1437,23 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'titi:vigor': Object.freeze(['common_full_of_energy_buff_02']),
   // 规程 深池暗影领主's GlobalAuraAbility: the aura loop on the other enemies
   'dklord:aura': Object.freeze(['enemy_dklord_buff_01', 'enemy_dklord_buff_02']),
-  // 缄默德克萨斯 S1's hit DoT and 隐现's talent DoT (per-source keys: FX_BUFF_KEYS carries the prefix)
+  // 缄默德克萨斯 S1's hit DoT and 深巡's talent DoT (per-source keys: FX_BUFF_KEYS carries the prefix)
   'texas2:drizzleDot:': Object.freeze(['texas2_skill_01_hit_buff']),
   'udflow:dot:': Object.freeze(['udflow_debuff_01']),
-  // 阿勒黛's ally aura and 远牙's 机理分析 mark on the enemy (per-source keys)
+  // 阿勒黛's ally aura and 异客's 机理分析 mark on the enemy (per-source keys)
   'alga:aura:': Object.freeze(['alga_buff']),
   'pasngr:enhance:': Object.freeze(['pasngr_beidong_buff_01']),
   // 诗怀雅's module trait stacks and 焰尾's evade state
   'trait:swire2_module': Object.freeze(['swire2_buff_01_start', 'swire2_buff_01_start_02']),
   'flamtl:evade': Object.freeze(['flamtl_buff_01']),
-  // 派派's skill-1 shield marker on the healed ally and 涤墨's talent-1 stacks on herself
+  // 莎草's skill-1 shield marker on the healed ally and 信仰搅拌机's talent-1 stacks on herself
   'papyrs:s1': Object.freeze(['papyrs_skill1_buff_01']),
   'rmixer:t1': Object.freeze(['rmixer_buff_01']),
+  // 异客's 孤卒 state (owner loop) and 阿斯卡纶's second talent (shadow ASPD on a high tile)
+  'pasngr:lone': Object.freeze(['pasngr_beidong_buff_02']),
+  'talent:ascln_shadow': Object.freeze(['ascln_buff_01']),
+  // the engine's `resist` status (寒檀's born-buff resistance and other resistance rows): one loop per carrier
+  resist: Object.freeze(['common_ resistance_01']),
 });
 
 /**
