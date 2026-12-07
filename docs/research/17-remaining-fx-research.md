@@ -151,6 +151,20 @@ The first (buggy) full run measured: 672 units / 681 projectiles / 704 skills / 
 shader, and 5,430 prefab files differing from the repository only in their `bundle` field (logical name → hashed name).
 The 19 "removed" operators are not in `data/chess.json` at all — dead entries accumulated by earlier runs, not a loss.
 
+A third defect surfaced once the generic branch ran: `FX_GENERIC['elementBurst']['erosion']` is
+`common_waterElementExplosion` (mixed case) while the client's containers, the files and the runtime are lower-case, so
+the key was skipped (`skip (no such effect prefab)`). `wanted` is now normalised to the client's lower-case key when
+one exists, and a full run is labelled by its selection (`set: used`) instead of `units`.
+
+**Adopted 2026-12-07** after the fixes (`5,514 prefabs / 3,951 textures / 1,426 meshes / 672 units / 681 projectiles /
+704 skills`, `set: used`, 0 null-shader materials): the 75 keys the client's own tables name (enemy death / damage /
+birth / flag, the extra status loops, the talent loop and use overrides, every generic map) are all present, all 331
+skill ids of `data/*.json` resolve except `skcom_magic_rage` (which the client has no prefab for, and the old set did
+not have either), and none of the 119 removed prefabs is referenced. Against the old set: 5,092 prefabs differ only in
+`bundle` naming, 366 gain one field (`_delayToPlay`), 37 are byte-identical. The old set and its `data/local-fx.json`
+were backed up outside the repository before the swap (git holds them anyway); the per-operator `fx/<op>/` piles are
+not part of this batch and were left untouched.
+
 ## 6. Already closed by audit (no action)
 
 - **22 enemies with no attack / combat row**: every one is `applyWay: NONE` (no normal attack); no missing effect.

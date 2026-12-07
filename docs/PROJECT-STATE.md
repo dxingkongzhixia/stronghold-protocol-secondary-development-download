@@ -63,6 +63,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-07 特效集按当前客户端重抽（**未部署**） | `--fx-set used` 全量重建后替换：**5,514 prefab / 3,951 贴图 / 1,426 网格 / 672 单位 / 681 弹道 / 704 技能**，`set: used`，材质 shader=null 0 个。运行时客户端表 75 个 key 全在；`data` 里 331 个技能 id 只有 `skcom_magic_rage` 缺（客户端本来没有，旧集也没有）；被删 119 个 prefab 无一被引用（都是 `data/chess.json` 已移除干员的死数据）。相对旧集：5,092 个只差 `bundle` 命名、366 个多 `_delayToPlay` 字段、37 个逐字节相同；体积 294 MB → 235 MB。干员特效堆 `fx/<op>/` 未动。 |
 | 2026-12-07 工程债（**未部署**） | `scenes.py` / `regulation_scenes.py` 的依赖也改走 `bundles.find_bundle`（缺依赖记日志跳过）；删掉 `regulation.js` 里被 `REGULATION_EXTRA_KITS` 覆盖的死 `kitMhboar` 与 `blockWeight` 导入；`RENDER_E2E=1` 跑 `elembar.browser.test.js` 3/3 通过，demo 页请求 9 张 `ui/battlecommon` 全 200，冷却截图可见官方回流光环。`index.json` 过期问题用 staging 全量 `--fx-set used` 评估中。 |
 | 2026-12-07 元素仪表官方叠加图 + 更多天赋信号（**未部署**） | 元素仪表盘外框改用客户端 `slider_ep_back` / `slider_ep_back_enemy`；爆发冷却时 `sprite_ep_break_hint` 在盘上脉冲（取代原来的整盘闪烁），爆发开始弹 `sprite_ep_break_spread`、元素值增长弹 `sprite_ep_hit_spread`（0.2 s 节流）；白色元素值条保留（PRTS 白条语义，客户端那套是环形战斗 HUD）。天赋信号新增：水遁忍者旋转、碎骨者狂暴、dslntf 战斗态、acspider 闪避、lrmzrd 三条魂珠；前三者是盟约共享敌人，因此默认语料只涨 `events.status`（无机制变化）。 |
 | 2026-12-07 规程敌人 buff 信号（**未部署**） | `enemy_9036_acweb` 的束缚 buff 带 `status: reg:acwebBind` → `enemy_acweb_02/01` 在被我方单位身上循环；`enemy_1363_spnshd_2` 的 `reg:spnshdSlow` → `enemy_spnshd_debuff` 循环；`enemy_1309_mhboar_2` 的撞击对命中单位播 `enemy_mhboar_hit_02`（实际生效的是 `REGULATION_EXTRA_KITS` 里的 kit）。act3 golden 更新（roster-024 status 22→38、另一场 173→191、+2 个 `official`），默认盟约语料不变。 |
