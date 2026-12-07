@@ -3,16 +3,16 @@
 // the request's in-battle trait: every enemy she kills gives +3 layers to each ACTIVE 【维多利亚】 / 【奥术】 bond, with
 // at most 12 added layers per bond per round (the per-round counter lives in the unit's memory). Browser-safe: the battle
 // already exposes getPlayer()/addLayers(), so this kit imports no server support module.
-import { num, talentBb } from '../shared/tier1.js';
+import { num, traitBb } from '../shared/tier1.js';
 import versionKits from './ver-morphs.js';
 
 const BONDS = Object.freeze(['victoriaShip', 'arcaneShip']);
 
 /** The request's trait: +3 layers on a kill to both active bonds, capped per round and per bond. */
 function installKillLayers(battle, unit, chess) {
-  const t = talentBb(chess, 2);
-  const n = Math.max(1, Math.floor(num(t.n, 3)));
-  const cap = Math.max(1, Math.floor(num(t.cap, 12)));
+  const t = traitBb(chess);
+  const n = Math.max(1, Math.floor(num(t.kill_layers, 3)));
+  const cap = Math.max(1, Math.floor(num(t.kill_cap, 12)));
   battle.on('kill', (ctx) => {
     if (ctx?.killer !== unit) return;
     const ps = battle.getPlayer?.(unit.ownerId);

@@ -1015,14 +1015,17 @@ function applyCustomUnits(files) {
     for (const [id, golden, key] of [[c.baseId, false, c.normalForm], [c.goldenId, true, c.goldenForm]]) {
       const f = unit.forms?.[key];
       if (!f) { warn(`custom unit ${c.charId}: no form ${key}`); continue; }
+      // The request's effect is the operator's 特质 (trait), not a talent: append it to the class trait and carry its
+      // numbers in the trait blackboard (the chess kit reads traitBb(chess)).
+      const baseTrait = f.trait ?? { desc: '', descRaw: '', bb: {}, bbStr: {}, rangeGrid: null };
+      const trait = {
+        ...baseTrait,
+        desc: `${baseTrait.desc ? `${baseTrait.desc}；` : ''}每击杀一个敌人，使已激活的【维多利亚】【奥术】层数 +3（每回合每个盟约至多叠加 12 层）`,
+        descRaw: `${baseTrait.descRaw ?? ''}每击杀一个敌人，使已激活的<@ba.vup>【维多利亚】【奥术】</>层数<@ba.vup>+3</>（每回合每个盟约至多叠加<@ba.vup>12</>层）`,
+        bb: { ...(baseTrait.bb || {}), kill_layers: 3, kill_cap: 12 },
+        bbStr: { ...(baseTrait.bbStr || {}) },
+      };
       const talents = [...(f.talents || [])];
-      talents.push({
-        index: talents.length,
-        name: '维多利亚的援护',
-        desc: '每击杀一个敌人，使已激活的【维多利亚】【奥术】层数 +3（每回合每个盟约至多叠加 12 层）',
-        descRaw: '每击杀一个敌人，使已激活的<@ba.vup>【维多利亚】【奥术】</>层数<@ba.vup>+3</>（每回合每个盟约至多叠加<@ba.vup>12</>层）',
-        bb: { n: 3, cap: 12 }, bbStr: {}, rangeGrid: null, tokenKey: null, hidden: false, fromModule: false,
-      });
       // `skills[]` carries the `isDefault` marker; the selected `skill` field is the same record without it (the
       // content-set validator strips the marker before comparing, so the two must otherwise be identical).
       const rawSkills = (f.skills || []).map((s) => (s?.trigger && typeof s.trigger.rule === 'string'
@@ -1041,7 +1044,7 @@ function applyCustomUnits(files) {
         bonds: [...c.bonds], garrisonIds: [], price: c.tier >= 6 ? 4 : 3, sellPrice: 1, upgradeNum: 3,
         upgradeChessId: golden ? null : c.goldenId, status: f.status, stats: f.stats, immunities: f.immunities,
         rangeId: f.rangeId, rangeGrid: f.rangeGrid, dmgType: f.dmgType, attackKind: f.attackKind,
-        projectile: f.projectile, canHitFly: f.canHitFly, targetPriority: f.targetPriority, trait: f.trait,
+        projectile: f.projectile, canHitFly: f.canHitFly, targetPriority: f.targetPriority, trait,
         skill: defSkill, talents, skills, tokens: f.tokens || [], displayTokens: f.displayTokens || [],
         module: mod ? { id: mod.uniEquipId, name: mn.name ?? '', type: mn.typeName ?? '', level: mod.level ?? (golden ? 1 : 0), active: !!golden } : null,
         assets: {
