@@ -77,6 +77,18 @@ const BLOCK_REACH = 0.75, BLOCK_REACH_AIR = 0.95;
 const HP_TYPES = new Set(['phys', 'arts', 'true']);
 /** Element gauge fills: their official generic effects are index.generic.element (fx.py FX_GENERIC). */
 const ELEMENT_TYPES = new Set(['burn', 'erosion', 'neural', 'apoptosis', 'necrosis']);
+/**
+ * Enemy talents' one-shot effects on death, by unit key: the index records their row as `unmapped` conditional
+ * (ON_OWNER_KILLED / a die action the client cannot derive from a buff event). These are the official death bursts the
+ * generic `die` effect does not have, extracted with the unit's own art.
+ */
+export const ENEMY_DEATH_FX = Object.freeze({
+  enemy_1251_lysyta: Object.freeze(['enemy_lysyta_die']),
+  enemy_1251_lysyta_2: Object.freeze(['enemy_lysyta_die']),
+  enemy_1252_lysytb_2: Object.freeze(['enemy_lysytb_die']),
+  enemy_1407_hummbd: Object.freeze(['enemy_hummbd_die_02']),
+  enemy_10138_xdsnow: Object.freeze(['enemy_xdsnow_die_01']),
+});
 /** The identity rotation: the root of a projectile's flying effect (the client parents it to the projectile's body). */
 const ID_ROT = Object.freeze([0, 0, 0, 1]);
 
@@ -1588,7 +1600,12 @@ export class FxWiring {
     const m = u ? this.mode(u, v) : null;
     const g = this.idx.generic?.die || {};
     const key = lc(m?.overrideDeadEffect) || lc(u?.deadEffect) || (v.isEnemy ? g.enemy : g.char);
-    return !!(key && this.playOn(key, v, {}));
+    let drew = !!(key && this.playOn(key, v, {}));
+    // a talent's own death burst (ENEMY_DEATH_FX): the index has it as an unmapped conditional row; play it with the
+    // generic death effect, at the unit.
+    const extra = ENEMY_DEATH_FX[this.unitKeyOf(v)] || [];
+    for (const k of extra) if (this.playOn(k, v, {})) drew = true;
+    return drew;
   }
 
   /**
