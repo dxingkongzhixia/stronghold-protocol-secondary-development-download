@@ -3259,7 +3259,7 @@ def export_fx(ab_root, out_root, manifest, log, selection='sample', keys=None, j
     units, projectiles, skills, skins, referenced = crawl_units(ab_root, cabs, unit_ids, gd, eff, enemy_idx, token_idx, log)
     timings['units'] = time.time() - t0
 
-    generic = {v for group in FX_GENERIC.values() for v in group.values()}
+    generic = {v.lower() if v.lower() in eff else v for group in FX_GENERIC.values() for v in group.values()}
     generic |= {k for k, rel in eff.items() if bundle_name(rel) in FX_GENERIC_BUNDLES}
     if keys:
         wanted = set(keys)
@@ -3267,6 +3267,9 @@ def export_fx(ab_root, out_root, manifest, log, selection='sample', keys=None, j
         wanted = set(referenced)
     else:                         # the used set holds the sample too (a full run never drops a key a sample has)
         wanted = set(FX_SAMPLE_KEYS) | set(FX_COVERAGE_KEYS) | referenced | generic
+    # effect keys are case-insensitive in the client (its containers are lower-case, its references are not:
+    # `common_waterElementExplosion`): the index, the files and the runtime all use the lower-case key
+    wanted = {k.lower() if k.lower() in eff else k for k in wanted}
     missing = sorted(k for k in wanted if k not in eff)
     for k in missing:
         log(f'  skip (no such effect prefab in this client) {k}')
@@ -3309,7 +3312,7 @@ def export_fx(ab_root, out_root, manifest, log, selection='sample', keys=None, j
                        **({'half': url(v['half'])} if v.get('half') else {})} for k, v in textures.items()},
         'fx/mesh': {k: {'path': url(v['file']), 'kind': 'FxMesh', 'verts': v['verts']} for k, v in meshes.items()},
     }
-    tex_all, set_name = dict(textures), 'keys' if keys else 'units' if units else selection
+    tex_all, set_name = dict(textures), 'keys' if keys else 'units' if explicit_units else selection
     prev = _read_json(out / 'index.json') if (keys or units) else None
     if isinstance(prev, dict) and prev.get('format') == 'fx-index' and prev.get('version') == INDEX_VERSION:
         # a --fx-keys / --fx-units run: these prefabs (and units) replace their earlier copies; the earlier set's
