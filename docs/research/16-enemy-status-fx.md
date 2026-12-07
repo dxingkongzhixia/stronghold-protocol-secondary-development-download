@@ -376,6 +376,21 @@ The two new keys are in `EXTRA_STATUS_LOOPS` (`aostaBleed`, `ethanPoison`); the 
 runtime status loops (same as the enemy tables), so only the drawn rows change. No golden scenario contains these three
 operators, so the corpus is unchanged.
 
+### 2.22 Ally auras — attempted, reverted (same day)
+
+The next `targets-only` candidates were the ally auras (新约能天使 铳弹协约, 提提 精力充沛, 幽灵鲨 深海猎手 HP): the loop
+belongs on the *allies* the aura buffs. Two attempts, both reverted:
+
+1. **`status` on the aura buff** changed real gameplay — the doll-switch clean-up (`professions.js`, "切换时会清除自身
+   一切 Buff") removes every status-bearing buff, so 幽灵鲨's HP aura vanished on each switch; the golden digests moved in
+   `atk` / `dmg` / `die`.
+2. **`fxOnly`** (a new buff field the clean-up and an enemy rebirth cleanse skip) fixed the mechanics but broke
+   `test/content/kits_alt_t5.test.js`: 归溟幽灵鲨's PUM-Y substitute HP expects the switch to clear the aura (`1.23`)
+   and the next aura tick to re-apply it, so a surviving buff reads `1.43`.
+
+Reverted in `84e581527` (the whole batch, golden included). Ally auras need the deferred **buff-visibility wire event**
+(research 17 §2, option 2) — a client signal that never touches the buff — rather than a status on the mechanic buff.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.
