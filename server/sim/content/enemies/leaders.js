@@ -75,7 +75,7 @@ function kitDekght(ab) {
       const u = c.unit;
       if (a.raged || !u || u === e || !/enemy_1513_dekght/.test(u.defId || '')) return;
       a.raged = true;
-      b.addBuff(e, { key: 'ab:rage', mods: rage, persist: true, visible: true });
+      b.addBuff(e, { key: 'ab:rage', mods: rage, persist: true, visible: true, status: 'reg:dekghtRage' });
     },
     spawn(b, e) { watchDeaths(b, e); },
   };

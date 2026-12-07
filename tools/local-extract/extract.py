@@ -117,7 +117,7 @@ JOBS = [
     ('ui/autochess/[uc]autochessouter.ab', 'ui/outer', {'Sprite'}),
     # the battle HUD's element readout (`arts/ui/[uc]battlecommon`): the per-element icons the in-match element discs
     # use (render/textures.js hudRings; research 17 §3)
-    ('arts/ui/[uc]battlecommon.ab', 'ui/battlecommon', {'Sprite'}, r'^sprite_ep_'),
+    ('arts/ui/[uc]battlecommon.ab', 'ui/battlecommon', {'Sprite'}, r'^(sprite_ep_|slider_ep_)'),
     *[(f'ui/emoticon/theme/[uc]{theme}.ab', f'emoticon/{sub}', {'Sprite'}, BATTLE_EMOTE) for theme, sub in EMOTE_THEMES],
     ('arts/guidebookpages/[pack]autochess.ab', 'guide', {'Sprite', 'Texture2D'}),
     ('battle/prefabs/[uc]projectiles.ab', 'projectiles', {'Sprite', 'Texture2D'}),

@@ -479,7 +479,13 @@ export const SPECIAL_KITS = Object.freeze({
   enemy_10116_ymgtop: (ab) => {                                     // 水遁忍者 · spinning phase (SILENCE): phys AoE every s; 失衡 stops it
     const spin = {
       sil: true, cd: ab.sk.SwitchModeTrigger ? ab.sk.SwitchModeTrigger.cd : 60, icd: ab.sk.SwitchModeTrigger ? ab.sk.SwitchModeTrigger.icd : 10,
-      fire(b, e, a) { a.until = b.time + (T(ab, 'EndRotate.rotate_duration') ?? 0); b.fx('telegraph', { x: e.x, y: e.y, r: 1, kind: 'spin', id: e.id }); },
+      fire(b, e, a) {
+        a.until = b.time + (T(ab, 'EndRotate.rotate_duration') ?? 0);
+        // the client's RotateEffect row (enemy_ymgtop_skill_01_buff_01) loops on the spinning caster; an inert buff's
+        // status carries it for exactly the spin's duration (the unbalance stop removes it early)
+        b.addBuff(e, { key: 'reg:ymgSpin', duration: T(ab, 'EndRotate.rotate_duration') ?? 0, refresh: 'replace', status: 'reg:ymgSpin' });
+        b.fx('telegraph', { x: e.x, y: e.y, r: 1, kind: 'spin', id: e.id });
+      },
       iv: T(ab, 'RotateDamage.interval') ?? 1,
       // "每秒对半径1.0范围内的所有我方单位造成…（无视迷彩，不可对空），自身受阻止攻击类异常效果影响期间无法造成此伤害": an area
       // selection, skipped while 晕眩 / 冻结 / 浮空 (flag stun), 沉睡 or 缴械 hold it (PRTS 异常效果 §阻止攻击; until 0.1.3 it spun on);
@@ -491,7 +497,7 @@ export const SPECIAL_KITS = Object.freeze({
     };
     // 漩涡形态 "不进行普通攻击" (PRTS 天赋): no blocked attack while it spins (until 0.1.3 its blocker took both)
     const noAtk = { tick(b, e) { e.profile.noAttack = spin.until > b.time; } };
-    return [spin, noAtk, unbalanced((b, e) => { if (spin.until > b.time) { spin.until = 0; b.fx('phase', { x: e.x, y: e.y, id: e.id, kind: 'spinStop' }); } })];
+    return [spin, noAtk, unbalanced((b, e) => { if (spin.until > b.time) { spin.until = 0; b.removeBuff(e, 'reg:ymgSpin'); b.fx('phase', { x: e.x, y: e.y, id: e.id, kind: 'spinStop' }); } })];
   },
   enemy_10118_ymgprc: (ab) => {                                      // 澪 · double hits; 寒晖: every 4th attack (spCost 3) is a ×1.5 double hit
     const scale = (ab.sk.PowerAttack && ab.sk.PowerAttack.bb.atk_scale) || 1;

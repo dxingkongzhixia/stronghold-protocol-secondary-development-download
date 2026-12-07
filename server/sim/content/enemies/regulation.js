@@ -269,7 +269,17 @@ function kitLrmzrd(ab) {
     {
       tick(b, e, a, dt) {
         const list = e.mem.regFrags;
-        if (!list || !list.length) return;
+        // the client's Effect row (a PassiveBuffAbility) loops enemy_common_soul_01…03, one per orb; each orb's status
+        // carries its loop (EXTRA_STATUS_LOOPS 'reg:zrdSoul<n>') and is dropped when the orb is spent
+        const sync = (n) => {
+          for (let i = 1; i <= 3; i++) {
+            const key = `reg:zrdSoul${i}`;
+            if (i <= n) { if (!e.findBuff(key)) b.addBuff(e, { key, status: key, persist: true }); }
+            else if (e.findBuff(key)) b.removeBuff(e, key);
+          }
+        };
+        if (!list || !list.length) { sync(0); return; }
+        sync(list.length);
         const next = [];
         for (let i = 0; i < list.length; i++) {
           const f = list[i];
@@ -285,6 +295,7 @@ function kitLrmzrd(ab) {
           if (!spent) next.push(f);
         }
         e.mem.regFrags = next;
+        if (next.length !== list.length) sync(next.length);
       },
     },
     timed(sk, (b, e) => {

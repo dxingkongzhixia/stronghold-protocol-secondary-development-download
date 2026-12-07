@@ -227,7 +227,7 @@ describe('element gauge row (official: element icon + white bar of the remaining
     assert.ok(r.disc.width < op._elBar.disc.width, 'the enemy icon is smaller');
   });
 
-  test('the 爆发冷却 refill is not the white 元素值 bar: element colour, pulsing disc; white again after the cooldown', () => {
+  test('the 爆发冷却 refill is not the white 元素值 bar: element colour, the client\'s refill glow pulsing; white again after', () => {
     const op = view({ id: 6 });
     op.sync(sample({ el: 'neural', elFill: 0.97 }), 30);
     frames(op, 1);
@@ -237,12 +237,20 @@ describe('element gauge row (official: element icon + white bar of the remaining
     // the burst: 神经 stun + 1000 true damage while the bar refills over the 10 s cooldown
     op.sync(sample({ el: 'neural', elFill: 1, elUntil: 40.5, elDur: 10 }), 34);
     const alphas = new Set();
-    for (let i = 0; i < 40; i++) { op.update(1 / 60, cam(), 100 + i / 60); alphas.add(Math.round(r.disc.alpha * 100)); }
+    let popped = false;
+    for (let i = 0; i < 40; i++) {
+      op.update(1 / 60, cam(), 100 + i / 60);
+      alphas.add(Math.round(r.hint.alpha * 100));
+      if (r.pop.visible) popped = true;
+    }
     assert.ok(op.elementCooling());
     assert.ok(Math.abs(share(r) - 0.35) < 1e-9, `refilled by the cooldown run (${share(r)})`);
     assert.equal(r.fill.tint, T.ELEMENT_RING.neural.tint, 'the refill is drawn in the element\'s colour');
     assert.notEqual(r.fill.tint, 0xffffff);
-    assert.ok(alphas.size > 5 && Math.min(...alphas) >= 44 && Math.max(...alphas) <= 100, `the disc pulses (${[...alphas]})`);
+    assert.equal(r.disc.alpha, 1, 'the disc itself no longer pulses');
+    assert.ok(r.hint.visible, 'the client\'s refill glow shows while cooling');
+    assert.ok(alphas.size > 5 && Math.min(...alphas) >= 44 && Math.max(...alphas) <= 100, `the glow pulses (${[...alphas]})`);
+    assert.ok(popped, 'the client\'s burst spread pops once when the cooldown starts');
     for (const el of ['erosion', 'burn', 'apoptosis']) {
       op.sync(sample({ el, elFill: 1, elUntil: 44, elDur: 10 }), 35);
       frames(op, 1);
@@ -254,6 +262,21 @@ describe('element gauge row (official: element icon + white bar of the remaining
     assert.equal(op.elementCooling(), false);
     assert.equal(r.fill.tint, 0xffffff);
     assert.equal(r.disc.alpha, 1);
+    assert.equal(r.hint.visible, false, 'no refill glow outside the cooldown');
+  });
+
+  test('an element hit pops the client\'s hit spread on the disc', () => {
+    const op = view({ id: 10 });
+    op.sync(sample({ el: 'burn', elFill: 0.2 }), 50);
+    frames(op, 1);
+    const r = op._elBar;
+    assert.equal(r.hit.visible, false, 'no spread on the first sample');
+    op.sync(sample({ el: 'burn', elFill: 0.45 }), 51);
+    frames(op, 1);
+    assert.equal(r.hit.visible, true, 'the element value grew');
+    let seen = 0;
+    for (let i = 0; i < 30; i++) { op.update(1 / 60, cam(), 51.1 + i / 60); if (r.hit.visible) seen++; }
+    assert.ok(seen > 0 && !r.hit.visible, 'it fades out');
   });
 
   test('a burst lock status (爆发冷却) is not repeated in the status row while the element gauge shows it', () => {

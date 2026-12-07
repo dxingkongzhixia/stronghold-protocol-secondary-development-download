@@ -1416,6 +1416,18 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'reg:acwebBind': Object.freeze(['enemy_acweb_02', 'enemy_acweb_01']),
   // 规程 萨卡兹骸骨卫士长 (enemy_1363_spnshd_2) enemy_spnshd_atk_speed: enemy_spnshd_debuff loops on the slowed operator
   'reg:spnshdSlow': Object.freeze(['enemy_spnshd_debuff']),
+  // 规程 enemy_9035_acspider Evade: the 15 s dodge window wears the client's mask loop
+  'reg:evade': Object.freeze(['enemy_acspider_buff_mask_01']),
+  // 规程 enemy_1439_dslntf (kitNucleus): the first-damage combat state
+  'reg:dslntfCombat': Object.freeze(['enemy_dslntf_buff_03']),
+  // 规程 enemy_1513_dekght TriggerRage: the rage buff
+  'reg:dekghtRage': Object.freeze(['dekght_buff_04_start']),
+  // 规程 enemy_10116_ymgtop RotateEffect: the spinning phase
+  'reg:ymgSpin': Object.freeze(['enemy_ymgtop_skill_01_buff_01']),
+  // 规程 enemy_1431_lrmzrd Effect: one orbiting orb per fragment (three rows, one per orb)
+  'reg:zrdSoul1': Object.freeze(['enemy_common_soul_01']),
+  'reg:zrdSoul2': Object.freeze(['enemy_common_soul_02']),
+  'reg:zrdSoul3': Object.freeze(['enemy_common_soul_03']),
 });
 
 /**

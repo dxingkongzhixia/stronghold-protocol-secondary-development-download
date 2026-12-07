@@ -264,6 +264,39 @@ Golden: the act3 corpus (`test/golden/act3autochess-v3_1`) moves — `roster-024
 173 → 191, and two `official` fx; the default corpus is untouched. `vfx-enemyfx.test.js` pins the two new status
 mappings.
 
+### 2.16 The gauge's official overlays (same day)
+
+`ui/battlecommon` also ships the element gauge's own art, now used by `render/units.js` `_updateElementBar`:
+
+- the disc rim is the client's ring (`slider_ep_back`, enemies `slider_ep_back_enemy`);
+- while a 爆发冷却 refills, `sprite_ep_break_hint` pulses on the disc (it replaces the old alpha pulse of the disc
+  itself — the test now pins `disc.alpha === 1` and the hint's pulse);
+- the burst starting pops `sprite_ep_break_spread`, and an element-value gain pops `sprite_ep_hit_spread`
+  (throttled 0.2 s), both a short scale/fade on the disc;
+- the white 元素值 bar stays drawn (PRTS: "并以白条显示剩余的元素值" — the client's sprites are a *radial* battle-HUD
+  gauge, not a bar), now in the element's tint during the refill.
+
+The three overlays live in the spare cells of the atlas' enemy-disc row; the extraction's keep pattern covers
+`^(sprite_ep_|slider_ep_)`.
+
+### 2.17 More talent signals: shared enemies and the regulation soul orbs (same day)
+
+| unit | talent | signal |
+|---|---|---|
+| `enemy_10116_ymgtop` (水遁忍者) | `RotateEffect` | an inert `reg:ymgSpin` buff for the spin's duration (removed on 失衡) → `enemy_ymgtop_skill_01_buff_01` |
+| `enemy_1513_dekght` / `_2` | `TriggerRage` | `ab:rage`'s status → `dekght_buff_04_start` |
+| `enemy_1439_dslntf` / `_2` | `0` (first-damage combat state) | `ab:combat`'s status → `enemy_dslntf_buff_03` |
+| `enemy_9035_acspider` / `_2` | `Evade` | `reg:evade`'s status → `enemy_acspider_buff_mask_01` |
+| `enemy_1431_lrmzrd` / `_2` | `Effect` (orbiting orbs) | `reg:zrdSoul1…3`, one inert buff per orb → `enemy_common_soul_01…03` |
+
+The first three are **shared** enemies (they are in `data/enemies.json`, the default league's own records), the last two
+are regulation-only. No stat, flag or damage changes: `status` on an existing buff and three inert buffs, so the
+golden digests move only in `events.status` (default roster +4/+6/+8, act3 +6/+16…) — the default corpus is
+regenerated with that note, not a gameplay change.
+
+Still open: `enemy_9040_accrit` (its crit buff row has no clean moment), `enemy_10123_uareap` (no kit), and the three
+left from §2.15 (dklord / dyjsww / spnshd's bomb-car aura).
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

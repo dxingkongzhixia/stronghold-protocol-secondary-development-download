@@ -2601,8 +2601,10 @@ export class UnitView {
   /**
    * Element gauge row (see header) under the bars spanning x0 … x0 + bw, its top at `top`: the element's disc at the
    * left (operators with its glyph; enemies plain, × EL_BAR.enemy) and, beside it to the bars' right end, a bar of
-   * `elementLeft()` on a dark track `h` px tall — white for the 元素值 left; in the element's colour, the disc pulsing
-   * (clock `t`), while it refills over a 爆发冷却. Built on the first gauge, hidden while there is none.
+   * `elementLeft()` on a dark track `h` px tall — white for the 元素值 left; in the element's colour while it refills
+   * over a 爆发冷却, with the client's own overlays on the disc: the refill glow (`hint`) pulsing, the burst spread
+   * (`pop`) once when the cooldown starts and the element-hit spread (`hit`) when the element value grows. Built on the
+   * first gauge, hidden while there is none.
    */
   _updateElementBar(show, x0, bw, top, h, s, t = 0) {
     let r = this._elBar;
@@ -2616,7 +2618,11 @@ export class UnitView {
       const disc = new P.Sprite(tex.disc.burn);
       disc.anchor.set(0.5);
       root.addChild(disc);
-      r = this._elBar = { root, disc, bg, fill };
+      // the client's gauge overlays (render/textures.js ELEMENT_HUD_ART): the 爆发冷却 refill glow, the burst spread and
+      // the element-hit spread — each a short animated pop on the disc
+      const mk = (tx) => { const sp = new P.Sprite(tx); sp.anchor.set(0.5); sp.visible = false; root.addChild(sp); return sp; };
+      const hint = mk(tex.hint), pop = mk(tex.pop), hit = mk(tex.hit);
+      r = this._elBar = { root, disc, bg, fill, hint, pop, hit, popAt: -1e9, hitAt: -1e9, prevFill: NaN, cooling: false };
       this.hud.addChild(root);
     }
     const d = clamp(s * EL_BAR.icon, EL_BAR.min, EL_BAR.max) * (this.isEnemy ? EL_BAR.enemy : 1);
@@ -2629,13 +2635,36 @@ export class UnitView {
     const k = this.elementLeft();
     r.fill.visible = k > 0;
     r.fill.position.set(bx, cy); r.fill.width = w * k; r.fill.height = h;
-    if (this.elementCooling()) {
+    const cooling = this.elementCooling();
+    if (cooling) {
       r.fill.tint = (ELEMENT_RING[this.el] || ELEMENT_RING.burn).tint;
-      r.disc.alpha = EL_BAR.pulse + (1 - EL_BAR.pulse) * (0.5 + 0.5 * Math.cos(t * Math.PI * 2 * EL_BAR.pulseHz));
+      r.disc.alpha = 1;
     } else {
       r.fill.tint = 0xffffff;
       r.disc.alpha = 1;
     }
+    // the gauge overlays, all centred on the disc: the refill glow pulses while the 爆发冷却 runs; the burst spread
+    // pops once when it starts; the hit spread when the element value grew (an element hit)
+    const cx = x0 + d / 2, now = Math.max(this.gameT, Number.isFinite(t) ? t : 0);
+    r.hint.position.set(cx, cy);
+    r.hint.width = r.hint.height = d * 1.5;
+    r.hint.visible = cooling;
+    if (cooling) r.hint.alpha = EL_BAR.pulse + (1 - EL_BAR.pulse) * (0.5 + 0.5 * Math.cos(t * Math.PI * 2 * EL_BAR.pulseHz));
+    if (cooling && !r.cooling) r.popAt = now;
+    r.cooling = cooling;
+    const fillNow = this.elFill;
+    if (!cooling && Number.isFinite(r.prevFill) && fillNow > r.prevFill + 0.01 && now - r.hitAt > 0.2) r.hitAt = now;
+    r.prevFill = fillNow;
+    const pop = (sp, at, life, from, to) => {
+      const a = now - at;
+      if (!(a >= 0 && a < life)) { sp.visible = false; return; }
+      const q = a / life;
+      sp.visible = true;
+      sp.width = sp.height = d * (from + (to - from) * q);
+      sp.alpha = 1 - q;
+    };
+    pop(r.pop, r.popAt, 0.42, 0.9, 1.9);
+    pop(r.hit, r.hitAt, 0.3, 1.2, 1.8);
     r.root.visible = true;
   }
 

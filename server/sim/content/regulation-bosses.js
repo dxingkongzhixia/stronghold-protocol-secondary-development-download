@@ -440,7 +440,7 @@ function refreshEvade(b, e, ab) {
   if (!(ratio > 0) || !(prob > 0)) return;
   const steps = Math.floor((1 - e.hpRatio) / ratio + 1e-9);
   if (steps <= 0) return;
-  b.addBuff(e, { key: 'reg:evade', duration: dur, refresh: 'replace', mods: { dodgePhys: prob, dodgeArts: prob } });
+  b.addBuff(e, { key: 'reg:evade', duration: dur, refresh: 'replace', status: 'reg:evade', mods: { dodgePhys: prob, dodgeArts: prob } });
 }
 
 function kitSpider(ab) {

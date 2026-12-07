@@ -4,9 +4,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   FxWiring, ENEMY_DAMAGE_FX, ENEMY_BIRTH_FX, ENEMY_FLAG_FX,
 } from '../../public/js/render/vfx/wiring.js';
+import { EXTRA_STATUS_LOOPS } from '../../public/js/render/vfx/skills.js';
 
 function wiring(unitKey) {
   const calls = [];
@@ -86,6 +88,15 @@ test('the regulation bind and slow statuses play their client loops', () => {
   assert.deepEqual(slow.calls, ['enemy_spnshd_debuff']);
   assert.equal(slow.w.status({ id: 12 }, 'reg:spnshdSlow', false), true);
   assert.deepEqual(slow.calls.slice(1), ['stop:enemy_spnshd_debuff']);
+});
+
+test('the regulation conditional statuses name extracted loops', () => {
+  const idx = JSON.parse(readFileSync('public/assets/local/fx/index.json', 'utf8'));
+  for (const name of ['reg:evade', 'reg:dslntfCombat', 'reg:dekghtRage', 'reg:ymgSpin', 'reg:zrdSoul1', 'reg:zrdSoul2', 'reg:zrdSoul3']) {
+    const keys = EXTRA_STATUS_LOOPS[name];
+    assert.ok(Array.isArray(keys) && keys.length, name);
+    for (const k of keys) assert.ok(idx.prefabs[k], `${name} → ${k}`);
+  }
 });
 
 test('every table names an extracted key with a client signal', () => {

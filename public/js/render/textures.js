@@ -1421,11 +1421,26 @@ export const ELEMENT_HUD_ICON = Object.freeze({
   apoptosis: 'sprite_ep_dark_icon',
   necrosis: 'sprite_ep_dark_icon',
 });
+/**
+ * The client's gauge art beside the glyphs (`arts/ui/[uc]battlecommon`): `back` = the battle HUD's element ring (ally
+ * and enemy), `hint` = the 爆发冷却 refill glow, `pop` = the burst spread, `hit` = the element-damage hit spread.
+ */
+export const ELEMENT_HUD_ART = Object.freeze({
+  back: 'slider_ep_back',
+  backEnemy: 'slider_ep_back_enemy',
+  hint: 'sprite_ep_break_hint',
+  pop: 'sprite_ep_break_spread',
+  hit: 'sprite_ep_hit_spread',
+});
 const hudIconUrl = (name) => `/assets/local/ui/battlecommon/${name}.png`;
 /** Native px of the glyph sprites (14–15 px); drawn at this size in the RC px cell. */
 const EP_ICON_PX = 24;
+/** Drawn size in the RC px cell of the ring / overlay sprites (their native sizes are 33–78 px). */
+const EP_ART_PX = Object.freeze({ back: 48, backEnemy: 46, hint: 42, pop: 56, hit: 62 });
 /** `{ [element]: HTMLImageElement }` once the official glyphs loaded (the drawn glyphs stay until then). */
 let _epImgs = null;
+/** `{ [ELEMENT_HUD_ART key]: HTMLImageElement }` (the ring and the gauge's overlay sprites). */
+let _epArt = null;
 let _epLoadingFrom = null;
 
 const RING_KEYS = Object.keys(ELEMENT_RING);
@@ -1436,10 +1451,19 @@ export const HUD_DISC = (2 * DISC_R) / RC;
 let _rings = null;
 
 /**
- * The rim of an element disc: a light inner ring (about 1 px at the drawn size) inside a dark edge, so the dark discs
- * (凋亡) stay readable on the dark ground (user playtest #6) [ASSUMED look].
+ * The rim of an element disc: the client's own ring (`slider_ep_back` / `_back_enemy`) once it loaded; else a light
+ * inner ring inside a dark edge, so the dark discs (凋亡) stay readable on the dark ground (user playtest #6).
  */
-function discRim(c, cx, cy) {
+function discRim(c, cx, cy, art = null) {
+  const img = art && _epArt && _epArt[art];
+  if (img) {
+    const s = EP_ART_PX[art];
+    const prev = c.imageSmoothingEnabled;
+    c.imageSmoothingEnabled = true;
+    c.drawImage(img, cx - s / 2, cy - s / 2, s, s);
+    c.imageSmoothingEnabled = prev;
+    return;
+  }
   c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 3;
   c.beginPath(); c.arc(cx, cy, DISC_R - 2.5, 0, Math.PI * 2); c.stroke();
   c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = 1.5;
@@ -1448,49 +1472,73 @@ function discRim(c, cx, cy) {
 
 /**
  * One element disc in the atlas: the element's colour, then the client's own glyph once it loaded (else the drawn
- * stand-in), then the rim. Redrawn in place when the glyphs arrive.
+ * stand-in), then the rim. Redrawn in place when the art arrives.
  */
-function drawElementDisc(c, el, x, y) {
+function drawElementDisc(c, el, x, y, enemy = false) {
   const cx = x + RC / 2, cy = y + RC / 2;
   c.fillStyle = ELEMENT_RING[el].disc;
   c.beginPath(); c.arc(cx, cy, DISC_R, 0, Math.PI * 2); c.fill();
-  c.save(); c.beginPath(); c.arc(cx, cy, DISC_R - 1, 0, Math.PI * 2); c.clip();
-  const img = _epImgs && _epImgs[el];
-  if (img) {
-    const prev = c.imageSmoothingEnabled;
-    c.imageSmoothingEnabled = false;   // the glyphs are 14–15 px pixel art
-    c.globalAlpha = 0.94;
-    c.drawImage(img, Math.round(cx - EP_ICON_PX / 2), Math.round(cy - EP_ICON_PX / 2), EP_ICON_PX, EP_ICON_PX);
-    c.globalAlpha = 1;
-    c.imageSmoothingEnabled = prev;
-  } else {
-    drawElementGlyph(c, el, cx, cy, ELEMENT_RING[el].glyph);
+  if (!enemy) {
+    c.save(); c.beginPath(); c.arc(cx, cy, DISC_R - 1, 0, Math.PI * 2); c.clip();
+    const img = _epImgs && _epImgs[el];
+    if (img) {
+      const prev = c.imageSmoothingEnabled;
+      c.imageSmoothingEnabled = false;   // the glyphs are 14–15 px pixel art
+      c.globalAlpha = 0.94;
+      c.drawImage(img, Math.round(cx - EP_ICON_PX / 2), Math.round(cy - EP_ICON_PX / 2), EP_ICON_PX, EP_ICON_PX);
+      c.globalAlpha = 1;
+      c.imageSmoothingEnabled = prev;
+    } else {
+      drawElementGlyph(c, el, cx, cy, ELEMENT_RING[el].glyph);
+    }
+    c.restore();
   }
-  c.restore();
-  discRim(c, cx, cy);
+  discRim(c, cx, cy, enemy ? 'backEnemy' : 'back');
 }
 
-/** Load the client's element glyphs once (through the asset store), then redraw the discs in place so live gauges update. */
+/** The three overlay cells of row B (`hint` / `pop` / `hit`), after the enemy discs' five columns. */
+const OVERLAYS = ['hint', 'pop', 'hit'];
+const overlayCell = (i) => [ (RING_KEYS.length + i) * RC, 0 ];
+
+/** Draw the element rows (ally discs, enemy discs, the overlay cells) — at build time and again when the art loads. */
+function drawElementRows(c, rowA) {
+  RING_KEYS.forEach((el, i) => drawElementDisc(c, el, i * RC, rowA));
+  RING_KEYS.forEach((el, i) => drawElementDisc(c, el, i * RC, rowA + RC, true));
+  OVERLAYS.forEach((name, i) => {
+    const x = (RING_KEYS.length + i) * RC, y = rowA + RC;
+    c.clearRect(x, y, RC, RC);
+    const img = _epArt && _epArt[name];
+    if (!img) return;
+    const s = EP_ART_PX[name];
+    c.drawImage(img, x + (RC - s) / 2, y + (RC - s) / 2, s, s);
+  });
+}
+
+/** Load the client's element HUD art once (through the asset store), then redraw the rows in place so live gauges update. */
 function ensureElementIcons(assets) {
   if (_epImgs || !assets || typeof assets.image !== 'function' || _epLoadingFrom === assets) return;
   _epLoadingFrom = assets;
-  const imgs = {};
-  const names = new Set(Object.values(ELEMENT_HUD_ICON));
-  let left = names.size;
+  const glyphs = {}, art = {};
+  const names = [...new Set([...Object.values(ELEMENT_HUD_ICON), ...Object.values(ELEMENT_HUD_ART)])];
+  let left = names.length;
   const done = () => {
     if (--left > 0) return;
-    if (!Object.keys(imgs).length) return;   // no art anywhere: keep the drawn glyphs, try no more
-    _epImgs = imgs;
+    if (!Object.keys(glyphs).length && !Object.keys(art).length) return;   // no art at all: keep the drawn glyphs
+    _epImgs = glyphs;
+    _epArt = art;
     if (!_rings) return;
     try {
       const c = _rings.canvas.getContext('2d');
-      RING_KEYS.forEach((el, i) => drawElementDisc(c, el, i * RC, _rings.rowA));
+      drawElementRows(c, _rings.rowA);
       _rings.base.update();
     } catch { /* keep the drawn glyphs */ }
   };
   for (const name of names) {
     assets.image(hudIconUrl(name)).then((img) => {
-      if (img) for (const el of RING_KEYS) if (ELEMENT_HUD_ICON[el] === name) imgs[el] = img;
+      if (img) {
+        for (const el of RING_KEYS) if (ELEMENT_HUD_ICON[el] === name) glyphs[el] = img;
+        for (const [k, v] of Object.entries(ELEMENT_HUD_ART)) if (v === name) art[k] = img;
+      }
       done();
     }, done);
   }
@@ -1552,11 +1600,12 @@ export function hudRings(assets) {
       c.beginPath(); c.arc(cx, cy, RING_R, a0, a1); c.stroke();
     }
     const row = rowsArc * RC;
-    // row A: ally discs (with glyph), the track ring, the dark disc of the redeploy ring
-    RING_KEYS.forEach((el, i) => {
-      drawElementDisc(c, el, i * RC, row);
-      frames['a:' + el] = [i * RC, row];
-    });
+    // row A: ally discs (glyph), the track ring, the dark disc of the redeploy ring; row B: enemy discs and the three
+    // gauge overlays (refill hint, burst spread, element-hit spread)
+    RING_KEYS.forEach((el, i) => { frames['a:' + el] = [i * RC, row]; });
+    RING_KEYS.forEach((el, i) => { frames['e:' + el] = [i * RC, row + RC]; });
+    OVERLAYS.forEach((name, i) => { frames[name] = [(RING_KEYS.length + i) * RC, row + RC]; });
+    drawElementRows(c, row);
     const x = RING_KEYS.length * RC, cx = x + RC / 2, cy = row + RC / 2;
     c.strokeStyle = 'rgba(12,16,15,0.72)'; c.lineWidth = RING_W + 2.5; c.beginPath(); c.arc(cx, cy, RING_R, 0, Math.PI * 2); c.stroke();
     c.strokeStyle = 'rgba(255,255,255,0.16)'; c.lineWidth = RING_W; c.beginPath(); c.arc(cx, cy, RING_R, 0, Math.PI * 2); c.stroke();
@@ -1566,13 +1615,6 @@ export function hudRings(assets) {
     g.addColorStop(0, 'rgba(18,24,22,0.92)'); g.addColorStop(0.8, 'rgba(10,14,13,0.86)'); g.addColorStop(1, 'rgba(10,14,13,0)');
     c.fillStyle = g; c.beginPath(); c.arc(cx2, cy, RING_R + 3, 0, Math.PI * 2); c.fill();
     frames.downDisc = [x2, row];
-    // row B: enemy discs (element colour only)
-    RING_KEYS.forEach((el, i) => {
-      const ex = i * RC, ecx = ex + RC / 2, ecy = row + RC + RC / 2;
-      c.fillStyle = ELEMENT_RING[el].disc; c.beginPath(); c.arc(ecx, ecy, DISC_R, 0, Math.PI * 2); c.fill();
-      discRim(c, ecx, ecy);
-      frames['e:' + el] = [ex, row + RC];
-    });
     const base = P.BaseTexture.from(canvas, { mipmap: P.MIPMAP_MODES.ON });
     const tex = ([tx, ty]) => new P.Texture(base, new P.Rectangle(tx, ty, RC, RC));
     _rings = {
@@ -1582,6 +1624,9 @@ export function hudRings(assets) {
       downDisc: tex(frames.downDisc),
       disc: Object.fromEntries(RING_KEYS.map((el) => [el, tex(frames['a:' + el])])),
       discEnemy: Object.fromEntries(RING_KEYS.map((el) => [el, tex(frames['e:' + el])])),
+      hint: tex(frames.hint),
+      pop: tex(frames.pop),
+      hit: tex(frames.hit),
     };
   }
   ensureElementIcons(assets);
