@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { bindingKeys, skillPlan, EXTRA_STATUS_LOOPS, STATUS_CARRIED } from '../../public/js/render/vfx/skills.js';
+import { bindingKeys, skillPlan, EXTRA_STATUS_LOOPS, STATUS_CARRIED, FX_BINDINGS } from '../../public/js/render/vfx/skills.js';
+import { TALENT_LOOP_OVERRIDES } from '../../public/js/render/vfx/talents.js';
 
 const ROOT = path.resolve('.');
 const IDX = path.join(ROOT, 'public', 'assets', 'local', 'fx', 'index.json');
@@ -46,6 +47,23 @@ test('kit fx bindings of the new operators resolve to their extracted prefabs', 
       assert.ok(fs.existsSync(path.join(ROOT, 'public', 'assets', 'local', 'fx', entry.file)), `${sk}: file ${entry.file}`);
     }
   }
+});
+
+test('every prefab key the client tables name is in the extracted set', { skip }, () => {
+  // The client's own binding tables (kit fx, status loops, the enemy / talent overrides) are the authority for what is
+  // drawn: a full --fx-set used run only exports what the units' plans reference, so a key that only a table names
+  // (e.g. 黍's S3 wave/blast) must be added with --fx-keys — this guard is what catches a refresh that dropped it.
+  const idx = JSON.parse(fs.readFileSync(IDX, 'utf8'));
+  const have = (k) => !!(idx.prefabs?.[k] || idx.projectiles?.[k]);
+  const wanted = new Map();
+  const add = (k, where) => { if (typeof k === 'string' && k && !wanted.has(k)) wanted.set(k, where); };
+  for (const [sk, rows] of Object.entries(FX_BINDINGS)) {
+    for (const [kind, row] of Object.entries(rows || {})) for (const k of row?.keys || []) add(k, `${sk}.${kind}`);
+  }
+  for (const [name, keys] of Object.entries(EXTRA_STATUS_LOOPS)) for (const k of keys) add(k, `status ${name}`);
+  for (const [id, keys] of Object.entries(TALENT_LOOP_OVERRIDES)) for (const k of keys) add(k, `loop ${id}`);
+  const missing = [...wanted].filter(([k]) => !have(k));
+  assert.deepEqual(missing, [], 'add these with --fx-keys (or drop the stale table entry)');
 });
 
 test('mark statuses drive the auras index.json carries on an ability target', { skip }, () => {

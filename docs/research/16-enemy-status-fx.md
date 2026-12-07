@@ -309,6 +309,32 @@ left from §2.15 (dklord / dyjsww / spnshd's bomb-car aura).
   the new overlays; the demo page requests all nine `ui/battlecommon` sprites (HTTP 200), the atlas' overlay cells fill
   once they arrive, and `test/e2e/out/elembar-cooldown.png` shows the refill glow on the disc.
 
+### 2.19 The whitelisted buff event, audited before building it (same day)
+
+The planned `['buff', id, key, on]` whitelist event was to cover the four remaining `toggle-no-signal` rows. Reading
+their checkers first showed it would cover **none** of them:
+
+- `enemy_1288_duskls` / `_2` and `enemy_1292_duskld` `aura`: `RangeTileToggleChecker` — still the unserialised range /
+  tile object (research 17 §1), not a buff.
+- `enemy_10162_mnctpt` `Attack`: `FilterBuffToggleChecker` on `trap_pirene_func[enemy][real]` — the Pirene illusion
+  field, which no 规程 field has (the kit's own comment says the 入戏 branch is out of scope), so the talent is never
+  active and the official effect correctly never plays.
+
+So the event has no enemy customer today. What was built instead, and why it was needed:
+
+- **`SpRatioToggleChecker`** (`talents.js` `toggleOn`): the unit's SP ratio within `[minSpRatio, maxSpRatio]`, from the
+  view's own SP; `bindable`'s probe now carries an SP gauge so the checker counts as decidable. 极光
+  (`char_422_aurora`, an act3 / plugin operator not in the default roster) is the first user: its `[0, 1]` record is
+  "always in Default mode", its `aurora_buff_01` loop now plays.
+- **A guard for the client tables** (`new6-fx-alignment.test.js`): after the effect-set refresh, `oxi_skill_03_trail_01`
+  / `_hit_01` (黍's S3 wave / blast, named only by `FX_BINDINGS`) were missing from the new index — a full `--fx-set
+  used` run exports what the plans reference, and the client's own binding tables are not in that set. The two keys were
+  added with `--fx-keys`; the new test fails if any key the client tables name is absent from the index (prefabs or
+  projectiles).
+
+With no enemy customer, the buff event stays unbuilt; the operator-side gap (§2.2: 84 / 207 bindings) is where the
+remaining work is, and its rows can be solved with the same per-kit / status techniques the enemy pass used.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

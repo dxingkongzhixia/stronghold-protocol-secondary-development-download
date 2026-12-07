@@ -276,7 +276,16 @@ export function toggleOn(b, v, mem, now, bbs = null, UF = { BLOCKED: 1, STEALTH:
   let on = true;
   for (const c of list) {
     if (!isObj(c)) return null;
-    if (c.class === 'HpRatioToggleChecker') {
+    if (c.class === 'SpRatioToggleChecker') {
+      // the talent holds while the unit's SP is within [minSpRatio, maxSpRatio]; the gauge is the client's own signal
+      // (aurora's 极光 talent is [0, 1] — always on, its record only says "in Default mode")
+      const max = Number(v?.spMax) || 0;
+      if (!(max > 0)) return null;
+      const r = Math.min(1, Math.max(0, Number(v?.sp) / max));
+      const lo = Number.isFinite(Number(c.minSpRatio)) ? Number(c.minSpRatio) : 0;
+      const hi = Number.isFinite(Number(c.maxSpRatio)) ? Number(c.maxSpRatio) : 1;
+      on = on && r >= lo - 1e-9 && r <= hi + 1e-9;
+    } else if (c.class === 'HpRatioToggleChecker') {
       const hp = Number(v?.hp), max = Number(v?.maxHp);
       if (!(max > 0) || !Number.isFinite(hp)) return null;
       const r = hp / max;
@@ -327,7 +336,7 @@ export function bindable(b) {
   const draws = p.start.length || p.loop.length || p.end.length || p.range.length || p.attacks.some((a) => a.cast.length || a.range.length || a.hit.some((g) => g.length));
   if (!draws) return { ok: false, reason: p.targets.length ? 'targets-only' : p.unmapped.length ? 'unmapped' : 'no-effects' };
   if (b.when === 'toggle') {
-    const probe = toggleOn(b, { flags: 0, hp: 1, maxHp: 1 }, {}, 0);
+    const probe = toggleOn(b, { flags: 0, hp: 1, maxHp: 1, sp: 1, spMax: 1 }, {}, 0);
     return probe === null ? { ok: false, reason: 'toggle-no-signal' } : { ok: true, reason: null };
   }
   if (b.when === 'attack') return { ok: false, reason: 'attack' };

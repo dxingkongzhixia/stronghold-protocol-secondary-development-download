@@ -206,6 +206,11 @@ describe('talents in force and their bindings (talents.js)', () => {
     assert.equal(toggleOn(combat, { flags: 0, anim: 0 }, {}, 0), true, 'out of combat');
     assert.equal(toggleOn(combat, { flags: BLOCKED, anim: 0 }, {}, 0), false, 'blocked is combat');
     assert.equal(toggleOn(combat, { flags: 0, anim: 2 }, {}, 0), false, 'attacking is combat');
+    const sp = { toggle: [{ class: 'SpRatioToggleChecker', minSpRatio: 0.5, maxSpRatio: 1 }] };
+    assert.equal(toggleOn(sp, { sp: 80, spMax: 100 }, {}, 0), true, 'SP above the floor');
+    assert.equal(toggleOn(sp, { sp: 20, spMax: 100 }, {}, 0), false, 'SP below the floor');
+    assert.equal(toggleOn({ toggle: [{ class: 'SpRatioToggleChecker' }] }, {}, {}, 0), null, 'no SP gauge, no signal');
+    assert.equal(toggleOn({ toggle: [{ class: 'SpRatioToggleChecker', minSpRatio: 0, maxSpRatio: 1 }] }, { sp: 3, spMax: 7 }, {}, 0), true, 'the full range always holds');
     assert.deepEqual(triggerKinds({ triggers: [{ event: 'ON_BEFORE_TRY_SET_HP_ZERO' }] }), ['substitute', 'undying']);
     assert.deepEqual(triggerKinds({ triggers: [{ event: 'ON_BUFF_FINISH', template: 'x_standin[switch]' }] }), ['swap', 'dollEnd']);
     assert.deepEqual(triggerKinds({ triggers: [{ event: 'ON_SKILL_START' }, { event: 'ON_OWNER_BORN' }, { event: 'ON_TAKE_DAMAGE' }] }), ['skill', 'born']);
