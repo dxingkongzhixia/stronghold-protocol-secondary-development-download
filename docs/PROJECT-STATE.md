@@ -63,6 +63,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-07 AdvancedCompoundToggleChecker 客户端字段（**未部署**） | 按 `17-remaining-fx-research.md` §1：`toggleOn` 支持 `_disableWhenMoving`（MOVE）、`_disableWhenAttack` / `_disableWhenInAttackState`（ATTACK）、`_disableWhenInCombatState`（BLOCKED 或 ATTACK，`[ASSUMED]`）、`_disableWhenTakeDamage`（受击 flash）；`_disableWhenOutputHeal` / `_disableWhenAppliedModifier` / `_disableWhenAppliedDamageModifier` 仍无信号，`RangeTileToggleChecker` 继续挂起。acbunn 天赋绑定生效，敌人绑定 **196 → 197**，`toggle-no-signal` **5 → 4**。 |
 | 2026-12-07 vts 装备 / 方阵光环 per-kit `officialKey`（**未部署**） | 按 `docs/research/17-remaining-fx-research.md` 的方案：`bosses.js` 的 `sword` / `vest` / `equip` fx 带 `officialKey` + `officialId`（vts 三件套），`wiring.simFx` 的 officialKey 路径优先读 `officialId`；`TALENT_LOOP_OVERRIDES` 接 duphlx / `_2` 的 `enemy_duphx_2_buff`。敌人天赋绑定 **194 → 196**，`targets-only` **9 → 7**。 |
 | 2026-12-07 敌人失衡 / 移动 / 隐匿循环（**未部署**） | `ENEMY_FLAG_FX` 扩展：cbjedi 失衡流血（`unbalance`，由 `displace` fx 的 `dur` 驱动）、sailor / divman 移动效果（`ANIM.MOVE`）、sgkill / `_2` 隐匿眼睛（`UF.STEALTH`）；`UnitView` 增加 `_startUnbalance` 与 move/stealth 的 `ctx.onFlagFx` 调用。unitview / vfx-enemyfx 加回归。 |
 | 2026-12-07 敌人受击 / 出生 / 护盾特效（**未部署**） | 新增 `ENEMY_DAMAGE_FX`（lrrook 受击 `enemy_irrook_hit_01`）、`ENEMY_BIRTH_FX`（mpplai 出生 `enemy_mpplai_brith_01`）、`ENEMY_FLAG_FX`（winshd 护盾 `enemy_winshd_buff_01/02`，由快照 `UF.SHIELD` 驱动）；`UnitView.sync` 增加 `ctx.onFlagFx`。新增 `test/render/vfx-enemyfx.test.js` + unitview 护盾 flag 用例。 |

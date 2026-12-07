@@ -208,6 +208,21 @@ Following the research note §2/§6, two families now use the kit's own moment i
 Enemy talent bindings **194 → 196**; `targets-only` **9 → 7**; the vts three are runtime-covered by the kit fx (the
 static coverage still lists them as `targets-only`). Test: the `officialId` case in `vfx-enemyfx.test.js`.
 
+### 2.12 AdvancedCompoundToggleChecker: the fields the client can decide (ninth batch, same day)
+
+From the research note §1, `toggleOn` now decides the fields a client view has a signal for:
+
+- `_disableWhenMoving` → `ANIM.MOVE`
+- `_disableWhenAttack` / `_disableWhenInAttackState` → `ANIM.ATTACK`
+- `_disableWhenInCombatState` → `UF.BLOCKED` or `ANIM.ATTACK` [ASSUMED: the client's COMBAT state]
+- `_disableWhenTakeDamage` → the view's hit flash
+- `_disableWhenBlocked` keeps its restore delay
+
+`_disableWhenOutputHeal` / `_disableWhenAppliedModifier` / `_disableWhenAppliedDamageModifier` still return `null` (no
+signal); `RangeTileToggleChecker` stays blocked. Effect: `enemy_9008_acbunn`'s `talent` binding is now bindable
+(enemy bindings **196 → 197**, `toggle-no-signal` **5 → 4**). Tests: the combat / take-damage cases in
+`vfx-talents.test.js`.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.
@@ -222,11 +237,12 @@ static coverage still lists them as `targets-only`). Test: the `officialId` case
 ## 4. Next batches (not in this one)
 
 1. **Enemy own attack rows** 295 / 350: an audit of `data/enemies.json` × `index.units` finds 105 with attack rows, **122 combat-only** (their blocked melee blow already plays the mode's `combat` — no gap), and **22 with neither**. Of those 22, most are specials with no normal attack or whose hit is a skill/talent already bound; the real remaining candidates need the per-unit pass, not a blanket fallback.
-2. **Enemy talents** 196 / 262 bindings: the §2.6 pass binds eight `no-trigger-signal` entries (181 → 189, 11 → 3),
+2. **Enemy talents** 197 / 262 bindings: the §2.6 pass binds eight `no-trigger-signal` entries (181 → 189, 11 → 3),
    §2.8 binds six more passive loop bindings (189 → 194, `unmapped` 31 → 26), §2.11 adds the duphlx aura (194 → 196)
-   and the vts equipment kit fx; the 26 `unmapped` / 25 `no-effects` / 7 `targets-only` / 5 `toggle-no-signal` remain.
-   Explicit runtime tables / kit fx now play 17 of the otherwise-undrawn rows (14 tables + 3 vts). The next step is
-   per-unit signal work (a kit `fx` or a status the client sees), not a blanket `when:null` rule.
+   and the vts equipment kit fx, §2.12 binds acbunn's combat toggle (196 → 197); the 26 `unmapped` / 25 `no-effects` /
+   7 `targets-only` / 4 `toggle-no-signal` remain. Explicit runtime tables / kit fx now play 17 of the otherwise-undrawn
+   rows (14 tables + 3 vts). The next step is per-unit signal work (a kit `fx` or a status the client sees), not a
+   blanket `when:null` rule.
 3. **3 skills absent from the index**: `enemy_1174_duholy` / `_2` `flame`, `enemy_9023_acdums` `skill` — audited: the units have no skill nodes in the index (their data lists a skill the prefab does not carry). The visuals are already owned by other entries: duholy's `flame` is the passive `refracting` talent loop `enemy_dushdo_2_buff_01` (`talent:passive`), and acdums' skill is its common abilities (`enemy_acdums_a_skill_start`, `_b_skill_start`, `_a_skill_start_2`). No missing effect; the coverage tool's `enemy-skill` label is a data/prefab classification difference. Keep as a note rather than an extraction.
 4. ~~**迷彩**: split it from 隐匿 (a separate `UF` bit or a status event), map `common_buff_micai_01..03`, and keep
    the ally's see-through alpha; do not reuse `common_stealth`.~~ **Done in §2.7** (`UF.CAMOU` + `common_buff_micai_01`).
@@ -239,7 +255,7 @@ static coverage still lists them as `targets-only`). Test: the `officialId` case
 ## 5. File map
 
 - `public/js/render/vfx/skills.js` — `EFFECT_USE_OVERRIDES`, `place`
-- `public/js/render/vfx/talents.js` — `TALENT_WHEN_OVERRIDES` (no-`when` general abilities in their modes), `TALENT_LOOP_OVERRIDES`
+- `public/js/render/vfx/talents.js` — `TALENT_WHEN_OVERRIDES` (no-`when` general abilities in their modes), `TALENT_LOOP_OVERRIDES`, `AdvancedCompoundToggleChecker` fields
 - `public/js/render/vfx/wiring.js` — `ELEMENT_TYPES`, `ENEMY_DEATH_FX`, `ENEMY_DAMAGE_FX`, `ENEMY_BIRTH_FX`, `ENEMY_FLAG_FX`, `damage`, `spawned`, `flagFx`, `simFx('burst')`, `death`
 - `public/js/render/units.js` — stealth flag → `ctx.onFlagStatus` in `sync`; camou bit → the same; the see-through alpha
 - `public/js/render/app.js` — `ctx.onFlagStatus`

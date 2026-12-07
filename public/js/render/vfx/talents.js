@@ -293,12 +293,23 @@ export function toggleOn(b, v, mem, now, bbs = null, UF = { BLOCKED: 1, STEALTH:
     } else if (c.class === 'AdvancedCompoundToggleChecker') {
       const invis = /invis/i.test(b.key || '') || (b.plan?.loop || []).some((e) => e.key === 'common_invisible');
       if (invis) { on = on && !!(flags & UF.STEALTH); continue; }
-      const others = ['disableWhenAttack', 'disableWhenInAttackState', 'disableWhenInCombatState', 'disableWhenOutputHeal', 'disableWhenTakeDamage',
-        'disableWhenAppliedModifier', 'disableWhenAppliedDamageModifier', 'disableWhenMoving'];
-      if (others.some((k) => c[k]) || !c.disableWhenBlocked) return null;
-      if (blocked && mem) mem.blockedAt = now;
-      const since = mem && Number.isFinite(mem.blockedAt) ? now - mem.blockedAt : Infinity;
-      on = on && !blocked && since >= (Number(c.restoreDelay) || 0);
+      // fields the client has no signal for; a checker using them cannot be decided
+      const unsupported = ['disableWhenOutputHeal', 'disableWhenAppliedModifier', 'disableWhenAppliedDamageModifier'];
+      if (unsupported.some((k) => c[k])) return null;
+      const anim = Number(v?.anim) || 0;
+      const attacking = anim === 2;            // ANIM.ATTACK
+      const moving = anim === 1;               // ANIM.MOVE
+      const inCombat = blocked || attacking;   // [ASSUMED: the client's COMBAT is block / attack]
+      on = on && !(c.disableWhenAttack && attacking)
+        && !(c.disableWhenInAttackState && attacking)
+        && !(c.disableWhenInCombatState && inCombat)
+        && !(c.disableWhenMoving && moving)
+        && !(c.disableWhenTakeDamage && Number(v?.flash) > 0);
+      if (c.disableWhenBlocked) {
+        if (blocked && mem) mem.blockedAt = now;
+        const since = mem && Number.isFinite(mem.blockedAt) ? now - mem.blockedAt : Infinity;
+        on = on && !blocked && since >= (Number(c.restoreDelay) || 0);
+      }
     } else return null;
   }
   return on;

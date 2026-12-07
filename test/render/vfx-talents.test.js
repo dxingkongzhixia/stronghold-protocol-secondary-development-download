@@ -201,7 +201,11 @@ describe('talents in force and their bindings (talents.js)', () => {
     assert.equal(toggleOn(free, { flags: 0 }, mem, 1.5), false, 'the restore delay');
     assert.equal(toggleOn(free, { flags: 0 }, mem, 2.1), true);
     assert.equal(toggleOn({ toggle: [{ class: 'RangeTileToggleChecker' }] }, { flags: 0 }, {}, 0), null);
-    assert.equal(toggleOn({ toggle: [{ class: 'AdvancedCompoundToggleChecker', disableWhenTakeDamage: 1 }], plan: { loop: [] } }, { flags: 0 }, {}, 0), null);
+    assert.equal(toggleOn({ toggle: [{ class: 'AdvancedCompoundToggleChecker', disableWhenTakeDamage: 1 }], plan: { loop: [] } }, { flags: 0, flash: 1 }, {}, 0), false);
+    const combat = { toggle: [{ class: 'AdvancedCompoundToggleChecker', disableWhenInCombatState: 1 }], plan: { loop: [] } };
+    assert.equal(toggleOn(combat, { flags: 0, anim: 0 }, {}, 0), true, 'out of combat');
+    assert.equal(toggleOn(combat, { flags: BLOCKED, anim: 0 }, {}, 0), false, 'blocked is combat');
+    assert.equal(toggleOn(combat, { flags: 0, anim: 2 }, {}, 0), false, 'attacking is combat');
     assert.deepEqual(triggerKinds({ triggers: [{ event: 'ON_BEFORE_TRY_SET_HP_ZERO' }] }), ['substitute', 'undying']);
     assert.deepEqual(triggerKinds({ triggers: [{ event: 'ON_BUFF_FINISH', template: 'x_standin[switch]' }] }), ['swap', 'dollEnd']);
     assert.deepEqual(triggerKinds({ triggers: [{ event: 'ON_SKILL_START' }, { event: 'ON_OWNER_BORN' }, { event: 'ON_TAKE_DAMAGE' }] }), ['skill', 'born']);
