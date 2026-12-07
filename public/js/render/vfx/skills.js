@@ -1435,6 +1435,8 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'angel2:covenant': Object.freeze(['angel2_buff_02']),
   'ghost2:abyss': Object.freeze(['ghost2_beidong_buff_02']),
   'titi:vigor': Object.freeze(['common_full_of_energy_buff_02']),
+  // 规程 深池暗影领主's GlobalAuraAbility: the aura loop on the other enemies
+  'dklord:aura': Object.freeze(['enemy_dklord_buff_01', 'enemy_dklord_buff_02']),
 });
 
 /**

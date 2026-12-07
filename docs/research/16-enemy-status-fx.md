@@ -405,6 +405,18 @@ joining mid-battle gets the list with its first snapshot, and the list costs one
 `fxBuffView`, the interp parsing, the UnitView diff, and "every `FX_BUFF_KEYS` key has a table entry with extracted
 prefabs". Golden does not move (no scenario samples one of those buffs).
 
+### 2.24 深池暗影领主's global aura, the first enemy user of the snapshot list (same day)
+
+`enemy_1226_dklord` / `_2` `t:aura#0` is a `GlobalAuraAbility`: the client loops `enemy_dklord_buff_01` / `_02` on the
+**other enemies**. The sim's own aura is the lord's `reg:lord` ATK (counting nearby reborn creatures), not a buff on
+others — so the visual rides the display-only list instead of inventing a mechanic: `kitDklord` refreshes an inert
+`dklord:aura` buff on every other living enemy (0.5 s interval, 0.9 s life), the key joins `FX_BUFF_KEYS`, and
+`EXTRA_STATUS_LOOPS['dklord:aura']` plays both prefabs on each carrier. [ASSUMED] "global" = every other enemy on the
+field.
+
+Same mechanism as §2.23, so nothing in the sim's stats moves; no golden scenario samples this buff (16/16). This is the
+pattern for the remaining aura-family rows (`akkord`, `angel2`, `pasngr`, …) too.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

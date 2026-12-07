@@ -165,7 +165,7 @@ export const ANIM = Object.freeze({ IDLE: 0, MOVE: 1, ATTACK: 2, SKILL: 3, DIE: 
  * `EXTRA_STATUS_LOOPS`, so adding one never touches the buff itself (a `status` would be stripped by the doll-switch
  * clean-up). Keep in step with that table.
  */
-export const FX_BUFF_KEYS = Object.freeze(['angel2:covenant', 'ghost2:abyss', 'titi:vigor']);
+export const FX_BUFF_KEYS = Object.freeze(['angel2:covenant', 'dklord:aura', 'ghost2:abyss', 'titi:vigor']);
 
 export const ERR = Object.freeze({
   BAD_MSG: 'BAD_MSG',             // malformed / unknown message

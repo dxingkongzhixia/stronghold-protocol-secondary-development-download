@@ -405,6 +405,14 @@ function kitDklord(ab) {
   return [{
     tick(b, e) { auraOf(b, e, ab); },
     death(c, b, e) { if (c.reason === 'killed') replaceLater(b, e, key, delay); },
+  }, {
+    // the client's GlobalAuraAbility row: `enemy_dklord_aura` loops `enemy_dklord_buff_01/02` on the OTHER enemies. The
+    // sim's own aura is the lord's `reg:lord` ATK; this is the display-only key (FX_BUFF_KEYS → snap.fxbuffs) that plays
+    // it. [ASSUMED] "global" = every other enemy on the field
+    iv: 0.5,
+    tick(b, e) {
+      for (const o of b.aliveEnemies()) if (o !== e) b.addBuff(o, { key: 'dklord:aura', duration: 0.9, refresh: 'replace' });
+    },
   }];
 }
 

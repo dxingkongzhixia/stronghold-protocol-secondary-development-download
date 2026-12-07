@@ -63,6 +63,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-07 深池暗影领主全局光环（**未部署**） | 用 §2.23 的快照列表机制：`kitDklord` 每 0.5 s 给**其他敌人**刷新一个惰性 `dklord:aura` buff，key 进 `FX_BUFF_KEYS`，`EXTRA_STATUS_LOOPS` 播 `enemy_dklord_buff_01/02`。`[ASSUMED]` “global”=场上其他敌人；不新增机制，golden 未动。 |
 | 2026-12-07 友军光环：快照视图方案（**未部署**） | 改用**只读快照列表**而不是给 buff 打 status：`shared/constants.js` 的 `FX_BUFF_KEYS` + `snapshot.js fxBuffView` → `snap.fxbuffs` → 客户端 `interp` 解析、`units.js` 差分、`app.js` 转 `wiring.status`，循环仍来自 `EXTRA_STATUS_LOOPS`（按 buff key：`angel2:covenant` / `ghost2:abyss` / `titi:vigor`）。buff 本身不动 → 替身清除语义不变（`kits_alt_t5` 通过），中途加入也能收到。golden 未动。 |
 | 2026-12-07 友军光环**已回退** | 给光环 buff 加 `status` 会被“替身切换清除一切 Buff”剥掉（幽灵鲨 HP 光环每次切替身丢失）；加 `fxOnly` 虽保住机制，但 `kits_alt_t5` 的 PUM-Y 替身 HP 期望“切换后清空、下一跳重挂”（1.23 vs 1.43）失败。整批（含 golden）回退于 `84e581527`，改为等“buff 可见事件”协议方案。 |
 | 2026-12-07 干员 `targets-only`：状态类（**未部署**） | 奥斯塔流血 buff 带 `status: aostaBleed` → `aosta_bleed_buff`（2 条），伊桑毒带 `status: ethanPoison` → `ethan_attack_01_buff`（3 条），蓝毒改用通用 `status: poison` → `buff_poison`（顺带修掉 HUD 上按来源分叉的怪图标）。拉普兰德的 `silence`、芙兰卡的 `weaken` 审计为已覆盖，无需改。这三名干员不在 golden 场景里，语料未动。 |
