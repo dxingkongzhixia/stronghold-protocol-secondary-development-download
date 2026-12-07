@@ -120,6 +120,38 @@ export const TALENT_WHEN_OVERRIDES = Object.freeze({
 });
 
 /**
+ * Passive / toggle talents whose loop effect is recorded as an `unmapped` conditional buff-template row: the sim's
+ * talent is in force (a passive buff ability, or a supported toggle), so the loop plays while the binding is on. Only
+ * the units whose sim kit keeps the buff for the talent's whole life are listed; an effect tied to a short state
+ * (unbalance, a shield, a skill end) is not.
+ */
+export const TALENT_LOOP_OVERRIDES = Object.freeze({
+  'enemy_2005_axetro|t:AtkUp#0': Object.freeze(['axetro_buff_01_start']),
+  'enemy_2010_csdcr|t:AttackSpeedUp#0': Object.freeze(['enemy_csder_buff_01', 'enemy_csder_buff_02']),
+  'enemy_10087_hlchgr|t:AttributeStorage#0': Object.freeze(['enemy_hlchgr_buff_01']),
+  'enemy_10122_uacann_2|a:Passive#0': Object.freeze(['enemy_uacann_buff_01']),
+  'enemy_10124_uashld_2|a:Passive#0': Object.freeze(['enemy_uashld_buff_01']),
+  // a supported Invisible toggle: the eye loop is on while the toggle holds.
+  'enemy_1299_ymkilr|t:Invisible#0': Object.freeze(['enemy_ymkilr_buff_02']),
+  'enemy_1299_ymkilr_2|t:Invisible#0': Object.freeze(['enemy_ymkilr_buff_02']),
+});
+
+/** Move a binding's override loops from `unmapped` into `plan.loop` (TALENT_LOOP_OVERRIDES). */
+function applyLoopOverrides(plan, unitKey, id, idx) {
+  const keys = TALENT_LOOP_OVERRIDES[`${unitKey}|${id}`];
+  if (!keys) return plan;
+  for (const key of keys) {
+    const sum = idx?.prefabs?.[key];
+    if (!sum) continue;
+    plan.unmapped = plan.unmapped.filter((u) => u.key !== key);
+    if (!plan.loop.some((e) => e.key === key)) {
+      plan.loop.push({ key, role: 'loop', at: 'owner', loop: !!sum.looping, hold: 'skill', from: 'client:TALENT_LOOP_OVERRIDES' });
+    }
+  }
+  return plan;
+}
+
+/**
  * Every talent node and ability of a unit as a binding (module header): talents in force only (activeTalentKeys), and
  * only the nodes valid with the equipped skill (`skills`).
  * @returns {any[]}
@@ -138,6 +170,7 @@ export function talentBindings(idx, unitKey, { info = null, rec = null } = {}) {
       const uses = nodeUses(t, i);
       const plan = planUses(idx, emptyPlan(unitKey, key), uses, { mode: null, abilities: t.abilities });
       const id = `t:${key}#${i}`;
+      applyLoopOverrides(plan, unitKey, id, idx);
       out.push({
         id, source: 'talent', key, kind: null, node: n.node ?? null, class: n.class ?? null, ability: n.ability ?? null,
         when: TALENT_WHEN_OVERRIDES[`${unitKey}|${id}`] ?? (n.when ?? null), mode: typeof n.mode === 'string' ? n.mode : null, modes: null, skills: n.skills ?? null,
@@ -152,6 +185,7 @@ export function talentBindings(idx, unitKey, { info = null, rec = null } = {}) {
     const uses = Array.isArray(a.uses) ? a.uses : [];
     const plan = planUses(idx, emptyPlan(unitKey, a.name ?? `ability${i}`), uses, { mode: null, abilities: a.abilities });
     const id = `a:${a.name ?? i}#${i}`;
+    applyLoopOverrides(plan, unitKey, id, idx);
     out.push({
       id, source: 'ability', key: a.name ?? null, kind: a.kind ?? null, node: a.node ?? null, class: a.class ?? null,
       ability: a.class ?? null, when: TALENT_WHEN_OVERRIDES[`${unitKey}|${id}`] ?? (a.when ?? null), mode: typeof a.mode === 'string' ? a.mode : null,

@@ -103,6 +103,7 @@ client cannot derive an ON_OWNER_KILLED / die action from a buff event). `ENEMY_
 | `enemy_1252_lysytb_2` | `enemy_lysytb_die` |
 | `enemy_1407_hummbd` | `enemy_hummbd_die_02` |
 | `enemy_10138_xdsnow` | `enemy_xdsnow_die_01` |
+| `enemy_10156_mncrer` | `enemy_mncrer_die_start` |
 
 `wiring.death` plays them after the generic / override death effect; `test/render/vfx-deathfx.test.js` locks the
 table and the fallback for a unit outside it. The static coverage tool still lists the five rows as `unmapped` (it
@@ -143,6 +144,27 @@ Tests: `test/sim/snapshot-flags.test.js` (the two bits), `test/render/unitview.t
 scenarios with a camou operator; `test/golden/{roster,bonds,diy}.json` were regenerated in their own commit — gameplay
 numbers, event counts and kills are unchanged (only the snapshot hash chain).
 
+### 2.8 Passive talent loops recorded as conditional rows (fifth batch, same day)
+
+Several passive talents' loop effects are exported as `unmapped` conditional buff-template rows: the effect is a
+`PassiveBuffAbility._buffs → template` action at an event the client never sees, but the talent's buff is in force for
+its whole life. `TALENT_LOOP_OVERRIDES` moves those loops into the plan (hold `skill`, so a passive plays while
+standing and a toggle while its checker holds), removing the `unmapped` row:
+
+| unit | binding | loop |
+|---|---|---|
+| `enemy_2005_axetro` | `t:AtkUp#0` | `axetro_buff_01_start` |
+| `enemy_2010_csdcr` | `t:AttackSpeedUp#0` | `enemy_csder_buff_01`, `enemy_csder_buff_02` |
+| `enemy_10087_hlchgr` | `t:AttributeStorage#0` | `enemy_hlchgr_buff_01` |
+| `enemy_10122_uacann_2` | `a:Passive#0` | `enemy_uacann_buff_01` |
+| `enemy_10124_uashld_2` | `a:Passive#0` | `enemy_uashld_buff_01` |
+| `enemy_1299_ymkilr` / `_2` | `t:Invisible#0` | `enemy_ymkilr_buff_02` |
+
+`enemy_csder_buff_01_range_01` stays a one-shot range trigger and remains `unmapped`; effects tied to a short state
+(unbalance, a shield, a skill end) are deliberately not in the table. Enemy talent bindings **189 → 194**; `unmapped`
+**31 → 26** (the extra loop rows on already-bound toggle bindings are fixed too). `test/render/vfx-talents.test.js`
+locks the conditional-row promotion.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.
@@ -157,10 +179,11 @@ numbers, event counts and kills are unchanged (only the snapshot hash chain).
 ## 4. Next batches (not in this one)
 
 1. **Enemy own attack rows** 295 / 350: an audit of `data/enemies.json` × `index.units` finds 105 with attack rows, **122 combat-only** (their blocked melee blow already plays the mode's `combat` — no gap), and **22 with neither**. Of those 22, most are specials with no normal attack or whose hit is a skill/talent already bound; the real remaining candidates need the per-unit pass, not a blanket fallback.
-2. **Enemy talents** 181 / 262 bindings: the §2.6 pass binds eight `no-trigger-signal` entries (181 → 189, 11 → 3);
-   the 31 `unmapped` / 25 `no-effects` / 9 `targets-only` / 5 `toggle-no-signal` remain (five of the `unmapped` rows
-   are the death bursts now played by `ENEMY_DEATH_FX`, §2.5 — the static count does not see the table). The next step
-   is per-unit signal work (a kit `fx` or a status the client sees), not a blanket `when:null` rule.
+2. **Enemy talents** 194 / 262 bindings: the §2.6 pass binds eight `no-trigger-signal` entries (181 → 189, 11 → 3),
+   §2.8 binds six more passive loop bindings (189 → 194, `unmapped` 31 → 26); the 26 `unmapped` / 25 `no-effects` /
+   9 `targets-only` / 5 `toggle-no-signal` remain (six of the `unmapped` rows are death bursts now played by
+   `ENEMY_DEATH_FX`, §2.5 — the static count does not see the table). The next step is per-unit signal work (a kit
+   `fx` or a status the client sees), not a blanket `when:null` rule.
 3. **3 skills absent from the index**: `enemy_1174_duholy` / `_2` `flame`, `enemy_9023_acdums` `skill` — audited: the units have no skill nodes in the index (their data lists a skill the prefab does not carry). The visuals are already owned by other entries: duholy's `flame` is the passive `refracting` talent loop `enemy_dushdo_2_buff_01` (`talent:passive`), and acdums' skill is its common abilities (`enemy_acdums_a_skill_start`, `_b_skill_start`, `_a_skill_start_2`). No missing effect; the coverage tool's `enemy-skill` label is a data/prefab classification difference. Keep as a note rather than an extraction.
 4. ~~**迷彩**: split it from 隐匿 (a separate `UF` bit or a status event), map `common_buff_micai_01..03`, and keep
    the ally's see-through alpha; do not reuse `common_stealth`.~~ **Done in §2.7** (`UF.CAMOU` + `common_buff_micai_01`).
@@ -173,7 +196,7 @@ numbers, event counts and kills are unchanged (only the snapshot hash chain).
 ## 5. File map
 
 - `public/js/render/vfx/skills.js` — `EFFECT_USE_OVERRIDES`, `place`
-- `public/js/render/vfx/talents.js` — `TALENT_WHEN_OVERRIDES` (no-`when` general abilities in their modes)
+- `public/js/render/vfx/talents.js` — `TALENT_WHEN_OVERRIDES` (no-`when` general abilities in their modes), `TALENT_LOOP_OVERRIDES`
 - `public/js/render/vfx/wiring.js` — `ELEMENT_TYPES`, `ENEMY_DEATH_FX`, `damage`, `simFx('burst')`, `death`
 - `public/js/render/units.js` — stealth flag → `ctx.onFlagStatus` in `sync`; camou bit → the same; the see-through alpha
 - `public/js/render/app.js` — `ctx.onFlagStatus`

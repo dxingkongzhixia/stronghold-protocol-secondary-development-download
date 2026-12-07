@@ -88,6 +88,7 @@ export const ENEMY_DEATH_FX = Object.freeze({
   enemy_1252_lysytb_2: Object.freeze(['enemy_lysytb_die']),
   enemy_1407_hummbd: Object.freeze(['enemy_hummbd_die_02']),
   enemy_10138_xdsnow: Object.freeze(['enemy_xdsnow_die_01']),
+  enemy_10156_mncrer: Object.freeze(['enemy_mncrer_die_start']),
 });
 /** The identity rotation: the root of a projectile's flying effect (the client parents it to the projectile's body). */
 const ID_ROT = Object.freeze([0, 0, 0, 1]);

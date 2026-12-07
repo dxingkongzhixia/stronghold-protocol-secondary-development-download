@@ -415,4 +415,23 @@ describe("skills' projectiles and buff lives, attacks' shots and group choice (i
     assert.equal(plain.when, null);
     assert.equal(bindable(plain).reason, 'no-trigger-signal', 'an ability with no mode / signal stays unmapped');
   });
+
+  test('a passive talent loop recorded as a conditional buff row is moved into the plan by TALENT_LOOP_OVERRIDES', () => {
+    const idx = {
+      format: 'fx-index', version: 3,
+      units: {
+        enemy_2005_axetro: {
+          kind: 'enemy', skills: {}, modes: [{ name: 'Default' }],
+          talents: { AtkUp: { nodes: [{ node: 'Talents/AtkUp', class: 'Talent', ability: 'PassiveBuffAbility', when: 'passive' }],
+            uses: [{ role: 'loop', keys: ['axetro_buff_01_start'], from: 'PassiveBuffAbility._buffs → template t',
+              event: 'ON_APPLIED_MODIFIER', action: 'CreateBuff', on: 'owner' }] } },
+        },
+      },
+      prefabs: { axetro_buff_01_start: { looping: true } }, skills: {}, projectiles: {},
+    };
+    const [b] = talentBindings(idx, 'enemy_2005_axetro');
+    assert.deepEqual(b.plan.unmapped, []);
+    assert.deepEqual(b.plan.loop.map((e) => [e.key, e.hold]), [['axetro_buff_01_start', 'skill']]);
+    assert.equal(bindable(b).ok, true);
+  });
 });
