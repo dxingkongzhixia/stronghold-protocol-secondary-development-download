@@ -63,7 +63,6 @@
 
 | 项 | 值 |
 |---|---|
-| 2026-12-07 友军光环 + `fxOnly`（**未部署**） | 新约能天使「铳弹协约」、提提「精力充沛」、幽灵鲨「深海猎手 HP」三条 `targets-only` 接上（→ `angel2_buff_02` / `common_full_of_energy_buff_02` / `ghost2_beidong_buff_02`）。关键发现：给 buff 加 `status` 会让它被“替身切换清除一切 Buff”（`professions.js`）和敌人重生净化移除，幽灵鲨的 HP 光环原本每次切替身就掉 → 新增 buff 字段 **`fxOnly`**（只驱动客户端循环），两处净化跳过。golden 只涨 `events.status`（17 个场景，唯一变化字段就是 status）。 |
 | 2026-12-07 干员 `targets-only`：状态类（**未部署**） | 奥斯塔流血 buff 带 `status: aostaBleed` → `aosta_bleed_buff`（2 条），伊桑毒带 `status: ethanPoison` → `ethan_attack_01_buff`（3 条），蓝毒改用通用 `status: poison` → `buff_poison`（顺带修掉 HUD 上按来源分叉的怪图标）。拉普兰德的 `silence`、芙兰卡的 `weaken` 审计为已覆盖，无需改。这三名干员不在 golden 场景里，语料未动。 |
 | 2026-12-07 干员侧第二批：`extraAttack`（**未部署**） | 寒芒克洛丝的「中的」在暴击点发 `battle.fx('extraAttack')`（她的 `ProbReplaceNextAtkTalent` 替换攻击）；淬羽赫默本来就会发。`talents.js` 新增 `EXTRA_ATTACK_UNITS`，让 `bindable` 把这些 `when: 'attack'` 绑定算作已画。干员绑定 **86 → 91**，`attack` 类归零。芬的 1 条仍挂着（talent 无 mode、行名是 S2，需先确认 S2 是否替换攻击）。golden 仅默认 `bonds`/`fields`/`roster` 的 `events.fx` 变化。 |
 | 2026-12-07 干员侧首批（**未部署**） | `TALENT_LOOP_OVERRIDES` 扩展为可从 `targets` 挪到 owner 循环，接入 `char_1020_reed2|t:1#0` → `reed2_debuff_01`、`char_1052_kalts2|a:Aura#2` → `common_block_01`；配合 `SpRatioToggleChecker`，极光的 `aurora_buff_01` 也生效。干员绑定 **84 → 86**，`targets-only` 24 → 22，纯客户端、无 golden 变化。`attack` 类 5 条查清：是 `ProbReplaceNextAtkTalent` 的“替换下一次攻击”，客户端靠模拟的 `extraAttack` 事件播放，需要逐 kit 补事件，留到下一批。 |

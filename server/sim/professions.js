@@ -239,7 +239,7 @@ const installDollkeeper = (battle, unit) => {
     // 主动立即切换为<替身>, the skill window is the persona's window) opts out with profile.dollKeepSkill, so the
     // skill and its skill bar survive the switch.
     if (sk && sk.active && sk.kind !== 'passive' && !unit.profile?.dollKeepSkill) sk.end('substitute');
-    for (const b of unit.buffs.slice()) if (b.status && !b.fxOnly) battle.removeBuff(unit, b);
+    for (const b of unit.buffs.slice()) if (b.status) battle.removeBuff(unit, b);
     unit.trait.dollSwitching = true;
     const done = () => { unit.trait.dollSwitching = false; };
     const ended = () => {

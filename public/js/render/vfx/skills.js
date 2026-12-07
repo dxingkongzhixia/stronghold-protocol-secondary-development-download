@@ -1431,10 +1431,6 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 奥斯塔's bleed on an unblocked enemy (Talent row aosta_bleed_buff) and 伊桑's poison (ethan_attack_01_buff)
   aostaBleed: Object.freeze(['aosta_bleed_buff']),
   ethanPoison: Object.freeze(['ethan_attack_01_buff']),
-  // ally auras: 新约能天使's 铳弹协约, 提提's 精力充沛, 幽灵鲨's 深海猎手 HP (fxOnly: a cleanse must keep the buff)
-  angel2Covenant: Object.freeze(['angel2_buff_02']),
-  titiVigor: Object.freeze(['common_full_of_energy_buff_02']),
-  ghost2Abyss: Object.freeze(['ghost2_beidong_buff_02']),
 });
 
 /**
