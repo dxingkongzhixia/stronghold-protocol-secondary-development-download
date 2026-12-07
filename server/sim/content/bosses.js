@@ -1133,14 +1133,14 @@ function kitLion(ab, e, b) {
     for (const q of equipment(b2).slice(-n)) {
       if (q.defId === 'enemy_10028_vtswd') {
         const t = b2.rng.pick(targetsNear(b2, e2, range()));
-        if (t) { b2.fx('sword', { x: q.x, y: q.y, from: q.id, to: t.id }); hurt(b2, e2, t, e2.s.atk * ((sk && sk.bb.atk_scale) || 0), 'phys'); }
+        if (t) { b2.fx('sword', { x: q.x, y: q.y, from: q.id, to: t.id, officialKey: 'enemy_vtswd_buff_01', officialId: e2.id }); hurt(b2, e2, t, e2.s.atk * ((sk && sk.bb.atk_scale) || 0), 'phys'); }
       } else if (q.defId === 'enemy_10029_vtshld') {
         const side = Math.sign(q.x - e2.x) || -1;
         b2.addBuff(e2, { key: 'boss:vest', shield: (sk && sk.bb.dynamic) || 0, persist: true, visible: true, data: { side, cut: (sk && sk.bb.damage_resistance) || 0 } });
-        b2.fx('vest', { x: e2.x, y: e2.y, id: e2.id, side });
+        b2.fx('vest', { x: e2.x, y: e2.y, id: e2.id, side, officialKey: 'enemy_vtshld_buff_01', officialId: e2.id });
       } else if (q.defId === 'enemy_10030_vtwand') {
         P.wand = true;   // [substitute for 黄金回响]: next attack becomes arts and disarms its target
-        b2.fx('equip', { x: q.x, y: q.y, id: q.id, key: q.defId, kind: 'wand' });
+        b2.fx('equip', { x: q.x, y: q.y, id: q.id, key: q.defId, kind: 'wand', officialKey: 'enemy_vtwand_buff_01', officialId: e2.id });
       }
       b2.kill(q, null);
     }

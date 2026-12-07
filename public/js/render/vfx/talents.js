@@ -134,6 +134,9 @@ export const TALENT_LOOP_OVERRIDES = Object.freeze({
   // a supported Invisible toggle: the eye loop is on while the toggle holds.
   'enemy_1299_ymkilr|t:Invisible#0': Object.freeze(['enemy_ymkilr_buff_02']),
   'enemy_1299_ymkilr_2|t:Invisible#0': Object.freeze(['enemy_ymkilr_buff_02']),
+  // 深池方阵's DEF aura: the buff is applied to the owner (kitPhalanx auraBuff), the template row is on `targets`
+  'enemy_1169_duphlx|t:auraDefup#0': Object.freeze(['enemy_duphx_2_buff']),
+  'enemy_1169_duphlx_2|t:auraDefup#0': Object.freeze(['enemy_duphx_2_buff']),
 });
 
 /** Move a binding's override loops from `unmapped` into `plan.loop` (TALENT_LOOP_OVERRIDES). */

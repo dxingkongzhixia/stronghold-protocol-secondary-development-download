@@ -1620,7 +1620,8 @@ export class FxWiring {
     // index entry (the PRTS / mimic prefabs are extracted with --fx-keys).
     const officialKey = lc(ex.officialKey ?? (kind === 'official' ? ex.key : null));
     if (officialKey) {
-      const v = this.view(ex.id);
+      const id = ex.officialId ?? ex.id;
+      const v = this.view(id);
       const at = v || { x, y, z: 0, visFacing: 1 };
       const h = this.playOn(officialKey, at, { follow: !!v, loop: !!ex.loop, toward: ex.toward, important: true });
       if (h) {

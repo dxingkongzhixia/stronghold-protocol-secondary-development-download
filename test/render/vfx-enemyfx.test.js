@@ -48,6 +48,14 @@ test('the shield flag starts / stops the enemy shield loops', () => {
   assert.equal(w.flagFx({ id: 6 }, 'shield', false), false);
 });
 
+test('an officialKey fx follows its officialId target (the vts equipment event)', () => {
+  const { w, calls } = wiring('x');
+  const target = { id: 9, x: 1, y: 2, z: 0 };
+  w.view = (id) => (id === 9 ? target : null);
+  assert.equal(w.simFx('sword', 0, 0, { officialKey: 'enemy_vtswd_buff_01', officialId: 9 }), true);
+  assert.deepEqual(calls, ['enemy_vtswd_buff_01']);
+});
+
 test('every table names an extracted key with a client signal', () => {
   assert.deepEqual(ENEMY_DAMAGE_FX.enemy_1430_lrrook, ['enemy_irrook_hit_01']);
   assert.deepEqual(ENEMY_BIRTH_FX.enemy_10081_mpplai, ['enemy_mpplai_brith_01']);
