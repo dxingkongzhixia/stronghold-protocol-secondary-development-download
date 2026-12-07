@@ -267,7 +267,7 @@
         "enemy_1172_dugago": [18,0,18,2026,56523]
       },
       "hooks": [1,31,6632,395,395,2382,2382,2945,25,146,6,12,0,11691,1467,22,122,121,1,25,0,0,0],
-      "events": {"atk":416,"deploy":28,"die":25,"dmg":2338,"engage":12,"fx":34,"leak":121,"rate":137,"skill":26,"spawn":137,"status":459},
+      "events": {"atk":416,"deploy":28,"die":25,"dmg":2338,"engage":12,"fx":34,"leak":121,"rate":137,"skill":26,"spawn":137,"status":460},
       "fx": {"aoe":2,"displace":14,"dodge":4,"explode":6,"sp":1,"telegraph":1,"zone":6},
       "snaps": "0d9c9042 a9c2df39 f02806c6 b7929688 f23dc5c0 b304dca0 5bf87c62 47762e81 ea8b1297 e2803260 6008aa0a bdfda885 ce49ef9b ef632b6a 8119b0b3 b9e6a527 18f83e50 29abe87f 947f7460 3ebe62bc b0ee2edf 16446b7a 69882a58"
     },

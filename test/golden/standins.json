@@ -239,7 +239,7 @@
         "enemy_1072_dlancer": [60,46,14,15231,552426]
       },
       "hooks": [1,21,5874,960,960,1994,1991,57,146,167,27,26,0,32519,5433,41,158,21,1,150,2,0,13],
-      "events": {"atk":1117,"bounty":4,"deploy":19,"die":146,"dmg":1991,"engage":11,"fx":121,"heal":40,"layer":2,"leak":21,"rate":331,"skill":53,"spawn":172,"status":508},
+      "events": {"atk":1117,"bounty":4,"deploy":19,"die":146,"dmg":1991,"engage":11,"fx":121,"heal":40,"layer":2,"leak":21,"rate":331,"skill":53,"spawn":172,"status":509},
       "fx": {"aoe":6,"dodge":18,"dp":25,"garrison":2,"revive":1,"slash":55,"sp":9,"spGain":3,"telegraph":2},
       "snaps": "a2bc9172 a8063470 4011c593 a14368a5 f4b96ad1 99bfcd4b f12333bd 61bbde09 6b2655dc bd62d617 d548f529 94f796aa 9dbcdd11 0480a312 eb3b5445 3f590195 725691d8 f1de2148 d64c195a 80fda08c"
     },
