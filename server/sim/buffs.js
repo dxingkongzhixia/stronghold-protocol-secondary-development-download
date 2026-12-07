@@ -213,6 +213,9 @@ export function makeBuff(b) {
     shieldType: b.shieldType ?? null,
     persist: !!b.persist,
     status: b.status ?? null,
+    // a `status` that only drives the client's visual loop (an aura / persist buff a cleanse must not strip): the
+    // doll-switch clean-up and an enemy rebirth skip it (professions.js, enemies/archetypes.js rebirthCleanse)
+    fxOnly: !!b.fxOnly,
     visible: b.visible ?? false,
     data: b.data ?? {},
     seq: ++buffSeq,

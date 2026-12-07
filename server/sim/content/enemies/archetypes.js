@@ -334,7 +334,7 @@ const INFECTION_BUFF = 'terrain:infection';
 function rebirthCleanse(b, e) {
   for (const x of e.buffs.slice()) {
     if (x.persist || (x.source && x.source.side === 'enemy')) continue;
-    if (x.source || x.status || x.key === INFECTION_BUFF) b.removeBuff(e, x);
+    if (x.source || (x.status && !x.fxOnly) || x.key === INFECTION_BUFF) b.removeBuff(e, x);
   }
 }
 

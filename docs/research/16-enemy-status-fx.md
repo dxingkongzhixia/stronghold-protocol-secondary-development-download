@@ -376,6 +376,21 @@ The two new keys are in `EXTRA_STATUS_LOOPS` (`aostaBleed`, `ethanPoison`); the 
 runtime status loops (same as the enemy tables), so only the drawn rows change. No golden scenario contains these three
 operators, so the corpus is unchanged.
 
+### 2.22 Ally auras and `fxOnly` (same day)
+
+The three ally-aura rows (`新约能天使` 铳弹协约, `提提` 精力充沛, `幽灵鲨` 深海猎手 HP) need a `status` on a buff that
+**must survive cleanses**. Adding the status naively changed real gameplay: 幽灵鲨's doll switch
+(`professions.js` — "切换时会清除自身一切 Buff") strips every buff that carries a `status`, so her HP aura vanished on
+each switch, and the golden digests moved in `atk` / `dmg` / `die`, not just `status`.
+
+New buff field **`fxOnly`** (`buffs.js` `makeBuff`, `b.fxOnly`): a status that only drives the client's visual loop. The
+doll-switch clean-up (`professions.js`) and an enemy's rebirth cleanse (`enemies/archetypes.js` `rebirthCleanse`) skip
+those. The three auras set `status: … , fxOnly: true`; the golden now moves in `events.status` only (17 scenarios,
+`status` the one changed key).
+
+The enemy-side statuses from §2.21 (`aostaBleed` / `ethanPoison` / `poison`) are unaffected: those buffs are
+`source`-bound debuffs that a cleanse *should* remove, and they sit on enemies (the doll clean-up is an ally path).
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

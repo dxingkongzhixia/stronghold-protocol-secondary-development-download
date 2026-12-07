@@ -1,4 +1,4 @@
-// server/sim/content/kits/ops/chess_char_5_02-titi.js — 缇缇 (char_4056_titi) kit, tier 5.
+// server/sim/content/kits/ops/chess_char_5_02-titi.js �?缇缇 (char_4056_titi) kit, tier 5.
 // Conventions of the tier-5 kits: ../shared/tier5.js; kit contract and rules: ../README.md.
 
 import { COLS } from '../../../constants.js';
@@ -8,19 +8,19 @@ import {
 
 const isSargonMinos = (u) => inFaction(u, 'sargonShip', ['sargon', 'minos']);
 
-/** Enemy not moving along its route (blocked, stunned, rooted, waiting…). */
+/** Enemy not moving along its route (blocked, stunned, rooted, waiting�?. */
 const isStill = (e) => !!(e.blockedBy || !e.moving || e.s.flags.stun || e.s.flags.noMove || !(e.s.moveSpeed > 0));
 
 export default {
   // ---------------------------------------------------------------------------------------------------------------
-  // 缇缇 — S3 旧日绽放 (25 s): ATK +, 2 targets, sleeps non-sleeping targets; during the skill every enemy waking up (or
-  // knocked out asleep) takes arts damage growing with the sleep time (linear min_atk_scale → max_atk_scale over `sleep` s,
+  // 缇缇 �?S3 旧日绽放 (25 s): ATK +, 2 targets, sleeps non-sleeping targets; during the skill every enemy waking up (or
+  // knocked out asleep) takes arts damage growing with the sleep time (linear min_atk_scale �?max_atk_scale over `sleep` s,
   // PRTS 备注) and sends the highest-aggro enemy within range_radius to sleep; other allies in range fall asleep (小睡)
-  // instead of dying. T1 凝固的时光: can attack sleeping enemies, +15 % ATK arts vs non-moving
-  // enemies, sleeping enemies take 30 % ATK arts/s. T2 勇气的报偿: Sargon/Minos ops above 50 % HP get +20 ASPD.
+  // instead of dying. T1 凝固的时�? can attack sleeping enemies, +15 % ATK arts vs non-moving
+  // enemies, sleeping enemies take 30 % ATK arts/s. T2 勇气的报�? Sargon/Minos ops above 50 % HP get +20 ASPD.
   // S1 缓蚀 (duration): ATK +, attack@prob chance per attack to sleep the target attack@sleep s.
   // S2 封护 (duration): no attacks, ATK +; she and the lowest-HP-ratio operator in her range sleep until the skill ends
-  // (沉睡 = invulnerable), enemies around either of them keep falling asleep — each 0.25 s pulse a new 沉睡 entry for
+  // (沉睡 = invulnerable), enemies around either of them keep falling asleep �?each 0.25 s pulse a new 沉睡 entry for
   // her trait (GitHub #162, DESIGN §24.8); T1 ×talent_scale.
   chess_char_5_02_a: (bb, chess, def) => {
     const t0 = talent(chess, 0), t1 = talent(chess, 1);
@@ -28,7 +28,7 @@ export default {
     const hitSleep = num(bb['attack@sleep'], num(bb.sleep, 5));
     const minS = num(bb.min_atk_scale, 1), maxS = num(bb.max_atk_scale, minS);
     const chainSleep = num(bb.sleep, hitSleep), radius = num(bb.range_radius, 1.5), chainN = Math.max(1, num(bb.max_target, 1));
-    // S2 封护: "第一天赋效果提升至N倍" while it runs
+    // S2 封护: "第一天赋效果提升至N�? while it runs
     const t0Scale = (unit) => (sid === 'skchr_titi_2' && unit.skill?.active ? num(bb.talent_scale, 1) : 1);
     const ward = (battle, unit, a) => {
       const entered = !a.buffs.some((b) => (b.status ?? b.key) === 'sleep');
@@ -51,8 +51,8 @@ export default {
           kind: 'duration', mods: mods({ atkPct: num(bb.atk) }),
           attack: { noAttack: true },
           onStart({ battle, unit }) {
-            // 生命比例最低: an equal ratio goes to the LAST-deployed op (上游 #906, the same tie-break as 引星棘刺 S1's
-            // 「生命比例最低→最晚部署」 thorn2: `b.deploySeq - a.deploySeq`), then the creation order as the final
+            // 生命比例最�? an equal ratio goes to the LAST-deployed op (上游 #906, the same tie-break as 引星棘刺 S1's
+            // 「生命比例最低→最晚部署�?thorn2: `b.deploySeq - a.deploySeq`), then the creation order as the final
             // tie-break. Judged once, at the cast; the ward never moves afterwards.
             const pick = battle.alliesInGrid(unit).filter((a) => a !== unit && isOp(a) && a.hp > 0)
               .sort((a, b) => a.hpRatio - b.hpRatio || b.deploySeq - a.deploySeq || a.id - b.id)[0] ?? null;
@@ -66,11 +66,9 @@ export default {
             if (unit.mem.titiWardAcc < AURA_IV - 1e-9) return;
             unit.mem.titiWardAcc = 0;
             // "期间持续使自身与该目标周围的敌人陷入沉睡": every AURA_IV (0.25 s) the enemies around a ward sleep AURA_DUR (0.5 s),
-            // and each pulse is a new 沉睡 entry (`reenter`), so her trait garrison_125 「每当范围内有敌人或干员进入沉睡或晕眩时」
-            // climbs on it to its per-battle cap (GitHub #162, the reporter's memory of the official mode: 「攻击范围内有陷入
-            // 沉睡就开始迅速增加直至上限」; the owner's decision of 2026-10-06, DESIGN §24.8). [ASSUMED] the pulse timing (not in
+            // and each pulse is a new 沉睡 entry (`reenter`), so her trait garrison_125 「每当范围内有敌人或干员进入沉睡或晕眩时�?            // climbs on it to its per-battle cap (GitHub #162, the reporter's memory of the official mode: 「攻击范围内有陷�?            // 沉睡就开始迅速增加直至上限�? the owner's decision of 2026-10-06, DESIGN §24.8). [ASSUMED] the pulse timing (not in
             // the data). Once per enemy and pulse (one beside both wards re-enters once); not while a longer sleep from
-            // elsewhere holds it. The 0.5 s sleep outlasts the 0.25 s, so the enemy never wakes between pulses — only the
+            // elsewhere holds it. The 0.5 s sleep outlasts the 0.25 s, so the enemy never wakes between pulses �?only the
             // `entered` flag of the pulse changed (until 0.1.3 the first pulse alone was an entry).
             const pulsed = new Set();
             for (const a of unit.mem.titiWard || []) {
@@ -92,7 +90,7 @@ export default {
           },
         }),
       }),
-      trait: { hitSleep: true }, // 凝固的时光 (a): she targets and damages sleeping enemies (沉睡 = 无敌 for everyone else)
+      trait: { hitSleep: true }, // 凝固的时�?(a): she targets and damages sleeping enemies (沉睡 = 无敌 for everyone else)
       skill: {
         kind: 'duration',
         mods: mods({ atkPct: num(bb.atk) }),
@@ -111,7 +109,7 @@ export default {
         },
       },
       talents: [
-        { install(battle, unit) { // 凝固的时光 — (a) is the `hitSleep` trait above
+        { install(battle, unit) { // 凝固的时�?�?(a) is the `hitSleep` trait above
           // (b) +extra_atk_scale arts vs non-moving enemies
           battle.on('damaged', (c) => {
             if (c.source !== unit || !c.dmg?.isAttack || c.dmg.isSplash || c.type === 'element') return;
@@ -127,10 +125,10 @@ export default {
             }
           });
         } },
-        { install(battle, unit) { // 勇气的报偿: 精力充沛
+        { install(battle, unit) { // 勇气的报�? 精力充沛
           whileOn(battle, unit, AURA_IV, () => {
             for (const a of battle.allies()) {
-              if (isOp(a) && isSargonMinos(a) && a.hpRatio > num(t1.hp_ratio, 0.5)) battle.addBuff(a, { key: 'titi:vigor', duration: AURA_DUR, mods: { aspd: num(t1.attack_speed) } });
+              if (isOp(a) && isSargonMinos(a) && a.hpRatio > num(t1.hp_ratio, 0.5)) battle.addBuff(a, { key: 'titi:vigor', duration: AURA_DUR, mods: { aspd: num(t1.attack_speed) }, status: 'titiVigor', fxOnly: true });
             }
           });
         } },
@@ -139,7 +137,7 @@ export default {
         if (sid && sid !== 'skchr_titi_3') return;
         // S3: wake-up burst chain (sleep applied by anyone counts)
         const asleep = new Map();
-        // PRTS 备注: "向1.5半径内除该单位外仇恨值最高的敌方单位施加沉睡" — highest aggro (taunt) first, then the nearest
+        // PRTS 备注: "�?.5半径内除该单位外仇恨值最高的敌方单位施加沉睡" �?highest aggro (taunt) first, then the nearest
         const sleepOthers = (from) => {
           const cands = battle.foesInRadius(from.x, from.y, radius).filter((o) => o !== from && !o.s.flags.sleep && !o.mem?.candleOwner)
             .sort((a, b) => (b.s.taunt || 0) - (a.s.taunt || 0) || dist(a, from) - dist(b, from) || a.spawnSeq - b.spawnSeq);
@@ -184,7 +182,7 @@ export default {
             key: 'titi:allySleep', flags: { sleep: true }, visible: true, status: 'sleep', data: { src: unit }, interval: 0.2,
             onTick: ({ unit: x, buff }) => { if (x.hp >= x.s.maxHp - 1e-6) battle.removeBuff(x, buff); },
           });
-          // other content (特质 "干员进入沉睡时") observes it like any sleep status
+          // other content (特质 "干员进入沉睡�?) observes it like any sleep status
           if (battle.hasHook('statusApplied')) battle.emit('statusApplied', { source: unit, target: a, status: 'sleep', duration: Infinity, entered });
           battle.fx('sleepGuard', { x: a.x, y: a.y, id: a.id });
         }, { owner: unit, priority: 5 });
@@ -192,3 +190,4 @@ export default {
     };
   },
 };
+
