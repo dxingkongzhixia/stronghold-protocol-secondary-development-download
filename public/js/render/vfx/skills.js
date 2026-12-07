@@ -1428,6 +1428,9 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'reg:zrdSoul1': Object.freeze(['enemy_common_soul_01']),
   'reg:zrdSoul2': Object.freeze(['enemy_common_soul_02']),
   'reg:zrdSoul3': Object.freeze(['enemy_common_soul_03']),
+  // 奥斯塔's bleed on an unblocked enemy (Talent row aosta_bleed_buff) and 伊桑's poison (ethan_attack_01_buff)
+  aostaBleed: Object.freeze(['aosta_bleed_buff']),
+  ethanPoison: Object.freeze(['ethan_attack_01_buff']),
 });
 
 /**

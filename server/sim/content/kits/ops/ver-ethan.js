@@ -27,6 +27,8 @@ function ethan(_bb, chess, def) {
           if (!dmg.isAttack || !isMainHit(dmg) || !target?.alive) return;
           battle.addBuff(target, {
             key: `ethan:poison:${unit.id}`, duration: dur, interval: 1, refresh: 'replace', source: unit,
+            // the client's talent row (ethan_attack_01_buff) loops on the poisoned enemy while the poison holds
+            status: 'ethanPoison',
             onTick({ battle: b, unit: tgt }) {
               b.dealDamage(unit, tgt, { amount: dmgN, type: 'arts', isSkill: true, tags: ['poison'] });
             },

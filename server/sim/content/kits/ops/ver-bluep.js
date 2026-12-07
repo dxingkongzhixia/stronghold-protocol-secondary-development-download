@@ -27,6 +27,8 @@ function bluep(_bb, chess, def) {
         if (!dmg?.isAttack || !target?.alive) return;
         battle.addBuff(target, {
           key: `bluep:poison:${unit.id}`, duration: poisonDur, interval: 1, refresh: 'replace', source: unit, visible: true,
+          // the generic poison status loop (index.generic.status.poison = buff_poison) on the poisoned enemy
+          status: 'poison',
           onTick({ battle: b, unit: tgt }) { b.dealDamage(unit, tgt, { amount: poison, type: 'arts', isSkill: true, tags: ['poison'] }); },
         });
       });

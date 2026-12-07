@@ -33,6 +33,8 @@ function aosta(_bb, chess, def) {
         const scale = bleedScale * (unit.skill?.active && unit.skill.id === S2 ? talentScale : 1);
         battle.addBuff(target, {
           key: `aosta:bleed:${unit.id}`, duration: bleedDur, interval: 1, refresh: 'replace', source: unit, visible: true,
+          // the client's talent row (aosta_bleed_buff) loops on the bleeding enemy while the bleed holds
+          status: 'aostaBleed',
           onTick({ battle: b, unit: tgt }) { if (up(unit)) b.dealDamage(unit, tgt, { amount: unit.s.atk * scale, type: 'arts', isSkill: true, tags: ['bleed'] }); },
         });
       });

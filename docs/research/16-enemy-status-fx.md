@@ -359,6 +359,23 @@ bindings as drawn (operator bindings **86 → 91**). Only 芬's row is still ope
 are named after S2, so whether S2 replaces her attack needs a client-data check first. Golden: default `bonds` /
 `fields` / `roster` move in `events.fx` only (`extraAttack` counts).
 
+### 2.21 Operator `targets-only`, the status-carrying half (same day)
+
+Six rows already have a sim moment; the only missing piece was the status key that the client's loop table keys on:
+
+- 奥斯塔 `char_346_aosta` `t:1#0` / `t:1#1` → `aosta_bleed_buff`: the bleed buff on an unblocked enemy carries
+  `status: 'aostaBleed'`.
+- 伊桑 `char_355_ethan` `t:1#0`–`#2` → `ethan_attack_01_buff`: his poison carries `status: 'ethanPoison'`.
+- 蓝毒 `char_129_bluep` `t:1#0` → `buff_poison`: her poison uses the generic `status: 'poison'` (was a visible buff with
+  a per-source key, so the client showed no poison loop and an odd HUD icon).
+
+Audited as **already drawn** (no code): 拉普兰德's `silence` (the trait's `onHitStatus`) → `buff_silence`; 芙兰卡's
+`weaken` (her kit's `status: 'weaken'`) → `buff_weak`.
+
+The two new keys are in `EXTRA_STATUS_LOOPS` (`aostaBleed`, `ethanPoison`); the static coverage counters do not see
+runtime status loops (same as the enemy tables), so only the drawn rows change. No golden scenario contains these three
+operators, so the corpus is unchanged.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.
