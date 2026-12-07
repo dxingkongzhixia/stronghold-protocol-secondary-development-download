@@ -368,6 +368,9 @@ export const SPECIAL_KITS = Object.freeze({
       const u = c.unit;
       if (!u || u === e || c.reason !== 'killed' || hypot(u.x - e.x, u.y - e.y) > (T(ab, 'Attack.range_radius') ?? TORTURER_RADIUS) + 1e-9) return;
       b.heal(e, e, e.s.maxHp * (T(ab, 'Attack.hp_ratio') ?? 0), { self: true });
+      // the talent's own heal effect (Talents/Attack, `enemy_spnaxe_heal` — an AppearSyncedTalent row the index cannot
+      // place; 6 s one-shot at the caster, played on the heal the kit knows)
+      b.fx('official', { x: e.x, y: e.y, id: e.id, officialKey: 'enemy_spnaxe_heal' });
       b.addBuff(e, { key: 'ab:torture', refresh: 'stack', stacks: 1, maxStacks: T(ab, 'Attack.max_stack_cnt') ?? 1, persist: true, mods: { atkPct: T(ab, 'Attack.atk') ?? 0 } });
     },
     hitOut(c, b, e) { if (c.dmg.isAttack && c.target !== e.blockedBy) c.dmg.amount *= T(ab, 'Attack.attack@ranged_atk_scale') ?? 1; },

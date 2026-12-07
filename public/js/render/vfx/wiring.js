@@ -109,6 +109,8 @@ export const ENEMY_FLAG_FX = Object.freeze({
   // movement loops (the view's MOVE anim)
   enemy_10043_sailor: Object.freeze({ move: Object.freeze(['enemy_sailor_move']) }),
   enemy_1158_divman: Object.freeze({ move: Object.freeze(['enemy_divman_2_buff']) }),
+  // 元素法师/游勇 (enemy_1162_magmot) Swim: the swimming loop while it walks (its idle loop has no standing-flag signal)
+  enemy_1162_magmot: Object.freeze({ move: Object.freeze(['enemy_magmot_move_01']) }),
   // 隐匿 loop beside the generic common_stealth
   enemy_1283_sgkill: Object.freeze({ stealth: Object.freeze(['enemy_sgkill_eye_02']) }),
   enemy_1283_sgkill_2: Object.freeze({ stealth: Object.freeze(['enemy_sgkill_eye_02']) }),

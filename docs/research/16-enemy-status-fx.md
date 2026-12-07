@@ -223,6 +223,15 @@ signal); `RangeTileToggleChecker` stays blocked. Effect: `enemy_9008_acbunn`'s `
 (enemy bindings **196 → 197**, `toggle-no-signal` **5 → 4**). Tests: the combat / take-damage cases in
 `vfx-talents.test.js`.
 
+### 2.13 Shader names restored, acelem loop, magmot swim, spnaxe heal (tenth batch, same day)
+
+- **Shader names** — `fx.find_bundle` (research 17 §4): 50 prefabs re-extracted, 40,049 materials now carry their
+  shader and pass state instead of `null` (the 隐匿 / 迷彩 / element family among them).
+- **acelem** (`enemy_9007_acelem`): `EXTRA_STATUS_LOOPS['ab:parasite']` plays `enemy_acelem_buff` on the parasitised
+  operator while the visible `ab:parasite` buff holds (the client's `PassiveAttachmentAbility` row).
+- **magmot** (`enemy_1162_magmot`): `ENEMY_FLAG_FX.move` → `enemy_magmot_move_01` (the Swim locomotion loop).
+- **spnaxe_2** (`enemy_1364_spnaxe_2`): the heal in `otherDeath` plays `enemy_spnaxe_heal` through `b.fx('official')`.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

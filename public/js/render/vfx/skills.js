@@ -1406,6 +1406,11 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   tocka_s2_mark: Object.freeze(['tocka_skill_02_buff_02']),
   // 佩德洛 S2 (the 挑衅 mark on up to three operators; its buff is the heal-on-low-HP trigger)
   pedro_s2_mark: Object.freeze(['pedro_skill_02_buff_01']),
+  // enemy_9007_acelem (假想敌：淤困): the client attaches enemy_acelem_buff to the operator it parasitises for as long
+  // as enemy_acelem[to_parasitic] holds (PassiveAttachmentAbility._additiveActiveBuffs, ON_BUFF_START). The sim's
+  // ab:parasite is that buff (the blocked operator, element damage per second) and is visible, so its status event
+  // carries the loop; the key is the sim buff's, not a skill status.
+  'ab:parasite': Object.freeze(['enemy_acelem_buff']),
 });
 
 /**

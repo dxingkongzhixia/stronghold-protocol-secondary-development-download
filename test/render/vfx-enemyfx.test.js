@@ -56,11 +56,31 @@ test('an officialKey fx follows its officialId target (the vts equipment event)'
   assert.deepEqual(calls, ['enemy_vtswd_buff_01']);
 });
 
+test('the parasite status plays the acelem loop on its host', () => {
+  const { w, calls } = wiring('enemy_9007_acelem');
+  w.talents = { status() {} };
+  const host = { id: 7 };
+  assert.equal(w.status(host, 'ab:parasite', true), true);
+  assert.deepEqual(calls, ['enemy_acelem_buff']);
+  assert.equal(w.status(host, 'ab:parasite', true), true, 'the running loop is reused');
+  assert.equal(calls.length, 1);
+  assert.equal(w.status(host, 'ab:parasite', false), true);
+  assert.deepEqual(calls.slice(1), ['stop:enemy_acelem_buff']);
+});
+
+test('the magmot swim loop follows its MOVE anim', () => {
+  const { w, calls } = wiring('enemy_1162_magmot');
+  assert.equal(w.flagFx({ id: 8 }, 'move', true), true);
+  assert.equal(w.flagFx({ id: 8 }, 'move', false), true);
+  assert.deepEqual(calls, ['enemy_magmot_move_01', 'stop:enemy_magmot_move_01']);
+});
+
 test('every table names an extracted key with a client signal', () => {
   assert.deepEqual(ENEMY_DAMAGE_FX.enemy_1430_lrrook, ['enemy_irrook_hit_01']);
   assert.deepEqual(ENEMY_BIRTH_FX.enemy_10081_mpplai, ['enemy_mpplai_brith_01']);
   assert.deepEqual(ENEMY_FLAG_FX.enemy_1387_winshd.shield, ['enemy_winshd_buff_01', 'enemy_winshd_buff_02']);
   assert.deepEqual(ENEMY_FLAG_FX.enemy_1328_cbjedi.unbalance, ['weedy_skill_03_buff']);
   assert.deepEqual(ENEMY_FLAG_FX.enemy_10043_sailor.move, ['enemy_sailor_move']);
+  assert.deepEqual(ENEMY_FLAG_FX.enemy_1162_magmot.move, ['enemy_magmot_move_01']);
   assert.deepEqual(ENEMY_FLAG_FX.enemy_1283_sgkill.stealth, ['enemy_sgkill_eye_02']);
 });
