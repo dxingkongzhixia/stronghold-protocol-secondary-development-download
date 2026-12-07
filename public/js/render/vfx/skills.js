@@ -1446,6 +1446,9 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 诗怀雅's module trait stacks and 焰尾's evade state
   'trait:swire2_module': Object.freeze(['swire2_buff_01_start', 'swire2_buff_01_start_02']),
   'flamtl:evade': Object.freeze(['flamtl_buff_01']),
+  // 派派's skill-1 shield marker on the healed ally and 涤墨's talent-1 stacks on herself
+  'papyrs:s1': Object.freeze(['papyrs_skill1_buff_01']),
+  'rmixer:t1': Object.freeze(['rmixer_buff_01']),
 });
 
 /**

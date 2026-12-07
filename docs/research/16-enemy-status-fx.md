@@ -508,6 +508,22 @@ table. The rows listed here are the work queue; no blanket `when: null` rule.
 
 Both ride the display list through their prefixes; nothing else changes, golden 16/16.
 
+### 2.30 The `conditional` queue (91 rows): two sure pairs, the rest need kit semantics (same day)
+
+The queue is 54 units; for each the client key is a buff template's own visual on a specific node. Pairing them with the
+kit's buffs by name gives candidates, but most stay ambiguous — e.g. 夕's `dusk_buff_03_*` are her S3 realm effects while
+the kit's `dusk:realm` is the kill-stack talent; 号角's `horn_buff_01_start_front` is the fortress talent while
+`horn:overload` is the S3 state. Wiring those would put the wrong art on the wrong moment, so they stay open until the
+kit's own record names the same thing.
+
+Two pairs are exact (same talent/node, and the prefab loops):
+
+- 涤墨 `char_4194_rmixer` `t:1#0` → `rmixer_buff_01`: the kit's `rmixer:t1` (扫尘迎风雪 stacks, 10 s × 3).
+- 派派 `char_4139_papyrs` `t:1#0` → `papyrs_skill1_buff_01`: the shield her heal grants **while skill 1 is active**; an
+  inert `papyrs:s1` marker rides the shield (the shield buff itself is untouched, so the cleanse rules stay theirs).
+
+The rest of the queue is a per-kit reading job with the notes in this section; no blanket mapping.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

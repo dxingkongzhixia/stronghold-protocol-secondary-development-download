@@ -78,6 +78,9 @@ export default {
           if (ctx.source !== unit || ctx.target === unit && ctx.opts?.regen || !(ctx.amount > 0)) return;
           const bySkill = !!(unit.skill?.active && unit.skill.pending);
           battle.addBuff(ctx.target, { key: 'papyrs:shield', shield: unit.s.atk * sc * (bySkill ? boost : 1), duration: sd, source: unit, visible: true, tags: ['talent'] });
+          // her skill-1 shield wears the official `papyrs_skill1_buff_01` loop: an inert marker on the healed ally while
+          // the skill boosted shield holds (the shield buff itself stays untouched)
+          if (bySkill) battle.addBuff(ctx.target, { key: 'papyrs:s1', duration: sd, refresh: 'replace' });
         }, { owner: unit, priority: -10 });
       } }],
     };
