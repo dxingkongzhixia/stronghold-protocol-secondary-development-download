@@ -381,6 +381,7 @@ export const FX_OFFICIAL = Object.freeze({
       "dodge",
       "dp",
       "flame",
+      "official",
       "riposte"
     ],
     layers: [
