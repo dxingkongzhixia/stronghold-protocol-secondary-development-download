@@ -425,6 +425,14 @@ exact whitelist cannot match. A `FX_BUFF_KEYS` entry ending with `:` is now a **
 缄默德克萨斯's S1 hit DoT (`texas2_skill_01_hit_buff`) and 隐现's talent DoT (`udflow_debuff_01`) loop on every affected
 enemy while they last. Sorted/deduplicated like the exact keys; the guard test checks the table and the prefabs for both.
 
+### 2.26 Two more prefix users: 阿勒黛's aura and 远牙's mark (same day)
+
+- 阿勒黛 `char_4245_alga` `t:1#0` / `t:1#1` → `alga_buff`: the kit's `alga:aura:<id>` on the allies it buffs.
+- 远牙 `char_472_pasngr` `t:1#0` → `pasngr_beidong_buff_01`: the 机理分析 mark, the kit's `pasngr:enhance:<id>` on the
+  enemy it hits (HP ≥ 80 %), refreshed while the talent's damage bonus applies.
+
+Both ride the display list through their prefixes; nothing else changes, golden 16/16.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

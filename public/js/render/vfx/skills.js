@@ -1440,6 +1440,9 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 缄默德克萨斯 S1's hit DoT and 隐现's talent DoT (per-source keys: FX_BUFF_KEYS carries the prefix)
   'texas2:drizzleDot:': Object.freeze(['texas2_skill_01_hit_buff']),
   'udflow:dot:': Object.freeze(['udflow_debuff_01']),
+  // 阿勒黛's ally aura and 远牙's 机理分析 mark on the enemy (per-source keys)
+  'alga:aura:': Object.freeze(['alga_buff']),
+  'pasngr:enhance:': Object.freeze(['pasngr_beidong_buff_01']),
 });
 
 /**

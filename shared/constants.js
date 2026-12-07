@@ -167,7 +167,7 @@ export const ANIM = Object.freeze({ IDLE: 0, MOVE: 1, ATTACK: 2, SKILL: 3, DIE: 
  * it and the list carries the prefix (the table's key). Keep in step with that table.
  */
 export const FX_BUFF_KEYS = Object.freeze([
-  'angel2:covenant', 'dklord:aura', 'ghost2:abyss', 'titi:vigor',
+  'alga:aura:', 'angel2:covenant', 'dklord:aura', 'ghost2:abyss', 'pasngr:enhance:', 'titi:vigor',
   'texas2:drizzleDot:', 'udflow:dot:',
 ]);
 

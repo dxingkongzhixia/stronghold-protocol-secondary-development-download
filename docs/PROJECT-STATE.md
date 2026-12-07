@@ -63,6 +63,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-07 阿勒黛光环 / 远牙标记（**未部署**） | 继续用前缀白名单：`alga:aura:` → `alga_buff`（阿勒黛给友军的攻击光环），`pasngr:enhance:` → `pasngr_beidong_buff_01`（远牙“机理分析”在命中敌人身上的标记）。两个 prefab 均为循环；golden 未动。 |
 | 2026-12-07 逐源 DoT（前缀白名单）（**未部署**） | `FX_BUFF_KEYS` 支持以 `:` 结尾的**前缀**项：`fxBuffView` 按 `startsWith` 匹配并回传该前缀本身（客户端表键）。接入 `texas2:drizzleDot:` → `texas2_skill_01_hit_buff`（缄默德克萨斯 S1 命中 DoT）与 `udflow:dot:` → `udflow_debuff_01`（隐现天赋 DoT），循环挂在每个中招的敌人身上。golden 未动。 |
 | 2026-12-07 深池暗影领主全局光环（**未部署**） | 用 §2.23 的快照列表机制：`kitDklord` 每 0.5 s 给**其他敌人**刷新一个惰性 `dklord:aura` buff，key 进 `FX_BUFF_KEYS`，`EXTRA_STATUS_LOOPS` 播 `enemy_dklord_buff_01/02`。`[ASSUMED]` “global”=场上其他敌人；不新增机制，golden 未动。 |
 | 2026-12-07 友军光环：快照视图方案（**未部署**） | 改用**只读快照列表**而不是给 buff 打 status：`shared/constants.js` 的 `FX_BUFF_KEYS` + `snapshot.js fxBuffView` → `snap.fxbuffs` → 客户端 `interp` 解析、`units.js` 差分、`app.js` 转 `wiring.status`，循环仍来自 `EXTRA_STATUS_LOOPS`（按 buff key：`angel2:covenant` / `ghost2:abyss` / `titi:vigor`）。buff 本身不动 → 替身清除语义不变（`kits_alt_t5` 通过），中途加入也能收到。golden 未动。 |
