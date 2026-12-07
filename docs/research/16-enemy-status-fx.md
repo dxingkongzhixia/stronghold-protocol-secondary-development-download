@@ -456,6 +456,50 @@ For the `conditional` rows the path is the one the enemy pass used: find the kit
 `alga:aura:` / `pasngr:enhance:` pattern), add it to `FX_BUFF_KEYS` (or emit `officialKey` at the moment), then the
 table. The rows listed here are the work queue; no blanket `when: null` rule.
 
+### 2.28 Summons: the 8 open rows are all kit work (same day)
+
+| token | rows | why it is not just a table entry |
+|---|---:|---|
+| `token_10005_mgllan_drone1/2/3` | 3 | the drone copies an operator; the sim has no S3 buff on it (`token_mgllan_skill_03_buff_02`) |
+| `token_10030_mlyss_wtrman` | 5 | the `_c1_to_c0` / `_c2_to_c0` / `_c3_to_c0` rows are stage transitions; the sim tracks stolen stats, not the c-tiers |
+| `token_10026_bgsnow_subbow` | 1 | 初雪's subbow DEF-down talent is not implemented (the sim's only `defDown` is an enemy kit) |
+| `token_10020_ling_soul3` | 2 | 令's souls are not modelled (their reborn start / die effects have no moment) |
+| `token_10017_skadi2_dedant` | 1 | the conditional aura from §2.15 (targets-only, no buff in the sim) |
+
+No table-only win exists in the batch; these are kit tickets. Two operator rows did have a sim buff and are wired below.
+
+### 2.29 Two more display-list users: 诗怀雅's module stacks and 焰尾's evade (same day)
+
+- 诗怀雅 `char_1033_swire2` `a:Trait#1` → `swire2_buff_01_start` / `_02`: the kit's `trait:swire2_module` stack
+  buff (MER-Y, up to 5).
+- 焰尾 `char_420_flamtl` `t:1#0` → `flamtl_buff_01` (loop) — the kit's `flamtl:evade` state — and its one-shot
+  `flamtl_flash_01` plays through `b.fx('official')` at the cast that grants it.
+
+Both prefabs loop except the flash, which is why that one is a `officialKey` play instead of a snapshot entry.
+
+
+
+`talentBindings`'s `unmapped` rows for operators, counted by the index's reason:
+
+| class | rows | verdict |
+|---|---:|---|
+| `conditional` (a buff template's own condition) | 91 | the client cannot evaluate it; needs a sim moment per kit |
+| `tick` (a periodic effect) | 5 | 1 done below; the rest have no buff carrier in the sim |
+| `hit-no-attack` | 3 | no attack row to hang on (弩/延迟类) |
+| `after-end` | 1 | 流明's heal-end effect, no sim end event |
+| `other` | 3 | 年/赫拉格-style resistance rows the index cannot classify |
+| `tiles` / `path` | 2 | 戴菲恩's range/tile effects (no range object) |
+| **already a generic status** | **6** | drawn today: 星熊 `buff_stun`, 涟漪 `common_levitate_01`, 初雪 `buff_cold`, 陨星 `buff_defdown` ×3 |
+| **total** | **111** (56 units) | |
+
+Implemented from it: 涟漪's mark now plays `aroma_skill_02_hit_02` through `b.fx('official')` at the moment she marks an
+enemy (the client row is a one-shot under an aura's tick; a loop would repeat it wrongly). The golden moves in
+`events.fx` only (`official` +3 in one scenario).
+
+For the `conditional` rows the path is the one the enemy pass used: find the kit's buff/event for the talent (the
+`alga:aura:` / `pasngr:enhance:` pattern), add it to `FX_BUFF_KEYS` (or emit `officialKey` at the moment), then the
+table. The rows listed here are the work queue; no blanket `when: null` rule.
+
 
 
 - 阿勒黛 `char_4245_alga` `t:1#0` / `t:1#1` → `alga_buff`: the kit's `alga:aura:<id>` on the allies it buffs.

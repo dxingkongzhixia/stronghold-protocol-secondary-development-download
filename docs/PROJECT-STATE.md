@@ -63,6 +63,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-07 召唤物审计 + 诗怀雅/焰尾（**未部署**） | 召唤物 8 条全部是 kit 债：无人机 S3 无 buff、水人 c 阶跃未建模、初雪副弓降防未实现、令的魂灵未建模、skadi2 条件光环。能做的两条改做干员：`trait:swire2_module` → `swire2_buff_01_start/_02`（诗怀雅模块层数循环）、`flamtl:evade` → `flamtl_buff_01`（焰尾闪避循环）+ `flamtl_flash_01` 用 `b.fx('official')` 在获得时播一次。 |
 | 2026-12-07 干员 `unmapped` 审计（**未部署**） | 111 行 / 56 单位：`conditional` 91、`tick` 5、`hit-no-attack` 3、`after-end` 1、`other` 3、`tiles`/`path` 2；其中 **6 行已由通用状态覆盖**（星熊 stun、涟漪 levitate、初雪 cold、陨星 defDown ×3）。落地 1 条：涟漪标记时用 `b.fx('official')` 播 `aroma_skill_02_hit_02`（客户端是光环 tick 下的一次性效果，做成循环会重复）。golden 只涨 `events.fx`（`official` +3）。其余按 `conditional` 工作队列逐 kit 处理。 |
 | 2026-12-07 阿勒黛光环 / 远牙标记（**未部署**） | 继续用前缀白名单：`alga:aura:` → `alga_buff`（阿勒黛给友军的攻击光环），`pasngr:enhance:` → `pasngr_beidong_buff_01`（远牙“机理分析”在命中敌人身上的标记）。两个 prefab 均为循环；golden 未动。 |
 | 2026-12-07 逐源 DoT（前缀白名单）（**未部署**） | `FX_BUFF_KEYS` 支持以 `:` 结尾的**前缀**项：`fxBuffView` 按 `startsWith` 匹配并回传该前缀本身（客户端表键）。接入 `texas2:drizzleDot:` → `texas2_skill_01_hit_buff`（缄默德克萨斯 S1 命中 DoT）与 `udflow:dot:` → `udflow_debuff_01`（隐现天赋 DoT），循环挂在每个中招的敌人身上。golden 未动。 |

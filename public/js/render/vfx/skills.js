@@ -1443,6 +1443,9 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 阿勒黛's ally aura and 远牙's 机理分析 mark on the enemy (per-source keys)
   'alga:aura:': Object.freeze(['alga_buff']),
   'pasngr:enhance:': Object.freeze(['pasngr_beidong_buff_01']),
+  // 诗怀雅's module trait stacks and 焰尾's evade state
+  'trait:swire2_module': Object.freeze(['swire2_buff_01_start', 'swire2_buff_01_start_02']),
+  'flamtl:evade': Object.freeze(['flamtl_buff_01']),
 });
 
 /**

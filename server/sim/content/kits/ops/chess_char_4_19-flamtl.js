@@ -28,6 +28,8 @@ export default withDefaults({
           onStart({ battle, unit }) {
             battle.addDp(unit.ownerId, num(bb.cost, 6));
             battle.addBuff(unit, { key: 'flamtl:evade', visible: true });
+            // the talent's one-shot flash with the state (`flamtl_flash_01`; the loop is in FX_BUFF_KEYS)
+            battle.fx('official', { x: unit.x, y: unit.y, id: unit.id, officialKey: 'flamtl_flash_01' });
             battle.fx('dp', { x: unit.x, y: unit.y, id: unit.id, n: num(bb.cost, 6) });
           },
         }),
