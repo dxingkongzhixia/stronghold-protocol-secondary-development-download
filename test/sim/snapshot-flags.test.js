@@ -28,5 +28,8 @@ test('fxBuffView lists only the whitelisted buffs a unit carries, sorted', () =>
   assert.deepEqual(fxBuffView(withBuffs('titi:vigor')), ['titi:vigor']);
   assert.deepEqual(fxBuffView(withBuffs('titi:vigor', 'ghost2:abyss', 'ab:rage', 'titi:vigor')),
     ['ghost2:abyss', 'titi:vigor'], 'sorted, deduplicated, whitelist only');
+  // a whitelist entry ending with ':' is a prefix: per-source keys match it and the list carries the entry itself
+  assert.deepEqual(fxBuffView(withBuffs('udflow:dot:7', 'udflow:dot:9', 'udflow')),
+    ['udflow:dot:']);
   for (const key of FX_BUFF_KEYS) assert.ok(key.length > 0);
 });

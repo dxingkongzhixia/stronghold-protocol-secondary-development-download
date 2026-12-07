@@ -417,6 +417,14 @@ field.
 Same mechanism as §2.23, so nothing in the sim's stats moves; no golden scenario samples this buff (16/16). This is the
 pattern for the remaining aura-family rows (`akkord`, `angel2`, `pasngr`, …) too.
 
+### 2.25 Per-source DoTs: prefix entries in the display list (same day)
+
+Two operator rows hang on a buff whose key carries its source (`texas2:drizzleDot:<id>`, `udflow:dot:<id>`), which an
+exact whitelist cannot match. A `FX_BUFF_KEYS` entry ending with `:` is now a **prefix**: `fxBuffView` matches
+`key.startsWith(entry)` and the snapshot carries the *entry* (`udflow:dot:`), which is the client table's key — so
+缄默德克萨斯's S1 hit DoT (`texas2_skill_01_hit_buff`) and 隐现's talent DoT (`udflow_debuff_01`) loop on every affected
+enemy while they last. Sorted/deduplicated like the exact keys; the guard test checks the table and the prefabs for both.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

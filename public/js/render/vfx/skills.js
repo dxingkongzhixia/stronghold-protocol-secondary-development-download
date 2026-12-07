@@ -1437,6 +1437,9 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'titi:vigor': Object.freeze(['common_full_of_energy_buff_02']),
   // 规程 深池暗影领主's GlobalAuraAbility: the aura loop on the other enemies
   'dklord:aura': Object.freeze(['enemy_dklord_buff_01', 'enemy_dklord_buff_02']),
+  // 缄默德克萨斯 S1's hit DoT and 隐现's talent DoT (per-source keys: FX_BUFF_KEYS carries the prefix)
+  'texas2:drizzleDot:': Object.freeze(['texas2_skill_01_hit_buff']),
+  'udflow:dot:': Object.freeze(['udflow_debuff_01']),
 });
 
 /**

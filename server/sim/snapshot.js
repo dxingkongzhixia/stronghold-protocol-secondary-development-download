@@ -19,7 +19,8 @@ import { UF, ANIM, FX_BUFF_KEYS } from '../../shared/constants.js';
 import { DIE_ANIM_TIME, ATTACK_ANIM_TIME, DEPLOY_ANIM_TIME } from './constants.js';
 import { enemyStealthed } from './targeting.js';
 
-const FX_BUFF_KEY_SET = new Set(FX_BUFF_KEYS);
+const FX_BUFF_KEY_SET = new Set(FX_BUFF_KEYS.filter((k) => !k.endsWith(':')));
+const FX_BUFF_PREFIX = Object.freeze(FX_BUFF_KEYS.filter((k) => k.endsWith(':')));
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -212,11 +213,16 @@ export function layerView(u) {
 /**
  * `fxBuffView(u)` = the whitelisted buff keys a unit carries (`FX_BUFF_KEYS`, shared/constants.js), sorted; null without
  * any. Display only: the client diffs the list and runs each key's official loop (`EXTRA_STATUS_LOOPS`) — the buff itself
- * is untouched, so cleanses (a doll switch) keep their normal meaning.
+ * is untouched, so cleanses (a doll switch) keep their normal meaning. A whitelist entry ending with `:` is a prefix and
+ * the list carries the entry itself (`udflow:dot:<source>` → `udflow:dot:`), which is what the client table keys on.
  */
 export function fxBuffView(u) {
   let out = null;
-  for (const b of u.buffs) if (FX_BUFF_KEY_SET.has(b.key)) (out || (out = new Set())).add(b.key);
+  for (const b of u.buffs) {
+    const k = b.key;
+    const hit = FX_BUFF_KEY_SET.has(k) ? k : FX_BUFF_PREFIX.find((p) => k.startsWith(p));
+    if (hit) (out || (out = new Set())).add(hit);
+  }
   return out ? [...out].sort() : null;
 }
 

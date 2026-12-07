@@ -160,12 +160,16 @@ export const ANIM = Object.freeze({ IDLE: 0, MOVE: 1, ATTACK: 2, SKILL: 3, DIE: 
 
 /**
  * Sim buff keys whose official effect is a client-side loop on the unit carrying them (ally auras: 幽灵鲨's 深海猎手 HP,
- * 提提's 精力充沛, 新约能天使's 铳弹协约). They ride the snapshot as a display-only list
- * (`snap.fxbuffs` / `sample().buffs`) — the client diffs it and plays the loop in `render/vfx/skills.js`
- * `EXTRA_STATUS_LOOPS`, so adding one never touches the buff itself (a `status` would be stripped by the doll-switch
- * clean-up). Keep in step with that table.
+ * 提提's 精力充沛, 新约能天使's 铳弹协约; the 深池暗影领主's aura on other enemies; 缄默德克萨斯's skill-1 DoT). They ride the
+ * snapshot as a display-only list (`snap.fxbuffs` / `sample().buffs`) — the client diffs it and plays the loop in
+ * `render/vfx/skills.js` `EXTRA_STATUS_LOOPS`, so adding one never touches the buff itself (a `status` would be stripped
+ * by the doll-switch clean-up). An entry ending with `:` is a **prefix**: per-source buffs like `udflow:dot:<id>` match
+ * it and the list carries the prefix (the table's key). Keep in step with that table.
  */
-export const FX_BUFF_KEYS = Object.freeze(['angel2:covenant', 'dklord:aura', 'ghost2:abyss', 'titi:vigor']);
+export const FX_BUFF_KEYS = Object.freeze([
+  'angel2:covenant', 'dklord:aura', 'ghost2:abyss', 'titi:vigor',
+  'texas2:drizzleDot:', 'udflow:dot:',
+]);
 
 export const ERR = Object.freeze({
   BAD_MSG: 'BAD_MSG',             // malformed / unknown message
