@@ -165,6 +165,10 @@ not have either), and none of the 119 removed prefabs is referenced. Against the
 were backed up outside the repository before the swap (git holds them anyway); the per-operator `fx/<op>/` piles are
 not part of this batch and were left untouched.
 
+**After any set replacement run `node tools/build-fx-official.mjs`** — the committed effect catalogue
+(`public/js/render/fx/official.js`) is generated from the roster + committed manifest and `test/local-extract.test.js`
+fails with "[fx-official] … is stale" when it is not rebuilt (the first swap forgot it; the delta is one fx-kind entry).
+
 ## 6. Already closed by audit (no action)
 
 - **22 enemies with no attack / combat row**: every one is `applyWay: NONE` (no normal attack); no missing effect.
