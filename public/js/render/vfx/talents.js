@@ -144,8 +144,14 @@ export const TALENT_LOOP_OVERRIDES = Object.freeze({
   'char_1052_kalts2|a:Aura#2': Object.freeze(['common_block_01']),
 });
 
-/** Move a binding's override loops from `unmapped` / `targets` into `plan.loop` (TALENT_LOOP_OVERRIDES). */
-function applyLoopOverrides(plan, unitKey, id, idx) {
+/**
+ * Units whose kit emits the sim's `extraAttack` fx for a `ProbReplaceNextAtkTalent` (a replaced attack): their
+ * `when: 'attack'` bindings play through `TalentFx.fx('extraAttack')`, so they are bindable even though no per-attack
+ * signal is used. Keep in step with `fx('extraAttack')` in server/sim (grep it).
+ */
+export const EXTRA_ATTACK_UNITS = Object.freeze(['char_1021_kroos2', 'char_1032_excu2']);
+
+/** Move a binding's override loops from `unmapped` / `targets` into `plan.loop` (TALENT_LOOP_OVERRIDES). */function applyLoopOverrides(plan, unitKey, id, idx) {
   const keys = TALENT_LOOP_OVERRIDES[`${unitKey}|${id}`];
   if (!keys) return plan;
   for (const key of keys) {
@@ -345,7 +351,9 @@ export function bindable(b) {
     const probe = toggleOn(b, { flags: 0, hp: 1, maxHp: 1, sp: 1, spMax: 1 }, {}, 0);
     return probe === null ? { ok: false, reason: 'toggle-no-signal' } : { ok: true, reason: null };
   }
-  if (b.when === 'attack') return { ok: false, reason: 'attack' };
+  if (b.when === 'attack') {
+    return EXTRA_ATTACK_UNITS.includes(b.plan?.unitKey) ? { ok: true, reason: null } : { ok: false, reason: 'attack' };
+  }
   if (b.when === null || b.when === undefined) return triggerKinds(b).length ? { ok: true, reason: null } : { ok: false, reason: 'no-trigger-signal' };
   if (b.when === 'reborn') return { ok: true, reason: null };
   return { ok: true, reason: null };

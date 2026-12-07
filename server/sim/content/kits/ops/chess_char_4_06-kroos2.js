@@ -43,6 +43,9 @@ export default withDefaults({
           crits.delete(c.dmg);
           if (c.target.alive) battle.applyStatus(c.target, 'stun', { duration: num(t0.stun, 0.2), source: unit });
           battle.fx('crit', { x: c.target.x, y: c.target.y, id: c.target.id });
+          // 中的 is the client's ProbReplaceNextAtkTalent: its own attack ability's cast / hit rows (寒芒's muzzle and
+          // arrow, `kroos2_attack_start_02` / `projectile_chr_kroos2_2`) play on TalentFx's 'extraAttack'
+          battle.fx('extraAttack', { x: unit.x, y: unit.y, id: unit.id });
         }, { owner: unit });
       } }],
     };

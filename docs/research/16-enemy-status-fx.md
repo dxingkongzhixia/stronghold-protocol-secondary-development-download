@@ -348,11 +348,16 @@ The client's tables now cover two operator talents whose loop the index only rec
 Operator bindings **84 → 86**, `targets-only` 24 → 22 (with §2.19's `SpRatioToggleChecker`, 极光's `aurora_buff_01`
 loop also starts). All client-side: no sim event, no golden change.
 
-**The `attack` rows were investigated and deliberately left**: the five `when: 'attack'` bindings (克洛丝, 淬羽赫默
+**The `attack` rows were investigated**: the five `when: 'attack'` bindings (克洛丝, 淬羽赫默
 S1–S3, 芬) are `ProbReplaceNextAtkTalent` attack abilities — the client plays their cast / hit rows on the sim's
-`extraAttack` event (`talentfx.fx`), not on every attack. Our kits implement those procs as damage maths without
-emitting `extraAttack`, so the missing piece is a sim event per kit (克洛丝's crit, 淬羽赫默's replaced attack, 芬's S2
-attack), with the usual act3 / default golden update — the next operator batch.
+`extraAttack` event (`talentfx.fx`), not on every attack. Our kits implemented those procs as damage maths without
+emitting `extraAttack`, so the missing piece is a sim event per kit, with the usual golden update.
+
+Follow-up (same day): 寒芒克洛丝's crit now emits `battle.fx('extraAttack', …)` beside its `crit` (her 中的 replaces the
+shot), and 淬羽赫默 already did; `talents.js` keeps `EXTRA_ATTACK_UNITS` so `bindable` counts those `when: 'attack'`
+bindings as drawn (operator bindings **86 → 91**). Only 芬's row is still open — its talent node has no mode and its rows
+are named after S2, so whether S2 replaces her attack needs a client-data check first. Golden: default `bonds` /
+`fields` / `roster` move in `events.fx` only (`extraAttack` counts).
 
 ## 3. Verification
 
