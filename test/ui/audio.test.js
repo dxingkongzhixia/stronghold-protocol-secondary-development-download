@@ -634,6 +634,8 @@ describe('AudioManager', () => {
       a.setFieldUnits([
         { id: 30, side: 'ally', kind: 'token', defId: 'token_10030_mlyss_wtrman' },
         { id: 31, side: 'ally', kind: 'token', defId: 'token_10030_mlyss_wtrman' },
+        { id: 32, side: 'ally', kind: 'token', defId: 'token_10028_vigil_wolf' },
+        { id: 33, side: 'ally', kind: 'token', defId: 'token_10028_vigil_wolf' },
       ]);
       urls.length = 0;
       a.handleBattleEvents([['die', 30, 'killed']]);
@@ -643,6 +645,17 @@ describe('AudioManager', () => {
       a.handleBattleEvents([['die', 31, 'expired']]);
       await new Promise((r) => setTimeout(r, 10));
       assert.ok(!asked(urls, cue), 'an expiry is silent');
+      // 伺夜's wolf fake death (TD-6 batch 3)
+      const wolf = manifest.audio.sfx.battle.vigilWolfFakeDeath;
+      assert.ok(wolf, 'the manifest carries the wolf fake-death cue');
+      urls.length = 0;
+      a.handleBattleEvents([['die', 32, 'killed']]);
+      await new Promise((r) => setTimeout(r, 10));
+      assert.ok(asked(urls, wolf), 'a killed wolf plays the fake-death cue');
+      urls.length = 0;
+      a.handleBattleEvents([['die', 33, 'expired']]);
+      await new Promise((r) => setTimeout(r, 10));
+      assert.ok(!asked(urls, wolf), 'an expired wolf is silent');
     } finally {
       globalThis.fetch = origFetch;
     }

@@ -37,7 +37,11 @@ export default withDefaults({
           if (c.source !== unit || !c.dmg || !c.dmg.isAttack || c.target.side !== 'enemy') return;
           if (S2 && skillActive(unit)) {
             unit.mem.kroosHits = (unit.mem.kroosHits ?? 0) + 1;
-            if (unit.mem.kroosHits === need) battle.fx('quadShot', { x: unit.x, y: unit.y, id: unit.id });
+            if (unit.mem.kroosHits === need) {
+              battle.fx('quadShot', { x: unit.x, y: unit.y, id: unit.id });
+              // S2 warmed (kroos2_s_2[warming_counter] at max_stack_count; docs/research/18-tech-debt.md TD-6)
+              battle.fx('buffAudio', { signal: 'kroos_s_2[warmed]', x: unit.x, y: unit.y, id: unit.id });
+            }
           }
           if (!crits.has(c.dmg)) return;
           crits.delete(c.dmg);

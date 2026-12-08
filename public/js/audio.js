@@ -142,6 +142,9 @@ export const BUFF_AUDIO = Object.freeze({
   'lessng_s3_normal_audio': 'lessngS3',
   'svash2_s_2[hit]': 'svash2S2Hit',
   'tocka_s3_trigger_start_audio': 'tockaS3',
+  // 寒芒克洛斯 S2 warmed (kroos2_s_2[warming_counter] at 40 stacks) and 伺夜's wolf fake death (vigil_wolf_t_1[listener])
+  'kroos_s_2[warmed]': 'kroosS2Warmed',
+  'vigil_wolf_t_1[fakedeath]': 'vigilWolfFakeDeath',
 });
 /** A 'dmg' later than this (real ms) after the attack aimed at the target is not that attack's impact. */
 const IMPACT_WINDOW_MS = 2500;
@@ -1753,6 +1756,11 @@ export class AudioManager {
           if (u.def === 'token_10030_mlyss_wtrman') {
             if (e[2] === 'killed') this.buffCue('mlyss_wtrman_t_1[fakedeath]', { unitKey: `${e[1]}:fakedeath` });
             continue;
+          }
+          // 伺夜's wolf fake death (`vigil_wolf_t_1[listener]`, ON_BEFORE_TRY_SET_HP_ZERO) plays on top of the wolf's
+          // own death sound; an expiry is not a knock-out
+          if (u.def === 'token_10028_vigil_wolf' && e[2] === 'killed') {
+            this.buffCue('vigil_wolf_t_1[fakedeath]', { unitKey: `${e[1]}:fakedeath` });
           }
           const consumed = this.consumed.delete(e[1]);
           const m = this.getManifest();

@@ -388,6 +388,9 @@ export const BATTLE_SFX = Object.freeze({
   lessngS3: { path: 'battle/b_char/b_char_atkboost.mp3' },
   svash2S2Hit: { path: 'player/p_imp/p_imp_snwlprdg_h.mp3' },
   tockaS3: { path: 'player/p_imp/p_imp_rylntbwflt.mp3' },
+  // TD-6 batch 3: 寒芒克洛斯 S2 warmed / 伺夜 wolf fake death (fetched from AA2 via the proxy)
+  kroosS2Warmed: { path: 'player/p_skill/p_skill_krossbowbuff.mp3' },
+  vigilWolfFakeDeath: { path: 'player/p_atk/p_atk_vwwolff.mp3' },
 });
 
 /**
