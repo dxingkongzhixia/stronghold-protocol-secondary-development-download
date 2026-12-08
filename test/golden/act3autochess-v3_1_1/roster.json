@@ -1308,8 +1308,8 @@
         "enemy_9024_acsgnt": [1,1,0,43776,79618]
       },
       "hooks": [1,20,5891,506,506,1466,1406,1580,174,190,18,15,0,12231,277,1,182,16,1,176,9,0,0],
-      "events": {"atk":1101,"bounty":7,"cast":1,"deploy":20,"die":174,"dmg":1406,"engage":6,"fx":181,"heal":168,"layer":9,"leak":16,"rate":154,"skill":33,"spawn":194,"status":466},
-      "fx": {"aoe":11,"blessing":2,"explode":6,"garrison":9,"garrisonGrant":1,"lure":3,"shieldBreak":60,"snow":74,"sp":3,"summon":4,"telegraph":6,"zone":2},
+      "events": {"atk":1101,"bounty":7,"cast":1,"deploy":20,"die":174,"dmg":1406,"engage":6,"fx":183,"heal":168,"layer":9,"leak":16,"rate":154,"skill":33,"spawn":194,"status":466},
+      "fx": {"aoe":11,"blessing":2,"buffAudio":2,"explode":6,"garrison":9,"garrisonGrant":1,"lure":3,"shieldBreak":60,"snow":74,"sp":3,"summon":4,"telegraph":6,"zone":2},
       "snaps": "d9a557eb 9ca5d8ac bdf98989 d7d5d798 3a47b5e2 306ae13f e7129fc5 3bc19077 39019c45 0c7cbc2a 46da782a eb073ae6 deba5c05 67ecfac1 1fe97e10 f8862e93 2196c825 12ccf301 02f4b15d 91fac4e0"
     },
     "roster-020": {

@@ -1161,8 +1161,8 @@
         "enemy_1200_msfjin": [3,2,1,0,187]
       },
       "hooks": [1,55,2754,320,320,644,900,27,86,107,15,14,0,7303,79,27,63,20,1,86,0,0,0],
-      "events": {"atk":396,"deploy":53,"die":87,"dmg":900,"engage":49,"fx":30,"leak":20,"rate":60,"skill":29,"spawn":116,"status":158},
-      "fx": {"flame":3,"sp":3,"summon":20,"takeoff":2,"volley":2},
+      "events": {"atk":396,"deploy":53,"die":87,"dmg":900,"engage":49,"fx":32,"leak":20,"rate":60,"skill":29,"spawn":116,"status":158},
+      "fx": {"buffAudio":2,"flame":3,"sp":3,"summon":20,"takeoff":2,"volley":2},
       "snaps": "b5e8e7b1 2ed6ff51 e431550d e34a7690 7275f1d8 c6990c35 524561a9 a1bbc04a 1ef99f06 e9ab9af8"
     },
     "bond-preciShip-low": {

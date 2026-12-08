@@ -1389,8 +1389,8 @@
         "enemy_1226_dklord_2": [12,0,12,14478,41224]
       },
       "hooks": [1,24,5805,303,303,1038,1038,0,22,64,12,18,0,3823,0,15,44,42,1,28,0,0,0],
-      "events": {"atk":303,"deploy":21,"die":22,"dmg":1038,"engage":11,"fx":8,"leak":42,"rate":47,"skill":24,"spawn":59,"status":77},
-      "fx": {"revive":6,"summon":2},
+      "events": {"atk":303,"deploy":21,"die":22,"dmg":1038,"engage":11,"fx":11,"leak":42,"rate":47,"skill":24,"spawn":59,"status":77},
+      "fx": {"buffAudio":3,"revive":6,"summon":2},
       "snaps": "000ac6e4 757a2489 fa8ad7f5 384b1648 2f5e109d b46a58f9 9dab2056 cf6b2f62 dea57f9a b2156855 aedde70a b9207d28 af33bdbb 531d365c 22ba78cd 796c555c 4520ab81 6980003a 26f82530 c5c7b112"
     },
     "diy-035": {
@@ -1428,8 +1428,8 @@
       ],
       "enemies": {"enemy_1006_shield_3":[21,0,21,39130,71043],"enemy_1043_zomsbr":[66,17,49,176,80675],"enemy_1402_tgshd_2":[36,2,33,44194,59721]},
       "hooks": [1,22,6900,668,668,696,696,13570,38,141,30,34,0,6329,0,38,123,103,1,42,0,0,0],
-      "events": {"atk":668,"deploy":22,"die":38,"dmg":696,"engage":12,"fx":272,"leak":103,"rate":3,"skill":59,"spawn":135,"status":119},
-      "fx": {"expose":268,"revive":4},
+      "events": {"atk":668,"deploy":22,"die":38,"dmg":696,"engage":12,"fx":279,"leak":103,"rate":3,"skill":59,"spawn":135,"status":119},
+      "fx": {"buffAudio":7,"expose":268,"revive":4},
       "snaps": "b3de4cd5 283dec0f c5983725 386a539d 676424dc 9b67a344 664f5ac8 95bbab64 6fec09aa c93df11d 33872d67 b8df3925 b8efb541 9c959dbf 4f0b5994 51a30f3b 74558540 62682703 3c131f7c c3e700dd 16359289 2179c49e bf9a3892"
     },
     "diy-036": {

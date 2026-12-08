@@ -916,8 +916,8 @@
         "enemy_2085_skzjxd": [1,0,1,0,1004]
       },
       "hooks": [1,33,5919,562,591,2556,2573,3221,44,211,72,72,0,16115,282,62,183,166,1,63,0,2,10],
-      "events": {"atk":751,"bounty":1,"deploy":30,"die":45,"dmg":2568,"engage":12,"fx":291,"heal":51,"leak":166,"rate":528,"skill":144,"spawn":199,"status":658},
-      "fx": {"aoe":14,"burst":2,"charge":1,"crit":20,"dodge":10,"dollEnd":1,"extraAttack":3,"healAoe":3,"iceSpike":32,"shieldBreak":58,"sp":24,"substitute":2,"summon":1,"swap":1,"weightless":1,"zone":118},
+      "events": {"atk":751,"bounty":1,"deploy":30,"die":45,"dmg":2568,"engage":12,"fx":296,"heal":51,"leak":166,"rate":528,"skill":144,"spawn":199,"status":658},
+      "fx": {"aoe":14,"buffAudio":5,"burst":2,"charge":1,"crit":20,"dodge":10,"dollEnd":1,"extraAttack":3,"healAoe":3,"iceSpike":32,"shieldBreak":58,"sp":24,"substitute":2,"summon":1,"swap":1,"weightless":1,"zone":118},
       "snaps": "1bc08c8d 689596a6 2c7d356d 3368d3fd d14dc772 8b8730e8 3724ecf9 917c8272 82f69fa6 3daaf298 3f5fcc83 0575a03e e1ded2b0 66f0b918 eea3f939 d736f454 3d9e9cc4 486071e5 2596662b 0eb1bfab"
     },
     "roster-015": {
@@ -996,8 +996,8 @@
         "enemy_9006_actoxi": [30,30,0,10195,909792]
       },
       "hooks": [1,32,5491,370,370,2146,3135,7906,110,121,157,155,0,16123,4604,57,110,0,1,303,2,1,0],
-      "events": {"atk":443,"bounty":6,"deploy":29,"die":121,"dmg":2156,"engage":10,"fx":445,"heal":1428,"layer":2,"rate":362,"skill":312,"spawn":130,"status":770},
-      "fx": {"anchor":6,"aoe":52,"burst":1,"candle":3,"ember":4,"garrison":2,"healAoe":76,"overload":4,"revive":3,"sp":100,"substitute":1,"summon":3,"swap":1,"telegraph":1,"teleport":7,"zone":181},
+      "events": {"atk":443,"bounty":6,"deploy":29,"die":121,"dmg":2156,"engage":10,"fx":493,"heal":1428,"layer":2,"rate":362,"skill":312,"spawn":130,"status":770},
+      "fx": {"anchor":6,"aoe":52,"buffAudio":48,"burst":1,"candle":3,"ember":4,"garrison":2,"healAoe":76,"overload":4,"revive":3,"sp":100,"substitute":1,"summon":3,"swap":1,"telegraph":1,"teleport":7,"zone":181},
       "snaps": "859c9db3 87b4991a dd7bd7f1 9d5dfeb7 326034fc b22b5852 b22f3272 e4f98446 3aa905e4 0c192c9b a9800af5 26147aea 9abbfff2 853b910e 23ef3b11 59291f66 6788c0e5 0256d43e 5f9f0a9b"
     },
     "roster-016": {

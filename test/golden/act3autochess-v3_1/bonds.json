@@ -1179,8 +1179,8 @@
         "enemy_1200_msfjin": [2,1,1,0,131]
       },
       "hooks": [1,78,3342,323,323,766,1242,16,123,133,22,21,30,9546,36,42,66,1,1,123,21,0,1],
-      "events": {"atk":372,"deploy":76,"die":132,"dmg":1242,"engage":65,"fx":122,"layer":21,"leak":1,"rate":102,"skill":43,"spawn":143,"status":73},
-      "fx": {"aoe":9,"displace":14,"dodge":1,"flame":2,"garrison":1,"pull":14,"riposte":1,"sp":4,"summon":31,"takeoff":1,"veenBounce":31,"veenVolley":11,"volley":2},
+      "events": {"atk":372,"deploy":76,"die":132,"dmg":1242,"engage":65,"fx":123,"layer":21,"leak":1,"rate":102,"skill":43,"spawn":143,"status":73},
+      "fx": {"aoe":9,"buffAudio":1,"displace":14,"dodge":1,"flame":2,"garrison":1,"pull":14,"riposte":1,"sp":4,"summon":31,"takeoff":1,"veenBounce":31,"veenVolley":11,"volley":2},
       "snaps": "5495e73b 4667827d ef2b17eb 18859784 d69f2276 93145f7a 8b397b47 7cae7359 19ee5229 ed8da541 8adc3cb3 5694321d"
     },
     "bond-preciShip-low": {

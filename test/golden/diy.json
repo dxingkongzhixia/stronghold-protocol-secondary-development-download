@@ -2147,8 +2147,8 @@
       ],
       "enemies": {"enemy_1019_jshoot_2":[57,0,57,25211,16921],"enemy_1299_ymkilr_2":[27,0,27,38929,25150],"enemy_1422_lrsldr_2":[39,0,39,1218,46009]},
       "hooks": [1,24,6633,196,196,173,173,183,23,146,6,9,0,4230,2,31,123,123,1,23,0,0,0],
-      "events": {"atk":179,"deploy":24,"die":23,"dmg":173,"engage":11,"heal":39,"leak":123,"skill":12,"spawn":135,"status":32},
-      "fx": {},
+      "events": {"atk":179,"deploy":24,"die":23,"dmg":173,"engage":11,"fx":1,"heal":39,"leak":123,"skill":12,"spawn":135,"status":32},
+      "fx": {"buffAudio":1},
       "snaps": "dd9ccff0 12d7cbc2 28fb189b 1289c990 1f9fbc10 0c1f4700 c6a85a18 a03740ef 604e5459 5f12820e 5ae0c546 e3aa7d66 72acc74c b7d61164 ea4551ff a68ad570 8d5caa87 8398af6e d290d4c7 708d26de ca7fce3a 7033f9ed 12352554"
     },
     "diy-053": {
@@ -2188,8 +2188,8 @@
       ],
       "enemies": {"enemy_1381_winman":[27,8,19,2437,57907],"enemy_1381_winman_2":[48,11,37,15648,107947],"enemy_1387_winshd":[39,7,31,59779,175467]},
       "hooks": [1,24,6900,902,902,945,945,0,43,130,49,55,0,10646,0,44,114,87,1,47,0,0,0],
-      "events": {"atk":902,"deploy":22,"die":43,"dmg":945,"engage":12,"fx":4,"leak":87,"rate":155,"skill":98,"spawn":128,"status":74},
-      "fx": {"revive":4},
+      "events": {"atk":902,"deploy":22,"die":43,"dmg":945,"engage":12,"fx":11,"leak":87,"rate":155,"skill":98,"spawn":128,"status":74},
+      "fx": {"buffAudio":7,"revive":4},
       "snaps": "fce7bd17 8caf3c84 ff68b579 86c1ce0f 6457e0fe 4e66266d c95e2254 a9587764 62e6c3a8 36e1bc56 34a8c7e6 bad47496 c0e532f1 677976a0 d65c7b30 6fbe2b10 45f683a8 4b52d2e6 4b3d5ee6 7d162ccc 4e219123 b2678e5a 7b3e0b84"
     },
     "diy-054": {
@@ -5242,8 +5242,8 @@
       ],
       "enemies": {"enemy_1249_lysdb_2":[60,57,3,3673,442541],"enemy_1251_lysyta":[51,49,2,414,172424],"enemy_1329_cbshld":[39,33,6,6278,463531]},
       "hooks": [1,15,5974,927,927,2323,2263,23,140,151,169,167,0,48792,473,23,150,11,1,140,0,0,0],
-      "events": {"atk":1244,"deploy":13,"die":140,"dmg":2256,"engage":12,"fx":216,"heal":23,"leak":11,"rate":102,"skill":336,"spawn":164,"status":886},
-      "fx": {"allyMark":107,"mark":49,"shieldBreak":60},
+      "events": {"atk":1244,"deploy":13,"die":140,"dmg":2256,"engage":12,"fx":226,"heal":23,"leak":11,"rate":102,"skill":336,"spawn":164,"status":886},
+      "fx": {"allyMark":107,"buffAudio":10,"mark":49,"shieldBreak":60},
       "snaps": "213d2758 5a670a02 41619ad0 97173e20 6f76647a 640509c5 6908ad88 a8d66d41 4d83a742 bd47f0bd a61d44ba 798b5677 849ae717 357193a5 495dd40e 24d675e5 11f13cc6 a25ad50a 70ff7037 49f96ebf"
     },
     "diy-120": {
