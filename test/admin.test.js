@@ -14,6 +14,7 @@ import { SessionRegistry } from '../server/net.js';
 import { startServer } from '../server/index.js';
 import { zipFiles } from '../server/plugins/zip.js';
 import { MAX_SEATS } from '../shared/constants.js';
+import { OFFICIAL_ORIGIN } from '../shared/origins.js';
 
 test('tokenMatches is exact and rejects empty / missing', () => {
   assert.ok(tokenMatches('abc', 'abc'));
@@ -461,7 +462,7 @@ test('POST /admin/api/notify pushes sys.notice to the live sessions (scope, guar
 
     // where each session came from: the admin can see official / local / other, and a compact summary
     doctor.origin = 'https://mirror.example';
-    guest.origin = 'https://strongholdprotocolcsym.top:10785';
+    guest.origin = OFFICIAL_ORIGIN;
     const st = await (await fetch(`${base}/admin/api/state?token=testtok`)).json();
     assert.deepEqual(st.notices.map((n) => n.text), ['新增凯尔希策略调整', '全部在线', '服务器将在 5 分钟后重启更新']);
     assert.equal(st.notices[0].sent, 1);

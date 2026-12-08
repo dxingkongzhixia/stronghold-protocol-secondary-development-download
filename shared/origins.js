@@ -4,7 +4,24 @@
 // and the deployed build live there). Pure: no I/O.
 
 /** The official deployment players should use (the reverse proxy's public address). `SP_OFFICIAL_ORIGIN` overrides it. */
-export const OFFICIAL_ORIGIN = 'https://strongholdprotocolcsym.top:10785';
+export const OFFICIAL_ORIGIN = 'https://play.strongholdprotocolcsym.top:10785';
+
+/** The 备案 review hosts: they keep the 200 reverse proxy, but a real browser is sent to the fast play entry. */
+export const MAIN_HOSTS = Object.freeze(['strongholdprotocolcsym.top', 'www.strongholdprotocolcsym.top']);
+
+/**
+ * The fast official URL a browser on a 备案 review host should use (or null for any other host). The path / query /
+ * hash are kept, so a room link, a dev route or a deep link survives the switch.
+ * @param {string} host `location.hostname`
+ * @param {string} [path] `location.pathname`
+ * @param {string} [search] `location.search`
+ * @param {string} [hash] `location.hash`
+ * @returns {string|null}
+ */
+export function officialRedirectFor(host, path = '/', search = '', hash = '') {
+  if (!MAIN_HOSTS.includes(String(host || ''))) return null;
+  return OFFICIAL_ORIGIN + path + search + hash;
+}
 
 /**
  * Normalize an `Origin` header (or any absolute URL) to `scheme://host[:port]`; null when it is not an http(s) URL.

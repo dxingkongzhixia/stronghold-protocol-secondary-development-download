@@ -19,6 +19,9 @@
        installable, so the title screen's 添加到桌面 button can appear. A service worker is not required to fire
        beforeinstallprompt on Chrome/Edge 112+. (public/sw.js exists only as the opt-in local asset cache,
        docs/OUR-FEATURES.md §10 — registered on demand, never for the install.) -->
+  <!-- The 备案 review hosts keep their 200 reverse proxy; a real browser is sent to the fast play entry before any
+       heavy module / art request (shared/origins.js officialRedirectFor; public/js/hostRedirect.js). -->
+  <script src="/js/hostRedirect.js"></script>
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/icons/favicon.ico" sizes="16x16 32x32 48x48" />
   <link rel="icon" href="/icons/favicon-16.png" type="image/png" sizes="16x16" />
