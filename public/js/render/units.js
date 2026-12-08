@@ -104,7 +104,7 @@ import { planFor } from './vfx/skills.js';
 import { startAtkInterval, nextAtkInterval, clampAtkInterval } from './attackRate.js';
 import { MANIFOLD, isManifold, manifoldCopyForm, manifoldAttackForm } from './manifold.js';
 import { diamondTexture, shadowTexture, fxAtlas, tierChip, statusTexture, itemTexture, itemIconTexture, ITEM_ICON, hudRings, ringArc, downLabel, HUD_DISC, ELEMENT_RING } from './textures.js';
-import { COLORS, TIER_COLORS, ENEMY_FRAME, UNIT, PROJ, BENCH_ITEM, statusIconKey, statusIconSuppressed, statusCategoryKey } from './style.js';
+import { COLORS, TIER_COLORS, ENEMY_FRAME, UNIT, PROJ, BENCH_ITEM, statusRowCategories } from './style.js';
 import { drawCrate, rowDepthKey, ROW_KEY, deviceBoxOf, DEVICE_BOX } from './tiles.js';
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -2965,38 +2965,14 @@ export class UnitView {
   }
 
   _iconKeys() {
-    const out = ICON_TMP;
-    out.length = 0;
     const f = this.flags;
-    const push = (k) => { if (k && !out.includes(k) && out.length < 4) out.push(k); };
-    if (f & UF.FROZEN) push('freeze');
-    else if (f & UF.STUNNED) push('stun');
-    if (f & UF.SLEEP) push('sleep');
-    if (f & UF.COLD && !(f & UF.FROZEN)) push('cold');
-    if (f & UF.INVULN) push('invuln');
-    if (f & UF.STEALTH) push('stealth');
-    if (f & UF.CAMOU) push('stealth');
-    let cat = null;
-    for (const k of this.statuses) {
-      if (out.length >= 4) break;
-      if (k === 'skill') continue;
-      // a burst's lock ('burnBurst', 'neuralBurst' … — the 爆发冷却) is shown by the element gauge row under the bars
-      // (b.snap `elem`); only a feed without gauges (an older recording) shows it as a status
-      if (this.el && k.endsWith('Burst')) continue;
-      if (statusIconSuppressed(k, this.statuses)) continue; // 折射 while silenced
-      const icon = statusIconKey(k);
-      if (!icon) {
-        // a visible buff with no specific drawn glyph: the client's own buff-category badge (one at most)
-        if (!cat) cat = statusCategoryKey(k, { enemy: this.isEnemy, boss: this.isBoss });
-        continue;
-      }
-      // flag-driven states are authoritative (a stale 'stun' status must not outlive the flag)
-      if (icon === 'stun' || icon === 'freeze' || icon === 'sleep' || icon === 'stealth' || icon === 'invuln') continue;
-      if (icon === 'cold' && (f & UF.FROZEN)) continue;
-      push(icon);
-    }
-    if (cat && out.length < 4) out.push(cat);
-    return out;
+    // The official autochess UI shows the client's buff-category badges, not per-status glyphs (no stun/freeze sprites
+    // exist in the UI bundles: docs/research/18-tech-debt.md TD-5). One badge per visible buff / state.
+    return statusRowCategories(ICON_TMP, {
+      enemy: this.isEnemy, boss: this.isBoss,
+      active: !!(f & (UF.FROZEN | UF.STUNNED | UF.SLEEP | UF.COLD | UF.INVULN | UF.STEALTH | UF.CAMOU)),
+      keys: this.statuses, hasElement: !!this.el,
+    });
   }
 
   /** Canvas-space bounds (CSS px) of the body: 0.7 tile wide, from its head (UNIT.headroom; enemies: their model) down

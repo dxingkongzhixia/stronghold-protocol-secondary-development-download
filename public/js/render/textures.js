@@ -1099,8 +1099,11 @@ const STATUS_CAT_COLOR = Object.freeze({
 function drawStatusCat(c, key, x, y, s) {
   const col = STATUS_CAT_COLOR[key] || '#ccc';
   const cx = x + s / 2, cy = y + s / 2;
-  c.fillStyle = 'rgba(20,20,26,0.92)'; c.beginPath(); c.arc(cx, cy, s / 2 - 1.5, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = col; c.lineWidth = 1.6; c.stroke();
+  if (_statusPlate) c.drawImage(_statusPlate, x, y, s, s);
+  else {
+    c.fillStyle = 'rgba(20,20,26,0.92)'; c.beginPath(); c.arc(cx, cy, s / 2 - 1.5, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = col; c.lineWidth = 1.6; c.stroke();
+  }
   c.fillStyle = col; star(c, cx, cy, 9.5, 4.2);
 }
 
@@ -1140,6 +1143,7 @@ export function ensureStatusArt(assets) {
         c.save(); c.beginPath(); c.rect(x, y, 32, 32); c.clip();
         const img = art[k];
         if (img) {
+          if (_statusPlate) c.drawImage(_statusPlate, x, y, 32, 32);
           const sc = Math.min(30 / img.width, 30 / img.height);
           const w = img.width * sc, h = img.height * sc;
           c.drawImage(img, x + (32 - w) / 2, y + (32 - h) / 2, w, h);

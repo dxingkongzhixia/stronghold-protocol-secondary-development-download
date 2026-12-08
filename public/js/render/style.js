@@ -222,6 +222,26 @@ export function statusCategoryKey(key, { enemy = false, boss = false } = {}) {
 }
 
 /**
+ * The status-row badges (owner 2026-12-07: fully match the client UI): the official category of each visible buff /
+ * state, one per category, at most `limit`. `out` is reused by the renderer (no per-frame allocation).
+ * @param {string[]} out
+ * @param {{enemy?:boolean, boss?:boolean, active?:boolean, keys?:Iterable<string>|null, hasElement?:boolean, limit?:number}} o
+ */
+export function statusRowCategories(out, { enemy = false, boss = false, active = false, keys = null, hasElement = false, limit = 4 } = {}) {
+  out.length = 0;
+  const push = (k) => { if (k && !out.includes(k) && out.length < limit) out.push(k); };
+  if (active) push(statusCategoryKey('flag', { enemy, boss }));
+  for (const k of keys || []) {
+    if (out.length >= limit) break;
+    if (k === 'skill') continue;
+    // a burst's lock (burnBurst / neuralBurst) is shown by the element gauge row; only a feed without gauges shows it
+    if (hasElement && typeof k === 'string' && k.endsWith('Burst')) continue;
+    push(statusCategoryKey(k, { enemy, boss }));
+  }
+  return out;
+}
+
+/**
  * The 折射 icon is not drawn while the unit is silenced: the RES bonus is already off (sim content/enemies/archetypes.js refraction)
  * and the status must not keep looking active. Other icons stay.
  * @param {string} key a b.ev status key
