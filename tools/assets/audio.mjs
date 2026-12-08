@@ -382,6 +382,8 @@ export const BATTLE_SFX = Object.freeze({
   elementDark: { bank: 'battle.ON_BUFF_START.ep_break_dark_audio' },
   elementSanity: { bank: 'battle.ON_BUFF_START.ep_break_sanity_audio' },
   elementAnger: { bank: 'battle.ON_BUFF_START.ep_break_anger_audio' },
+  // 流形 (缪尔赛思) fake death: the token's `mlyss_wtrman_t_1[fakedeath]` signal (p_skill_wtrlimedead, already local)
+  mlyssFakeDeath: { path: 'player/p_skill/p_skill_wtrlimedead.mp3' },
 });
 
 /**

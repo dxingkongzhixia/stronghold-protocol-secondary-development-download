@@ -129,6 +129,15 @@ export const ELEMENT_BREAK_CUE = Object.freeze({
   apoptosis: 'elementDark',
   necrosis: 'elementDark',
 });
+/**
+ * The client's buff/ability audio signals (`audioSignal` on a buff template, played by the bank
+ * `battle.<EVENT>.<signal>`; docs/research/18-tech-debt.md TD-6) mapped to the manifest's `sfx.battle` cues. First
+ * batch: the exact sim-key match 流形's fake death (`mlyss_wtrman_t_1[listener]` ON_BEFORE_TRY_SET_HP_ZERO); further
+ * batches add their kit's manual `sim key �� signal` rows here with the bank's file in `tools/assets/audio.mjs`.
+ */
+export const BUFF_AUDIO = Object.freeze({
+  'mlyss_wtrman_t_1[fakedeath]': 'mlyssFakeDeath',
+});
 /** A 'dmg' later than this (real ms) after the attack aimed at the target is not that attack's impact. */
 const IMPACT_WINDOW_MS = 2500;
 /** Casts held for a unit that is not tracked yet (`pendingSkill`): a hold per unit of a field, never more than this. */
@@ -1374,6 +1383,14 @@ export class AudioManager {
     } catch { /* ignore */ }
   }
 
+  /** A buff/ability audio signal (BUFF_AUDIO) through the battle channel; unknown signals are silent. */
+  buffCue(signal, o = {}) {
+    try {
+      const cue = BUFF_AUDIO[signal];
+      if (cue) this.battle(cue, { volume: o.volume ?? 0.7, unitKey: o.unitKey ?? `buff:${signal}` });
+    } catch { /* ignore */ }
+  }
+
   /**
    * Per-unit sound (attack/hit/skill/die/born), throttled.
    * @param {string} defId charId/tokenId/enemyId (or chess id — mapped via its spine/char id by the caller)
@@ -1726,6 +1743,12 @@ export class AudioManager {
         } else if (kind === 'die') {
           const u = this.units.get(e[1]);
           if (!u) continue;
+          // 流形's fake death (`mlyss_wtrman_t_1[fakedeath]`, the listener's ON_BEFORE_TRY_SET_HP_ZERO): the token comes
+          // back, so the client plays its own cue instead of the generic token-death sound; an expiration is silent.
+          if (u.def === 'token_10030_mlyss_wtrman') {
+            if (e[2] === 'killed') this.buffCue('mlyss_wtrman_t_1[fakedeath]', { unitKey: `${e[1]}:fakedeath` });
+            continue;
+          }
           const consumed = this.consumed.delete(e[1]);
           const m = this.getManifest();
           const url = deathSfxUrl(m, u, { consumed, reason: typeof e[2] === 'string' ? e[2] : null });
@@ -1766,6 +1789,8 @@ export class AudioManager {
         } else if (kind === 'fx') {
           // A boss phase may switch its track (`b.fx('bgm', { key: 'boss:<id>' })`); visual renderers ignore the event.
           if (e[1] === 'bgm' && typeof e[4]?.key === 'string') { this.playBgm(e[4].key); continue; }
+          // a kit's buff/ability audio signal (`b.fx('buffAudio', { signal })`, TD-6): the client's `battle.ON_BUFF_*` bank
+          if (e[1] === 'buffAudio' && typeof e[4]?.signal === 'string') { this.buffCue(e[4].signal, { unitKey: `buff:${e[4].signal}` }); continue; }
           // a kit fx with a sound of its own (the manifest's per-unit `cues`): 塔露拉's 簇火 flight / impact / 过载 — the
           // projectile banks the client has no `atk`/`dmg` pair for (the wave is the sim's own object, not an attack).
           // The launch cue is a short swing (5 lanes a volley): quiet, so the impact that follows stands out.

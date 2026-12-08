@@ -619,6 +619,34 @@ describe('AudioManager', () => {
       globalThis.fetch = origFetch;
     }
   });
+  test('流形 fake death plays the client buff cue, not the token death sound', async () => {
+    const fw = fakeWindow();
+    const origFetch = globalThis.fetch;
+    const urls = [];
+    globalThis.fetch = async (u) => { urls.push(u); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+    try {
+      const cue = manifest.audio.sfx.battle.mlyssFakeDeath;
+      assert.ok(cue, 'the manifest carries the mlyss fake-death cue');
+      const a = new AudioManager({ win: fw.win, getManifest: () => manifest });
+      a.install();
+      fw.fire('pointerdown');
+      await new Promise((r) => setTimeout(r, 10));
+      a.setFieldUnits([
+        { id: 30, side: 'ally', kind: 'token', defId: 'token_10030_mlyss_wtrman' },
+        { id: 31, side: 'ally', kind: 'token', defId: 'token_10030_mlyss_wtrman' },
+      ]);
+      urls.length = 0;
+      a.handleBattleEvents([['die', 30, 'killed']]);
+      await new Promise((r) => setTimeout(r, 10));
+      assert.ok(asked(urls, cue), 'killed => the fake-death cue');
+      urls.length = 0;
+      a.handleBattleEvents([['die', 31, 'expired']]);
+      await new Promise((r) => setTimeout(r, 10));
+      assert.ok(!asked(urls, cue), 'an expiry is silent');
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  });
   test('fetch failures are swallowed', async () => {
     const fw = fakeWindow();
     const origFetch = globalThis.fetch;
