@@ -1457,6 +1457,10 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'crow:max': Object.freeze(['crow_attack_buff_03']),
   // 休谟斯's overheal shield (humus_t_1[effect] loops while its dynamic shield value is above zero)
   'humus:recycle': Object.freeze(['humus_buff_03']),
+  // 水月's slow aura on the enemies in range (mizuki_t_2, AuraAbility `on: targets`)
+  'mizuki:slow:': Object.freeze(['mizuki_buff_01']),
+  // 余's self buff while blocking (yu_t_1[self], BuffToOwnerDuringAbility ON_OWNER_BLOCKEE_CHANGED)
+  'yu:t1': Object.freeze(['yu_talent_01']),
   // 奥斯塔's bleed on an unblocked enemy (Talent row aosta_bleed_buff) and 伊桑's poison (ethan_attack_01_buff)
   aostaBleed: Object.freeze(['aosta_bleed_buff']),
   ethanPoison: Object.freeze(['ethan_attack_01_buff']),

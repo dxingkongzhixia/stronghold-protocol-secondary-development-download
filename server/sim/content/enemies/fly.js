@@ -98,7 +98,7 @@ function kitBlackCloud(ab, e) {
       const hits = Math.min(maxAmmo, Math.floor(e2.mem.ab.ammo ?? 0));
       if (!(hits > 0)) return;
       e2.mem.ab.ammo = 0;
-      b.removeBuff(e2, 'ab:acfort_loaded');
+      b.removeBuff?.(e2, 'ab:acfort_loaded');
       for (let i = 0; i < hits; i++) {
         const t = b.rng.pick(allTargets(b, e2));
         if (!t) break;

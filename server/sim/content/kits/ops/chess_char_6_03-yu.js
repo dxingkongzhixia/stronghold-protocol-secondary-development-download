@@ -97,7 +97,12 @@ function yu(bb, chess, def) {
         // 庇护 (ba.protect): 受到的物理和法术伤害降低相应比例（同名效果取最高）— true / element damage is not reduced; the shared
         // 庇护 (holdProtect: the strongest of every source holds)
         aura(battle, unit, 0.1, () => {
-          if (dr > 0 && unit.blocking.length) holdProtect(battle, unit, dr, 0.2, unit);
+          // 止戈 (yu_t_1[self], BuffToOwnerDuringAbility ON_OWNER_BLOCKEE_CHANGED): the self loop yu_talent_01 holds
+          // while he blocks
+          const blocking = unit.blocking.length > 0;
+          if (blocking) { if (!unit.findBuff('yu:t1')) battle.addBuff(unit, { key: 'yu:t1', persist: true }); }
+          else battle.removeBuff(unit, 'yu:t1');
+          if (dr > 0 && blocking) holdProtect(battle, unit, dr, 0.2, unit);
         });
         aura(battle, unit, iv, () => {
           for (const e of unit.blocking.slice()) {

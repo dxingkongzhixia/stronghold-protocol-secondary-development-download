@@ -50,7 +50,9 @@ test('every new act3 enemy spawns and ticks; the procedural set is pinned', () =
   // got hand kits (enemies/regulation-extra.js), moving two from `generic` to `exact`.
   // 2026-11-21: the escort batch (regulation.js kitGunsho … kitDsdivi, 13 keys) moved them from `signature` to `exact`.
   assert.ok(tally.signature >= 12, `signature reuse ${tally.signature}`);
-  assert.ok(tally.generic >= 9, `generic groups ${tally.generic}`);
+  // 2026-12-07: 喷射罐 / 喷爆罐 got hand kits (regulation.js kitWinbom: the death blast), moving the last two off
+  // the generic groups (9 -> 7).
+  assert.ok(tally.generic >= 7, `generic groups ${tally.generic}`);
   assert.equal(tally.official, 0, 'every new act3 enemy is covered (exact official kit, signature or generic)');
   assert.ok(tally.exact + tally.boss >= 35, `official kits ${tally.exact + tally.boss}`);
 });
