@@ -11,8 +11,9 @@
 // It expects the tree to be in the post-recompute state: test/golden already regenerated (`node tools/golden.mjs
 // --update`) and the code change uncommitted. Steps:
 //   1. save the regenerated golden diff;  2. restore test/golden from HEAD;
-//   3. stash ONLY --paths, run golden → must match (the baseline was green);
-//   4. restore your paths and the golden diff, run golden → must mismatch (your change is the only variable).
+//   3. stash ONLY --paths with the HEAD corpus kept, run golden → must match (the baseline was green);
+//   4. restore your paths but still keep the HEAD corpus, run golden → must MISMATCH (the regenerated diff is moved by
+//      your change — if it still matches, the diff does not belong to it); then re-apply the regenerated corpus.
 // Any failure pops the stash and re-applies the golden diff before exiting.
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -74,15 +75,19 @@ try {
 
   git('stash', 'pop');
   stashed = false;
+  // Keep the HEAD corpus for this run: with your code but the OLD golden the corpus must MISMATCH — if it still
+  // matches, the regenerated diff was not moved by your change. (The run with your change AND the regenerated golden
+  // is the update itself and always matches; it proves nothing here.) Only then re-apply the updated corpus.
+  const after = golden('with your change, the stored corpus still from HEAD');
+  if (after === 0) {
+    console.error('\n[attrib] FAIL: golden still matches with your change — the saved diff does not move it.');
+    recover();
+    process.exit(1);
+  }
   git('apply', patch);
   fs.rmSync(patch, { force: true });
   patch = null;
-  const after = golden('with your change');
-  if (after === 0) {
-    console.error('\n[attrib] FAIL: golden still matches with your change — the saved diff does not move it.');
-    process.exit(1);
-  }
-  console.log('\n[attrib] OK: baseline matches without the change, mismatches with it — the move is attributed.');
+  console.log('\n[attrib] OK: the corpus matches without the change and mismatches with it — the move is attributed; the regenerated corpus is back in the tree.');
   process.exit(0);
 } catch (e) {
   console.error('[attrib] error:', e?.message || e);
