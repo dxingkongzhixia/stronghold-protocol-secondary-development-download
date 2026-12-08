@@ -274,6 +274,7 @@ test('T1 止戈: each normal-attack damage instance rolls 25 % to mark its targe
     assert.ok(rate > prob - 0.05 && rate < prob + 0.05, `${label(f)}: ${marked} / ${unmarkedHits} ≈ ${prob * 100} %`);
     for (const [amt, m] of amounts.slice(0, 50)) approx(amt, u.s.atk * (m ? scale : 1), `${label(f)}: ×${scale} while marked`);
     assert.ok(plainHits > 400);
+    assert.ok(u.findBuff('chyue:t1'), `${label(f)}: the T1 self loop marker`);
     done(h);
   }
 });

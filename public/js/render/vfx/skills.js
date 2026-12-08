@@ -1511,6 +1511,10 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'boss:springFx:arts': Object.freeze(['enemy_actrpa_shield']),
   'boss:springFx:element': Object.freeze(['enemy_actrpb_shield']),
   'boss:springFx:hits': Object.freeze(['enemy_actrpc_shield']),
+  // 重岳's 拳意 self loop (chyue_t_1 ON_OUTPUT_DAMAGE), 塞雷娅's suit stacks (demkni_t_1) and W's 设伏 self loop
+  'chyue:t1': Object.freeze(['chyue_buff_01_start']),
+  'saria:suit': Object.freeze(['demkni_buff_01_self']),
+  'cqbw:t1': Object.freeze(['cqbw_buff_01_start']),
   // the engine's `resist` status (寒檀's born-buff resistance and other resistance rows): one loop per carrier
   resist: Object.freeze(['common_ resistance_01']),
 });

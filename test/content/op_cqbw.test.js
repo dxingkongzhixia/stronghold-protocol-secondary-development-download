@@ -79,6 +79,7 @@ test('W in every 自选 form: her kit (all three skills authored), the form\'s s
       assert.deepEqual(u.liveRangeGrid, form.rangeGrid, `${label(f)}: 3-10`);
       assert.equal(u.skill.rule, form.skills[skill].trigger.rule, `${label(f)}: the data's trigger`);
       assert.ok(!u.s.flags.liftoff && !u.s.flags.camou && !u.s.flags.stealth, `${label(f)}: ground enemies target her`);
+      assert.ok(u.findBuff('cqbw:t1'), `${label(f)}: the T1 self loop marker`);
       done(h);
     }
   }

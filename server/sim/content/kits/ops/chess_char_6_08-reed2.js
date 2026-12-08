@@ -119,6 +119,8 @@ function reed2(bb, chess, def) {
         const share = num(t1.scale), boost = num(t1.heal_scale, 1);
         battle.on('heal', (ctx) => {
           if (ctx.source !== unit || ctx.target === unit || ctx.opts?.reflect) return;
+          // 映耀 (T2): the client's `reed2_treat_01` on ON_OUTPUT_MODIFIER (her heal output)
+          battle.fx('official', { officialKey: 'reed2_treat_01', x: unit.x, y: unit.y, id: unit.id });
           if (boost !== 1) ctx.amount *= boost;
           if (share > 0 && ctx.amount > 0) battle.heal(unit, unit, ctx.amount * share, { self: true, reflect: true });
         }, { owner: unit });

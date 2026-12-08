@@ -314,6 +314,9 @@ export default {
       ],
       install(battle, unit) {
         const sid = unit.skill?.id;
+        // 设伏 (T1): the client's `cqbw_buff_01_start` is an INFINITY self loop from the talent buff (`cqbw_t_1`).
+        // A display marker carries it into the snapshot list (created at deploy, gone with the piece).
+        if (!unit.findBuff('cqbw:t1')) battle.addBuff(unit, { key: 'cqbw:t1', persist: true, allowDead: true });
         // ART-X: 攻击被阻挡的敌人时攻击力提升至110% (her own damage; D12 and the mines apply it themselves)
         if (blocked !== 1) {
           battle.on('hit', (ctx) => {

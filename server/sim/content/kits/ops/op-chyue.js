@@ -179,6 +179,12 @@ export default {
       // the S3 【变身】's double hit (normal attacks only: S1 / S3 strikes set their own hits)
       trait: picked === S3 ? { hitsFn: (b, u) => (u.mem.chyueAwake ? 2 : 1) } : undefined,
       install(battle, unit) {
+        // 拳意 (T1): the client creates `chyue_buff_01_start` on the talent's ON_OUTPUT_DAMAGE (owner, INFINITY);
+        // a display marker carries it into the snapshot list
+        battle.on('damaged', (c) => {
+          if (c.source !== unit || !c.target || c.target.side !== 'enemy' || unit.findBuff('chyue:t1')) return;
+          battle.addBuff(unit, { key: 'chyue:t1', persist: true, allowDead: true });
+        }, { owner: unit });
         // FGT-X 物理闪避 / FGT-Y 生命值高于50%时攻击速度+10
         if (num(tb.prob) > 0) statBuff(battle, unit, 'trait:chyue:dodge', { dodgePhys: num(tb.prob) });
         if (num(tb.attack_speed)) toggleBuff(battle, unit, 'trait:chyue:aspd', () => unit.hpRatio > num(tb.hp_ratio, 0.5), { aspd: num(tb.attack_speed) });
