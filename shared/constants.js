@@ -169,7 +169,8 @@ export const ANIM = Object.freeze({ IDLE: 0, MOVE: 1, ATTACK: 2, SKILL: 3, DIE: 
 export const FX_BUFF_KEYS = Object.freeze([
   'aglna2:s3', 'alga:aura:', 'angel2:covenant', 'billro:s3atk', 'blaze2:downed', 'dklord:aura', 'flamtl:evade',
   'ghost2:abyss', 'horn:overload', 'horn:s2over', 'nymph:key', 'papyrs:s1', 'pasngr:enhance:', 'pasngr:lone',
-  'reed2:scorch', 'rmixer:s2guard', 'rmixer:t1', 'talent:ascln_shadow', 'titi:vigor', 'trait:swire2_module',
+  'reed2:scorch', 'rmixer:s2guard', 'rmixer:t1', 'skill:chen3:respawn', 'slent2:grave',
+  'talent:ascln_shadow', 'talent:demetr:means', 'titi:vigor', 'trait:swire2_module',
   'texas2:drizzleDot:', 'udflow:dot:',
 ]);
 

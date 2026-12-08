@@ -1466,6 +1466,12 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 予愿安洁莉娜's S3 mode: the left / right wing layers of aglna2_s_3[mode] (the range ring and the weapon glow play
   // through the skill plan itself)
   'aglna2:s3': Object.freeze(['aglna2_skill_03_buff_left_01', 'aglna2_skill_03_buff_right_01']),
+  // 贝洛内's 【手段】DEF-down mark on the enemy (talent 1: one buff per enemy, refreshed by every hit)
+  'talent:demetr:means': Object.freeze(['demetr_buff_01']),
+  // 淬羽赫默 S3's 免死 on the operator it saves (the client creates the loop on ON_BEFORE_TRY_SET_HP_ZERO)
+  'slent2:grave': Object.freeze(['slent2_skill_03_buff_02']),
+  // 赤刃明霄陈's respawn state after S3's 归鞘 (the client's chen3_s2[respawn_buff]; the front key carries the back one)
+  'skill:chen3:respawn': Object.freeze(['chen3_skill_02_buff_01', 'chen3_skill_02_f_buff_02']),
   // the engine's `resist` status (寒檀's born-buff resistance and other resistance rows): one loop per carrier
   resist: Object.freeze(['common_ resistance_01']),
 });

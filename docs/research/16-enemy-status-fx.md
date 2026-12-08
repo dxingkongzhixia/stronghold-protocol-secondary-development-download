@@ -563,6 +563,31 @@ Checked and left open (so nobody re-tries them blind):
   an aura'd ally — needs a per-hit signal the kit does not emit); 阿斯卡纶 S2 `ascln_buff_01` (the same prefab as the
   talent row already wired, and the record equips S3).
 
+### 2.34 The 补位 / 自选 operators' conditional rows: 贝洛内, 淬羽赫默, 赤刃明霄陈, 老鲤 (same day)
+
+The skill plan also covers `data/backups.json`'s 补位 / 自选 units (their `op-*.js` kits). Four more rows are exact
+because the kit's own state is the buff the client's template creates:
+
+- 贝洛内 `char_4037_demetr` (S1's MultiMeleeAttack rows) → `demetr_buff_01`: the 【手段】DEF-down mark talent 1 puts on
+  every enemy it hits (`talent:demetr:means`, one buff per enemy refreshed by each hit, `def_dec_duration`).
+- 淬羽赫默 `char_1031_slent2` S3 → `slent2_skill_03_buff_02`: the client's `AuraAbility` creates it on an ally's
+  `ON_BEFORE_TRY_SET_HP_ZERO`; the kit's `slent2:grave` (S3's 免死, `grave_duration`) is that ally's buff.
+- 赤刃明霄陈 `char_1050_chen3` S3's 归鞘 → `chen3_skill_02_buff_01` / `chen3_skill_02_f_buff_02`: the client's
+  `chen3_s2[respawn_buff]` (the front key carries the back one through `refs`); the kit's `skill:chen3:respawn` is the
+  6 s ATK / dodge state after the revive.
+- 老鲤 `char_322_lmlee` S2 → `lmlee_skill_02_debuff_hit` at each hit: the client's `lmlee_s_2[paper]` buff fires it on
+  `ON_TAKE_DAMAGE`, which is exactly the kit's damage counter on the mark; played as a one-shot through
+  `battle.fx('official', { officialKey })` at the marked enemy.
+
+Checked and left open: 司霆惊蛰 S1's three `leizi2_skill_01_buff_01…03` (a 0.5 s burst's left / front / right loops on a
+0.1 s trigger, no single moment to hang them on); Mon3tr S1's `monstr_skill_01_buff` (`monstr_s_1[ready]` is the waiting
+重构体's ready state, which the kit has no status for); 假日威龙陈 S2's `chen2_skill_02_buff_01_*` (the `[eff_cond]`
+pattern again, and her record's S2 state has no marker buff).
+
+While checking the corpus, `roster-033` (act3 v3.1) was found stale from §2.21's `status: 'ethanPoison'` (伊桑's poison
+loop, added without an act3 regeneration): the digest's `events.status` 5 → 9. It is regenerated in its own commit
+(`test(golden): act3 roster-033 …`); the 老鲤 rows move `roster-020`'s `events.fx` (`official` +2) in theirs.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

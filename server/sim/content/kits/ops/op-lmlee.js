@@ -193,6 +193,8 @@ export default {
             const d = ctx.dmg;
             if (!who || who.side !== 'ally' || !d || ctx.type === 'element' || isHpLoss(d) || d.tags?.includes(BURST_TAG)) return;
             m.n = Math.min(maxN, m.n + 1);
+            // the client's lmlee_s_2[paper] buff plays lmlee_skill_02_debuff_hit on every ON_TAKE_DAMAGE of the mark
+            battle.fx('official', { officialKey: 'lmlee_skill_02_debuff_hit', x: m.target.x, y: m.target.y, id: m.target.id });
             if (m.n >= maxN) burstMark(battle, unit, m, b2);
           }, { owner: unit, priority: -20 });
           battle.on('tick', () => {
