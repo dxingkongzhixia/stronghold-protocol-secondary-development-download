@@ -348,6 +348,23 @@ test('浊心斯卡蒂: heals as a bard, S3 = true damage in her + 海嗣 ranges,
   checkInvariants(h.b);
 });
 
+test('浊心斯卡蒂: the 海嗣 talent eye loop is on abyssal allies in its range only', () => {
+  const h = battle({
+    units: [
+      { chessId: 'chess_char_6_04_a', row: 11, col: 4 },
+      { chessId: 'chess_char_4_12_a', row: 10, col: 9 }, // 深海猎人 (char_474_glady)
+      { chessId: 'test_guard_a', row: 9, col: 8 },       // not abyssal
+      { kind: 'token', tokenId: 'token_10017_skadi2_dedant', row: 10, col: 8, ownerUid: 1 },
+    ],
+    enemies: [{ key: 'enemy_dummy', pos: [11, 5] }],
+  });
+  h.run(2);
+  const ab = h.unit('chess_char_4_12_a'), plain = h.unit('test_guard_a');
+  assert.ok(ab.findBuff('skadi2:seabornEye'), 'an abyssal ally in the 海嗣 range wears skadi2_buff_01_eye');
+  assert.ok(!plain.findBuff('skadi2:seabornEye'), 'a non-abyssal ally does not');
+  checkInvariants(h.b);
+});
+
 test('浊心斯卡蒂 S3: the drain ticks once per second whatever the cast offset from the trait pulse (issue #1030)', () => {
   // The drain rides a 0.5 s pulse aligned to deployment. Shift the cast across one pulse period in 0.05 s steps:
   // every full cast must still apply `duration` drain ticks (a missed final tick left her at 5 % in #1030).

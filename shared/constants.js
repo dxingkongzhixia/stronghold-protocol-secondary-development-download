@@ -173,7 +173,7 @@ export const FX_BUFF_KEYS = Object.freeze([
   'dklord:aura', 'flamtl:evade', 'ghost2:abyss', 'gnosis:s2c1', 'gnosis:s2c2', 'horn:overload', 'horn:s2over', 'ines:atkSteal:',
   'leizi2:s1c1', 'leizi2:s1c2', 'leizi2:s1c3', 'lessng:s2block', 'lmlee:guard', 'lumen:s2c1', 'lumen:s2c2', 'malist:s2ready',
   'monstr:s1c', 'mizuki:slow:', 'nearl2:s3combo', 'nymph:key', 'papyrs:s1', 'pasngr:enhance:', 'pasngr:lone', 'reed2:scorch', 'reg:beastHigh', 'reg:beastLow', 'rmixer:s2guard',
-  'rmixer:t1', 'saga:dying', 'saria:suit', 'skill:chen3:respawn', 'skill:philae_rage', 'slent2:grave',
+  'rmixer:t1', 'saga:dying', 'saria:suit', 'skadi2:seabornEye', 'skill:chen3:respawn', 'skill:philae_rage', 'slent2:grave',
   'talent:ascln_shadow', 'talent:crow', 'talent:typhon:fang', 'talent:vvana:shield',
   'talent:demetr:means', 'titi:vigor', 'trait:swire2_module', 'texas2:drizzleDot:', 'udflow:dot:', 'yu:t1',
 ]);

@@ -1461,6 +1461,8 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'mizuki:slow:': Object.freeze(['mizuki_buff_01']),
   // 余's self buff while blocking (yu_t_1[self], BuffToOwnerDuringAbility ON_OWNER_BLOCKEE_CHANGED)
   'yu:t1': Object.freeze(['yu_talent_01']),
+  // 浊心斯卡蒂's 海嗣 (seaborn) talent skadi2_t_2: the eye loop on the abyssal allies inside the seaborn's range
+  'skadi2:seabornEye': Object.freeze(['skadi2_buff_01_eye']),
   // 奥斯塔's bleed on an unblocked enemy (Talent row aosta_bleed_buff) and 伊桑's poison (ethan_attack_01_buff)
   aostaBleed: Object.freeze(['aosta_bleed_buff']),
   ethanPoison: Object.freeze(['ethan_attack_01_buff']),

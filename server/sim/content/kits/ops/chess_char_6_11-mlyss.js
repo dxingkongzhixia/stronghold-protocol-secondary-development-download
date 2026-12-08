@@ -35,7 +35,7 @@ function pickCopyTarget(battle, owner, t) {
  * token's single-target attack (melee or ranged after the copied position) — splash/chain/multi-hit shapes are not
  * listed and not copied. `ranged` (近/远程位) decides the special trait (steal / split).
  */
-function copyInto(battle, t, src, scale, ranged) {
+function copyInto(battle, t, src, scale, ranged, born = false) {
   const sb = src.base, b = t.base;
   b.maxHp = Math.max(1, num(sb.maxHp, b.maxHp) * scale);
   for (const k of ['atk', 'def', 'res']) if (Number.isFinite(sb[k])) b[k] = sb[k] * scale;
@@ -54,10 +54,20 @@ function copyInto(battle, t, src, scale, ranged) {
     p.noAttackUnlessSkill = false;
   }
   battle.removeBuff(t, 'mlyss:stolen');
+  const prevForm = t.mem.mlyss;
   t.mem.mlyss = { ranged, from: src.id, stolenAtk: 0, stolenDef: 0, attacks: 0 }; // "复制后重置"
   t.markDirty();
   t.hp = t.s.maxHp;
   battle.refreshRange(t); // the copied grid: current + initial range, trigger keys
+  // the c-tier transitions (mlyss_wtrman_s_begin's SwitchBegin / the BornTrigger's c0 rows; the clone's c0 is played
+  // by content/tokens.js onDeploy): the old form ends, the new one begins
+  { const fx = (key) => battle.fx('official', { officialKey: key, x: t.x, y: t.y, id: t.id });
+    if (born) fx(ranged ? 'token_10030_mlyss_wtrman_c0_to_c3' : 'token_10030_mlyss_wtrman_c0_to_c2');
+    else {
+      if (prevForm && prevForm.ranged !== ranged) fx(prevForm.ranged ? 'token_10030_mlyss_wtrman_c3_to_c0' : 'token_10030_mlyss_wtrman_c2_to_c0');
+      fx(ranged ? 'token_10030_mlyss_wtrman_c1_to_c3' : 'token_10030_mlyss_wtrman_c1_to_c2');
+    }
+  }
 }
 
 function mlyss(bb, chess, def) {
@@ -202,7 +212,7 @@ function mlyss(bb, chess, def) {
             unit.mem.mlyssCloneOf = null;
             t.mem.mlyssClone = true;
             t.mem.isClone = true; // content/tokens.js skips clones too (her redeploy must bring a real 流形, not adopt a clone)
-            copyInto(battle, t, clone, 1, true);
+            copyInto(battle, t, clone, 1, true, true);
             return;
           }
           cancelPending(); // a 流形 stands again (tactical re-summon, S3 refresh): no second one later

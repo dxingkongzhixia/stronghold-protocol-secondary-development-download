@@ -596,6 +596,8 @@ function seaborn(bb, raw, def) {
   const healRatio = num(def?.traitBb?.['attack@atk_to_hp_recovery_ratio'], 0);
   const dmgScale = num(bb.atk_scale, 0);
   const inspire = num(bb.atk, 0);
+  // the `abyssal` groupId (same list as kits/ops/chess_char_6_04-skadi2.js): skadi2_t_2 adds the eye loop only to them
+  const ABYSSAL = new Set(['char_143_ghost', 'char_263_skadi', 'char_474_glady', 'char_4145_ulpia', 'char_1023_ghost2']);
   return {
     skill: null,
     trait: { noAttack: true },
@@ -626,6 +628,10 @@ function seaborn(bb, raw, def) {
             if (ownerKeys && ownerKeys.has(a.tileR * COLS + a.tileC)) continue; // the owner's own trait already covers it
             bardRegen(battle, o ?? unit, a, atk * healRatio, 1.25); // refreshed every second
           }
+        }
+        // 远古血脉 (skadi2_t_2): the eye loop on the abyssal allies inside the seaborn's range
+        for (const a of battle.alliesInGrid(unit)) {
+          if (a !== unit && ABYSSAL.has(a.def?.charId)) battle.addBuff(a, { key: 'skadi2:seabornEye', duration: 1.25, refresh: 'replace' });
         }
       }, { owner: unit });
     },
@@ -909,6 +915,12 @@ function applyManifoldCopy(battle, unit, target, scale) {
     p.noAttackUnlessSkill = false;
   }
   battle.removeBuff(unit, 'mlyss:steal');
+  { // the c-tier transitions (templates mlyss_wtrman_s_begin / BornTrigger): the old form ends, the new one begins
+    const fx = (key) => battle.fx('official', { officialKey: key, x: unit.x, y: unit.y, id: unit.id });
+    const prev = unit.mem.copy;
+    if (prev && prev.ranged !== ranged) fx(prev.ranged ? 'token_10030_mlyss_wtrman_c3_to_c0' : 'token_10030_mlyss_wtrman_c2_to_c0');
+    fx(ranged ? 'token_10030_mlyss_wtrman_c1_to_c3' : 'token_10030_mlyss_wtrman_c1_to_c2');
+  }
   unit.mem.copy = { id: target.id, defId: target.defId, ranged, scale };
   unit.mem.stolenAtk = 0;
   unit.mem.stolenDef = 0;
@@ -925,6 +937,10 @@ function cloneManifold(battle, clone, origin) {
   clone.markDirty();
   clone.hp = clone.s.maxHp;
   clone.mem.copy = origin.mem.copy ? { ...origin.mem.copy } : null;
+  // a split clone is born already copied: the BornTrigger's c0 -> c3 (ranged) / c2 (melee)
+  if (clone.mem.copy) {
+    battle.fx('official', { officialKey: clone.mem.copy.ranged ? 'token_10030_mlyss_wtrman_c0_to_c3' : 'token_10030_mlyss_wtrman_c0_to_c2', x: clone.x, y: clone.y, id: clone.id });
+  }
 }
 
 /**
@@ -1004,7 +1020,10 @@ function manifold(bb, raw, def) {
       const defaults = { base: Object.fromEntries(MANIFOLD_STATS.map((k) => [k, unit.base[k]])), rangeGrid: unit.rangeGrid, profile: {} };
       if (unit.profile) for (const k of MANIFOLD_PROFILE) defaults.profile[k] = unit.profile[k];
       onDeploy(battle, unit, () => {
-        if (unit.mem.isClone) return;
+        const formFx = (key) => battle.fx('official', { officialKey: key, x: unit.x, y: unit.y, id: unit.id });
+        if (unit.mem.isClone) return; // the clone's c0 birth comes from cloneManifold / the 缪尔赛思 kit's copyInto
+        const prev = unit.mem.copy ?? unit.mem.mlyss;
+        if (prev) formFx(prev.ranged ? 'token_10030_mlyss_wtrman_c3_to_c0' : 'token_10030_mlyss_wtrman_c2_to_c0');
         if (unit.mem.copy || unit.mem.mlyss) { // redeployed after a copy (this kit's / the 缪尔赛思 kit's)
           Object.assign(unit.base, defaults.base);
           if (unit.profile) Object.assign(unit.profile, defaults.profile);
@@ -1016,6 +1035,8 @@ function manifold(bb, raw, def) {
         }
         unit.mem.copy = null;
         unit.mem.mlyss = null;
+        // born uncopied: the BornTrigger's c0 -> c1 (the base 流形)
+        formFx('token_10030_mlyss_wtrman_c0_to_c1');
         const o = ownerOf(unit);
         if (o && o.profile?.sub === 'tactician') o.trait.reinforcement = unit;
         // a hand-authored 缪尔赛思 kit grants the first-deployment SP itself (it tracks her first 流形 across respawns)

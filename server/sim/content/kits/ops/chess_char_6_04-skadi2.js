@@ -200,6 +200,11 @@ function skadi2(bb, chess, def) {
         aura(battle, unit, 0.5, () => {
           const toks = seaborns(battle, unit);
           const ops = covered(battle, unit, toks).filter((a) => a !== unit && a.kind === 'op');
+          // 远古血脉 (the seaborn's talent skadi2_t_2, conditional on the target's `abyssal` group): the eye loop on
+          // the abyssal allies inside a living seaborn's range; refreshed while they stand there
+          for (const t of toks) for (const a of battle.alliesInGrid(t)) {
+            if (a !== t && ABYSSAL.has(a.def?.charId)) battle.addBuff(a, { key: 'skadi2:seabornEye', duration: 0.75, refresh: 'replace' });
+          }
           const val = ops.some((a) => ABYSSAL.has(a.def?.charId)) ? a2 : ops.length ? a1 : 0;
           const own = battle.alliesInGrid(unit).filter((a) => a !== unit && a.kind === 'op').length;
           const total = val + (own >= mCnt ? mAtk : 0);

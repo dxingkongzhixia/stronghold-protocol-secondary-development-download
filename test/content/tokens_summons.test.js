@@ -189,6 +189,11 @@ test('#5 流形: never attacks before copying; with nobody to copy its copy skil
   h.step(2);
   assert.ok(m.mem.mlyss, 'copied as soon as someone can be copied');
   assert.equal(m.mem.mlyss.from, g.id);
+  { // the client's c-tier transitions: c0 -> c1 at the uncopied birth, c1 -> c2 for the melee copy
+    const official = h.eventsOf('fx').filter((f) => f[1] === 'official').map((f) => f[4]?.officialKey);
+    assert.ok(official.includes('token_10030_mlyss_wtrman_c0_to_c1'), 'born uncopied');
+    assert.ok(official.includes('token_10030_mlyss_wtrman_c1_to_c2'), 'melee copy transition');
+  }
   assert.equal(m.profile.noAttack, false);
   assert.ok(h.runUntil(() => atk.length > 0, 5), 'attacks once copied');
   assert.deepEqual(bad, []);
