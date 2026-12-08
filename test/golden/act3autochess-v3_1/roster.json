@@ -2932,8 +2932,8 @@
         "enemy_9024_acsgnt": [1,0,1,22925,37874]
       },
       "hooks": [1,28,6279,770,763,1429,1917,10437,18,141,128,126,12,21191,115,15,123,120,1,20,0,18,0],
-      "events": {"atk":776,"deploy":26,"die":21,"dmg":1915,"engage":11,"fx":184,"heal":129,"leak":120,"rate":298,"skill":254,"spawn":140,"status":344},
-      "fx": {"aoe":13,"burst":18,"downed":1,"expose":7,"garrisonGrant":1,"heal":3,"liberate":17,"logosLexicon":46,"meltdown":7,"palsy":2,"phase":11,"sp":10,"sunBurst":2,"talent":7,"undying":1,"zone":38},
+      "events": {"atk":776,"deploy":26,"die":21,"dmg":1915,"engage":11,"fx":202,"heal":129,"leak":120,"rate":298,"skill":254,"spawn":140,"status":344},
+      "fx": {"aoe":13,"burst":18,"downed":1,"expose":7,"garrisonGrant":1,"heal":3,"liberate":17,"logosLexicon":46,"meltdown":7,"official":18,"palsy":2,"phase":11,"sp":10,"sunBurst":2,"talent":7,"undying":1,"zone":38},
       "snaps": "8e0dbf8b 9eac9396 aaa838df cec1a1c6 5cace1e9 772c1980 737b9b75 770cb1a1 56d159cb f15ad393 ae628543 afa04c55 1ca65c41 b54ccdbe e8695bcb 04a14241 0a0f7600 a776b7ca 7eb17648 7058d955 05b45367"
     },
     "roster-047": {

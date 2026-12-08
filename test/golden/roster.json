@@ -370,8 +370,8 @@
         "enemy_2017_csphts": [1,1,0,3084,12480]
       },
       "hooks": [1,29,4200,407,407,749,736,1450,75,92,23,23,0,20818,66,38,78,2,1,75,1,0,5],
-      "events": {"atk":421,"bounty":5,"cast":2,"deploy":29,"die":90,"dmg":736,"engage":8,"fx":86,"heal":14,"layer":1,"leak":2,"rate":9,"skill":48,"spawn":107,"status":55},
-      "fx": {"aoe":2,"appear":2,"buff":1,"coin":20,"disappear":2,"dodge":10,"explode":17,"garrison":1,"phase":2,"shieldBreak":2,"summon":17,"takeoff":3,"zone":7},
+      "events": {"atk":421,"bounty":5,"cast":2,"deploy":29,"die":90,"dmg":736,"engage":8,"fx":87,"heal":14,"layer":1,"leak":2,"rate":9,"skill":48,"spawn":107,"status":55},
+      "fx": {"aoe":2,"appear":2,"buff":1,"coin":20,"disappear":2,"dodge":10,"explode":17,"garrison":1,"official":1,"phase":2,"shieldBreak":2,"summon":17,"takeoff":3,"zone":7},
       "snaps": "dd42bdce 8405eea3 9c1c2e26 3d40e161 a91cda35 15ac9c80 be06eecd d6442a08 2b13f2bc 78af1a38 4a5687fa 505a8461 67253df4 0cf1227b"
     },
     "roster-007": {
@@ -506,8 +506,8 @@
         "enemy_2025_syufo": [13,2,8,34180,104696]
       },
       "hooks": [1,39,5100,485,485,970,1042,344,61,121,19,23,0,7398,67,46,88,40,1,68,8,9,0],
-      "events": {"atk":589,"bounty":4,"deploy":39,"die":81,"dmg":1001,"engage":12,"fx":217,"heal":342,"layer":8,"leak":40,"rate":18,"skill":45,"spawn":118,"status":105},
-      "fx": {"aoe":21,"blink":2,"buff":1,"burst":9,"coin":23,"displace":44,"explode":23,"garrison":8,"pull":44,"revive":7,"shield":1,"shieldBreak":1,"strike":7,"summon":19,"volley":7},
+      "events": {"atk":589,"bounty":4,"deploy":39,"die":81,"dmg":1001,"engage":12,"fx":218,"heal":342,"layer":8,"leak":40,"rate":18,"skill":45,"spawn":118,"status":105},
+      "fx": {"aoe":21,"blink":2,"buff":1,"burst":9,"coin":23,"displace":44,"explode":23,"garrison":8,"official":1,"pull":44,"revive":7,"shield":1,"shieldBreak":1,"strike":7,"summon":19,"volley":7},
       "snaps": "a0996937 fc103724 dd7c414a fef1990b f7864b9c 32d56ea4 c7b5b8fe 0396fc3d d765aa18 e0e367f0 b8a3a116 305f8015 aad04378 16bb61ee 6da3e4be 152c988e ca5b93d3"
     },
     "roster-009": {
@@ -2190,8 +2190,8 @@
         "enemy_9007_acelem": [1,1,0,0,44928]
       },
       "hooks": [1,18,5591,345,345,597,875,1129,126,129,76,74,0,12986,467,5,125,0,1,126,2,15,0],
-      "events": {"atk":572,"bounty":4,"deploy":18,"die":129,"dmg":875,"engage":5,"fx":239,"heal":10,"layer":2,"rate":347,"skill":150,"spawn":142,"status":678},
-      "fx": {"bombard":3,"bombardShell":3,"burst":15,"copy":1,"expose":128,"frostNova":1,"garrison":2,"heal":4,"phase":2,"shieldBreak":2,"snow":14,"sp":59,"talent":1,"wanted":4},
+      "events": {"atk":572,"bounty":4,"deploy":18,"die":129,"dmg":875,"engage":5,"fx":251,"heal":10,"layer":2,"rate":347,"skill":150,"spawn":142,"status":678},
+      "fx": {"bombard":3,"bombardShell":3,"burst":15,"copy":1,"expose":128,"frostNova":1,"garrison":2,"heal":4,"official":12,"phase":2,"shieldBreak":2,"snow":14,"sp":59,"talent":1,"wanted":4},
       "snaps": "35f597c8 c9296523 dab2fa75 09f42618 1ecf5b96 0eb3c509 8d1d5bd2 65827fed a598cdfb 9c842aae 36b5daf0 9b89d2a3 7f1e6fe6 eeb4a634 5703f6d2 2373ea2c 75033bff 0240391a 641dd525"
     },
     "roster-036": {
@@ -2322,8 +2322,8 @@
         "enemy_2052_smgia": [1,0,1,0,13151]
       },
       "hooks": [1,42,6579,428,428,2554,2732,23927,79,166,58,55,18,9101,1275,33,131,82,1,45,2,12,0],
-      "events": {"atk":545,"bounty":2,"deploy":39,"die":84,"dmg":2685,"engage":17,"fx":95,"heal":40,"layer":2,"leak":82,"rate":177,"skill":113,"spawn":157,"status":710},
-      "fx": {"airstrike":4,"aoe":8,"burst":12,"copy":5,"explode":36,"garrison":2,"heal":3,"healField":4,"link":2,"revive":1,"split":2,"stone":1,"summon":15},
+      "events": {"atk":545,"bounty":2,"deploy":39,"die":84,"dmg":2685,"engage":17,"fx":185,"heal":40,"layer":2,"leak":82,"rate":177,"skill":113,"spawn":157,"status":710},
+      "fx": {"airstrike":4,"aoe":8,"burst":12,"copy":5,"explode":36,"garrison":2,"heal":3,"healField":4,"link":2,"official":90,"revive":1,"split":2,"stone":1,"summon":15},
       "snaps": "3eb33f4a 4b35ecaa 85a9366c 01391e11 7b241af3 2c499632 fb6e85f1 d095d5bf 8b0a966e 5a733d78 3f4e93f8 fbc4243b d07aa723 5a5b9c28 3841c951 d5e29872 8a50c8e9 c6d5c94b c8662e5d 51225fb9 31883d01 bf6398ff"
     },
     "roster-038": {
