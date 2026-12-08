@@ -791,8 +791,8 @@
       ],
       "enemies": {"enemy_1288_duskls":[11,11,0,273,82423],"enemy_1288_duskls_2":[7,7,0,0,62934],"enemy_1292_duskld":[5,5,0,955,74930]},
       "hooks": [1,15,2434,300,337,592,592,410,23,25,19,15,0,11302,252,29,23,0,1,52,0,0,0],
-      "events": {"atk":373,"deploy":12,"die":25,"dmg":592,"engage":12,"fx":210,"rate":161,"skill":34,"spawn":38,"status":510},
-      "fx": {"aoe":2,"copy":1,"crit":6,"dp":2,"ember":23,"iceSpike":64,"official":5,"palsy":4,"sleep":3,"split":3,"weightless":2,"zone":95},
+      "events": {"atk":373,"deploy":12,"die":25,"dmg":592,"engage":12,"fx":218,"rate":161,"skill":34,"spawn":38,"status":510},
+      "fx": {"aoe":2,"copy":1,"crit":6,"dp":2,"ember":23,"iceSpike":64,"official":13,"palsy":4,"sleep":3,"split":3,"weightless":2,"zone":95},
       "snaps": "fe743228 16533915 291d0467 7f8c2a7b 8e483a60 432b26be c03071d0 a6d203bb d7da9e23"
     },
     "bond-miraShip-low": {

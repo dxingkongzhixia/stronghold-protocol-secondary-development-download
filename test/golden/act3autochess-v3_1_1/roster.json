@@ -1627,8 +1627,8 @@
         "enemy_9030_acpara": [1,1,0,883,26000]
       },
       "hooks": [1,22,2439,142,142,285,326,8,28,29,10,8,10,7438,14,9,21,0,1,29,0,3,1],
-      "events": {"atk":144,"bounty":7,"cast":1,"deploy":19,"die":29,"dmg":319,"engage":6,"fx":175,"heal":8,"rate":6,"skill":18,"spawn":40,"status":34},
-      "fx": {"blast":18,"bombard":10,"bombardShell":10,"burst":3,"copy":1,"dodge":1,"dp":2,"ember":1,"explode":4,"lock":10,"official":4,"shield":3,"split":2,"summon":4,"talent":2,"wave":100},
+      "events": {"atk":144,"bounty":7,"cast":1,"deploy":19,"die":29,"dmg":319,"engage":6,"fx":181,"heal":8,"rate":6,"skill":18,"spawn":40,"status":34},
+      "fx": {"blast":18,"bombard":10,"bombardShell":10,"burst":3,"copy":1,"dodge":1,"dp":2,"ember":1,"explode":4,"lock":10,"official":10,"shield":3,"split":2,"summon":4,"talent":2,"wave":100},
       "snaps": "a836c4c3 aa2edf46 7384e4cc 91f9f4fe f8ab5bf1 a6ae145b fb76ace8 4467d5dd 94cc6498"
     },
     "roster-025": {
@@ -3719,8 +3719,8 @@
         "enemy_9027_acfnca": [1,0,0,0,0]
       },
       "hooks": [1,16,3600,109,109,185,185,1880,11,13,9,8,13,6856,30,6,9,0,1,12,0,0,0],
-      "events": {"atk":114,"bounty":4,"cast":1,"deploy":16,"die":13,"dmg":185,"engage":5,"fx":122,"heal":5,"rate":22,"skill":17,"spawn":24,"status":150},
-      "fx": {"copy":2,"dp":2,"explode":3,"heal":13,"levitate":6,"mote":56,"official":5,"reweave":1,"shield":28,"split":1,"talent":1,"telegraph":4},
+      "events": {"atk":114,"bounty":4,"cast":1,"deploy":16,"die":13,"dmg":185,"engage":5,"fx":125,"heal":5,"rate":22,"skill":17,"spawn":24,"status":150},
+      "fx": {"copy":2,"dp":2,"explode":3,"heal":13,"levitate":6,"mote":56,"official":8,"reweave":1,"shield":28,"split":1,"talent":1,"telegraph":4},
       "snaps": "85d936fc ff87d639 ed6bb990 80de9bb3 5e1bc90d d380419a 9dfa41e3 a2a07401 8ca7b698 a141fa6a 7b12b3fe 90b3c9d1"
     },
     "roster-061": {
