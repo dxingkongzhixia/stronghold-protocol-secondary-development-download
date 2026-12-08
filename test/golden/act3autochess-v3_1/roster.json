@@ -1390,8 +1390,8 @@
         "enemy_9024_acsgnt": [1,0,1,50822,31636]
       },
       "hooks": [1,34,6364,803,803,2015,3316,2088,81,176,50,52,0,15718,8647,85,153,87,1,163,4,0,9],
-      "events": {"atk":1488,"bounty":5,"deploy":34,"die":89,"dmg":3316,"engage":12,"fx":204,"heal":154,"layer":4,"leak":87,"rate":577,"skill":104,"spawn":168,"status":1067},
-      "fx": {"candle":3,"disappear":2,"dodge":9,"dp":1,"ember":85,"explode":11,"flame":2,"garrison":4,"healAoe":15,"link":23,"mark":1,"revive":28,"shield":1,"summon":4,"telegraph":6,"teleport":6,"zone":3},
+      "events": {"atk":1488,"bounty":5,"deploy":34,"die":89,"dmg":3316,"engage":12,"fx":206,"heal":154,"layer":4,"leak":87,"rate":577,"skill":104,"spawn":168,"status":1067},
+      "fx": {"candle":3,"disappear":2,"dodge":9,"dp":1,"ember":85,"explode":11,"flame":2,"garrison":4,"healAoe":15,"link":23,"mark":1,"official":2,"revive":28,"shield":1,"summon":4,"telegraph":6,"teleport":6,"zone":3},
       "snaps": "7494855b 073b2ec0 5c9ee569 5aa52af7 bd1c2d95 8d101d1b ce3059c1 3cf03a57 3d5e525e 20c03c45 48f52556 dd5fa3d8 33fbc765 3e91de50 7e3ed653 a6f66f67 e61b5730 642e296e 61b9500c 04cca2a3 42225296 89a5e2d0"
     },
     "roster-021": {
