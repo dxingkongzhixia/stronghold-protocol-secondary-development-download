@@ -63,6 +63,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-07 技术债：干员天赋自循环第三批（**未部署**） | 老鲤 `lmlee:guard`（有备无患的格挡 buff）→ `lmlee_buff_02_start`：客户端模板 `lmlee_tr` 里 `lmlee_t_2[bounce]` 持有时循环该特效；sim 的 `lmlee:guard` 就是这层 buff（付款时加、挡掉一次晕眩/冻结时移除）。只加显示表项，机械不变。 |
 | 2026-12-07 技术债：敌人天赋第三批（**未部署**） | “喷射罐/喷爆罐”`kitWinbom`：死亡时 `Boom.atk_scale` 法术爆炸 + `Boom.freeze` 寒冷（与 1067 源石虫同族口径，沉默可断），并加 `ENEMY_DEATH_FX`（`enemy_winbom_die_01_start`）；供暖器熄灭因本模式无该系统记为开放。假想敌：丛生 `ab:accrit_noheal` → `enemy_accrit_buff_02`；萨卡兹枯朽战车 `ab:nhtank_charge` → `enemy_nhtank_attack_buff_01`（SP 满，模板 `CheckHasSp EQUALS`）；假想敌：黑云 `ab:acfort_loaded` → `enemy_acfort_skill_01_end`（SP>0）；矩兽 `reg:beastHigh/Low` → `enemy_dyjsfg_buff_01/02`（移动/停下）与死亡清场 `enemy_dyjsfg_skill_02_range_02`。规程金标（V3_1/V3_1_1）已用修好的归因工具归因后重算。 |
 | 2026-12-07 技术债：干员天赋自循环第二批（**未部署**） | 嵯峨 `saga:dying`（劝善的 `cripple` 标记）→ `saga_buff_01_start`；提丰 `talent:typhon:fang`（无视防御层数）→ `typhon_buff_01`；薇薇安娜 `talent:vvana:shield`（近战格挡层数）→ `vvana_buff_01`。三处都是 kit 已有的状态 buff，只加显示表项；金标不变。菲亚梅塔 `buff_peak_performance_*` 是黑板键不是特效，登记为 plan 噪声。 |
 | 2026-12-07 技术债：归因工具修正 + 干员天赋自循环首批（**未部署**） | `tools/golden-attrib.mjs` 的最终一步原来先把重算金标放回再跑（必然匹配、必报失败）；改为“恢复代码但仍用 HEAD 金标 → 必须失配”，跑通并更新 `docs/TESTING.md` §6.5。干员天赋首批：重岳 `chyue:t1` → `chyue_buff_01_start`（拳意自循环）、塞雷娅 `saria:suit` → `demkni_buff_01_self`（套装层数）、W `cqbw:t1` → `cqbw_buff_01_start`（设伏自循环）、焰影苇草治疗输出播 `reed2_treat_01`。新增技术债登记 `docs/research/18-tech-debt.md`（TD-1..TD-9）。金标：默认 `roster` 3 场 / `fields` 4 场（只动 `official`），已用修好的工具归因。 |

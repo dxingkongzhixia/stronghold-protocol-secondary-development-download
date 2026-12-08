@@ -1447,6 +1447,9 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 矩兽 (enemy_2124_dyjsfg): the two Huge resistance states (moving = high, blocked/stopped = low)
   'reg:beastHigh': Object.freeze(['enemy_dyjsfg_buff_01']),
   'reg:beastLow': Object.freeze(['enemy_dyjsfg_buff_02']),
+  // 老鲤's 有备无患 guard: lmlee_t_2[bounce] holds while the guard is affordable / paid (template lmlee_tr); the sim's
+  // lmlee:guard is that buff (added on the pay, spent on the first 晕眩 / 冻结)
+  'lmlee:guard': Object.freeze(['lmlee_buff_02_start']),
   // 奥斯塔's bleed on an unblocked enemy (Talent row aosta_bleed_buff) and 伊桑's poison (ethan_attack_01_buff)
   aostaBleed: Object.freeze(['aosta_bleed_buff']),
   ethanPoison: Object.freeze(['ethan_attack_01_buff']),
