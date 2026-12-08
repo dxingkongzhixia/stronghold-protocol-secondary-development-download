@@ -1627,8 +1627,8 @@
         "enemy_9030_acpara": [1,1,0,883,26000]
       },
       "hooks": [1,22,2439,142,142,285,326,8,28,29,10,8,10,7438,14,9,21,0,1,29,0,3,1],
-      "events": {"atk":144,"bounty":7,"cast":1,"deploy":19,"die":29,"dmg":319,"engage":6,"fx":171,"heal":8,"rate":6,"skill":18,"spawn":40,"status":34},
-      "fx": {"blast":18,"bombard":10,"bombardShell":10,"burst":3,"copy":1,"dodge":1,"dp":2,"ember":1,"explode":4,"lock":10,"shield":3,"split":2,"summon":4,"talent":2,"wave":100},
+      "events": {"atk":144,"bounty":7,"cast":1,"deploy":19,"die":29,"dmg":319,"engage":6,"fx":175,"heal":8,"rate":6,"skill":18,"spawn":40,"status":34},
+      "fx": {"blast":18,"bombard":10,"bombardShell":10,"burst":3,"copy":1,"dodge":1,"dp":2,"ember":1,"explode":4,"lock":10,"official":4,"shield":3,"split":2,"summon":4,"talent":2,"wave":100},
       "snaps": "a836c4c3 aa2edf46 7384e4cc 91f9f4fe f8ab5bf1 a6ae145b fb76ace8 4467d5dd 94cc6498"
     },
     "roster-025": {
@@ -2929,8 +2929,8 @@
         "enemy_9025_aclts": [1,1,0,0,15715]
       },
       "hooks": [1,29,6733,1125,1125,2882,3290,18033,21,139,123,121,40,29733,65,43,123,113,1,23,0,36,0],
-      "events": {"atk":1202,"bounty":1,"deploy":27,"die":26,"dmg":3281,"engage":15,"fx":291,"heal":159,"leak":113,"rate":344,"skill":244,"spawn":148,"status":361},
-      "fx": {"aoe":13,"burst":36,"copy":5,"downed":2,"explode":7,"expose":10,"heal":3,"liberate":18,"meltdown":36,"official":82,"phase":12,"revive":2,"shield":4,"sp":14,"talent":1,"zone":46},
+      "events": {"atk":1202,"bounty":1,"deploy":27,"die":26,"dmg":3281,"engage":15,"fx":301,"heal":159,"leak":113,"rate":344,"skill":244,"spawn":148,"status":361},
+      "fx": {"aoe":13,"burst":36,"copy":5,"downed":2,"explode":7,"expose":10,"heal":3,"liberate":18,"meltdown":36,"official":92,"phase":12,"revive":2,"shield":4,"sp":14,"talent":1,"zone":46},
       "snaps": "8a4874df a3506e0b 8b3a283f 9bed9666 f14f401b 21f18946 071622db f7bf6009 b1971439 03da188c 9915f0d5 490e2c4b 9905110a 9ddfc9ab 539b2ad8 df9eacc8 29f2e10e 09b50d16 03f66b34 64d3abb1 40eb0afc 342b5397 131fc9eb"
     },
     "roster-047": {
@@ -3046,8 +3046,8 @@
         "enemy_2034_sythef_2": [1,1,0,0,4500]
       },
       "hooks": [1,13,1603,78,78,124,134,12,8,8,10,6,0,5159,12,2,8,0,1,8,0,0,0],
-      "events": {"atk":86,"bounty":4,"deploy":13,"die":8,"dmg":134,"engage":3,"fx":12,"heal":11,"rate":29,"skill":16,"spawn":21,"status":21},
-      "fx": {"copy":1,"shield":1,"snow":9,"talent":1},
+      "events": {"atk":86,"bounty":4,"deploy":13,"die":8,"dmg":134,"engage":3,"fx":14,"heal":11,"rate":29,"skill":16,"spawn":21,"status":21},
+      "fx": {"copy":1,"official":2,"shield":1,"snow":9,"talent":1},
       "snaps": "d0433363 64be05aa 330912a1 ef0f973f 3820a359 50111407"
     },
     "roster-049": {
@@ -3719,8 +3719,8 @@
         "enemy_9027_acfnca": [1,0,0,0,0]
       },
       "hooks": [1,16,3600,109,109,185,185,1880,11,13,9,8,13,6856,30,6,9,0,1,12,0,0,0],
-      "events": {"atk":114,"bounty":4,"cast":1,"deploy":16,"die":13,"dmg":185,"engage":5,"fx":117,"heal":5,"rate":22,"skill":17,"spawn":24,"status":150},
-      "fx": {"copy":2,"dp":2,"explode":3,"heal":13,"levitate":6,"mote":56,"reweave":1,"shield":28,"split":1,"talent":1,"telegraph":4},
+      "events": {"atk":114,"bounty":4,"cast":1,"deploy":16,"die":13,"dmg":185,"engage":5,"fx":122,"heal":5,"rate":22,"skill":17,"spawn":24,"status":150},
+      "fx": {"copy":2,"dp":2,"explode":3,"heal":13,"levitate":6,"mote":56,"official":5,"reweave":1,"shield":28,"split":1,"talent":1,"telegraph":4},
       "snaps": "85d936fc ff87d639 ed6bb990 80de9bb3 5e1bc90d d380419a 9dfa41e3 a2a07401 8ca7b698 a141fa6a 7b12b3fe 90b3c9d1"
     },
     "roster-061": {
@@ -3833,8 +3833,8 @@
         "enemy_2050_smsha": [1,0,1,0,0]
       },
       "hooks": [1,11,6579,90,90,68,68,8,11,132,2,2,0,2549,0,6,121,121,1,11,0,0,0],
-      "events": {"atk":83,"deploy":11,"die":11,"dmg":68,"engage":4,"fx":3,"heal":4,"leak":121,"rate":1,"skill":4,"spawn":128},
-      "fx": {"copy":1,"summon":2},
+      "events": {"atk":83,"deploy":11,"die":11,"dmg":68,"engage":4,"fx":7,"heal":4,"leak":121,"rate":1,"skill":4,"spawn":128},
+      "fx": {"copy":1,"official":4,"summon":2},
       "snaps": "3d9f9432 6c9e8573 1f19eeb1 486fc6ae 7844ccef 6d97ef5d 07db6ecc a8b653b4 e7fb7792 e332ea3a e484653b 6f33b803 1f114d07 cfc37138 c4acfb46 e31226cc 51443076 fdd88cb4 60fde280 af72eeab 24f63b97 519b6d6b"
     },
     "map-act3autochess_m01-mode_single_5": {

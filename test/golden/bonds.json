@@ -749,8 +749,8 @@
       ],
       "enemies": {"enemy_1195_sfyin":[11,11,0,0,25740],"enemy_1196_msfyin":[22,22,0,0,44],"enemy_1197_sfshu":[5,5,0,0,14625],"enemy_1198_msfshu":[15,15,0,0,60]},
       "hooks": [1,11,1364,117,117,210,210,0,53,53,13,10,0,7833,42,0,53,0,1,53,0,0,0],
-      "events": {"atk":152,"deploy":9,"die":53,"dmg":210,"engage":8,"fx":25,"rate":18,"skill":23,"spawn":64,"status":63},
-      "fx": {"copy":1,"dp":1,"sleep":3,"strike":2,"summon":16,"volley":2},
+      "events": {"atk":152,"deploy":9,"die":53,"dmg":210,"engage":8,"fx":27,"rate":18,"skill":23,"spawn":64,"status":63},
+      "fx": {"copy":1,"dp":1,"official":2,"sleep":3,"strike":2,"summon":16,"volley":2},
       "snaps": "18bc5240 ae06536d 5741d098 3b1ec9df 90a639cd"
     },
     "bond-maniShip-high": {
@@ -791,8 +791,8 @@
       ],
       "enemies": {"enemy_1288_duskls":[11,11,0,273,82423],"enemy_1288_duskls_2":[7,7,0,0,62934],"enemy_1292_duskld":[5,5,0,955,74930]},
       "hooks": [1,15,2434,300,337,592,592,410,23,25,19,15,0,11302,252,29,23,0,1,52,0,0,0],
-      "events": {"atk":373,"deploy":12,"die":25,"dmg":592,"engage":12,"fx":205,"rate":161,"skill":34,"spawn":38,"status":510},
-      "fx": {"aoe":2,"copy":1,"crit":6,"dp":2,"ember":23,"iceSpike":64,"palsy":4,"sleep":3,"split":3,"weightless":2,"zone":95},
+      "events": {"atk":373,"deploy":12,"die":25,"dmg":592,"engage":12,"fx":210,"rate":161,"skill":34,"spawn":38,"status":510},
+      "fx": {"aoe":2,"copy":1,"crit":6,"dp":2,"ember":23,"iceSpike":64,"official":5,"palsy":4,"sleep":3,"split":3,"weightless":2,"zone":95},
       "snaps": "fe743228 16533915 291d0467 7f8c2a7b 8e483a60 432b26be c03071d0 a6d203bb d7da9e23"
     },
     "bond-miraShip-low": {
