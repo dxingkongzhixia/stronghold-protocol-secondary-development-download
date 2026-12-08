@@ -306,6 +306,9 @@ test('#5 流形: a split clone alive when 缪尔赛思 redeploys is not taken fo
   h.step();
   const clones = () => h.b.allyUnits.filter((u) => u.defId === MF && u.alive && u.deployed && (u.mem.mlyssClone || u.mem.isClone));
   assert.ok(h.runUntil(() => clones().length > 0, 60), 'the ranged copy split');
+  const official = () => h.eventsOf('fx').filter((f) => f[1] === 'official').map((f) => f[4]?.officialKey);
+  assert.ok(official().includes('token_10030_mlyss_wtrman_split_start_01'), 'split_start_01 on the clone');
+  assert.ok(official().includes('token_10030_mlyss_wtrman_refresh_01'), 'refresh_01 on the existing 流形');
   const m = h.unit('chess_char_6_11_a');
   h.b.dealDamage(null, standing(h)[0], { amount: 1e9, type: 'true' });
   h.b.dealDamage(null, m, { amount: 1e9, type: 'true' });
@@ -318,6 +321,7 @@ test('#5 流形: a split clone alive when 缪尔赛思 redeploys is not taken fo
   assert.equal(m.trait.reinforcement, standing(h)[0], 'her 援军 is the 流形, not the clone');
   assert.deepEqual([standing(h)[0].tileR, standing(h)[0].tileC], [11, 5], 'on the tactical point the player chose');
   h.run(60); // the clone expired long ago
+  assert.ok(official().includes('token_10030_mlyss_wtrman_c3_to_c0'), 'the clone expiry closes the S3 override (c3 -> c0)');
   assert.equal(standing(h).length, 1, 'still has her 流形');
   noErrors(h);
 });

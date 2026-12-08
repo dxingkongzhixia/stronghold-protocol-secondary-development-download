@@ -283,7 +283,19 @@ function mlyss(bb, chess, def) {
             unit.mem.mlyssCloneOf = t;
             let cl = null;
             try { cl = battle.spawnToken(unit, tokId, tile[0], tile[1], { duration: num(tal.interval, 25), kit: { skill: null } }); } finally { unit.mem.mlyssCloneOf = null; }
-            if (cl) battle.fx('split', { x: cl.x, y: cl.y, id: cl.id, src: t.id });
+            if (cl) {
+              battle.fx('split', { x: cl.x, y: cl.y, id: cl.id, src: t.id });
+              // the split summon (SpawnTokenOnTileByIDAbility): refresh on the existing token, split start on the clone,
+              // and c3 -> c0 when the clone's summon override ends
+              const off = (u, key) => battle.fx('official', { officialKey: key, x: u.x, y: u.y, id: u.id });
+              off(t, 'token_10030_mlyss_wtrman_refresh_01');
+              off(cl, 'token_10030_mlyss_wtrman_split_start_01');
+              const h = battle.on('death', (ctx) => {
+                if (ctx.unit !== cl) return;
+                battle.off(h);
+                off(cl, 'token_10030_mlyss_wtrman_c3_to_c0');
+              });
+            }
           }
         }, { owner: unit });
         battle.on('damaged', (ctx) => { // S3, ranged copies: attacks bind
