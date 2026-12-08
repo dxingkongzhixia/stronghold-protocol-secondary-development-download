@@ -104,7 +104,7 @@ import { planFor } from './vfx/skills.js';
 import { startAtkInterval, nextAtkInterval, clampAtkInterval } from './attackRate.js';
 import { MANIFOLD, isManifold, manifoldCopyForm, manifoldAttackForm } from './manifold.js';
 import { diamondTexture, shadowTexture, fxAtlas, tierChip, statusTexture, itemTexture, itemIconTexture, ITEM_ICON, hudRings, ringArc, downLabel, HUD_DISC, ELEMENT_RING } from './textures.js';
-import { COLORS, TIER_COLORS, ENEMY_FRAME, UNIT, PROJ, BENCH_ITEM, statusRowCategories } from './style.js';
+import { COLORS, TIER_COLORS, ENEMY_FRAME, UNIT, PROJ, BENCH_ITEM } from './style.js';
 import { drawCrate, rowDepthKey, ROW_KEY, deviceBoxOf, DEVICE_BOX } from './tiles.js';
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -1022,14 +1022,6 @@ export class UnitView {
       this.chip = new P.Sprite(tierChip(this.tier, this.golden, this.ctx?.assets));
       this.chip.anchor.set(0.5);
       h.addChild(this.chip);
-    }
-    this.icons = [];
-    for (let i = 0; i < 4; i++) {
-      const s = new P.Sprite(P.Texture.EMPTY);
-      s.anchor.set(0.5);
-      s.visible = false;
-      h.addChild(s);
-      this.icons.push(s);
     }
     this.blockIcon = new P.Sprite(statusTexture('blocked'));
     this.blockIcon.anchor.set(0.5);
@@ -2429,20 +2421,6 @@ export class UnitView {
       else this.chip.position.set(x0 - this.chip.width / 2 - 1, cy + (showSp ? spH / 2 : 0));
     }
     // status icons row above the bars
-    const icons = this._iconKeys();
-    const isz = clamp(s * 0.26, 12, 26);
-    const iy = cy - bh / 2 - isz / 2 - 3;
-    for (let i = 0; i < this.icons.length; i++) {
-      const ic = this.icons[i];
-      const key = icons[i];
-      if (!key || !this.alive || prep) { ic.visible = false; continue; }
-      const tex = statusTexture(key);
-      if (!tex) { ic.visible = false; continue; }
-      ic.texture = tex;
-      ic.visible = true;
-      ic.width = ic.height = isz;
-      ic.position.set(x - ((icons.length - 1) * (isz + 2)) / 2 + i * (isz + 2), iy);
-    }
     // 狼影 pips under the bars (b.snap `wolves`), then the purses and the stored energies (b.snap `coins` / `energy`),
     // then the element gauge row under them (b.snap `elem`); redeploy ring above a knocked-down operator (b.snap `down`).
     // 设置「弹药数量」 (off by default) first puts the magazine's count right under the ammo bar, and the rows below move
@@ -2964,16 +2942,7 @@ export class UnitView {
     }
   }
 
-  _iconKeys() {
-    const f = this.flags;
-    // The official autochess UI shows the client's buff-category badges, not per-status glyphs (no stun/freeze sprites
-    // exist in the UI bundles: docs/research/18-tech-debt.md TD-5). One badge per visible buff / state.
-    return statusRowCategories(ICON_TMP, {
-      enemy: this.isEnemy, boss: this.isBoss,
-      active: !!(f & (UF.FROZEN | UF.STUNNED | UF.SLEEP | UF.COLD | UF.INVULN | UF.STEALTH | UF.CAMOU)),
-      keys: this.statuses, hasElement: !!this.el,
-    });
-  }
+
 
   /** Canvas-space bounds (CSS px) of the body: 0.7 tile wide, from its head (UNIT.headroom; enemies: their model) down
    * to just below the feet — tooltips and overlays (view.pieceScreenRect), not picking (render/pick.js is by tile). */
@@ -3003,7 +2972,6 @@ const SH_P = { x: 0, y: 0, s: 0, depth: 0 };
 const FA_P = { x: 0, y: 0, s: 0, depth: 0 };
 const FA_C = { x: 0, y: 0, s: 0, depth: 0 };
 const LG_P = { x: 0, y: 0, s: 0, depth: 0 };
-const ICON_TMP = [];
 
 /**
  * Unit-layer zIndex of a unit / piece whose feet are at (x, y): farther rows first (so raised block rows, keyed by

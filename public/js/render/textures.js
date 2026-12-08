@@ -917,10 +917,6 @@ export function fxFrames() {
   const frames = {};
   for (const [name, [x, y, w, h]] of Object.entries(FX_DRAW)) frames[name] = [x, y, w, h];
   STATUS_KEYS.forEach((k, i) => { frames['st_' + k] = [(i % 32) * 32, STATUS_ROW_Y + Math.floor(i / 32) * 32, 32, 32]; });
-  STATUS_CAT_KEYS.forEach((k, i) => {
-    const n = STATUS_KEYS.length + i;
-    frames['st_' + k.replace(':', '_')] = [(n % 32) * 32, STATUS_ROW_Y + Math.floor(n / 32) * 32, 32, 32];
-  });
   return { size: [FX_W, FX_H], frames };
 }
 
@@ -942,12 +938,6 @@ export function fxAtlas() {
     try { drawStatusIcon(ctx, k, x, y, 32); } catch { /* ignore */ }
     ctx.restore();
   }
-  for (const k of STATUS_CAT_KEYS) {
-    const [x, y] = frames['st_' + k.replace(':', '_')];
-    ctx.save(); ctx.beginPath(); ctx.rect(x, y, 32, 32); ctx.clip();
-    try { drawStatusCat(ctx, k, x, y, 32); } catch { /* ignore */ }
-    ctx.restore();
-  }
   const base = P.BaseTexture.from(canvas, { mipmap: P.MIPMAP_MODES.ON });
   const tex = {};
   for (const [name, [x, y, w, h]] of Object.entries(frames)) tex[name] = new P.Texture(base, new P.Rectangle(x, y, w, h));
@@ -956,20 +946,10 @@ export function fxAtlas() {
 }
 
 export const STATUS_KEYS = ['stun', 'freeze', 'cold', 'stealth', 'shield', 'fragile', 'sleep', 'invuln', 'silence', 'slow', 'bind', 'fear', 'weaken', 'levitate', 'taunt', 'burn', 'neural', 'necrosis', 'blocked', 'skill', 'doll', 'healFree', 'refraction'];
-/** The official buff categories (style.js STATUS_CATEGORY) drawn after the specific status cells (`st_cat_<name>`). */
-export const STATUS_CAT_KEYS = ['cat:player', 'cat:enemy', 'cat:boss', 'cat:team', 'cat:band', 'cat:stage', 'cat:specific'];
-const STATUS_CAT_FILE = Object.freeze({
-  'cat:player': 'icon_player_buff', 'cat:enemy': 'icon_enemy_debuff', 'cat:boss': 'icon_boss_debuff',
-  'cat:team': 'icon_team_buff', 'cat:band': 'icon_band_skill', 'cat:stage': 'icon_stage_buff', 'cat:specific': 'icon_specific_char',
-});
 
 function drawStatusIcon(c, key, x, y, s) {
   const cx = x + s / 2, cy = y + s / 2;
   const disc = (fill, stroke) => {
-    if (_statusPlate) { // the client's own buff-slot plate (buff_icon_bg) once it loaded
-      c.drawImage(_statusPlate, x, y, s, s);
-      return;
-    }
     c.fillStyle = fill; c.beginPath(); c.arc(cx, cy, s / 2 - 1.5, 0, Math.PI * 2); c.fill();
     c.strokeStyle = stroke; c.lineWidth = 1.6; c.stroke();
   };
@@ -1091,89 +1071,16 @@ function drawStatusIcon(c, key, x, y, s) {
 }
 
 /** Category badge colours for the drawn stand-in (official art replaces them once loaded). */
-const STATUS_CAT_COLOR = Object.freeze({
-  'cat:player': '#ffd84a', 'cat:enemy': '#ff6b6b', 'cat:boss': '#c79bff', 'cat:team': '#7ee08a',
-  'cat:band': '#66d9ff', 'cat:stage': '#9db4ff', 'cat:specific': '#ffb066',
-});
-/** A drawn badge for an official buff category (the fallback until the client's own PNG loads). */
-function drawStatusCat(c, key, x, y, s) {
-  const col = STATUS_CAT_COLOR[key] || '#ccc';
-  const cx = x + s / 2, cy = y + s / 2;
-  if (_statusPlate) c.drawImage(_statusPlate, x, y, s, s);
-  else {
-    c.fillStyle = 'rgba(20,20,26,0.92)'; c.beginPath(); c.arc(cx, cy, s / 2 - 1.5, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = col; c.lineWidth = 1.6; c.stroke();
-  }
-  c.fillStyle = col; star(c, cx, cy, 9.5, 4.2);
-}
-
-let _statusCatArt = null;
-let _statusPlate = null;
-let _statusCatLoadingFrom = null;
-const statusCatUrl = (name) => `/assets/local/ui/battle/${name}.png`;
-
-/**
- * Load the client's own buff-category badges (`UI/AutoChess/[UC]AutoChessBattle/Arts/BuffIcon/icon_*`) once and redraw
- * the `st_cat_<name>` cells in place. The autochess mode has no per-status icon set: its buff slot shows one of these
- * 7 category badges (docs/research/18-tech-debt.md TD-5), so they are the row's official fallback icons.
- */
-export function ensureStatusArt(assets) {
-  if (_statusCatArt || !assets || typeof assets.image !== 'function' || _statusCatLoadingFrom === assets) return;
-  _statusCatLoadingFrom = assets;
-  const art = {};
-  let left = STATUS_CAT_KEYS.length + 1; // the 7 badges + the buff-slot plate
-  const done = () => {
-    if (--left > 0) return;
-    _statusCatArt = art;
-    if (!Object.keys(art).length && !_statusPlate) return; // no art at all: keep the drawn badges / discs
-    if (!_fx) return;
-    try {
-      const c = _fx.canvas.getContext('2d');
-      const { frames } = fxFrames();
-      for (const k of STATUS_KEYS) { // the plate replaces the drawn disc behind every specific glyph
-        const [x, y] = frames['st_' + k];
-        c.save(); c.beginPath(); c.rect(x, y, 32, 32); c.clip();
-        c.clearRect(x, y, 32, 32);
-        try { drawStatusIcon(c, k, x, y, 32); } catch { /* keep blank */ }
-        c.restore();
-      }
-      for (const k of STATUS_CAT_KEYS) {
-        const [x, y] = frames['st_' + k.replace(':', '_')];
-        c.clearRect(x, y, 32, 32);
-        c.save(); c.beginPath(); c.rect(x, y, 32, 32); c.clip();
-        const img = art[k];
-        if (img) {
-          if (_statusPlate) c.drawImage(_statusPlate, x, y, 32, 32);
-          const sc = Math.min(30 / img.width, 30 / img.height);
-          const w = img.width * sc, h = img.height * sc;
-          c.drawImage(img, x + (32 - w) / 2, y + (32 - h) / 2, w, h);
-        } else drawStatusCat(c, k, x, y, 32);
-        c.restore();
-      }
-      _fx.base.update();
-    } catch { /* keep the drawn badges / discs */ }
-  };
-  assets.image(statusCatUrl('buff_icon_bg')).then((img) => { if (img) _statusPlate = img; done(); }, done);
-  for (const k of STATUS_CAT_KEYS) {
-    assets.image(statusCatUrl(STATUS_CAT_FILE[k])).then((img) => { if (img) art[k] = img; done(); }, done);
-  }
-}
-
 function star(c, cx, cy, R, r) {
   c.beginPath();
   for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rad = k % 2 ? r : R; c.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad); }
   c.closePath(); c.fill();
 }
 
-/** Icon texture for a status key (b.ev 'status' key, a flag name or a `cat:<name>` category); null when unknown. */
+/** Icon texture for a status key (b.ev 'status' key or a flag name); null when unknown. */
 export function statusTexture(key) {
-  let name = null;
-  if (typeof key === 'string' && key.startsWith('cat:')) name = 'st_' + key.replace(':', '_');
-  else {
-    const k = STATUS_KEYS.includes(key) ? key : statusIconKey(key);
-    name = k ? 'st_' + k : null;
-  }
-  return name ? fxAtlas().tex[name] || null : null;
+  const k = STATUS_KEYS.includes(key) ? key : statusIconKey(key);
+  return k ? fxAtlas().tex['st_' + k] || null : null;
 }
 
 // =============================================================================================================

@@ -203,45 +203,6 @@ const STATUS_GUESS = [
 ];
 
 /**
- * The official autochess buff-icon categories (`UI/AutoChess/[UC]AutoChessBattle/Arts/BuffIcon`, extracted under
- * `public/assets/ui/buffIcon/` and `local/ui/battle/`): the client's buff slot shows one of these 7 badges, not a
- * per-status glyph. Used as the row's fallback for a visible buff that has no specific drawn status icon.
- */
-export const STATUS_CATEGORY = Object.freeze({
-  player: 'cat:player', enemy: 'cat:enemy', boss: 'cat:boss', team: 'cat:team', band: 'cat:band', stage: 'cat:stage', specific: 'cat:specific',
-});
-
-/** The official category badge for a status key with no specific icon (by our namespaces first, then the unit's side). */
-export function statusCategoryKey(key, { enemy = false, boss = false } = {}) {
-  if (typeof key !== 'string' || !key) return null;
-  if (key.startsWith('bond:')) return STATUS_CATEGORY.team;
-  if (key.startsWith('band:')) return STATUS_CATEGORY.band;
-  if (key.startsWith('stage:') || key.startsWith('map:')) return STATUS_CATEGORY.stage;
-  if (enemy) return boss ? STATUS_CATEGORY.boss : STATUS_CATEGORY.enemy;
-  return STATUS_CATEGORY.player;
-}
-
-/**
- * The status-row badges (owner 2026-12-07: fully match the client UI): the official category of each visible buff /
- * state, one per category, at most `limit`. `out` is reused by the renderer (no per-frame allocation).
- * @param {string[]} out
- * @param {{enemy?:boolean, boss?:boolean, active?:boolean, keys?:Iterable<string>|null, hasElement?:boolean, limit?:number}} o
- */
-export function statusRowCategories(out, { enemy = false, boss = false, active = false, keys = null, hasElement = false, limit = 4 } = {}) {
-  out.length = 0;
-  const push = (k) => { if (k && !out.includes(k) && out.length < limit) out.push(k); };
-  if (active) push(statusCategoryKey('flag', { enemy, boss }));
-  for (const k of keys || []) {
-    if (out.length >= limit) break;
-    if (k === 'skill') continue;
-    // a burst's lock (burnBurst / neuralBurst) is shown by the element gauge row; only a feed without gauges shows it
-    if (hasElement && typeof k === 'string' && k.endsWith('Burst')) continue;
-    push(statusCategoryKey(k, { enemy, boss }));
-  }
-  return out;
-}
-
-/**
  * The 折射 icon is not drawn while the unit is silenced: the RES bonus is already off (sim content/enemies/archetypes.js refraction)
  * and the status must not keep looking active. Other icons stay.
  * @param {string} key a b.ev status key

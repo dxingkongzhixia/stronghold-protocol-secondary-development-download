@@ -99,7 +99,7 @@ import { EnemyDrawer } from '../ui/enemyDrawer.js';
 import { Ticker } from '../ui/ticker.js';
 import { EmoteWheel } from '../ui/emotes.js';
 import { ChatDock, ChatBubble, activeChatBubbles } from '../ui/chat.js';
-import { EffectsList } from '../ui/effectsList.js';
+import { BuffDialog } from '../ui/buffDialog.js';
 import { CombatHud } from '../ui/combatHud.js';
 import { CombatMetricsPanel } from '../ui/combatMetrics.js';
 import { SettingsModal, settingsStore, useSettings } from '../ui/settings.js';
@@ -274,6 +274,7 @@ function MatchScreen() {
   const [watching, setWatching] = useState(null);        // fieldId the player chose to watch (null = home)
   const [watchWho, setWatchWho] = useState(null);        // { fieldId, playerId }: the teammate picked with 前往查看
   const [drawer, setDrawer] = useState(null);            // 'enemies' | 'info' | null
+  const [buffOpen, setBuffOpen] = useState(false);       // the official 增益 dialog (btn_check_buff)
   const [bondOpen, setBondOpen] = useState(null);        // { id, ownerId, from }: the bond popup and whose bond it shows
   const [detail, setDetail] = useState(null);            // detail target
   // every shop / reward card opened by a tap is a new tap — `tap` in the target: two cards of one operator (the pool
@@ -1871,7 +1872,8 @@ function MatchScreen() {
         pen=${pen} penAvail=${penAvail} onPen=${togglePen} config=${gd.config} frozenAt=${frozenAt}
         pause=${canPause || paused ? { show: canPause, paused, busy: pauseBusy, onToggle: () => togglePause(!paused) } : null}
         live=${liveLpNow} spectator=${spectator}
-        spectators=${specFacts.list} myId=${myId} isHost=${specFacts.isHost} onRemoveSpectator=${removeSpectator} room=${modRoom} native=${nativeOn} />
+        spectators=${specFacts.list} myId=${myId} isHost=${specFacts.isHost} onRemoveSpectator=${removeSpectator} room=${modRoom} native=${nativeOn}
+        onBuff=${() => setBuffOpen(true)} />
 
       <${PluginHud} pub=${pub} hud=${hud} slot="overlay" />
       <${PluginHud} pub=${pub} hud=${hud} slot="right" />
@@ -1890,7 +1892,8 @@ function MatchScreen() {
         ${(spectator || tookOver) ? html`<${SpecDock} room=${room} pub=${pub} myId=${myId} spectator=${spectator} canRelease=${tookOver} panel=${true} chat=${chatBubbles} />` : null}
       </div>
 
-      <div class="gm__effects"><${EffectsList} effects=${watchingOther && field ? (field.effects ?? null) : priv?.effects} /></div>
+      <${BuffDialog} open=${buffOpen} effects=${watchingOther && field ? (field.effects ?? null) : priv?.effects}
+        onClose=${() => setBuffOpen(false)} />
 
       ${watchingOther && !combat ? html`<div class="gm__watching" role="status">
         <${GIcon} name="eye" /><span>${tParts('正在查看 {name} 的阵地（只读）', { name: html`<b>${watchedName}</b>` })}</span>

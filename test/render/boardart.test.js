@@ -15,8 +15,8 @@ import { MATERIALS as CROPS, SOURCES, BACKDROP, decodePng, encodePng, rectStats,
 import { MATERIALS } from '../../public/js/render/textures.js';
 import { parseStage, buildTileQuads, boxQuads, buildPlaneQuads, deviceBoxOf, DEVICE_BOX, splitQuadGroups } from '../../public/js/render/tiles.js';
 import { FX_KINDS, fxSpec, tilesAround } from '../../public/js/render/fx.js';
-import { statusIconKey, statusCategoryKey, statusRowCategories, STATUS_CATEGORY } from '../../public/js/render/style.js';
-import { STATUS_KEYS, STATUS_CAT_KEYS, fxFrames } from '../../public/js/render/textures.js';
+import { statusIconKey } from '../../public/js/render/style.js';
+import { STATUS_KEYS } from '../../public/js/render/textures.js';
 import { createAssets, localAssetUrl } from '../../public/js/assets.js';
 import { loadBoardArt, resetBoardArt, sourceUrl } from '../../public/js/render/boardArt.js';
 
@@ -194,27 +194,6 @@ describe('sim fx coverage', () => {
     for (const k of ['ab:frost', 'reed2:scorch', 'sluggish', 'tremble', 'weaken']) assert.ok(STATUS_KEYS.includes(statusIconKey(k)), k);
   });
 
-  test('status category badges: official buffIcon categories by namespace / side', () => {
-    assert.equal(statusCategoryKey('bond:siracusa:stealth'), STATUS_CATEGORY.team);
-    assert.equal(statusCategoryKey('band:foo'), STATUS_CATEGORY.band);
-    assert.equal(statusCategoryKey('stage:bar'), STATUS_CATEGORY.stage);
-    assert.equal(statusCategoryKey('talent:x', { enemy: true }), STATUS_CATEGORY.enemy);
-    assert.equal(statusCategoryKey('talent:x', { enemy: true, boss: true }), STATUS_CATEGORY.boss);
-    assert.equal(statusCategoryKey('talent:x'), STATUS_CATEGORY.player);
-    assert.equal(statusCategoryKey(null), null);
-    const f = fxFrames();
-    assert.equal(STATUS_CAT_KEYS.length, 7);
-    for (const k of STATUS_CAT_KEYS) assert.ok(f.frames['st_' + k.replace(':', '_')], k);
-  });
-
-  test('status row: official category badges only, deduped, side + namespaces, element burst locks skipped', () => {
-    assert.deepEqual(statusRowCategories([], { enemy: true, active: true, keys: ['bond:x', 'stun'] }), ['cat:enemy', 'cat:team']);
-    assert.deepEqual(statusRowCategories([], { active: true, keys: ['band:foo', 'talent:x'] }), ['cat:player', 'cat:band']);
-    assert.deepEqual(statusRowCategories([], { enemy: true, boss: true, active: true, keys: ['bond:x'] }), ['cat:boss', 'cat:team']);
-    assert.deepEqual(statusRowCategories([], { enemy: true, active: true, keys: ['burnBurst'], hasElement: true }), ['cat:enemy']);
-    assert.deepEqual(statusRowCategories([], { keys: [] }), []);
-    assert.equal(statusRowCategories([], { active: true, keys: ['bond:a', 'band:b', 'stage:c', 'map:d'] }).length, 4);
-  });
 });
 
 describe('impostor atlas allocator', () => {

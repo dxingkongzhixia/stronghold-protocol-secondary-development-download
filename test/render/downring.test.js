@@ -279,14 +279,7 @@ describe('element gauge row (official: element icon + white bar of the remaining
     assert.ok(seen > 0 && !r.hit.visible, 'it fades out');
   });
 
-  test('the status row is the official buff-category badges; the element gauge still carries the 爆发冷却', () => {
-    const e = view({ id: 5, side: 'enemy', kind: 'enemy', defId: 'enemy_x', dir: undefined });
-    e.onStatus('burnBurst', true);
-    e.onStatus('fragile', true);
-    assert.deepEqual([...e._iconKeys()], ['cat:enemy'], 'one official enemy-debuff badge for both statuses');
-    e.sync(sample({ el: 'burn', elFill: 1, elUntil: 20, elDur: 10 }), 12);
-    assert.deepEqual([...e._iconKeys()], ['cat:enemy'], 'the element gauge carries the burst; the badge does not repeat it');
-  });
+;
 
   test('the snapshot\'s whitelisted buffs drive their official loops on and off', () => {
     const v = view({ id: 21 });
