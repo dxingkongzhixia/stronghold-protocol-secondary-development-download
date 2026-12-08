@@ -1,7 +1,7 @@
 // public/js/render/fx/system.js — FxSystem: the pools are built here; the effect methods are installed from the containers.
 // The containers are installed in source order. A name defined twice is an error.
 
-import { fxAtlas } from '../textures.js';
+import { fxAtlas, ensureStatusArt } from '../textures.js';
 import { ensureDamageFonts } from './fonts.js';
 import { MAX_PARTICLES } from './limits.js';
 import { FxParticles } from './particles.js';
@@ -25,6 +25,7 @@ export class FxSystem {
     this.ctx = ctx;
     this.P = P;
     this.atlas = fxAtlas();
+    ensureStatusArt(ctx.assets);
     this.tex = this.atlas.tex;
     ensureDamageFonts();
     const props = { vertices: true, position: true, rotation: true, uvs: true, tint: true };

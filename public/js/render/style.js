@@ -203,6 +203,25 @@ const STATUS_GUESS = [
 ];
 
 /**
+ * The official autochess buff-icon categories (`UI/AutoChess/[UC]AutoChessBattle/Arts/BuffIcon`, extracted under
+ * `public/assets/ui/buffIcon/` and `local/ui/battle/`): the client's buff slot shows one of these 7 badges, not a
+ * per-status glyph. Used as the row's fallback for a visible buff that has no specific drawn status icon.
+ */
+export const STATUS_CATEGORY = Object.freeze({
+  player: 'cat:player', enemy: 'cat:enemy', boss: 'cat:boss', team: 'cat:team', band: 'cat:band', stage: 'cat:stage', specific: 'cat:specific',
+});
+
+/** The official category badge for a status key with no specific icon (by our namespaces first, then the unit's side). */
+export function statusCategoryKey(key, { enemy = false, boss = false } = {}) {
+  if (typeof key !== 'string' || !key) return null;
+  if (key.startsWith('bond:')) return STATUS_CATEGORY.team;
+  if (key.startsWith('band:')) return STATUS_CATEGORY.band;
+  if (key.startsWith('stage:') || key.startsWith('map:')) return STATUS_CATEGORY.stage;
+  if (enemy) return boss ? STATUS_CATEGORY.boss : STATUS_CATEGORY.enemy;
+  return STATUS_CATEGORY.player;
+}
+
+/**
  * The 折射 icon is not drawn while the unit is silenced: the RES bonus is already off (sim content/enemies/archetypes.js refraction)
  * and the status must not keep looking active. Other icons stay.
  * @param {string} key a b.ev status key

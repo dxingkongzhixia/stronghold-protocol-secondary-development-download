@@ -104,7 +104,7 @@ import { planFor } from './vfx/skills.js';
 import { startAtkInterval, nextAtkInterval, clampAtkInterval } from './attackRate.js';
 import { MANIFOLD, isManifold, manifoldCopyForm, manifoldAttackForm } from './manifold.js';
 import { diamondTexture, shadowTexture, fxAtlas, tierChip, statusTexture, itemTexture, itemIconTexture, ITEM_ICON, hudRings, ringArc, downLabel, HUD_DISC, ELEMENT_RING } from './textures.js';
-import { COLORS, TIER_COLORS, ENEMY_FRAME, UNIT, PROJ, BENCH_ITEM, statusIconKey, statusIconSuppressed } from './style.js';
+import { COLORS, TIER_COLORS, ENEMY_FRAME, UNIT, PROJ, BENCH_ITEM, statusIconKey, statusIconSuppressed, statusCategoryKey } from './style.js';
 import { drawCrate, rowDepthKey, ROW_KEY, deviceBoxOf, DEVICE_BOX } from './tiles.js';
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -2976,6 +2976,7 @@ export class UnitView {
     if (f & UF.INVULN) push('invuln');
     if (f & UF.STEALTH) push('stealth');
     if (f & UF.CAMOU) push('stealth');
+    let cat = null;
     for (const k of this.statuses) {
       if (out.length >= 4) break;
       if (k === 'skill') continue;
@@ -2984,11 +2985,17 @@ export class UnitView {
       if (this.el && k.endsWith('Burst')) continue;
       if (statusIconSuppressed(k, this.statuses)) continue; // 折射 while silenced
       const icon = statusIconKey(k);
+      if (!icon) {
+        // a visible buff with no specific drawn glyph: the client's own buff-category badge (one at most)
+        if (!cat) cat = statusCategoryKey(k, { enemy: this.isEnemy, boss: this.isBoss });
+        continue;
+      }
       // flag-driven states are authoritative (a stale 'stun' status must not outlive the flag)
-      if (!icon || icon === 'stun' || icon === 'freeze' || icon === 'sleep' || icon === 'stealth' || icon === 'invuln') continue;
+      if (icon === 'stun' || icon === 'freeze' || icon === 'sleep' || icon === 'stealth' || icon === 'invuln') continue;
       if (icon === 'cold' && (f & UF.FROZEN)) continue;
       push(icon);
     }
+    if (cat && out.length < 4) out.push(cat);
     return out;
   }
 
