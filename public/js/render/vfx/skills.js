@@ -1515,6 +1515,10 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'chyue:t1': Object.freeze(['chyue_buff_01_start']),
   'saria:suit': Object.freeze(['demkni_buff_01_self']),
   'cqbw:t1': Object.freeze(['cqbw_buff_01_start']),
+  // 嵯峨's 劝善 cripple mark on the enemy, 提丰's def-penetration stacks and 薇薇安娜's melee-block shield layers
+  'saga:dying': Object.freeze(['saga_buff_01_start']),
+  'talent:typhon:fang': Object.freeze(['typhon_buff_01']),
+  'talent:vvana:shield': Object.freeze(['vvana_buff_01']),
   // the engine's `resist` status (寒檀's born-buff resistance and other resistance rows): one loop per carrier
   resist: Object.freeze(['common_ resistance_01']),
 });
