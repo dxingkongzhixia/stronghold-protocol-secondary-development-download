@@ -129,6 +129,8 @@ function yu(bb, chess, def) {
           if (!(wallBurn > 0) || unit.mem.yuWall == null || !live(unit) || ctx.type !== 'arts' || !(ctx.amount > 0)) return;
           if (!s || s === unit || s.side !== 'ally' || !t || t.side !== 'enemy' || !t.alive || !crosses(s, t)) return;
           elementDmg(battle, unit, t, 'burn', unit.s.atk * wallBurn, ['skill', 'firewall']);
+          // the client's yu_s_3[ally] (ON_TAKE_DAMAGE, arts): the wall's fire spark on the enemy it burns
+          battle.fx('official', { officialKey: 'yu_skill3_annex_02', x: t.x, y: t.y, id: t.id });
         }, { owner: unit });
         battle.on('hit', (ctx) => {
           const s = ctx.source, t = ctx.target;

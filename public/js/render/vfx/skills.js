@@ -1394,6 +1394,15 @@ export function chargeKeys(plan) {
 const binding = (o) => Object.freeze({ ...o, ...(o.cover ? { cover: Object.freeze(o.cover) } : {}), ...(o.keys ? { keys: Object.freeze(o.keys) } : {}) });
 
 /**
+ * Loops whose client prefab is a **facing pair**: the client's `CheckFaceLOrR` plays only the side of the model's
+ * facing (予愿安洁莉娜 S3's left / right wing). The sim's snapshot list carries one buff key, so the renderer picks the
+ * side from the view's settled facing; `EXTRA_STATUS_LOOPS` keeps both keys so the extraction guard still sees them.
+ */
+export const FACING_LOOPS = Object.freeze({
+  'aglna2:s3': Object.freeze({ left: 'aglna2_skill_03_buff_left_01', right: 'aglna2_skill_03_buff_right_01' }),
+});
+
+/**
  * Status names the sim reports (b.ev ['status', id, name, on]) that stand for official loops the extracted generic table
  * does not name: a support skill's mark is a buff on an ally, so index.json writes its aura rows as `targets` carried by
  * EmptyAnimatedAbility._activeBuffs (no attack ability — targetsOf calls them `none`). The sim marks that buff with the

@@ -547,8 +547,7 @@ because the kit already has the state and the prefab is the buff template's own 
   marker `rmixer:s2guard` at the guard, removed on S2 end.
 - 予愿安洁莉娜 `char_1015_aglna2` `skchr_aglna2_3` → `aglna2_skill_03_buff_left_01` / `_right_01`: the two wing layers of
   `aglna2_s_3[mode]`; its range ring and weapon glow were already placed as the skill's own loop rows. New display marker
-  `aglna2:s3` around the S3 ammo skill (both wings: the client shows only the side of the model's facing, which is decided
-  in the renderer — see §2.35).
+  `aglna2:s3` around the S3 ammo skill (the renderer plays the side of the model's facing — `FACING_LOOPS`, §2.35).
 
 Checked and left open (so nobody re-tries them blind):
 
@@ -622,23 +621,25 @@ remaining operator row was re-read that way, and **three families** came out:
   PRTS 备注 "携带三技能在场时，若最新部署的干员（包括耀骑士自身）属于卡西米尔阵营时，剑身则会散发光辉" — the kit's
   deploy-order tracker gives the marker `nearl2:s3combo` while S3 runs and the latest deployed operator is 卡西米尔 (her
   own deployment included).
+- 余 S3 `yu_s_3[ally]`: the raw node tree (the earlier summary stopped at `SwitchDirection`) shows
+  `FilterDamageModifer` (MAGICAL) + the source/target row/col comparison → `ApplyElementDamage` (FIRE,
+  `ep_damage_ratio`) + `CreateEffect yu_skill3_annex_02` on the enemy: exactly the kit's wall-burn `damaged` branch, which
+  now plays the spark.
+- 予愿安洁莉娜 S3 `aglna2_s_3[mode]`: `CheckFaceLOrR` → **one** wing. The renderer now picks it: `FACING_LOOPS`
+  (`skills.js`) names the pair, `wiring.status` chooses by `settledFacing`, and `UnitView.sync` re-reports the buffs when
+  the settled facing changes (the client re-checks on every trigger the same way).
 
 **Read and left open** (now for a recorded reason, not a guess):
 
-- 予愿安洁莉娜 S3 `aglna2_s_3[mode]`: `CheckFaceLOrR`: **one** wing, left or right, by the model's facing (the client
-  swaps on a facing change). The operator's *render* facing is decided in `render/units.js` (turning to its target), not
-  in the sim, so the snapshot list cannot pick a side; §2.33's both-wings entry is a deliberate symmetric stand-in.
-- 余 S3 `yu_s_3[ally]`: the `ON_TAKE_DAMAGE` node list only switches the ally's direction in the extracted summary; the
-  `yu_skill3_annex_02` CreateEffect is inside a nested list the summariser did not flatten — needs a raw walk before
-  wiring.
-- 阿斯卡纶 S2 `ascln_s_2[enemy]`: `ON_OWNER_KILLED` → `ascln_skill_02_death_01`, but the record equips S3 and the S2
-  kit path is not implemented; 魔王 S2 `cetsyr_s_2` (`ON_OUTPUT_DAMAGE` → `cetsyr_skill_02_tie` on the target) and the
-  same missing-S2 situation; 跃跃 S1 `caper_s_1[effect_trigger]` checks `SP ratio ≥ 0` (always) and its record equips S2,
-  so the loop cannot be timed to the boomerang from that condition.
+- 阿斯卡纶 S2 `ascln_s_2[enemy]`: `ON_OWNER_KILLED` → `ascln_skill_02_death_01`; 魔王 S2 `cetsyr_s_2`
+  (`ON_OUTPUT_DAMAGE` → `cetsyr_skill_02_tie` on the target); 跃跃 S1 `caper_s_1[effect_trigger]` (`SP ratio ≥ 0`). All
+  three rows belong to a skill their chess record does **not** equip (S3 / S3 / S2), and the records' skills are fixed
+  in this mode — they are unreachable, not unknown (the two S2 kit paths are also unimplemented).
 - 黑 `shwaz_t_1` → `buff_defdown` and 冻河 `tocka_s1` are already the generic statuses (§2.21 / §2.33).
 
-The charge markers are inert display buffs (`FX_BUFF_KEYS` → `snap.fxbuffs`); they change no number, and only 菲莱's and
-浊心斯卡蒂's one-shots move the golden corpora (`events.fx`: default `roster-006/008/035/037`, act3 v3.1 `roster-046`).
+The charge markers are inert display buffs (`FX_BUFF_KEYS` → `snap.fxbuffs`); they change no number, and only the
+one-shots move the golden corpora (`events.fx`: default `roster-006/008/029/031/035/037` and `fields boss-boss_5-pair`,
+act3 v3.1 `roster-046`).
 
 ## 3. Verification
 

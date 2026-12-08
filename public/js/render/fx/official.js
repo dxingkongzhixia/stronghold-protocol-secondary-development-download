@@ -144,6 +144,7 @@ export const FX_OFFICIAL = Object.freeze({
     group: "fx/philae",
     kinds: [
       "aoe",
+      "official",
       "shield",
       "shieldBreak"
     ],

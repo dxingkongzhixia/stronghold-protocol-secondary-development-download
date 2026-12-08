@@ -359,13 +359,18 @@ describe('the extracted effects (when fx was extracted on this machine)', { skip
   });
 
   test('every FX_BUFF_KEYS buff has a loop table entry with extracted prefabs', async () => {
-    const { EXTRA_STATUS_LOOPS } = await import('../../public/js/render/vfx/skills.js');
+    const { EXTRA_STATUS_LOOPS, FACING_LOOPS } = await import('../../public/js/render/vfx/skills.js');
     const { FX_BUFF_KEYS } = await import('../../shared/constants.js');
     assert.ok(FX_BUFF_KEYS.length > 0);
     for (const key of FX_BUFF_KEYS) {
       const keys = EXTRA_STATUS_LOOPS[key];
       assert.ok(Array.isArray(keys) && keys.length, `${key}: EXTRA_STATUS_LOOPS entry`);
       for (const k of keys) assert.ok(real.prefabs[k], `${key} → ${k}`);
+    }
+    // a facing pair (予愿 S3's wings): both sides must exist in the extraction
+    for (const [key, pair] of Object.entries(FACING_LOOPS)) {
+      assert.ok(EXTRA_STATUS_LOOPS[key], `${key}: a status loop row too`);
+      for (const k of Object.values(pair)) assert.ok(real.prefabs[k], `${key} → ${k}`);
     }
   });
 

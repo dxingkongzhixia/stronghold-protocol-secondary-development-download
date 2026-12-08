@@ -47,7 +47,7 @@ import { TalentFx } from './talentfx.js';
 import { FunnelFx } from './funnelfx.js';
 import { YuWall, YU_WALL_SOURCE } from './yuwall.js';
 import { formModes } from './talents.js';
-import { shotOf, EXTRA_STATUS_LOOPS } from './skills.js';
+import { shotOf, EXTRA_STATUS_LOOPS, FACING_LOOPS } from './skills.js';
 import { UF } from '../../../../shared/constants.js';
 
 /** Battle seconds a non-oneshot cast effect lasts without its end event. */
@@ -1531,7 +1531,13 @@ export class FxWiring {
     if (!on) { if (prev) { prev.stop(); this.loops.delete(slot); } return !!prev; }
     if (!this.ofx.active) return false;
     if (prev && prev.alive) return true;
-    const mapped = this.idx.generic?.status?.[name] ?? EXTRA_STATUS_LOOPS[name];
+    let mapped = this.idx.generic?.status?.[name] ?? EXTRA_STATUS_LOOPS[name];
+    // a facing pair (the client's CheckFaceLOrR): only the side the model faces
+    const pair = FACING_LOOPS[name];
+    if (pair) {
+      const f = typeof v.settledFacing === 'number' ? v.settledFacing : typeof v.visFacing === 'number' ? v.visFacing : 1;
+      mapped = [f < 0 ? pair.left : pair.right];
+    }
     if (!mapped) return false;
     // a status may stand for several official loops (a support skill's mark carries the buff template's own rows)
     if (Array.isArray(mapped)) {

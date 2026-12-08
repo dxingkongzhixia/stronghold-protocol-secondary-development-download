@@ -1163,6 +1163,16 @@ export class UnitView {
     // whitelisted buffs whose official effect is a client loop (shared/constants.js FX_BUFF_KEYS, snapshot `fxbuffs`:
     // ally auras — the buff itself is untouched, so the doll-switch cleanse keeps its meaning): diff and run the loops
     {
+      // a facing pair (FACING_LOOPS) swaps with the model's side: when the settled facing changes, re-report the running
+      // buffs so the renderer stops the old side and starts the other (the client's CheckFaceLOrR re-checks the same way)
+      const face = this.settledFacing;
+      if (this._fxFace !== face) {
+        this._fxFace = face;
+        if (this._fxBuffs?.length) {
+          for (const k of this._fxBuffs) this.ctx.onBuffFx?.(this, k, false);
+          for (const k of this._fxBuffs) this.ctx.onBuffFx?.(this, k, true);
+        }
+      }
       const now = Array.isArray(s.buffs) ? s.buffs : null;
       const before = this._fxBuffs;
       if (now || before) {
