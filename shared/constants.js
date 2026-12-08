@@ -169,12 +169,12 @@ export const ANIM = Object.freeze({ IDLE: 0, MOVE: 1, ATTACK: 2, SKILL: 3, DIE: 
 export const FX_BUFF_KEYS = Object.freeze([
   'ab:acfort_loaded', 'ab:nhtank_charge', 'aglna2:s3', 'alga:aura:', 'angel2:covenant', 'ascln:gift:', 'billro:s3atk', 'blaze2:downed',
   'boss:springFx:arts', 'boss:springFx:element', 'boss:springFx:hits', 'caper:s1ready',
-  'chen2:s2full', 'chen2:s2half', 'cetsyr:tie:', 'chyue:t1', 'cqbw:t1',
-  'dklord:aura', 'flamtl:evade', 'ghost2:abyss', 'gnosis:s2c1', 'gnosis:s2c2', 'horn:overload', 'horn:s2over',
+  'chen2:s2full', 'chen2:s2half', 'cetsyr:tie:', 'chyue:t1', 'cqbw:t1', 'crow:max',
+  'dklord:aura', 'flamtl:evade', 'ghost2:abyss', 'gnosis:s2c1', 'gnosis:s2c2', 'horn:overload', 'horn:s2over', 'ines:atkSteal:',
   'leizi2:s1c1', 'leizi2:s1c2', 'leizi2:s1c3', 'lessng:s2block', 'lmlee:guard', 'lumen:s2c1', 'lumen:s2c2', 'malist:s2ready',
   'monstr:s1c', 'nearl2:s3combo', 'nymph:key', 'papyrs:s1', 'pasngr:enhance:', 'pasngr:lone', 'reed2:scorch', 'reg:beastHigh', 'reg:beastLow', 'rmixer:s2guard',
   'rmixer:t1', 'saga:dying', 'saria:suit', 'skill:chen3:respawn', 'skill:philae_rage', 'slent2:grave',
-  'talent:ascln_shadow', 'talent:typhon:fang', 'talent:vvana:shield',
+  'talent:ascln_shadow', 'talent:crow', 'talent:typhon:fang', 'talent:vvana:shield',
   'talent:demetr:means', 'titi:vigor', 'trait:swire2_module', 'texas2:drizzleDot:', 'udflow:dot:',
 ]);
 

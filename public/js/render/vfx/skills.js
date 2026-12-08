@@ -1450,6 +1450,13 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 老鲤's 有备无患 guard: lmlee_t_2[bounce] holds while the guard is affordable / paid (template lmlee_tr); the sim's
   // lmlee:guard is that buff (added on the pay, spent on the first 晕眩 / 冻结)
   'lmlee:guard': Object.freeze(['lmlee_buff_02_start']),
+  // 伊内丝's stolen-ATK mark on the enemy (ines_t_1, StealAttributeAbility) and 羽毛笔's kill stacks (crow_t_1; the
+  // atk-speed loop after the first kill, the max stack's own loop at the cap)
+  'ines:atkSteal:': Object.freeze(['ines_imprison_01']),
+  'talent:crow': Object.freeze(['crow_attack_buff_02']),
+  'crow:max': Object.freeze(['crow_attack_buff_03']),
+  // 休谟斯's overheal shield (humus_t_1[effect] loops while its dynamic shield value is above zero)
+  'humus:recycle': Object.freeze(['humus_buff_03']),
   // 奥斯塔's bleed on an unblocked enemy (Talent row aosta_bleed_buff) and 伊桑's poison (ethan_attack_01_buff)
   aostaBleed: Object.freeze(['aosta_bleed_buff']),
   ethanPoison: Object.freeze(['ethan_attack_01_buff']),

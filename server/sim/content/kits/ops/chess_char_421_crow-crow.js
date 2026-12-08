@@ -29,7 +29,11 @@ export default {
       talents: [{
         install(battle, unit) {
           let stacks = 0;
-          const add = () => battle.addBuff(unit, { key: 'talent:crow', mods: { aspd: per * stacks }, persist: true, allowDead: true, tags: ['talent'] });
+          const add = () => {
+            battle.addBuff(unit, { key: 'talent:crow', mods: { aspd: per * stacks }, persist: true, allowDead: true, tags: ['talent'] });
+            // at the cap the client adds crow_t_1[atk_speed][max], whose own loop is crow_attack_buff_03
+            if (stacks >= max && !unit.findBuff('crow:max')) battle.addBuff(unit, { key: 'crow:max', persist: true, allowDead: true });
+          };
           battle.on('kill', (ctx) => {
             if (ctx.killer !== unit || stacks >= max) return;
             stacks++;
