@@ -2293,8 +2293,8 @@
       ],
       "enemies": {"enemy_1381_winman_2":[18,0,18,7710,52397],"enemy_1385_winbom_2":[12,0,12,25676,12189],"enemy_1388_wingnt_2":[12,0,12,3754,13003]},
       "hooks": [1,30,5604,183,183,209,209,0,24,66,28,27,0,0,21,14,42,42,1,24,0,0,0],
-      "events": {"atk":180,"deploy":28,"die":24,"dmg":209,"engage":10,"fx":52,"leak":42,"rate":170,"skill":55,"spawn":56,"status":40},
-      "fx": {"aoe":9,"dodge":3,"explode":13,"stealth":6,"strike":21},
+      "events": {"atk":180,"deploy":28,"die":24,"dmg":209,"engage":10,"fx":40,"leak":42,"rate":170,"skill":55,"spawn":56,"status":40},
+      "fx": {"aoe":9,"dodge":3,"explode":1,"stealth":6,"strike":21},
       "snaps": "7a34027f a659c56d 3995752b 4ae7434e 0b22cf91 2442411d 9a6d42c9 72facd07 f4fd98b7 3fe44107 cc837e54 3ea0d19e c15a80e7 2ff10b69 72fd0add b3bcc4c2 b10c4232 23e7d297 b19db8e3"
     },
     "diy-057": {

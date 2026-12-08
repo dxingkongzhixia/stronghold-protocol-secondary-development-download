@@ -45,7 +45,7 @@
       "hooks": [1,11,1440,138,138,245,246,5076,24,24,7,3,0,7774,187,17,24,0,1,24,0,0,0],
       "events": {"atk":240,"deploy":8,"die":24,"dmg":246,"engage":5,"fx":4,"heal":30,"skill":10,"spawn":35,"status":16},
       "fx": {"alchemy":1,"devour":1,"spirit":1,"takeoff":1},
-      "snaps": "523cec2b 2d3abcda d4772ed2 32d0fa29 1834d82d"
+      "snaps": "523cec2b 02fa6ec5 b319b71d 6cd8eab8 25476db4"
     },
     "bond-arcaneShip-high": {
       "about": "奥术 high: tier 2 layers 999; chess_char_4_03_b chess_char_1_09_b chess_char_2_09_b chess_char_2_20_b chess_char_4_01_b chess_char_4_04_b chess_char_4_05_b chess_char_4_06_b token_10009_weedy_cannon",
@@ -1268,8 +1268,8 @@
       ],
       "enemies": {"enemy_1195_sfyin":[11,11,0,1490,25344],"enemy_1196_msfyin":[22,21,1,0,43],"enemy_1197_sfshu":[5,5,0,1178,14400],"enemy_1198_msfshu":[15,15,0,0,45]},
       "hooks": [1,9,1579,157,157,196,200,177,52,54,18,16,0,8367,287,12,53,1,1,52,0,0,0],
-      "events": {"atk":157,"deploy":9,"die":53,"dmg":200,"engage":8,"fx":31,"heal":11,"leak":1,"rate":86,"skill":34,"spawn":62,"status":107},
-      "fx": {"displace":5,"firewall":1,"frostNova":8,"summon":16,"veenVolley":1},
+      "events": {"atk":157,"deploy":9,"die":53,"dmg":200,"engage":8,"fx":40,"heal":11,"leak":1,"rate":86,"skill":34,"spawn":62,"status":107},
+      "fx": {"displace":5,"firewall":1,"frostNova":8,"official":9,"summon":16,"veenVolley":1},
       "snaps": "5c543ff0 351a493d 603fa52a 1eedaf6f e00f91c2 8b60f04f"
     },
     "bond-raidShip-high": {
@@ -1582,7 +1582,7 @@
       "hooks": [1,8,2026,200,200,255,275,2177,12,18,6,6,0,8558,135,7,18,6,1,12,0,0,0],
       "events": {"atk":276,"deploy":8,"die":12,"dmg":275,"engage":3,"fx":40,"heal":56,"leak":6,"rate":4,"skill":12,"spawn":26,"status":27},
       "fx": {"alchemy":1,"devour":1,"drone":37,"takeoff":1},
-      "snaps": "22b2ca71 5dfffa23 b19a6cba 06959f8d 40aa8754 1558afe8 337c9f39"
+      "snaps": "22b2ca71 8116304c 4f89ec74 0dff5f24 5d99536d 8a5c2fe7 583da13d"
     },
     "bond-soloShip-high": {
       "about": "独行 high: tier 1 layers 999; chess_char_1_02_b chess_char_5_05_b chess_char_5_02_b chess_char_5_04_b chess_char_5_06_b chess_char_4_26_b chess_char_4_27_b chess_char_5_01_b",

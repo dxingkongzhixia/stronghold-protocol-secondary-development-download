@@ -1549,8 +1549,8 @@
       ],
       "enemies": {"enemy_1166_dusbr_2":[22,0,22,0,0],"enemy_1299_ymkilr_2":[4,0,4,0,0],"enemy_2123_dyjsww":[1,0,0,0,0],"enemy_2124_dyjsfg":[1,0,1,0,0]},
       "hooks": [1,6,6000,0,0,0,0,0,0,27,0,0,0,0,1,0,28,27,1,0,0,0,0],
-      "events": {"fx":87,"leak":27,"spawn":34,"status":24},
-      "fx": {"appear":14,"blink":6,"disappear":14,"lpLoss":26,"official":26,"phase":1},
+      "events": {"fx":88,"leak":27,"spawn":34,"status":24},
+      "fx": {"appear":14,"blink":6,"disappear":14,"lpLoss":26,"official":27,"phase":1},
       "snaps": "2118f4ac d016cd5e 2dcfbed8 bc8f2a10 fc8e3ab8 f7827d65 c4781a50 d00f63c2 1cc8ca46 31fa95c9 11a3e3a4 b895aedd a6cdd511 3899d258 55b6561b 4587007f f9a463fc 00deada4 97d83a10 3d32cd38"
     },
     "boss-boss_17-solo": {
