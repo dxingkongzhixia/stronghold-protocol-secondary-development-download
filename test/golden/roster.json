@@ -1835,8 +1835,8 @@
         "enemy_2002_bearmi_2": [1,1,0,1047,11440]
       },
       "hooks": [1,23,4853,534,534,968,1473,1725,83,95,54,54,0,22031,889,39,85,12,1,83,1,7,3],
-      "events": {"atk":577,"bounty":2,"deploy":21,"die":83,"dmg":1468,"engage":10,"fx":47,"heal":381,"layer":1,"leak":12,"rate":131,"skill":111,"spawn":101,"status":260},
-      "fx": {"block":11,"burst":7,"dodge":3,"dp":4,"explode":1,"expose":1,"garrison":1,"garrisonGrant":1,"phase":1,"riposte":2,"shieldBreak":5,"swordRain":6,"zone":4},
+      "events": {"atk":577,"bounty":2,"deploy":21,"die":83,"dmg":1468,"engage":10,"fx":51,"heal":381,"layer":1,"leak":12,"rate":131,"skill":111,"spawn":101,"status":260},
+      "fx": {"block":11,"burst":7,"dodge":3,"dp":4,"explode":1,"expose":1,"garrison":1,"garrisonGrant":1,"official":4,"phase":1,"riposte":2,"shieldBreak":5,"swordRain":6,"zone":4},
       "snaps": "33d8ff5e 95e277e0 3a41a2d8 9bd33eaf dcf23f39 88f6a77e 50901a05 712809b2 2e0b1747 ece8c38a bcbe4b86 c6ca092a 65389ce8 9f5a4c73 e070e7f9 d5be076a fbb9bca9"
     },
     "roster-030": {
@@ -1943,8 +1943,8 @@
         "enemy_1539_reid": [1,0,1,5044,21980]
       },
       "hooks": [1,20,5700,1290,1290,1396,1372,162,70,81,191,188,0,15440,2209,61,76,11,1,75,1,0,12],
-      "events": {"atk":1369,"bounty":3,"deploy":18,"die":70,"dmg":1354,"engage":10,"fx":95,"heal":156,"layer":1,"leak":11,"rate":171,"skill":382,"spawn":92,"status":444},
-      "fx": {"block":14,"charge":4,"displace":18,"dodge":12,"dp":9,"explode":4,"garrison":1,"garrisonGrant":1,"riposte":11,"shieldBreak":18,"swordRain":2,"undying":1},
+      "events": {"atk":1369,"bounty":3,"deploy":18,"die":70,"dmg":1354,"engage":10,"fx":104,"heal":156,"layer":1,"leak":11,"rate":171,"skill":382,"spawn":92,"status":444},
+      "fx": {"block":14,"charge":4,"displace":18,"dodge":12,"dp":9,"explode":4,"garrison":1,"garrisonGrant":1,"official":9,"riposte":11,"shieldBreak":18,"swordRain":2,"undying":1},
       "snaps": "0881c2c7 9883011d 141ef78b 8fa61276 97a1db4f be021f50 bb0dca1b 0c2c04b2 1e996277 8e226109 d620a826 0acd351d 24c19c05 6a85a698 23094d4d 178902ed 4a251eb8 4ebdf830 cfc35a90"
     },
     "roster-032": {
