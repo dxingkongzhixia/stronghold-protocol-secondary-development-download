@@ -866,8 +866,8 @@
       ],
       "enemies": {"enemy_1381_winman":[9,9,0,604,168857],"enemy_1381_winman_2":[5,5,0,4532,126158],"enemy_1387_winshd":[4,4,0,2302,155271]},
       "hooks": [1,15,4586,487,487,822,834,0,20,22,31,28,15,10449,77,7,18,0,1,22,3,4,0],
-      "events": {"atk":517,"deploy":13,"die":22,"dmg":821,"engage":11,"fx":228,"layer":3,"rate":74,"skill":59,"spawn":31,"status":161},
-      "fx": {"aoe":14,"buff":1,"burst":4,"charge":9,"counter":15,"crit":60,"displace":25,"extraAttack":60,"garrison":3,"quadShot":2,"ripple":9,"sentry":1,"sermon":1,"shadowWeave":8,"shield":2,"soul":4,"stealth":3,"substitute":2,"summon":3,"swap":2},
+      "events": {"atk":517,"deploy":13,"die":22,"dmg":821,"engage":11,"fx":230,"layer":3,"rate":74,"skill":59,"spawn":31,"status":161},
+      "fx": {"aoe":14,"buff":1,"buffAudio":2,"burst":4,"charge":9,"counter":15,"crit":60,"displace":25,"extraAttack":60,"garrison":3,"quadShot":2,"ripple":9,"sentry":1,"sermon":1,"shadowWeave":8,"shield":2,"soul":4,"stealth":3,"substitute":2,"summon":3,"swap":2},
       "snaps": "5f77a801 f25dcde3 f029a9f2 edb7c275 2cc9d62a eaba3bdd 29808eac 0429fa4e 6cd9f32f 5b8b3d96 a114b805 0f136116 ca63bb29 d99f7504 47d26b85 4a27451c"
     },
     "bond-preciShip-low": {
@@ -1582,8 +1582,8 @@
       ],
       "enemies": {"enemy_1010_demon":[7,7,0,782,78624],"enemy_1422_lrsldr_2":[14,14,0,0,115315],"enemy_1425_lrcmra_2":[3,3,0,10181,112320]},
       "hooks": [1,10,3277,319,319,611,611,150,28,28,34,30,90,3548,127,9,24,0,1,28,0,0,0],
-      "events": {"atk":364,"deploy":10,"die":28,"dmg":611,"engage":7,"fx":244,"rate":23,"skill":64,"spawn":34,"status":206},
-      "fx": {"charge":13,"crit":58,"dilemma":4,"displace":18,"extraAttack":58,"garrisonGrant":1,"levitate":21,"official":21,"overclock":1,"pull":1,"quadShot":3,"slippery":3,"sp":28,"splash":8,"tornado":1,"tornadoPulse":5},
+      "events": {"atk":364,"deploy":10,"die":28,"dmg":611,"engage":7,"fx":247,"rate":23,"skill":64,"spawn":34,"status":206},
+      "fx": {"buffAudio":3,"charge":13,"crit":58,"dilemma":4,"displace":18,"extraAttack":58,"garrisonGrant":1,"levitate":21,"official":21,"overclock":1,"pull":1,"quadShot":3,"slippery":3,"sp":28,"splash":8,"tornado":1,"tornadoPulse":5},
       "snaps": "19a1f3e9 73d6f4ea 7e761f39 c45a9d4f ccb77f2f 737dbb90 8dadce84 d2df8902 ba22a60d 89cb808b f818423d"
     },
     "bond-victoriaShip-low": {

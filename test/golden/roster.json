@@ -690,8 +690,8 @@
         "enemy_9011_acrefr": [12,10,0,19088,430614]
       },
       "hooks": [1,19,5700,915,915,2051,2383,1160,85,85,42,40,30,24236,490,20,82,0,1,87,1,0,0],
-      "events": {"atk":1604,"bounty":6,"deploy":17,"die":85,"dmg":2349,"engage":9,"fx":380,"heal":118,"layer":1,"rate":311,"skill":82,"spawn":96,"status":1126},
-      "fx": {"bandage":2,"camouflage":2,"charge":8,"counter":30,"crit":61,"dilemma":5,"displace":33,"explode":1,"extraAttack":61,"garrison":1,"healField":2,"jungleSoul":2,"mote":24,"quadShot":3,"redistribute":30,"revive":1,"reweave":2,"ripple":25,"sandChains":5,"sermon":1,"shadowWeave":36,"shield":3,"slash":27,"stealth":7,"summon":1,"telegraph":5,"truesilver":2},
+      "events": {"atk":1604,"bounty":6,"deploy":17,"die":85,"dmg":2349,"engage":9,"fx":383,"heal":118,"layer":1,"rate":311,"skill":82,"spawn":96,"status":1126},
+      "fx": {"bandage":2,"buffAudio":3,"camouflage":2,"charge":8,"counter":30,"crit":61,"dilemma":5,"displace":33,"explode":1,"extraAttack":61,"garrison":1,"healField":2,"jungleSoul":2,"mote":24,"quadShot":3,"redistribute":30,"revive":1,"reweave":2,"ripple":25,"sandChains":5,"sermon":1,"shadowWeave":36,"shield":3,"slash":27,"stealth":7,"summon":1,"telegraph":5,"truesilver":2},
       "snaps": "5a2edb61 a83f680b 23729902 25a9fa8a bdbf7c7b 2bb80435 391fdcb1 929798ee 1e3033f5 327a2f43 cf97556a e0b0ba2d 9a1ef24d f4ba25a8 45035b72 0ff472bf 30da25c8 7edef0cd cc2221cc"
     },
     "roster-012": {
