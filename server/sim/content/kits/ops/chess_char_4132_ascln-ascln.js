@@ -147,6 +147,8 @@ export default {
           battle.on('death', (c) => {
             const v = c.unit;
             if (!alive(unit) || !v || v.side !== 'enemy' || v.isFlying || !v.findBuff(GIFT(unit))) return;
+            // the client's ascln_s_2[enemy] buff (the slow mark) plays ascln_skill_02_death_01 when its owner dies
+            battle.fx('official', { officialKey: 'ascln_skill_02_death_01', x: v.x, y: v.y, id: v.id });
             for (const e of battle.foesInRadius(v.x, v.y, r).filter((e2) => e2.alive && !e2.isFlying)) decree(battle, unit, e);
           }, { owner: unit });
         }

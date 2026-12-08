@@ -557,11 +557,9 @@ Checked and left open (so nobody re-tries them blind):
 - 至简 `skchr_malist_2` `malist_skill_2_buff` / `_weapon` and 灵知 `skchr_gnosis_2` `gnosis_skill_02_buff_01/02`: the
   `[eff_cond]` condition is not in the extraction, and neither kit carries a charge-ready state buff (both S2s are
   charge skills, so "full charges" is plausible but not evidence).
-- 跃跃 `skchr_caper_1` `caper_skill_01_buff` (the chess record equips S2, so the S1 row never runs in this mode);
-  魔王 `skchr_cetsyr_2` `cetsyr_skill_02_tie` (S2 is not implemented); 耀骑士临光 S3 `nearl2_buff_01_start` (its node is
-  `ComboEffect`, the 卡西米尔 combo state, not the plain S3 loop); 余 S3 `yu_skill3_annex_02` (`ON_TAKE_DAMAGE` spark on
-  an aura'd ally — needs a per-hit signal the kit does not emit); 阿斯卡纶 S2 `ascln_buff_01` (the same prefab as the
-  talent row already wired, and the record equips S3).
+- 跃跃 `skchr_caper_1` `caper_skill_01_buff`, 魔王 `skchr_cetsyr_2` `cetsyr_skill_02_tie`, 阿斯卡纶 S2 `ascln_buff_01`,
+  耀骑士临光 S3 `nearl2_buff_01_start`, 余 S3 `yu_skill3_annex_02`, 至简 / 灵知 S2 `[eff_cond]`: these were the open rows of
+  this pass; §2.35 reads their client buff templates and resolves all but 魔王 S2 (a missing S2 kit mode — see there).
 
 ### 2.34 The 补位 / 自选 operators' conditional rows: 贝洛内, 淬羽赫默, 赤刃明霄陈, 老鲤 (same day)
 
@@ -628,13 +626,21 @@ remaining operator row was re-read that way, and **three families** came out:
 - 予愿安洁莉娜 S3 `aglna2_s_3[mode]`: `CheckFaceLOrR` → **one** wing. The renderer now picks it: `FACING_LOOPS`
   (`skills.js`) names the pair, `wiring.status` chooses by `settledFacing`, and `UnitView.sync` re-reports the buffs when
   the settled facing changes (the client re-checks on every trigger the same way).
+- 跃跃 S1 `caper_s_1[effect_trigger]`: the `_buffs` blackboard carries `sp_ratio` = 1.0, so the `FilterByTargetSpRatio`
+  row is "SP full" — the ready glow `caper_skill_01_buff` (`caper:s1ready`).
+- 阿斯卡纶 S2 `ascln_s_2[enemy]`: the slow mark the kit puts on a hit enemy (its `ascln:gift:<source>` buff) wears
+  `ascln_buff_01` (prefix entry), and the client's `ON_OWNER_KILLED` spark `ascln_skill_02_death_01` now plays at the
+  marked enemy that dies, next to the kit's 第一天赋 spread.
 
 **Read and left open** (now for a recorded reason, not a guess):
 
-- 阿斯卡纶 S2 `ascln_s_2[enemy]`: `ON_OWNER_KILLED` → `ascln_skill_02_death_01`; 魔王 S2 `cetsyr_s_2`
-  (`ON_OUTPUT_DAMAGE` → `cetsyr_skill_02_tie` on the target); 跃跃 S1 `caper_s_1[effect_trigger]` (`SP ratio ≥ 0`). All
-  three rows belong to a skill their chess record does **not** equip (S3 / S3 / S2), and the records' skills are fixed
-  in this mode — they are unreachable, not unknown (the two S2 kit paths are also unimplemented).
+- 魔王 S2 `cetsyr_s_2`: the row is `ON_OUTPUT_DAMAGE` → CreateBuff `cetsyr_s_2[unmoveable]` (effect
+  `cetsyr_skill_02_tie`, life `unmoveable_duration` 3 s) — the 束缚 mark on an enemy a 微尘 hits. The skill **is
+  reachable**: the 干员配置 screen picks every chess's skill (DESIGN §16, the official rule "开始游戏前…可以调整干员携带的
+  技能和模组"), so the earlier "unreachable" note was wrong. What is missing is the **kit's S2 mode**: the client switches the
+  motes to enemy-hitting (`extra_cnt` 6, `outside_radius` 2, `attack@atk` 0.65, `atk_scale` 2.2,
+  `unmoveable_duration` 3, `dynamic_spd` 0.9) and the kit only has S3 + the ally-healing talent. Without that mode there
+  is no moment to hang the tie on, so it stays a kit ticket (and a player who picks S2 today gets the generic spec).
 - 黑 `shwaz_t_1` → `buff_defdown` and 冻河 `tocka_s1` are already the generic statuses (§2.21 / §2.33).
 
 The charge markers are inert display buffs (`FX_BUFF_KEYS` → `snap.fxbuffs`); they change no number, and only the

@@ -1501,6 +1501,10 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'skill:philae_rage': Object.freeze(['philae_skill_02_buff_02']),
   // 耀骑士临光 S3's sword glow while the latest deployed operator is 卡西米尔 (the client's nearl2_s_3[combo_effect])
   'nearl2:s3combo': Object.freeze(['nearl2_buff_01_start']),
+  // 跃跃 S1's ready state (the client's caper_s_1[effect_trigger], blackboard `sp_ratio` = 1) and 阿斯卡纶 S2's slow mark
+  // on the enemies it hits (the client's ascln_s_2[enemy] aura; per-source keys carry the prefix)
+  'caper:s1ready': Object.freeze(['caper_skill_01_buff']),
+  'ascln:gift:': Object.freeze(['ascln_buff_01']),
   // the engine's `resist` status (寒檀's born-buff resistance and other resistance rows): one loop per carrier
   resist: Object.freeze(['common_ resistance_01']),
 });

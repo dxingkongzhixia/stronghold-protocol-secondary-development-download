@@ -1,7 +1,7 @@
 // server/sim/content/kits/ops/chess_char_1_09-caper.js — 跃跃 (char_4100_caper) kit, tier 1.
 // Conventions of the tier-1 kits: ../shared/tier1.js; kit contract and rules: ../README.md.
 
-import { num, talentBb, traitBb, cheb, onHitBy, skillBbOf } from '../shared/tier1.js';
+import { num, talentBb, traitBb, cheb, onHitBy, skillBbOf, toggleBuff as keepBuff } from '../shared/tier1.js';
 
 export default {
   // ---------------------------------------------------------------------------------------------------------------
@@ -27,6 +27,14 @@ export default {
           }
         });
       } }],
+      // S1's ready visual: the client's caper_s_1[effect_trigger] checks the blackboard `sp_ratio` = 1 (SP full) and
+      // creates caper_skill_01_buff while it holds
+      install(battle, unit) {
+        keepBuff(battle, unit, 'caper:s1ready', () => {
+          const sk = unit.skill;
+          return !!sk && sk.id === 'skchr_caper_1' && sk.spCost > 0 && sk.sp >= sk.spCost - 1e-9;
+        });
+      },
     };
   },
 };

@@ -291,6 +291,7 @@ test('1_09 跃跃 S1 强力击·β型: every (cost+1)-th attack hits at atk_scal
       enemies: [{ key: 'e', pos: [10, 6] }],
     });
     const u = sel(h, id, s.skillId);
+    assert.ok(h.runUntil(() => u.findBuff('caper:s1ready'), 5), `${id}: SP full → the ready glow`);
     assert.ok(h.runUntil(() => attacks(h, u).length >= s.spCost + 2, 30));
     h.run(0.5); // boomerangs in flight
     const flags = attacks(h, u).slice(0, s.spCost + 2).map((c) => !!c.isSkill);
