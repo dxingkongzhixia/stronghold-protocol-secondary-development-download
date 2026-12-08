@@ -89,6 +89,9 @@ export const ENEMY_DEATH_FX = Object.freeze({
   enemy_1407_hummbd: Object.freeze(['enemy_hummbd_die_02']),
   enemy_10138_xdsnow: Object.freeze(['enemy_xdsnow_die_01']),
   enemy_10156_mncrer: Object.freeze(['enemy_mncrer_die_start']),
+  // “喷射罐” / “喷爆罐”: BslimeTalent_1's ON_OWNER_KILLED death burst (enemy_winbom_t[extinguish])
+  enemy_1385_winbom: Object.freeze(['enemy_winbom_die_01_start']),
+  enemy_1385_winbom_2: Object.freeze(['enemy_winbom_die_01_start']),
 });
 
 /** Enemy talents' one-shot effects on taking HP damage, by unit key (the index row is a conditional `takeDmg` aura). */

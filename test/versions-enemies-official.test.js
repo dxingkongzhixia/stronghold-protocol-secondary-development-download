@@ -60,6 +60,19 @@ test('冰原卫法: death explosion damages and chills the ally next to it', () 
   assert.ok(ally.findBuff('cold') || buffs(ally, 'cold').length > 0, 'cold');
 });
 
+test('喷射罐: the death boom is arts and chills the ally next to it', () => {
+  const h = field();
+  h.step(1);
+  const e = h.b.spawnEnemy('enemy_1385_winbom', { pos: [10, 7] });
+  h.step(1);
+  const ally = h.allies()[0];
+  const hp = ally.hp;
+  h.b.dealDamage(ally, e, { amount: e.s.maxHp * 2, type: 'true' });
+  h.step(1);
+  assert.ok(ally.hp < hp, 'boom damage');
+  assert.ok(ally.findBuff('cold') || buffs(ally, 'cold').length > 0, 'cold');
+});
+
 test('假想敌：丛生: the first hit on a target blocks healing', () => {
   const h = field();
   h.step(1);

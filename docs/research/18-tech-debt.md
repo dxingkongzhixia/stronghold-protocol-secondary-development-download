@@ -11,7 +11,7 @@ is tracked here so nothing is lost. Statuses: **done**, **open**, **blocked**, *
 |---|---|---|---|
 | TD-1 | `tools/golden-attrib.mjs` final step | **done** (`ab81110ca`) | It applied the regenerated corpus before the final run, so the run could only match and the check always failed. The final run now keeps the HEAD corpus: with your code and the old golden it must MISMATCH (proving the diff is moved by the change), then the regenerated corpus is re-applied. `docs/TESTING.md` §6.5 updated. |
 | TD-2 | Operator talent FX rows the plan does not place | **in progress** | 57 rows carried at least one key no render/sim table or source named. First batch: 重岳 `chyue:t1` → `chyue_buff_01_start` (T1 拳意 self loop), 塞雷娅 `saria:suit` → `demkni_buff_01_self` (T1 suit stacks), W `cqbw:t1` → `cqbw_buff_01_start` (T1 设伏 self loop), 焰影苇草's heal output plays `reed2_treat_01` (T2 映耀). Second batch: 嵯峨 `saga:dying` → `saga_buff_01_start` (the 劝善 `cripple` mark on the enemy), 提丰 `talent:typhon:fang` → `typhon_buff_01` (def-penetration stacks), 薇薇安娜 `talent:vvana:shield` → `vvana_buff_01` (melee-block shield layers). 菲亚梅塔's `buff_peak_performance_*` is a blackboard key, not an effect (plan artifact). |
-| TD-3 | Enemy talent / skill rows with no plan | **open** | 262 talent bindings, 197 bound (26 unmapped, 25 no-effects, 7 targets-only, 4 toggle-no-signal, 3 no-trigger); 126 enemy (unit, skill) pairs, 87 planned (27 without effects, 5 targets-only, 4 mode-only, 3 not in the index). The five mechanism gaps of §2.36 are closed. |
+| TD-3 | Enemy talent / skill rows with no plan | **in progress** | 262 talent bindings, 197 bound; 126 enemy (unit, skill) pairs, 87 planned. Third batch (2026-12-07): 喷射罐/喷爆罐 death boom (`kitWinbom`: `Boom.atk_scale` arts + `Boom.freeze` cold, silence-aware) and its `ENEMY_DEATH_FX`; 假想敌：丛生 `ab:accrit_noheal` → `enemy_accrit_buff_02`; 萨卡兹枯朽战车 `ab:nhtank_charge` → `enemy_nhtank_attack_buff_01` (SP full, the template's `CheckHasSp EQUALS`); 假想敌：黑云 `ab:acfort_loaded` → `enemy_acfort_skill_01_end` (SP > 0); 矩兽 `reg:beastHigh/Low` → `enemy_dyjsfg_buff_01/02` (moving / stopped) and the death field-wipe `enemy_dyjsfg_skill_02_range_02`. 10 rows still carry an open key — classified below. |
 | TD-4 | Summons kit debts | **open** | 8 rows, all kit work: 麦哲伦 drones S3 buff (3), 缪尔赛思 waterman c-tier transitions (5 total across the two), 初雪 subbow DEF-down, 令 souls reborn/die, 浊心斯卡蒂 dedant conditional aura. Tokens: 23/78 (unit, skill) pairs have a plan. |
 | TD-5 | Status icons | **open** | The status row is still drawn procedurally; the client's own status icon sprites are not extracted/mapped. |
 | TD-6 | Per-effect audio signals | **partial** | Element bursts now play the client's `ep_break_*_audio` banks (docs/research/16 §2.37). The general `audioSignal` on buff/ability records (e.g. `gnosis_s_2[audio1]`, `bmbcar_unmovable`) is not wired — only unit attack / hit / skill / die banks plus the element cues. |
@@ -41,6 +41,21 @@ Classification used: a key is **covered** when a render/sim table or source name
 
 The next passes should follow the §2.35 method: read the talent's client buff template (`config/buff_template_holder.ab`)
 to see the exact condition, then use a display marker (loop), a status, or a one-shot at the kit's moment.
+
+### 2.1 Enemy rows still open (TD-3)
+
+After the third batch the audit prints 10 rows with an open key (was 18). The rest are:
+
+| Unit | Key | State | Why |
+|---|---|---|---|
+| `enemy_10123_uareap` 破城者 | `enemy_uareap_buff_01` | **blocked** | Its template (`uareap_a[effect_manager]`) only creates the effect while the owner carries `enemy_uacomd_extra_power` (an allied commander buff not modelled). |
+| `enemy_1103_wdkght_2` 沸血骑士团精锐 | `enemy_wdkght_skill_01_buff`, `…_start_03` | **open (kit)** | No kit at all: the 10-stack `enhance.atk` / `enhance.attack_speed` talent (`GlobalAuraAbility`, mark on targets) is unimplemented, so there is no moment to hang the loop on. |
+| `enemy_1162_magmot` 术师快艇 | `enemy_magmot_idle_01` | **by design** | The swim move loop is wired (`ENEMY_FLAG_FX.move`); the idle loop has no standing-flag signal in the snapshot. |
+| `enemy_1191_krgrg` 冰原卫法者 | `buff_frozen`, `buff_frozen_to_enemy` | **by design** | The freeze is drawn by the generic official `buff_autochess_frozen`; the client's generic-game `buff_frozen` is a different prefab and its `_hitEffects` are application bursts. |
+| `enemy_1364_spnaxe_2` | `enemy_spnaxe_2_buff_1` | **open** | The buff is created on the carrier's mark (`enemy_bmbcar2_passive`); the carrier/passenger link is not modelled. The heal one-shot (`enemy_spnaxe_heal`) is already played. |
+| `enemy_1422_lrsldr` / `_2` | `enemy_lrsldr_buff_01` | **blocked** | The switch-mode FX is gated on `enemy_bigstorm[mark]` / `buff_originum[tile]` / `enemy_lrcmra[originum][mark]` — the originium-tile states are not in the sim. |
+| `enemy_9006_actoxi` 假想敌：蚀裂 | `enemy_actoxi_die_2_start` | **open** | The death effect is `ON_OWNER_KILLED_BY_MAIN_TARGET` only; that killer condition is not modelled (its poison-cloud death mechanic is). |
+| `enemy_9008_acbunn` 假想敌：骨刺 (×2 rows) | `enemy_acbunn_switch` | **by design** | A cosmetic Cute/Horror form switch played while the stealth flag toggles; the sim's stealth is permanent, so there is no toggle. |
 
 ## 3. How to work this register
 

@@ -97,6 +97,7 @@ const VERSION_ONLY = new Set([
   'enemy_9038_achest',
   // 2026-11-18 hand kits (enemies/regulation-extra.js): 狂暴凶豕兽 / 恶尘源石虫, act3-only records
   'enemy_1309_mhboar_2', 'enemy_1424_lrboom',
+  'enemy_1385_winbom', 'enemy_1385_winbom_2',
 ]);
 
 test('沉默: exactly the abilities whose handbook line is SILENCE-flagged can be silenced (every authored enemy), plus 萨卡兹枯朽战士 / 组长\'s death fog', () => {
@@ -927,6 +928,12 @@ for (const key of ['enemy_1272_nhtank', 'enemy_1272_nhtank_2']) {
     const h = arena({ units: [{ chessId: 't_wall', row: 9, col: 5 }], captureNoisy: true, hooks: ['damaged'] });
     h.step();
     const e = put(h, key, [9, 5]);
+    assert.ok(e.findBuff('ab:nhtank_charge'), 'the charged self-loop while SP is full');
+    h.runUntil(() => e.stats.attacks >= 1, 30);
+    h.step(1);
+    assert.ok(!e.findBuff('ab:nhtank_charge'), 'the SP is spent by 秽蚀轰击');
+    h.runUntil(() => e.findBuff('ab:nhtank_charge'), 30);
+    assert.ok(e.findBuff('ab:nhtank_charge'), 'the marker returns when the SP refills');
     h.runUntil(() => e.stats.attacks >= 3, 30);
     const hits = h.hooksOf('damaged').filter((c) => c.source === e && c.dmg.isAttack).map((c) => c.amount);
     assert.ok(hits.some((a) => Math.abs(a - e.s.atk * tb(key, 'Empty.attack@chuang_atk_scale')) < 1e-6), `${hits}`);

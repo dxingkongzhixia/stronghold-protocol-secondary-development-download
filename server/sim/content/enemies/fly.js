@@ -86,6 +86,9 @@ function kitBlackCloud(ab, e) {
             const gain = num(k.bb.sp, 1);
             const step = gain > bbCap('sp') ? bbCap('sp') : gain;
             e2.mem.ab.ammo = Math.min(maxAmmo, (e2.mem.ab.ammo ?? 0) + step);
+            // 黑云's SP (ammo) rises: enemy_acfort_vfx shows the black-cloud loop (enemy_acfort_skill_01_end) while the
+            // owner's SP ratio is above zero (the template's FilterByTargetSpRatio GT 0.0)
+            if (!e2.findBuff('ab:acfort_loaded')) b.addBuff(e2, { key: 'ab:acfort_loaded', persist: true });
             b.kill(o, null);
           }, { owner: e2 });
         }
@@ -95,6 +98,7 @@ function kitBlackCloud(ab, e) {
       const hits = Math.min(maxAmmo, Math.floor(e2.mem.ab.ammo ?? 0));
       if (!(hits > 0)) return;
       e2.mem.ab.ammo = 0;
+      b.removeBuff(e2, 'ab:acfort_loaded');
       for (let i = 0; i < hits; i++) {
         const t = b.rng.pick(allTargets(b, e2));
         if (!t) break;

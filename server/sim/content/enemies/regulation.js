@@ -180,6 +180,28 @@ function kitKrgrg(ab) {
 }
 
 /**
+ * “喷射罐” / “喷爆罐” — the shared BslimeTalent_1 boom (enemy_winbom_t[extinguish], which the client also plays only when
+ * not silenced): on death an ARTS blast of `Boom.atk_scale` x ATK on every ally around, plus `Boom.freeze` s of 寒冷
+ * (the slime family's key for the cold duration, `enemy_1067_snslime`'s reading). The talent also extinguishes the
+ * 紧急供暖器 (`enemy_winbom_ex_winfire`, the `trap_winfire` heater), which this mode does not model — recorded in
+ * docs/research/18-tech-debt.md.
+ */
+function kitWinbom(ab) {
+  const scale = tv(ab, 'Boom.atk_scale', 1);
+  const cold = tv(ab, 'Boom.freeze', 0);
+  return [{
+    sil: true,
+    death(c, b, e) {
+      if (c.reason !== 'killed') return;
+      for (const u of areaAllies(b, e, e.x, e.y, BOOM_RADIUS)) {
+        if (scale > 0) hurt(b, e, u, e.s.atk * scale, 'arts');
+        if (cold > 0 && u.alive) b.applyStatus(u, 'cold', { duration: cold, source: e });
+      }
+    },
+  }];
+}
+
+/**
  * 寻路者信使 — PRTS: ammo 1; while it holds ammo the shot is ×1.5 ARTS (the record's own type) and applies
  * 【无法攻击或治疗】 = 缴械 + 沉默 for 15 s, preferring an ally that does not carry it; then melee only. `headshot_sp`
  * is the ammo counter, not an SP drain. (`headshot_trapdamage` — the extra damage to a 冰淇淋机 — has no device in
@@ -1054,6 +1076,8 @@ export const REGULATION_KITS = Object.freeze({
   enemy_1388_wingnt_2: same(kitWingnt),
   enemy_1191_krgrg: kitKrgrg,
   enemy_1191_krgrg_2: same(kitKrgrg),
+  enemy_1385_winbom: kitWinbom,
+  enemy_1385_winbom_2: same(kitWinbom),
   enemy_1219_mtrbty: kitMtrbty,
   enemy_1409_bdguad_2: kitBdguad,
   enemy_1431_lrmzrd: kitLrmzrd,

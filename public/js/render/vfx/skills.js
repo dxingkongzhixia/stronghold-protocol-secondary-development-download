@@ -1437,6 +1437,16 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'reg:zrdSoul1': Object.freeze(['enemy_common_soul_01']),
   'reg:zrdSoul2': Object.freeze(['enemy_common_soul_02']),
   'reg:zrdSoul3': Object.freeze(['enemy_common_soul_03']),
+  // 假想敌：丛生 (enemy_9040_accrit): the crit marks the target and its `accrit[heal-free]` buff (5 s, no healing) wears
+  // the client's enemy_accrit_buff_02 loop; the sim's ab:accrit_noheal is exactly that buff (visible, on the target)
+  'ab:accrit_noheal': Object.freeze(['enemy_accrit_buff_02']),
+  // 萨卡兹枯朽战车 (enemy_1272_nhtank): enemy_nhtank_attack_buff_01 loops while the owner's SP is full (穢蚀轰击 charged)
+  'ab:nhtank_charge': Object.freeze(['enemy_nhtank_attack_buff_01']),
+  // 假想敌：黑云 (enemy_9009_acfort): the black-cloud loop while its SP (devoured ammo) is above zero
+  'ab:acfort_loaded': Object.freeze(['enemy_acfort_skill_01_end']),
+  // 矩兽 (enemy_2124_dyjsfg): the two Huge resistance states (moving = high, blocked/stopped = low)
+  'reg:beastHigh': Object.freeze(['enemy_dyjsfg_buff_01']),
+  'reg:beastLow': Object.freeze(['enemy_dyjsfg_buff_02']),
   // 奥斯塔's bleed on an unblocked enemy (Talent row aosta_bleed_buff) and 伊桑's poison (ethan_attack_01_buff)
   aostaBleed: Object.freeze(['aosta_bleed_buff']),
   ethanPoison: Object.freeze(['ethan_attack_01_buff']),

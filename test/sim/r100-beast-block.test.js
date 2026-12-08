@@ -30,6 +30,8 @@ for (const version of VERSIONS) {
     assert.equal(e.blockWeight, 2, 'two block slots');
     e.hp = e.s.maxHp * 0.4;
     h.step(1);
+    assert.ok(e.findBuff('reg:beastLow'), 'waiting in place shows the low-resistance loop (enemy_dyjsfg_buff_02)');
+    assert.ok(!e.findBuff('reg:beastHigh'), 'and never both');
     assert.ok(e.findBuff('reg:overload'), 'overloaded below half health');
     assert.equal(e.blockWeight, 1, 'Overload.block_volume 1 afterwards');
     assert.equal(h.b.errorCount, 0);

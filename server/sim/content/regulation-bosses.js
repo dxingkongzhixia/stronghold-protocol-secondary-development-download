@@ -686,10 +686,24 @@ function kitBeast(ab) {
   const tramS = tv(ab, 'Trample.atk_scale', 1);
   const tramIv = tv(ab, 'Trample.interval', 2.5);
   const combat = ab.sk.CombatAoe;
+  // 动静: the client keeps `enemy_dyjsfg_low_damage_resistance` (its effect enemy_dyjsfg_buff_02) while the enemy
+  // stays still and `...high...` (enemy_dyjsfg_buff_01) otherwise (template enemy_dyjsfg_t, CheckEnemyIsStayStill)
+  const stoppedNow = (e) => !!(e.blockedBy || e.s.flags.noMove || (e.route && e.route.waitLeft > 0));
+  const resState = (e) => (e.mem.regBeast ??= {});
+  const syncRes = (b, e) => {
+    const a = resState(e);
+    const stopped = stoppedNow(e);
+    if (stopped === a.stopped) return;
+    a.stopped = stopped;
+    const on = stopped ? 'reg:beastLow' : 'reg:beastHigh', off = stopped ? 'reg:beastHigh' : 'reg:beastLow';
+    if (!e.findBuff(on)) b.addBuff(e, { key: on, persist: true });
+    b.removeBuff(e, off);
+  };
   return [
     {
       spawn(b, e) {
         e.profile.noAttack = true;
+        syncRes(b, e);
         // 占用阻挡数 comes from the record / the level override (`stats.blockCnt`; 最终攻势 sets blockVolume 2).
         const v = -(tv(ab, 'Huge.one_minus_status_resistance', -0.8));
         b.applyStatus(e, 'resist', { source: e, value: v > 0 ? Math.min(1, v) : 0.5 });
@@ -700,6 +714,7 @@ function kitBeast(ab) {
         }
       },
       tick(b, e, a, dt) {
+        syncRes(b, e);
         // No hp_ratio key on this record: overload once below half health [ASSUMED].
         if (!a.over && e.hpRatio < 0.5) {
           a.over = true;
@@ -720,11 +735,12 @@ function kitBeast(ab) {
       hitIn(c, b, e) {
         // 物理 / 法术伤害降低 (PRTS 明力); true damage is not reduced
         if (!c.dmg || (c.dmg.type !== 'phys' && c.dmg.type !== 'arts')) return;
-        const stopped = !!(e.blockedBy || e.s.flags.noMove || (e.route && e.route.waitLeft > 0));
-        const dr = stopped ? low : high;
+        const dr = stoppedNow(e) ? low : high;
         c.dmg.mul *= Math.max(0, 1 - dr);
       },
       death(c, b, e) {
+        // 【兼爱】's field-wipe range: the client's enemy_dyjsfg_skill_02_range_02 (15 s, template enemy_dyjsfg_t[kill_all])
+        b.fx('official', { officialKey: 'enemy_dyjsfg_skill_02_range_02', x: e.x, y: e.y, id: e.id });
         const allies = b.allies().slice();
         for (let i = 0; i < allies.length; i++) {
           const u = allies[i];
