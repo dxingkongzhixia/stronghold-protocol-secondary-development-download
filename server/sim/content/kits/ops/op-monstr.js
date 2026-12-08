@@ -63,7 +63,7 @@
 //   so after a fatal blow she stands at ≤ 1 HP) with 1 s of 不死. The 路标形态 marker on her tile is not modelled: should another
 //   unit stand there, she stays where she is [ASSUMED; officially she is knocked out].
 
-import { num, talentBb, traitBb, skillRec, batMod, installAura, up } from '../shared/tier1.js';
+import { num, talentBb, traitBb, skillRec, batMod, installAura, up, toggleBuff as keepBuff } from '../shared/tier1.js';
 import { COLS } from '../../../constants.js';
 import { chainHealNext } from '../../../ai.js';
 
@@ -289,6 +289,8 @@ export default {
             if (r) c.targets = [r];
           }, { owner: unit, priority: 10 });
         }
+        // S1's ready visual (the client's monstr_s_1[ready]: ≥1 stored charge)
+        keepBuff(battle, unit, 'monstr:s1c', () => unit.skill?.id === S1 && unit.skill.charges >= 1);
         if (picked !== S3) return;
         // S3 `_onlyAvailableWhenTokenValid`: every activation path is refused while her 重构体 is not on the field
         const sk = unit.skill;

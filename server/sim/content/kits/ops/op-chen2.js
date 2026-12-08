@@ -51,7 +51,7 @@
 //   projectiles are not hers to clear [ASSUMED]. Air units never (地面敌人). (Each struck ground enemy's own 0.1 s
 //   chen2_s_debuff from the attack is inside that range anyway.)
 
-import { num, talentBb, skillRec, up } from '../shared/tier1.js';
+import { num, talentBb, skillRec, up, toggleBuff as keepBuff } from '../shared/tier1.js';
 import { bodyKeys } from '../../../body.js';
 import { aggregateMods } from '../../../buffs.js';
 
@@ -277,6 +277,19 @@ export default {
           battle.on('death', (ctx) => { if (ctx.unit === unit) clear(); }, { owner: unit });
         } },
       ],
+      // S2's charge visuals (the client's chen2_s_2[eff_cond]): the base layer shows while the skill runs or a charge is
+      // stored; the full layer when the running cast was charged (the kit's chen2Charged) or two charges are stored
+      install(battle, unit) {
+        keepBuff(battle, unit, 'chen2:s2half', () => {
+          const sk = unit.skill;
+          return !!sk && sk.id === S2 && (sk.active || sk.charges >= 1);
+        });
+        keepBuff(battle, unit, 'chen2:s2full', () => {
+          const sk = unit.skill;
+          if (!sk || sk.id !== S2) return false;
+          return sk.active ? !!unit.mem.chen2Charged : sk.charges >= 2;
+        });
+      },
     };
   },
 };

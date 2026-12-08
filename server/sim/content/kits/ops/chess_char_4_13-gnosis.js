@@ -6,6 +6,7 @@ import {
   AURA, AURA_DUR, num, tbb, nationOf, enemiesOnRange, targetsInRange, whileDeployed, toggleBuff, skillActive, isSel,
   alt, instantKind, withDefaults,
 } from '../shared/tier4.js';
+import { toggleBuff as keepBuff } from '../shared/tier1.js';
 
 /** Enemy leaders / elites (精英或领袖敌人). */
 const isEliteEnemy = (e) => !!e && (e.isBoss || e.def?.rank === 'ELITE' || e.def?.rank === 'BOSS');
@@ -69,6 +70,9 @@ export default withDefaults({
         }
         const sp = num(tb.sp_recovery_per_sec, 0); // module UMD-Y
         if (sp > 0) whileDeployed(battle, unit, 0.1, () => toggleBuff(battle, unit, 'gnosis:module', enemiesOnRange(battle, unit).some(isEliteEnemy), { spRecoveryFlat: sp }));
+        // S2's stored-charge visuals (the client's gnosis_s_2[eff_cond]: exactly 1 → buff_01, ≥2 → buff_02)
+        keepBuff(battle, unit, 'gnosis:s2c1', () => unit.skill?.id === 'skchr_gnosis_2' && unit.skill.charges === 1);
+        keepBuff(battle, unit, 'gnosis:s2c2', () => unit.skill?.id === 'skchr_gnosis_2' && unit.skill.charges >= 2);
       },
       skill: {
         kind: (def.skill?.maxCharges ?? 1) > 1 ? 'charges' : 'instant',

@@ -84,7 +84,11 @@ export default {
           if (ctx.target !== unit || !unit.alive) return;
           const sk = unit.skill;
           if (ctx.type === 'element') {
-            if (isS2 && sk && sk.active && !unit.findBuff('skill:philae_rage')) battle.addBuff(unit, { key: 'skill:philae_rage', mods: { atkPct: num(bb.atk) }, visible: true });
+            if (isS2 && sk && sk.active && !unit.findBuff('skill:philae_rage')) {
+              battle.addBuff(unit, { key: 'skill:philae_rage', mods: { atkPct: num(bb.atk) }, visible: true });
+              // the client's philae_s_2[atk] (ON_APPLYING_MODIFIER + IsElementDamage) creates the loop's intro once
+              battle.fx('official', { officialKey: 'philae_skill_02_start_02', x: unit.x, y: unit.y, id: unit.id });
+            }
             return;
           }
           // the official philae_s_2 (buff_template_data) fires on ON_TAKE_DAMAGE with no filter: any damage instance — an

@@ -152,6 +152,9 @@ function skadi2(bb, chess, def) {
           // the hit forever; each existing sharing effect still gets its first application along this path.
           battle.dealDamage(ctx.source, unit, { amount: redirectShare(ctx.amount, x.share, ctx.dmg.redirectCuts), type: 'true', canDodge: false,
             tags: ['transfer', ...(ctx.dmg.tags?.includes('bond:stead:share') ? ['bond:stead:share'] : [])] });
+          // the client's skadi2_s_1[protect] (ON_TAKE_DAMAGE): one hit spark on her (the transferred share) and one on the ally
+          battle.fx('official', { officialKey: 'skadi2_skill_01_hit', x: unit.x, y: unit.y, id: unit.id });
+          battle.fx('official', { officialKey: 'skadi2_skill_01_hit_02', x: ctx.target.x, y: ctx.target.y, id: ctx.target.id });
         }, { owner: unit });
       }
       // module 新生代: "自身技能期间，攻击范围内的友军获得30点物理与法术伤害减免" (flat reduction per hit)

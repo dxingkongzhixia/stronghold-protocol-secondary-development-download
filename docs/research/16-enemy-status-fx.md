@@ -547,7 +547,8 @@ because the kit already has the state and the prefab is the buff template's own 
   marker `rmixer:s2guard` at the guard, removed on S2 end.
 - 予愿安洁莉娜 `char_1015_aglna2` `skchr_aglna2_3` → `aglna2_skill_03_buff_left_01` / `_right_01`: the two wing layers of
   `aglna2_s_3[mode]`; its range ring and weapon glow were already placed as the skill's own loop rows. New display marker
-  `aglna2:s3` around the S3 ammo skill.
+  `aglna2:s3` around the S3 ammo skill (both wings: the client shows only the side of the model's facing, which is decided
+  in the renderer — see §2.35).
 
 Checked and left open (so nobody re-tries them blind):
 
@@ -587,6 +588,56 @@ pattern again, and her record's S2 state has no marker buff).
 While checking the corpus, `roster-033` (act3 v3.1) was found stale from §2.21's `status: 'ethanPoison'` (伊桑's poison
 loop, added without an act3 regeneration): the digest's `events.status` 5 → 9. It is regenerated in its own commit
 (`test(golden): act3 roster-033 …`); the 老鲤 rows move `roster-020`'s `events.fx` (`official` +2) in theirs.
+
+### 2.35 Reading the buff templates themselves: the `conditional` queue decoded (same day)
+
+The conditions the extractor could not evaluate are **in the client data**: every buff template in
+`config/buff_template_holder.ab` has an `eventToActions` graph whose `SerializedState` is a JSON node tree. A small
+UnityPy dump (the same `AssetEnv` the extractor uses) prints it, and the nodes are self-describing:
+`CompareCharSkillAvailableCnt` (stored charges, `_condType` EQUALS/GE/LE and `_count`), `CheckBlocked`, `IsElementDamage`,
+`CheckContainsCardBuff` (`_key`), `CheckFaceLOrR`, `CreateBuff` (`buffKey` + `overrideEffectKey`), `CreateEffect`. Every
+remaining operator row was re-read that way, and **three families** came out:
+
+**Stored-charge visuals** (`CompareCharSkillAvailableCnt`; one layer per level):
+
+| unit | row (client) | condition | sim marker → prefabs |
+|---|---|---|---|
+| 灵知 S2 | `gnosis_s_2[eff_cond]` | charges **= 1** → `gnosis_skill_02_buff_01`; **≥ 2** → `_02` | `gnosis:s2c1` / `gnosis:s2c2` |
+| 流明 S2 | `lumen_s_2[eff_cond]` | **= 1** → `lumen_skill_02_buff`; **≥ 2** → `_02` | `lumen:s2c1` / `lumen:s2c2` |
+| 至简 S2 | `malist_s_2[eff_cond]` | any charge (`CheckCharSkillAvailable`) → weapon + body | `malist:s2ready` → both |
+| 假日威龙陈 S2 | `chen2_s_2[eff_cond]` | skill on: base always, full with the 蓄力 mark; off: ≥1 base, ≥2 full | `chen2:s2half` / `chen2:s2full` |
+| Mon3tr S1 | `monstr_s_1[ready]` | **≥ 1** | `monstr:s1c` |
+| 司霆惊蛰 S1 | `leizi2_s_1[effect_controller]` | cumulative: ≥1 → `_01`, ≥2 → `_02`, ≥3 → `_03` | `leizi2:s1c1/c2/c3` |
+
+**A kit state that already existed**:
+
+- 菲莱 S2 `philae_s_2[atk]`: `ON_APPLYING_MODIFIER` + `IsElementDamage` → loop `philae_skill_02_buff_02` and intro
+  `philae_skill_02_start_02`. The kit's `skill:philae_rage` is exactly the ATK bonus after element damage; the intro is
+  now played at that moment, the loop rides the display list.
+- 止颂 S2 `lessng_s2[eff_manager]`: `CheckBlocked` → `lessng_skill_02_buff_2` while he blocks, marker `lessng:s2block`.
+- 浊心斯卡蒂 S1 `skadi2_s_1[protect]`: `ON_TAKE_DAMAGE` → `skadi2_skill_01_hit` on her (the transferred share) and
+  `skadi2_skill_01_hit_02` on the ally; the kit's transfer plays both as one-shots.
+- 赤刃明霄陈 `chen3_s2[respawn_buff]`: `ON_OWNER_LOCATE` creates both `chen3_skill_02_buff_01` and `_f_buff_02` (§2.34).
+
+**Read and left open** (now for a recorded reason, not a guess):
+
+- 耀骑士临光 S3 `nearl2_s_3[effect]`: `CheckContainsCardBuff` `nearl2_t_1` → `nearl2_buff_01_start` (the node name is
+  `ComboEffect`): her first-talent card buff, which the sim does not model as a buff — the 卡西米尔 combo state of S2 is
+  a kit member, not this.
+- 予愿安洁莉娜 S3 `aglna2_s_3[mode]`: `CheckFaceLOrR`: **one** wing, left or right, by the model's facing (the client
+  swaps on a facing change). The operator's *render* facing is decided in `render/units.js` (turning to its target), not
+  in the sim, so the snapshot list cannot pick a side; §2.33's both-wings entry is a deliberate symmetric stand-in.
+- 余 S3 `yu_s_3[ally]`: the `ON_TAKE_DAMAGE` node list only switches the ally's direction in the extracted summary; the
+  `yu_skill3_annex_02` CreateEffect is inside a nested list the summariser did not flatten — needs a raw walk before
+  wiring.
+- 阿斯卡纶 S2 `ascln_s_2[enemy]`: `ON_OWNER_KILLED` → `ascln_skill_02_death_01`, but the record equips S3 and the S2
+  kit path is not implemented; 魔王 S2 `cetsyr_s_2` (`ON_OUTPUT_DAMAGE` → `cetsyr_skill_02_tie` on the target) and the
+  same missing-S2 situation; 跃跃 S1 `caper_s_1[effect_trigger]` checks `SP ratio ≥ 0` (always) and its record equips S2,
+  so the loop cannot be timed to the boomerang from that condition.
+- 黑 `shwaz_t_1` → `buff_defdown` and 冻河 `tocka_s1` are already the generic statuses (§2.21 / §2.33).
+
+The charge markers are inert display buffs (`FX_BUFF_KEYS` → `snap.fxbuffs`); they change no number, and only 菲莱's and
+浊心斯卡蒂's one-shots move the golden corpora (`events.fx`: default `roster-006/008/035/037`, act3 v3.1 `roster-046`).
 
 ## 3. Verification
 

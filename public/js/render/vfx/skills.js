@@ -1472,6 +1472,24 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'slent2:grave': Object.freeze(['slent2_skill_03_buff_02']),
   // 赤刃明霄陈's respawn state after S3's 归鞘 (the client's chen3_s2[respawn_buff]; the front key carries the back one)
   'skill:chen3:respawn': Object.freeze(['chen3_skill_02_buff_01', 'chen3_skill_02_f_buff_02']),
+  // the stored-charge visuals of five skills: the client's `CompareCharSkillAvailableCnt` rows (one layer per level).
+  // gnosis / lumen S2: exactly 1 charge → the first prefab, ≥2 → the second; 至简 S2: any charge → both layers;
+  // 假日威龙陈 S2: the base layer whenever the skill runs or a charge is stored, the full layer on a charged cast;
+  // Mon3tr S1: any charge; 司霆惊蛰 S1: cumulative, one more layer per charge; 止颂 S2: while he blocks
+  'gnosis:s2c1': Object.freeze(['gnosis_skill_02_buff_01']),
+  'gnosis:s2c2': Object.freeze(['gnosis_skill_02_buff_02']),
+  'lumen:s2c1': Object.freeze(['lumen_skill_02_buff']),
+  'lumen:s2c2': Object.freeze(['lumen_skill_02_buff_02']),
+  'malist:s2ready': Object.freeze(['malist_skill_2_buff_weapon', 'malist_skill_2_buff']),
+  'chen2:s2half': Object.freeze(['chen2_skill_02_buff_01_01']),
+  'chen2:s2full': Object.freeze(['chen2_skill_02_buff_01_02']),
+  'monstr:s1c': Object.freeze(['monstr_skill_01_buff']),
+  'leizi2:s1c1': Object.freeze(['leizi2_skill_01_buff_01']),
+  'leizi2:s1c2': Object.freeze(['leizi2_skill_01_buff_02']),
+  'leizi2:s1c3': Object.freeze(['leizi2_skill_01_buff_03']),
+  'lessng:s2block': Object.freeze(['lessng_skill_02_buff_2']),
+  // 菲莱's S2 ATK bonus after element damage (the client's philae_s_2[atk] loop; its intro is played at the moment)
+  'skill:philae_rage': Object.freeze(['philae_skill_02_buff_02']),
   // the engine's `resist` status (寒檀's born-buff resistance and other resistance rows): one loop per carrier
   resist: Object.freeze(['common_ resistance_01']),
 });

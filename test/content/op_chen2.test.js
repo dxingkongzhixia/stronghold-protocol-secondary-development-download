@@ -148,6 +148,8 @@ test('S2 “堇青之夜” (MANUAL, data DEFAULT, 蓄力 2): 27 / 24 SP from 5 
     u.skill.gainSp(sk.spCost - u.skill.sp + 5);
     assert.equal(u.skill.charges, 1);
     approx(u.skill.sp, 5, 'SP towards the second charge');
+    assert.ok(h.runUntil(() => u.findBuff('chen2:s2half'), 1), `T${tier}: the stored charge wears the base layer`);
+    assert.ok(!u.findBuff('chen2:s2full'), `T${tier}: not the full layer yet`);
     h.spawn('enemy_dummy', { pos: [10, 5] });
     assert.ok(h.runUntil(() => u.skill.active, 5), `T${tier}: cast`);
     assert.deepEqual(atStart[0], [8, 8, 0, 0, false], `T${tier}: 8 bullets, SP emptied`);
@@ -158,6 +160,7 @@ test('S2 “堇青之夜” (MANUAL, data DEFAULT, 蓄力 2): 27 / 24 SP from 5 
     assert.equal(u.skill.charges, 2);
     assert.ok(h.runUntil(() => u.skill.active, 10), `T${tier}: charged cast`);
     assert.deepEqual(atStart[1], [20, 20, 0, 0, true], `T${tier}: 20 bullets`);
+    assert.ok(u.findBuff('chen2:s2full') && u.findBuff('chen2:s2half'), `T${tier}: the charged cast wears both layers`);
     done(h);
   }
 });

@@ -43,7 +43,7 @@
 //   the cast [ASSUMED: the official 基础策略 waits for an attack too].
 // Melee, ground-only (data canHitFly false: no anti-air); ground enemies target him normally (no 起飞 / 迷彩 / 隐匿).
 
-import { num, talentBb, moduleBb, traitBb, skillRec, up } from '../shared/tier1.js';
+import { num, talentBb, moduleBb, traitBb, skillRec, up, toggleBuff as keepBuff } from '../shared/tier1.js';
 import { ABNORMAL, hasAbnormal, cleanseAbnormal } from '../shared/tier6.js';
 import { holdsUndying } from '../../items/battle.js';
 
@@ -154,6 +154,8 @@ export default {
           if (c.attacker !== unit || !sk || sk.id !== S3 || !sk.ready || sk.active || sk.opCooling || !unit.s.flags.silence) return;
           sk.activate('abnormal');
         }, { owner: unit });
+        // S2's blocking loop (the client's lessng_s2[eff_manager]: CheckBlocked → lessng_skill_02_buff_2)
+        keepBuff(battle, unit, 'lessng:s2block', () => unit.skill?.id === S2 && unit.blocking.length > 0);
       },
     };
   },

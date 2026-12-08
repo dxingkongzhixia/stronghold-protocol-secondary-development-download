@@ -5,6 +5,7 @@ import { COLS } from '../../../constants.js';
 import {
   num, bv, tbb, live, onDefaultSkill, instantKind, ABNORMAL, hasAbnormal, cleanseAbnormal,
 } from '../shared/tier6.js';
+import { toggleBuff as keepBuff } from '../shared/tier1.js';
 
 // ------------------------------------------------------------------------------------------------------------------
 // 流明 chess_char_6_14 (疗养师) — S3 灯火不灭; 凡人之愿; 应急处理; module 纯铜单筒望远镜
@@ -118,6 +119,11 @@ function lumen(bb, chess, def) {
         if (res > 0) battle.addBuff(unit, { key: 'lumen:scopeResist', status: 'resist', visible: true, persist: true, allowDead: true, data: { value: Math.min(1, res) } });
       } },
     ],
+    // S2's stored-charge visuals (the client's lumen_s_2[eff_cond]: exactly 1 → `buff`, ≥2 → `buff_02`)
+    install(battle, unit) {
+      keepBuff(battle, unit, 'lumen:s2c1', () => unit.skill?.id === 'skchr_lumen_2' && unit.skill.charges === 1);
+      keepBuff(battle, unit, 'lumen:s2c2', () => unit.skill?.id === 'skchr_lumen_2' && unit.skill.charges >= 2);
+    },
   };
 }
 

@@ -257,6 +257,8 @@ test('S1: "充能耗尽前特性不重置" — the ramp is kept while a charge r
   h.run(8.05);
   u.skill.gainSp(999);
   assert.equal(u.skill.charges, 3);
+  assert.ok(h.runUntil(() => u.findBuff('leizi2:s1c3'), 1), 'three charges → all three layers');
+  assert.ok(u.findBuff('leizi2:s1c1') && u.findBuff('leizi2:s1c2'));
   const ramp0 = u.trait.ramp;
   approx(ramp0, 0.4, 'the ramp after 8 s');
   h.b.removeBuff(u, 'test:silence');
@@ -267,6 +269,8 @@ test('S1: "充能耗尽前特性不重置" — the ramp is kept while a charge r
   approx(u.s.atk, u.base.atk * (1 + u.trait.ramp), 'ATK');
   assert.ok(h.runUntil(() => u.skill.activations === 3 && !u.skill.active, 5));
   assert.equal(u.skill.charges, 0);
+  h.run(0.1);
+  assert.ok(!u.findBuff('leizi2:s1c1'), 'no charge → no layer');
   assert.ok(u.trait.ramp < 0.06, `reset by the last (${u.trait.ramp})`);
   done(h);
 });

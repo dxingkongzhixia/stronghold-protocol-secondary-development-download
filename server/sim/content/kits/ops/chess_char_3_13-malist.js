@@ -2,6 +2,7 @@
 // Conventions of the tier-3 kits: ../shared/tier3.js; kit contract and rules: ../README.md.
 
 import { num, defOf, talentBb, altSkills, statSkill, textNum, funnelMap, installFunnelPrune } from '../shared/tier3.js';
+import { toggleBuff as keepBuff } from '../shared/tier1.js';
 
 export default {
   // ---- 3_13 至简 · 驭械术师 — S2 神工意匠: next attack ATK% arts twice (charges); 忽有所悟: prob of ATK ×atk_scale per attack
@@ -19,7 +20,11 @@ export default {
       },
       // S1 迅捷打击·γ型: ATK / ASPD + (the drones' ramp and 忽有所悟 stay on every attack through the trait)
       skills: altSkills(chess, d, bb, { 'skcom_quickattack[3]': statSkill }),
-      install: installFunnelPrune,
+      // S2's stored-charge visual (the client's malist_s_2[eff_cond]: any charge stored → the weapon + body loops)
+      install(battle, unit) {
+        installFunnelPrune(battle, unit);
+        keepBuff(battle, unit, 'malist:s2ready', () => unit.skill?.id === 'skchr_malist_2' && unit.skill.charges >= 1);
+      },
     };
   },
 };

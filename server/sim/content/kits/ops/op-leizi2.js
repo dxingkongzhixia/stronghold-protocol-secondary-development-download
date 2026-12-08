@@ -63,7 +63,7 @@
 //   tile for attack@atk_scale_current × ATK arts, each enemy at most every 0.6 s per current, and — while S3 runs
 //   (leizi2_s_3 ON_OUTPUT_MODIFIER, modifier key "leizi2") — with `prob` to 战栗 it not_combat s.
 
-import { num, talentBb, moduleBb, skillRec, batMod, up } from '../shared/tier1.js';
+import { num, talentBb, moduleBb, skillRec, batMod, up, toggleBuff as keepBuff } from '../shared/tier1.js';
 import { absoluteRangeKeys } from '../../../targeting.js';
 import { toLocal } from '../../../dir.js';
 import { COLS } from '../../../constants.js';
@@ -294,6 +294,11 @@ export default {
       ],
       install(battle, unit) {
         const id = unit.skill?.id;
+        // S1's stored-charge visuals (the client's leizi2_s_1[effect_controller]: one layer per charge, cumulative)
+        const ch = () => (unit.skill?.id === S1 ? unit.skill.charges : 0);
+        keepBuff(battle, unit, 'leizi2:s1c1', () => ch() >= 1);
+        keepBuff(battle, unit, 'leizi2:s1c2', () => ch() >= 2);
+        keepBuff(battle, unit, 'leizi2:s1c3', () => ch() >= 3);
         if (id === S2) {
           // The owner's larger-range auto-cast rule also covers this terrain-dependent range (no static rangeId).
           // Keep SEARCH when the actual running area does not strictly contain her initial range.
