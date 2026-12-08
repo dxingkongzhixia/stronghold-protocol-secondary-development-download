@@ -680,6 +680,30 @@ Golden: the new one-shots move the default `fields` (six scenarios) and act3 v3.
 scenarios; reverting only `bosses.js` / `regulation-bosses.js` makes both corpora match again (attributed), regenerated in
 their own commit. The shield loops are display list entries (inert buffs), so they change no number.
 
+### 2.37 Element burst sounds: the client's own `ep_break_*_audio` banks (same day)
+
+The client's element gauge has an official burst sound per element, carried by buff signals rather than by the effect
+prefab (the `common_*damage_hit` prefabs have no audio node at all):
+
+| element | client bank | file |
+|---|---|---|
+| 灼燃 `burn` | `battle.ON_BUFF_START.ep_break_fire_audio` | `Battle/b_char/b_char_fireharm` |
+| 侵蚀 `erosion` | `battle.ON_BUFF_START.ep_break_water_audio` | `b_char_waterharm` |
+| 神经 `neural` | `battle.ON_BUFF_START.ep_break_sanity_audio` | `b_char_energyharm` |
+| 凋亡 `apoptosis` / 坏死 `necrosis` | `battle.ON_BUFF_START.ep_break_dark_audio` | `b_char_darkharm` |
+| 狂躁 `anger` (no sim gauge) | `battle.ON_BUFF_START.ep_break_anger_audio` | `b_char_angerharm` |
+
+`tools/assets/audio.mjs` now lists them as `BATTLE_SFX` cues (`elementBurn` / `elementWater` / `elementDark` /
+`elementSanity` / `elementAnger`), and `public/js/audio.js` maps the sim's `fx('burst', { element })` to the cue
+(`ELEMENT_BREAK_CUE`; `necrosis` borrows 凋亡's, being the engine's legacy gauge). The clips are the client's own; the CN
+client's `audio/sound_beta_2` tree has no `battle` bundle for them, so they were fetched from the plan's AA2 alternative
+(`ArknightsAssets2`), and `data/assets.json` was extended **additively** (the same five leaves + `stats.files` +5 /
+`stats.bytes` +79,257, `hash` recomputed with `contentHash`): the full `fetch-assets` run keeps the current manifest
+because 85 unrelated leaves (new operators' avatars / illustrations / some voices) have no file upstream — the shrink
+guard refuses, and the element cues were merged into the otherwise unchanged manifest instead. Files that the aborted run
+had downloaded but the manifest does not reference were removed again. The **gauge fill** (element hit) itself has no
+official cue in `audio_data.json` (only the burst does), so it stays silent.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

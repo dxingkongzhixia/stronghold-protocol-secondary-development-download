@@ -375,6 +375,13 @@ export const BATTLE_SFX = Object.freeze({
   win: { path: 'battle/b_ui/b_ui_win.mp3' },
   lose: { path: 'battle/b_ui/b_ui_lose.mp3' },
   killCoin: { bank: 'battle.ON_CUSTOM_TRIGGER.autochess_kill_gain_coin' },
+  // 元素爆发: the client's own `ep_break_*_audio` buffs (Battle/b_char/b_char_*harm). One cue per element the sim has;
+  // several official element names share a cue where the sim has no separate one (necrosis is the engine's legacy gauge).
+  elementBurn: { bank: 'battle.ON_BUFF_START.ep_break_fire_audio' },
+  elementWater: { bank: 'battle.ON_BUFF_START.ep_break_water_audio' },
+  elementDark: { bank: 'battle.ON_BUFF_START.ep_break_dark_audio' },
+  elementSanity: { bank: 'battle.ON_BUFF_START.ep_break_sanity_audio' },
+  elementAnger: { bank: 'battle.ON_BUFF_START.ep_break_anger_audio' },
 });
 
 /**

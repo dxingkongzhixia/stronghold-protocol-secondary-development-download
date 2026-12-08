@@ -118,6 +118,17 @@ const VOICE_XFADE_S = 0.1;
 const CHAIN_KINDS = new Set(['chain', 'chainHeal']);
 /** 'dmg' types that are an attack's impact (element gauge fills / 元素伤害 carry the element's name instead). */
 const IMPACT_TYPES = new Set(['phys', 'arts', 'true']);
+/**
+ * The client's element-burst signals (`battle.ON_BUFF_START.ep_break_*_audio` → Battle/b_char/b_char_*harm) mapped to the
+ * manifest cues. `necrosis` is the engine's legacy gauge with no official term, so it borrows the 凋亡 (dark) cue.
+ */
+export const ELEMENT_BREAK_CUE = Object.freeze({
+  burn: 'elementBurn',
+  erosion: 'elementWater',
+  neural: 'elementSanity',
+  apoptosis: 'elementDark',
+  necrosis: 'elementDark',
+});
 /** A 'dmg' later than this (real ms) after the attack aimed at the target is not that attack's impact. */
 const IMPACT_WINDOW_MS = 2500;
 /** Casts held for a unit that is not tracked yet (`pendingSkill`): a hold per unit of a field, never more than this. */
@@ -1678,6 +1689,11 @@ export class AudioManager {
           if (now - by.at <= IMPACT_WINDOW_MS) this.unit(by.def, 'hit', `h${e[1]}`, by.skillIndex ?? undefined, by.skillActive);
         } else if (kind === 'heal') {
           this.battle('heal', { unitKey: `heal:${e[1]}`, volume: 0.35 });
+        } else if (kind === 'fx' && e[1] === 'burst') {
+          // 元素爆发: the client's own harm cue (ep_break_*_audio, Battle/b_char/b_char_*harm); the visual is elsewhere
+          const el = e[4] && typeof e[4] === 'object' ? e[4].element : null;
+          const cue = el ? ELEMENT_BREAK_CUE[el] : null;
+          if (cue) this.battle(cue, { volume: 0.8, unitKey: `el:${el}` });
         } else if (kind === 'skill' && e[2]) {
           const u = this.units.get(e[1]);
           if (u) {

@@ -918,6 +918,48 @@ describe('impact sounds (user playtest #4 item 6)', () => {
 });
 
 // =====================================================================================================================
+// 元素爆发 sound (user request "补元素特效音效"): the client's own element-burst banks.
+// `battle.ON_BUFF_START.ep_break_fire_audio` / `_water_` / `_dark_` / `_sanity_` / `_anger_` carry
+// `Battle/b_char/b_char_*harm`; the sim's `fx('burst', { element })` picks the cue by the element.
+describe('元素爆发 sound', () => {
+  async function rig() {
+    const fw = fakeWindow();
+    const urls = [];
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = async (u) => { urls.push(u); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; };
+    const a = new AudioManager({ win: fw.win, getManifest: () => manifest });
+    a.install();
+    fw.fire('pointerdown');
+    const settle = () => new Promise((r) => setTimeout(r, 10));
+    return { a, urls, settle, restore: () => { globalThis.fetch = origFetch; } };
+  }
+
+  test('the manifest carries the client\'s own element harm cues', () => {
+    const b = manifest.audio.sfx.battle;
+    assert.match(b.elementBurn, /b_char_fireharm\.mp3$/);
+    assert.match(b.elementWater, /b_char_waterharm\.mp3$/);
+    assert.match(b.elementDark, /b_char_darkharm\.mp3$/);
+    assert.match(b.elementSanity, /b_char_energyharm\.mp3$/);
+  });
+
+  test('a burn / erosion / neural / apoptosis burst plays its own element cue (necrosis borrows dark)', async () => {
+    const { a, urls, settle, restore } = await rig();
+    try {
+      const b = manifest.audio.sfx.battle;
+      for (const [element, cue] of [['burn', 'elementBurn'], ['erosion', 'elementWater'], ['neural', 'elementSanity'], ['apoptosis', 'elementDark'], ['necrosis', 'elementDark']]) {
+        a.handleBattleEvents([['fx', 'burst', 1, 1, { element }]]);
+        await settle();
+        assert.ok(asked(urls, b[cue]), `${element} → ${cue}`);
+      }
+      // a burst with no element (or an unknown one) stays silent
+      const before = urls.length;
+      a.handleBattleEvents([['fx', 'burst', 1, 1, {}], ['fx', 'burst', 1, 1, { element: 'nope' }]]);
+      await settle();
+      assert.equal(urls.length, before);
+    } finally { restore(); }
+  });
+});
+// =====================================================================================================================
 // 漏怪 sound (user request "接下来加漏怪的音效", then "应该是原版明日方舟关卡中的怪进蓝门的音效"). The sim emits
 // `['leak', id]` when an enemy reaches its goal (Battle.leak) — NOT a `die` — so until now an escape was completely
 // silent, for the player's own field and for a 联防 the helpers could not hold alike.
