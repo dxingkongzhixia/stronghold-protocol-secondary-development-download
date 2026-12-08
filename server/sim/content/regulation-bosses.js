@@ -840,6 +840,9 @@ function kitTail(ab) {
           o.inTotal = false;
           o.lpr = 0;
           b.leak(o);
+          // the client's ReturnToDust aura (enemy_dyjsww_t[dust] on the units it turns to dust): the dust burst at the unit
+          // (the loop row has no carrier — the unit leaves the board the same tick — so only the hit effect plays)
+          b.fx('official', { officialKey: 'enemy_dyjsww_c1_talent_02_range_01', x: o.x, y: o.y, id: o.id });
           if (life > 0) lpLoss(b, life, 'returnToDust', e);
           const allies = b.allies().slice();
           for (let i = 0; i < allies.length; i++) {

@@ -649,6 +649,37 @@ The charge markers are inert display buffs (`FX_BUFF_KEYS` → `snap.fxbuffs`); 
 one-shots move the golden corpora (`events.fx`: default `roster-006/008/029/031/035/037` and `fields boss-boss_5-pair`,
 act3 v3.1 `roster-046`).
 
+### 2.36 The last enemy mechanism gaps: springs, echoes, dust — and two dead ends (same day)
+
+- **碎铳之簧 a/b/c** (`enemy_9018_actrpa` / `_9019_actrpb` / `_9020_actrpc`, `bosses.js` `kitSpring`): the client's
+  `actrpa_t_1` / `actrpb_t_1` / `actrpc_t_1` are INFINITY loops on the shielded owner — the kit's `boss:springShield`
+  is exactly that state, so a display marker `boss:springFx:<kind>` (`arts` / `element` / `hits`) is added with the
+  shield and removed on its break/drop; the three loops (`enemy_actrpa_shield` / `enemy_actrpb_shield` /
+  `enemy_actrpc_shield`) ride the snapshot list. 9018 alone has the `ON_TAKE_DAMAGE` spark `enemy_actrpa_shield_hit`
+  (played in `hitIn` while the shield is up).
+- **MoveToHunter** (9018 / 9020; 9019 has no second talent): the mode is the kit's dash — every operator first trampled
+  takes the aura's physical hit, so `enemy_actrpa_skill_a_hit` now plays on that unit (`actrpa_s_1[damage]` /
+  `actrpc_s_1[damage]` create the effect on the buff owner).
+- **“余音”** (`enemy_9023_acdums`, `bosses.js` `setEchoForm`): `acdums_t_1`'s `ON_TAKE_DAMAGE` → `enemy_acdums_switch`.
+  The kit switches the form after the strike count (or 断弦之奏 flipping gold to dark), which is the moment; the birth
+  form takes a `{ silent: true }` so no switch effect plays at spawn.
+- **后兽** (`enemy_2123_dyjsww`, `regulation-bosses.js` `kitTail`): `ReturnToDust`'s aura buffs the units it turns to
+  dust; they leave the board the same tick, so the loop row has no carrier — the hit effect
+  `enemy_dyjsww_c1_talent_02_range_01` plays at the leaked unit's position, which is the visible part.
+
+Two are **dead content in this mode**, now recorded instead of "unknown":
+
+- **投石车** (`enemy_10162_mnctpt`): its talent toggles on `trap_pirene_func[enemy][real]`, and no 规程 field has the
+  pirene trap (`regulation.js`'s own note). There is no state to open the toggle, so `enemy_mnctpt_buff` cannot play.
+- **萨卡兹骸骨卫士长** (`enemy_1363_spnshd_2`): `BmbcarBuff` is an `AuraAbility` whose buff carries only the loop
+  `enemy_spnshd_debuff_2` and an abnormal flag (13) with the audio signal `bmbcar_unmovable`; the aura's carrier (the
+  anti-witchcraft bomb car) exists nowhere in this mode's data — `bmbcar` appears only in the extracted effect name. No
+  sim moment, no art to hang it on.
+
+Golden: the new one-shots move the default `fields` (six scenarios) and act3 v3.1 `roster-011/059` + two `fields`
+scenarios; reverting only `bosses.js` / `regulation-bosses.js` makes both corpora match again (attributed), regenerated in
+their own commit. The shield loops are display list entries (inert buffs), so they change no number.
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

@@ -1507,6 +1507,10 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'ascln:gift:': Object.freeze(['ascln_buff_01']),
   // 魔王 S2's tie on the enemy a 微尘 binds (the client's cetsyr_s_2[unmoveable]; per-source keys carry the prefix)
   'cetsyr:tie:': Object.freeze(['cetsyr_skill_02_tie']),
+  // 碎铳之簧 / 三兄弟 shields: the client's actrpa_t_1 / actrpb_t_1 / actrpc_t_1 INFINITY loops on the owner
+  'boss:springFx:arts': Object.freeze(['enemy_actrpa_shield']),
+  'boss:springFx:element': Object.freeze(['enemy_actrpb_shield']),
+  'boss:springFx:hits': Object.freeze(['enemy_actrpc_shield']),
   // the engine's `resist` status (寒檀's born-buff resistance and other resistance rows): one loop per carrier
   resist: Object.freeze(['common_ resistance_01']),
 });

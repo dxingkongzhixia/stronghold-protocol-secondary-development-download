@@ -717,10 +717,13 @@ function kitSpring(ab, e) {
       b.removeBuff(e, 'boss:springRegen');
     }
     b.addBuff(e, { key: 'boss:springShield', persist: true, visible: true, flags: { unblockable: true } }); // 护盾生效时，自身无法被阻挡
+    // the client's shield loop per variant (actrpa_t_1 / actrpb_t_1 / actrpc_t_1, INFINITY on the owner): a display marker
+    b.addBuff(e, { key: `boss:springFx:${kind}` });
     b.fx('phase', { x: e.x, y: e.y, id: e.id, kind: `spring_${kind}` });
   };
   const drop = (b) => {
-    P.up = false; P.downAt = b.time; b.removeBuff(e, 'boss:springShield'); b.fx('shieldBreak', { x: e.x, y: e.y, id: e.id });
+    P.up = false; P.downAt = b.time; b.removeBuff(e, 'boss:springShield'); b.removeBuff(e, `boss:springFx:${kind}`);
+    b.fx('shieldBreak', { x: e.x, y: e.y, id: e.id });
     // The 9019 / 9020 regenerate buff carries SILENCED for regenerate_duration; 9018's flags are empty (PRTS 碎铳之簧).
     if (kind !== 'arts' && regen > 0) {
       b.addBuff(e, { key: 'boss:springRegen', duration: regen, flags: { silence: true }, status: 'silence', visible: true });
@@ -732,6 +735,8 @@ function kitSpring(ab, e) {
       spawn(b) { raise(b); },
       hitIn(c, b, e2) {
         if (!P.up) return;
+        // actrpa_t_1's ON_TAKE_DAMAGE hit spark (the 9018 arts barrier only; 9019/9020 have no hit node)
+        if (kind === 'arts') b.fx('official', { officialKey: 'enemy_actrpa_shield_hit', x: e2.x, y: e2.y, id: e2.id });
         const ty = c.dmg.type;
         if (kind === 'arts') {                           // 法术屏障: absorbs arts (after RES, like a shield); phys ×0.1 + counter
           if (ty === 'arts') {
@@ -776,7 +781,12 @@ function kitSpring(ab, e) {
         const g = d.gun && d.gun.alive ? d.gun : gun(b);
         if (g) stepToward(e2, g.x, g.y, e2.s.moveSpeed * d.mul * MOVE_SCALE * dt);
         // 追逐模式 "对进入自身0.35半径范围内的我方单位（包括飞行单位）造成一次攻击力100%的物理普通伤害" (until 0.1.3: radius 0.5)
-        for (const u of areaAllies(b, e2, e2.x, e2.y, CHARGE_RADIUS)) if (!d.hit.has(u)) { d.hit.add(u); hurt(b, e2, u, e2.s.atk, 'phys'); }
+        for (const u of areaAllies(b, e2, e2.x, e2.y, CHARGE_RADIUS)) if (!d.hit.has(u)) {
+          d.hit.add(u); hurt(b, e2, u, e2.s.atk, 'phys');
+          // the client's MoveToHunter aura (actrpa_s_1[damage] / actrpc_s_1[damage]): a hit spark on the unit trampled
+          // (9019's element variant has no such node)
+          if (kind !== 'element') b.fx('official', { officialKey: 'enemy_actrpa_skill_a_hit', x: u.x, y: u.y, id: u.id });
+        }
         if (b.time >= d.until) { e2.mem.ab.dash = null; b.removeBuff(e2, 'boss:dash'); if (e2.route) e2.route.pts = null; }
       },
     },
@@ -817,7 +827,7 @@ function kitSpring(ab, e) {
 const echoesOf = (b, form) => b.enemies.filter((o) => o.alive && o.defId === ECHO_KEY && o.mem.ab && o.mem.ab.form === form);
 
 /** Switch an echo's form. */
-export function setEchoForm(b, echo, form) {
+export function setEchoForm(b, echo, form, { silent = false } = {}) {
   const ab = echo.mem.ab;
   if (!ab) return;
   ab.form = form;
@@ -826,6 +836,8 @@ export function setEchoForm(b, echo, form) {
   const mods = form === 'gold' ? { aspd: T(ab, '1.attack_speed') ?? 0 } : { atkPct: T(ab, '2.atk') ?? 0, moveMul: 1 + (T(ab, '2.move_speed') ?? 0) };
   b.addBuff(echo, { key: 'boss:echoForm', persist: true, visible: true, mods });
   b.fx('phase', { x: echo.x, y: echo.y, id: echo.id, kind: `echo_${form}` });
+  // the client's acdums_t_1 ON_TAKE_DAMAGE switch effect (enemy_acdums_switch): only on a real switch, not the birth form
+  if (!silent) b.fx('official', { officialKey: 'enemy_acdums_switch', x: echo.x, y: echo.y, id: echo.id });
 }
 
 /** 合奏: 100 % ATK arts + 30 % (gold) / 50 % (dark) apoptosis around this echo (PRTS). */
@@ -881,7 +893,7 @@ function kitEcho() {
       spawn(b, e2) {
         setHits(e2, e2.base.maxHp); hitCount(b, e2, true); e2.blockWeight = ECHO_BLOCK_WEIGHT;
         e2.mem.ab.sp = 0;
-        setEchoForm(b, e2, 'dark');
+        setEchoForm(b, e2, 'dark', { silent: true });
       }, // hits × the round's HP (summonMods)
       taken(c, b, e2) { const s = c.source || c.credit; if (s && s.side === 'ally') echoHit(b, e2); }, // 受到伤害时以自身为中心造成一次范围伤害 (a 无来源 burst too)
     },
@@ -896,7 +908,7 @@ function pipeCore(ab, e, b, tpl, { form, prefix, atk }) {
   const P = { acc: 0, atk: Infinity };   // first strike as soon as an echo of its form exists (engine attack rule)
   const summon = (b2, e2) => {
     const got = branchSpawn(b2, tpl, 'summon_enemy', 0, { mods: summonMods(b2), at: { x: e2.x, y: e2.y }, fallback: () => [b2.spawnEnemy(key, { pos: [e2.y, e2.x], route: toGoal(b2, e2.x, e2.y), mods: summonMods(b2) })].filter(Boolean) });
-    for (const u of got) if (u.defId === ECHO_KEY && form === 'gold') setEchoForm(b2, u, 'gold');
+    for (const u of got) if (u.defId === ECHO_KEY && form === 'gold') setEchoForm(b2, u, 'gold', { silent: true });
     b2.fx('summon', { x: e2.x, y: e2.y, id: e2.id, key, n: got.length });
   };
   return {

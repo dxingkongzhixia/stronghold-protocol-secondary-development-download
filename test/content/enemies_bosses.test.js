@@ -3086,11 +3086,14 @@ test('“碎铳之簧”: damage taken costs 假想敌：铳 as much (等量, �
   const [a, b, c] = ['enemy_9018_actrpa', 'enemy_9019_actrpb', 'enemy_9020_actrpc'].map((k, i) => put(h, k, [1 + i * 2, 4], { tag: 'part' }));
   for (const x of [a, b, c]) x.profile.noAttack = true;
   h.step();
+  assert.deepEqual([a.findBuff('boss:springFx:arts'), b.findBuff('boss:springFx:element'), c.findBuff('boss:springFx:hits')].map(Boolean),
+    [true, true, true], 'the official shield loops\' markers');
   const seen = [];
   h.b.on('damaged', (x) => { if (x.target === g) seen.push(x); }, { priority: -1e9 });
   const pool0 = h.b.sharedBoss.hp, b0 = b.hp, c0 = c.hp;
   const dealt = h.b.dealDamage(h.unit('t_gun'), a, { amount: 1e5, type: 'true' });
   assert.ok(dealt > 0);
+  assert.ok(h.eventsOf('fx').some((f) => f[1] === 'official' && f[4]?.officialKey === 'enemy_actrpa_shield_hit'), 'the barrier hit spark');
   approx(pool0 - h.b.sharedBoss.hp, dealt);
   approx(b0 - b.hp, dealt / 2);
   approx(c0 - c.hp, dealt / 2);
@@ -3155,6 +3158,7 @@ test('“余音”: 10-hit unit held only by block ≥2; pulses when hit; forms 
   assert.equal(e.blockWeight, 2);
   assert.equal(e.mem.ab.form, 'dark');
   approx(e.s.atk, E.enemy_9023_acdums.stats.atk * (1 + tb('enemy_9023_acdums', '2.atk')));
+  assert.ok(!h.eventsOf('fx').some((f) => f[1] === 'official' && f[4]?.officialKey === 'enemy_acdums_switch'), 'no switch effect at birth');
   const formBuff = e.buffs.find((b) => b.key === 'boss:echoForm');
   assert.ok(formBuff && Math.abs(formBuff.mods.moveMul - (1 + tb('enemy_9023_acdums', '2.move_speed'))) < 1e-9, '暗色的喟叹 移速 +20 %');
   h.b.dealDamage(h.unit('t_wall'), e, { amount: 1e6, type: 'phys' });
@@ -3163,6 +3167,7 @@ test('“余音”: 10-hit unit held only by block ≥2; pulses when hit; forms 
   for (let i = 1; i < tb('enemy_9023_acdums', '2.hit_times_to_switch'); i++) bossesMod.echoHit(h.b, e);
   assert.equal(e.mem.ab.form, 'gold');
   assert.equal(e.s.aspd, 100 + tb('enemy_9023_acdums', '1.attack_speed'));
+  assert.ok(h.eventsOf('fx').some((f) => f[1] === 'official' && f[4]?.officialKey === 'enemy_acdums_switch'), 'the switch effect');
   const e2 = put(h, 'enemy_9023_acdums', [3, 7], { tag: 'part' });
   const t0 = h.unit('t_wall').stats.taken;
   e2.mem.ab.sp = 11;                                   // one more hit fills its bar: every 余音 performs 合奏
