@@ -137,6 +137,11 @@ export const ELEMENT_BREAK_CUE = Object.freeze({
  */
 export const BUFF_AUDIO = Object.freeze({
   'mlyss_wtrman_t_1[fakedeath]': 'mlyssFakeDeath',
+  // 止颂 S3 誓约 (lessng_s3[anti] → lassng_s3[normal_audio]), 凛御银灰 S2 slash impact (svash2_s_2[build]),
+  // 图卡 S3 mark trigger (tocka_s3[trigger_listener] → tocka_s3[trigger])
+  'lessng_s3_normal_audio': 'lessngS3',
+  'svash2_s_2[hit]': 'svash2S2Hit',
+  'tocka_s3_trigger_start_audio': 'tockaS3',
 });
 /** A 'dmg' later than this (real ms) after the attack aimed at the target is not that attack's impact. */
 const IMPACT_WINDOW_MS = 2500;

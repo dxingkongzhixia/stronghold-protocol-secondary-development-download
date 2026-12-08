@@ -75,6 +75,9 @@ export default {
               // Official “已存在时改为将其触发”: fire the mark this target already holds (whatever kind), then place S3's.
               const prev = triggerOf(target, unit);
               if (prev) {
+                // 图卡 S3: the existing mark triggers here; the client's tocka_s3[trigger_listener] → tocka_s3[trigger]
+                // plays tocka_s3_trigger_start_audio (docs/research/18-tech-debt.md TD-6)
+                battle.fx('buffAudio', { signal: 'tocka_s3_trigger_start_audio', x: target.x, y: target.y, id: unit.id });
                 battle.removeBuff(target, prev);
                 const kind = prev.data?.kind;
                 if (kind === S2) {

@@ -61,6 +61,8 @@ export default {
         battle.applyStatus(e, 'cold', { duration: num(bb.cold), source: caster });
         battle.applyStatus(e, 'reveal', { duration: num(bb.cold), source: caster });
       }
+      // 银灰 S2's slash impact (svash2_s_2[build]'s hit node; docs/research/18-tech-debt.md TD-6)
+      battle.fx('buffAudio', { signal: 'svash2_s_2[hit]', x: caster.x, y: caster.y, id: caster.id });
       battle.fx('aoe', { x: caster.x + caster.fwd[1] * 1.5, y: caster.y + caster.fwd[0] * 1.5, id: caster.id, r: 2, skill: 'svash2' });
     };
     return {

@@ -86,10 +86,15 @@ export default {
         [S3]: {
           kind: 'duration',
           onStart({ battle, unit }) {
-            if (hasAbnormal(unit)) {
+            const abnormal = hasAbnormal(unit);
+            if (abnormal) {
               battle.dealDamage(unit, unit, { amount: num(b3.magical_value), type: 'arts', canDodge: false, isSkill: true, tags: ['skill', 'lessngOath'] });
               if (!unit.alive) return;
               cleanseAbnormal(battle, unit);
+            } else {
+              // 誓约 (lessng_s3[anti] → lassng_s3[normal_audio]): the client plays this only when the caster is not
+              // under a resistable abnormal state (docs/research/18-tech-debt.md TD-6)
+              battle.fx('buffAudio', { signal: 'lessng_s3_normal_audio', x: unit.x, y: unit.y, id: unit.id });
             }
             battle.addBuff(unit, { key: OATH_KEY, mods: { hpPct: num(b3.max_hp) }, tags: ['skill'], visible: true });
           },

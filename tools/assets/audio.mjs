@@ -384,6 +384,10 @@ export const BATTLE_SFX = Object.freeze({
   elementAnger: { bank: 'battle.ON_BUFF_START.ep_break_anger_audio' },
   // 流形 (缪尔赛思) fake death: the token's `mlyss_wtrman_t_1[fakedeath]` signal (p_skill_wtrlimedead, already local)
   mlyssFakeDeath: { path: 'player/p_skill/p_skill_wtrlimedead.mp3' },
+  // TD-6 batch 2: buff signals with local files — 止颂 S3 / 银灰 S2 slash / 图卡 S3 trigger
+  lessngS3: { path: 'battle/b_char/b_char_atkboost.mp3' },
+  svash2S2Hit: { path: 'player/p_imp/p_imp_snwlprdg_h.mp3' },
+  tockaS3: { path: 'player/p_imp/p_imp_rylntbwflt.mp3' },
 });
 
 /**

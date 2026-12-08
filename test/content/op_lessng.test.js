@@ -202,6 +202,7 @@ test('S3 苦修破誓 (MANUAL, data DEFAULT): 20 s, max HP +65 / 80 %, a blocked
     const hp0 = u.hp, max0 = u.s.maxHp;
     u.skill.gainSp(999);
     assert.ok(h.runUntil(() => u.skill.active, 3), `T${tier}: cast`);
+    assert.ok(h.eventsOf('fx').some((f) => f[1] === 'buffAudio' && f[4]?.signal === 'lessng_s3_normal_audio'), `T${tier}: the S3 oath cue`);
     approx(u.skill.timeLeft, 20, `T${tier}: 20 s`, 0.05);
     approx(u.s.maxHp, max0 * (1 + b.max_hp), `T${tier}: max HP +${b.max_hp * 100} %`);
     approx(u.hp / u.s.maxHp, hp0 / max0, `T${tier}: ratio kept`);
@@ -234,6 +235,7 @@ test('S3 苦修破誓 cast under a 异常状态: 600 arts to himself first (苦�
       const hp0 = u.hp, max0 = u.s.maxHp;
       u.skill.gainSp(999);
       assert.ok(h.runUntil(() => u.skill.active, 5), `T${tier}: cast while cold`);
+      assert.ok(!h.eventsOf('fx').some((f) => f[1] === 'buffAudio' && f[4]?.signal === 'lessng_s3_normal_audio'), `T${tier}: under cold, no normal-audio cue`);
       const self = h.hooksOf('damaged').filter((c) => c.source === u && c.target === u);
       assert.equal(self.length, 1, `T${tier}: one self hit`);
       assert.deepEqual([self[0].type, Math.round(self[0].amount)], ['arts', Math.round(600 * (1 - cut))], `T${tier}: 600 arts ×0.65`);
