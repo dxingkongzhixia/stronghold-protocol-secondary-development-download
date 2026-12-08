@@ -60,7 +60,9 @@ export default {
         targeting: { rangeGrid: rGrid },
         flags: LIFT,
         attack: { atkScale: num(bb['attack@atk_scale'], 1), maxTargets: maxT, dmgType: 'phys' },
-        onStart: takeOff, onEnd: land,
+        // the client's aglna2_s_3[mode] buff carries the left / right wing loops (ON_BUFF_TRIGGER) for the whole skill
+        onStart({ battle, unit }) { takeOff({ battle, unit }); battle.addBuff(unit, { key: 'aglna2:s3' }); },
+        onEnd({ battle, unit }) { battle.removeBuff(unit, 'aglna2:s3'); land({ battle, unit }); },
       },
       skills: altSkills(chess, d, bb, {
         // 极速送达 (S1): a passive takeoff for its own duration (ON_DEPLOY)

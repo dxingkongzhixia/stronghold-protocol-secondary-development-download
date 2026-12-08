@@ -63,6 +63,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-07 技能表 `conditional` 行第四批（**未部署**） | 技能计划里的条件行接入 4 条：号角 S3 `horn:overload` → `horn_skill_03_buff_02_03_front/_back`、S2 新增 `horn:s2over` → `horn_skill_02_buff_03_front/_back`；信仰搅拌机 S2 新增 `rmixer:s2guard` → `rmixer_skill_02_start_02`（首次抵挡致命伤后的循环）；予愿安洁莉娜 S3 新增 `aglna2:s3` → `aglna2_skill_03_buff_left/right_01`。核对后挂起：菲莱 S2（`ON_APPLYING_MODIFIER`，语义不明）、至简 / 灵知 S2（`[eff_cond]` 无法读取）、跃跃 S1（本模式装备 S2）、魔王 S2（未实现）、耀骑士 S3（`ComboEffect`）、余 S3（受击火花无信号）。记入 `docs/research/16-enemy-status-fx.md` §2.33。 |
 | 2026-12-07 `conditional` 队列第三批（**未部署**） | 接入 2 条：焰影苇草 `reed2:scorch`（敌人身上的灼烧 debuff）→ `reed2_debuff_01`；卡涅利安 `billro:s3atk`（仅 S3 期间存在）→ `billro_skill_03_buff_03_01/_02`。核对后挂起：号角（`horn:fortress` 是给**友军 TANK** 的光环，与 `horn_buff_01_start_front` 不匹配）、玛恩纳（`_l_01..03` 是位移层数但阈值数据没给）、羽毛笔（一个叠层 buff 对两个变体 key）。 |
 | 2026-12-07 PRTS 核对：引星棘刺 / 蕾缪安（**未部署**） | 两例查明后**保持挂起**：`thorn2` 的 `t:1` 是「心相」（+攻击、炼金单元延时，武器类视觉），而 kit 的 `thorn2:vision` 是「视界」（天赋 2 攻速光环），不对应；`lemuen`（蕾缪安）`t:2` 是「逃犯引渡手续」，客户端 key 没有节点语义可对，留队。结论记入 `docs/research/16-enemy-status-fx.md` §2.30。 |
 | 2026-12-07 PRTS 核对后的 `conditional` 配对（**未部署**） | 逐条查 PRTS 后新增 4 条确定配对：烛煌「绝处重燃」`blaze2:downed` → `blaze2_revive_buff`；妮芙「窥心钥」`nymph:key` → `nymph_talent_buff_02`；异客「孤卒」`pasngr:lone` → `pasngr_beidong_buff_02`；阿斯卡纶「噬光残影」`talent:ascln_shadow` → `ascln_buff_01`。另 `resist` 状态统一 → `common_ resistance_01`。同时按 `data/chess.json` 修正了 9 个干员名（异客/山/古米/灵知/阿罗玛/深巡/缇缇/莎草/信仰搅拌机/寒檀）。 |

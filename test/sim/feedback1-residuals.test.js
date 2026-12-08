@@ -68,6 +68,8 @@ test('信仰搅拌机 S2: a lethal hit with fewer than 30 bullets left is still 
     assert.ok(u.alive, `${left} bullets: the lethal hit is blocked`);
     assert.ok(Math.abs(u.hp - hp) < 1e-6, 'HP back to its value before the hit');
     assert.equal(u.skill.ammoLeft, after, `${left} bullets → ${after}`);
+    if (after > 0) assert.ok(u.findBuff('rmixer:s2guard'), 'the client 免死 loop starts at the blocked hit');
+    else assert.ok(!u.findBuff('rmixer:s2guard'), 'the loop ends with the skill');
     assert.equal(u.skill.active, after > 0, after > 0 ? 'the skill goes on' : 'out of bullets: the skill ends');
     assert.equal(h.b.errorCount, 0);
   }

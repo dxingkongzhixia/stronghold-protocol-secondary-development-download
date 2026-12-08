@@ -530,6 +530,39 @@ key reads as a front-facing start effect); 玛恩纳's `mlynar_attack_01_buff_l_
 data does not pin, so `trait:libratorRamp` cannot pick one without a guess); 羽毛笔's `crow_attack_buff_02/03` (its
 `talent:crow` is one stack buff, the two keys read as variants the node does not distinguish).
 
+### 2.33 The skill plan's `conditional` rows: 号角's two overload states, 信仰搅拌机's 免死 loop, 予愿's S3 wings (same day)
+
+The other half of the queue is the **skill plan**'s conditional rows (`vfx-skill-coverage --list`: 83 unmapped keys in
+the operator group, 47 of them `conditional`). A row is `conditional` when the client creates a buff inside a skill /
+talent template on a condition the extractor cannot evaluate (`[eff_cond]`, `[overload_mark]`, …). Four are exact
+because the kit already has the state and the prefab is the buff template's own loop:
+
+- 号角 `char_4039_horn` `skchr_horn_3` → `horn_skill_03_buff_02_03_front` / `_back`: `horn_s_3[overload_start]` creates
+  the pair when 过载 starts. The two prefabs are **layer halves**, not facing variants (both `_mountPointType` 5), so
+  both play; the kit's `horn:overload` buff is that state.
+- 号角 `skchr_horn_2` → `horn_skill_02_buff_03_front` / `_back`: the same pair from `horn_s_2[overload_mark]` (the second
+  half of the ammo). New display marker `horn:s2over` at the kit's overload transition, removed with the skill.
+- 信仰搅拌机 `char_4194_rmixer` `skchr_rmixer_2` → `rmixer_skill_02_start_02`: `ON_BEFORE_TRY_SET_HP_ZERO` creates it
+  once, with the skill buff's INFINITY life — a loop from the first blocked lethal hit to the end of S2. New display
+  marker `rmixer:s2guard` at the guard, removed on S2 end.
+- 予愿安洁莉娜 `char_1015_aglna2` `skchr_aglna2_3` → `aglna2_skill_03_buff_left_01` / `_right_01`: the two wing layers of
+  `aglna2_s_3[mode]`; its range ring and weapon glow were already placed as the skill's own loop rows. New display marker
+  `aglna2:s3` around the S3 ammo skill.
+
+Checked and left open (so nobody re-tries them blind):
+
+- 菲莱 `skchr_philae_2` `philae_skill_02_buff_02` / `_start_02`: both ride `philae_s_2` on `ON_APPLYING_MODIFIER`
+  (`buff_01`, the main stance loop, is already placed); the kit's only near state is `skill:philae_rage`, the ATK buff
+  after element damage — a different moment.
+- 至简 `skchr_malist_2` `malist_skill_2_buff` / `_weapon` and 灵知 `skchr_gnosis_2` `gnosis_skill_02_buff_01/02`: the
+  `[eff_cond]` condition is not in the extraction, and neither kit carries a charge-ready state buff (both S2s are
+  charge skills, so "full charges" is plausible but not evidence).
+- 跃跃 `skchr_caper_1` `caper_skill_01_buff` (the chess record equips S2, so the S1 row never runs in this mode);
+  魔王 `skchr_cetsyr_2` `cetsyr_skill_02_tie` (S2 is not implemented); 耀骑士临光 S3 `nearl2_buff_01_start` (its node is
+  `ComboEffect`, the 卡西米尔 combo state, not the plain S3 loop); 余 S3 `yu_skill3_annex_02` (`ON_TAKE_DAMAGE` spark on
+  an aura'd ally — needs a per-hit signal the kit does not emit); 阿斯卡纶 S2 `ascln_buff_01` (the same prefab as the
+  talent row already wired, and the record equips S3).
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

@@ -643,7 +643,10 @@ test('号角 S2 暴风号令: cast with an enemy in range (DEFAULT, DESIGN §21.
     assert.ok(!h.hooksOf('damaged').some((c) => c.target === u), 'no hit needed');
     assert.equal(u.skill.kind, 'ammo');
     assert.equal(u.skill.ammoLeft + h.hooksOf('ammoUsed').filter((c) => c.unit === u).length, bb['attack@s2.trigger_time']);
+    assert.ok(h.runUntil(() => !u.skill.active || u.hasBuff('horn:s2over'), 60));
+    assert.ok(u.hasBuff('horn:s2over'), 'the 过载 marker runs from the second half (the client horn_s_2[overload_mark] loop)');
     assert.ok(h.runUntil(() => !u.skill.active, 60));
+    assert.ok(!u.hasBuff('horn:s2over'), 'the marker ends with the skill');
     h.run(1);
     const shots = dealt(h, u, (c) => c.dmg.isSkill && c.dmg.isAttack && c.target === e && c.type === 'phys');
     assert.equal(shots.length, bb['attack@s2.trigger_time']);

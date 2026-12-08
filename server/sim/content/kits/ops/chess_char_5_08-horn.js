@@ -51,8 +51,9 @@ export default {
         skchr_horn_2: () => ({
           kind: 'ammo', ammo: s2Ammo,
           attack: { atkScale: num(bb['attack@s2.atk_scale'], 1), fortressMeleeSplash: true },
-          onStart({ unit }) { unit.mem.hornS2Over = false; },
-          onEnd({ unit }) { unit.mem.hornS2Over = false; },
+          // 过载 marker: the client's horn_s_2[overload_mark] buff (the 03_front/03_back loop pair)
+          onStart({ battle, unit }) { unit.mem.hornS2Over = false; battle.removeBuff(unit, 'horn:s2over'); },
+          onEnd({ battle, unit }) { unit.mem.hornS2Over = false; battle.removeBuff(unit, 'horn:s2over'); },
         }),
       }),
       skill: {
@@ -125,7 +126,10 @@ export default {
             if (c.attacker !== unit || !unit.skill?.active || !c.profile) return;
             const shot = s2Ammo - num(unit.skill.ammoLeft) + 1;
             const over = shot > s2Ammo * HORN_S2_OVERLOAD_AT + 1e-9;
-            if (over && !unit.mem.hornS2Over) battle.fx('overload', { x: unit.x, y: unit.y, id: unit.id });
+            if (over && !unit.mem.hornS2Over) {
+              battle.fx('overload', { x: unit.x, y: unit.y, id: unit.id });
+              battle.addBuff(unit, { key: 'horn:s2over' });
+            }
             unit.mem.hornS2Over = over;
             if (!over || !(magic > 0)) return;
             // decided at the shot (a shell still in flight when the skill ends keeps it): the effective profile of this

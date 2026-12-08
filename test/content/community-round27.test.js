@@ -94,11 +94,14 @@ for (const skillIndex of [0, 1, 2]) {
     h.step(); const u = h.unit(1), bait = h.unit(2);
     if (skillIndex > 0) assert.ok(u.skill.activate('test', { free: true }));
     h.run(3); assert.ok(u.s.flags.liftoff, 'past S2 invulnerable chant, still airborne');
+    if (skillIndex === 2) assert.ok(u.hasBuff('aglna2:s3'), 'S3 mode marker (display only)');
     const e = h.spawn('enemy_1161_tidmag', { pos: [10, 7], mods: { hpMul: 1e4, speedMul: 0, atkMul: 0.1 } });
     h.run(7);
     assert.ok(h.hooksOf('damaged').some(c => c.source === e && c.target === bait), 'caster attacked the adjacent bait');
     assert.ok(!h.hooksOf('damaged').some(c => c.source === e && c.target === u), 'ordinary ground splash cannot hit her');
-    u.skill.end('test'); u.skill.spCostMul = 1000; h.run(7);
+    u.skill.end('test'); u.skill.spCostMul = 1000;
+    if (skillIndex === 2) assert.ok(!u.hasBuff('aglna2:s3'), 'the marker ends with S3');
+    h.run(7);
     assert.ok(h.hooksOf('damaged').some(c => c.source === e && c.target === u), 'same splash reaches her after landing');
     done(h);
   });

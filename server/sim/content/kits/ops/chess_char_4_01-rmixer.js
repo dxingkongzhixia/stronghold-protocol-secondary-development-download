@@ -52,7 +52,9 @@ export default withDefaults({
         skchr_rmixer_2: () => ({
           kind: 'ammo', ammo: num(bb['attack@trigger_time'], 42),
           mods: { atkPct: num(bb.atk), defPct: num(bb.def) },
-          onStart({ battle, unit }) { battle.fx('overload', { x: unit.x, y: unit.y, id: unit.id }); },
+          // the client's rmixer_sk2 buff: its lethal-hit guard creates rmixer_skill_02_start_02 (a loop) the first time
+          onStart({ battle, unit }) { battle.removeBuff(unit, 'rmixer:s2guard'); battle.fx('overload', { x: unit.x, y: unit.y, id: unit.id }); },
+          onEnd({ battle, unit }) { battle.removeBuff(unit, 'rmixer:s2guard'); },
         }),
       }),
       skill: {
@@ -108,6 +110,7 @@ export default withDefaults({
             unit.hp = pre && pre.dmg === c.dmg ? Math.max(1, Math.min(unit.s.maxHp, pre.hp)) : 1;
             const spent = Math.min(cost, sk.ammoLeft);
             sk.ammoLeft -= spent;
+            battle.addBuff(unit, { key: 'rmixer:s2guard' });   // the client's rmixer_sk2[attr] 免死 effect loop
             battle.fx('shield', { x: unit.x, y: unit.y, id: unit.id, n: spent });
             if (sk.ammoLeft <= 0) sk.end('ammo');
           }, { owner: unit });

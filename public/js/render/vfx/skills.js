@@ -1458,6 +1458,14 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 焰影苇草's scorch debuff on the enemy and 卡涅利安's S3 attack state on herself (both loops)
   'reed2:scorch': Object.freeze(['reed2_debuff_01']),
   'billro:s3atk': Object.freeze(['billro_skill_03_buff_03_01', 'billro_skill_03_buff_03_02']),
+  // 号角's overload state on herself: S3's horn_s_3[overload_start] buff and S2's horn_s_2[overload_mark] (two layers each)
+  'horn:overload': Object.freeze(['horn_skill_03_buff_02_03_front', 'horn_skill_03_buff_02_03_back']),
+  'horn:s2over': Object.freeze(['horn_skill_02_buff_03_front', 'horn_skill_02_buff_03_back']),
+  // 信仰搅拌机's S2 lethal-hit guard (the client creates rmixer_skill_02_start_02 on ON_BEFORE_TRY_SET_HP_ZERO)
+  'rmixer:s2guard': Object.freeze(['rmixer_skill_02_start_02']),
+  // 予愿安洁莉娜's S3 mode: the left / right wing layers of aglna2_s_3[mode] (the range ring and the weapon glow play
+  // through the skill plan itself)
+  'aglna2:s3': Object.freeze(['aglna2_skill_03_buff_left_01', 'aglna2_skill_03_buff_right_01']),
   // the engine's `resist` status (寒檀's born-buff resistance and other resistance rows): one loop per carrier
   resist: Object.freeze(['common_ resistance_01']),
 });
