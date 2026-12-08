@@ -801,6 +801,7 @@ test('耀骑士临光: S3 summons 耀阳 (90 % true + stun 3 s around it), true 
   assert.ok(h.runUntil(() => u.skill.active, 10));
   const sword = h.b.allyUnits.find((x) => x.defId === 'token_10019_nearl2_sword' && x.alive);
   assert.ok(sword, '耀阳 summoned');
+  assert.ok(h.runUntil(() => u.findBuff('nearl2:s3combo'), 1), 'the 卡西米尔 sword glow (the latest deployed is herself)');
   // the appear burst is done by the token kit (content/tokens.js) when present, else by the 耀骑士临光 kit
   const burst = h.dmg.filter((d) => (d.src === u.id || d.src === sword.id) && d.type === 'true' && d.skill && !d.attack);
   assert.ok(burst.length >= 1 && near(burst[0].amount, u.s.atk * bb.value, 1e-3), '90 % of her ATK, true');

@@ -618,12 +618,13 @@ remaining operator row was re-read that way, and **three families** came out:
 - 浊心斯卡蒂 S1 `skadi2_s_1[protect]`: `ON_TAKE_DAMAGE` → `skadi2_skill_01_hit` on her (the transferred share) and
   `skadi2_skill_01_hit_02` on the ally; the kit's transfer plays both as one-shots.
 - 赤刃明霄陈 `chen3_s2[respawn_buff]`: `ON_OWNER_LOCATE` creates both `chen3_skill_02_buff_01` and `_f_buff_02` (§2.34).
+- 耀骑士临光 S3 `nearl2_s_3[effect]`: `CheckContainsCardBuff` `nearl2_t_1` → `nearl2_buff_01_start` (node `ComboEffect`):
+  PRTS 备注 "携带三技能在场时，若最新部署的干员（包括耀骑士自身）属于卡西米尔阵营时，剑身则会散发光辉" — the kit's
+  deploy-order tracker gives the marker `nearl2:s3combo` while S3 runs and the latest deployed operator is 卡西米尔 (her
+  own deployment included).
 
 **Read and left open** (now for a recorded reason, not a guess):
 
-- 耀骑士临光 S3 `nearl2_s_3[effect]`: `CheckContainsCardBuff` `nearl2_t_1` → `nearl2_buff_01_start` (the node name is
-  `ComboEffect`): her first-talent card buff, which the sim does not model as a buff — the 卡西米尔 combo state of S2 is
-  a kit member, not this.
 - 予愿安洁莉娜 S3 `aglna2_s_3[mode]`: `CheckFaceLOrR`: **one** wing, left or right, by the model's facing (the client
   swaps on a facing change). The operator's *render* facing is decided in `render/units.js` (turning to its target), not
   in the sim, so the snapshot list cannot pick a side; §2.33's both-wings entry is a deliberate symmetric stand-in.

@@ -1490,6 +1490,8 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'lessng:s2block': Object.freeze(['lessng_skill_02_buff_2']),
   // 菲莱's S2 ATK bonus after element damage (the client's philae_s_2[atk] loop; its intro is played at the moment)
   'skill:philae_rage': Object.freeze(['philae_skill_02_buff_02']),
+  // 耀骑士临光 S3's sword glow while the latest deployed operator is 卡西米尔 (the client's nearl2_s_3[combo_effect])
+  'nearl2:s3combo': Object.freeze(['nearl2_buff_01_start']),
   // the engine's `resist` status (寒檀's born-buff resistance and other resistance rows): one loop per carrier
   resist: Object.freeze(['common_ resistance_01']),
 });

@@ -6,6 +6,7 @@ import { bodyInRange } from '../../../body.js';
 import {
   num, tbb, live, hasBond, onDefaultSkill, selectedSkill, N4, bstate, freeTiles, bestTile,
 } from '../shared/tier6.js';
+import { toggleBuff as keepBuff } from '../shared/tier1.js';
 
 /** Deploy-order tracker: last op deployed per owner (read before the update by priority-0 deploy handlers). */
 function ensureDeployTracker(battle) {
@@ -74,6 +75,16 @@ function nearl2(bb, chess, def) {
     skills,
     install(battle, unit) {
       if (sid === 'skchr_nearl2_2') lastOps.map = ensureDeployTracker(battle);
+      if (sid === 'skchr_nearl2_3') {
+        // the client's nearl2_s_3[effect] → nearl2_s_3[combo_effect] (CheckContainsCardBuff nearl2_t_1): the sword glow
+        // of 耀阳颔首 while the latest deployed operator (herself included) is 卡西米尔 — PRTS 备注
+        const last = ensureDeployTracker(battle);
+        keepBuff(battle, unit, 'nearl2:s3combo', () => {
+          if (unit.skill?.id !== 'skchr_nearl2_3' || !unit.skill.active) return false;
+          const prev = last.get(unit.ownerId);
+          return !!prev && hasBond(prev, 'kazimierzShip');
+        });
+      }
       if (standVal > 0) {
         battle.on('deploy', ({ unit: u }) => { if (u === unit) unit.mem.nearlStood = false; }, { owner: unit });
         battle.on('fatal', (ctx) => {
