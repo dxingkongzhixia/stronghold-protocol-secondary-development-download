@@ -1505,6 +1505,8 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // on the enemies it hits (the client's ascln_s_2[enemy] aura; per-source keys carry the prefix)
   'caper:s1ready': Object.freeze(['caper_skill_01_buff']),
   'ascln:gift:': Object.freeze(['ascln_buff_01']),
+  // 魔王 S2's tie on the enemy a 微尘 binds (the client's cetsyr_s_2[unmoveable]; per-source keys carry the prefix)
+  'cetsyr:tie:': Object.freeze(['cetsyr_skill_02_tie']),
   // the engine's `resist` status (寒檀's born-buff resistance and other resistance rows): one loop per carrier
   resist: Object.freeze(['common_ resistance_01']),
 });

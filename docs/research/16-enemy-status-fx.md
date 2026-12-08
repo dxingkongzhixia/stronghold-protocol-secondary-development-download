@@ -632,16 +632,18 @@ remaining operator row was re-read that way, and **three families** came out:
   `ascln_buff_01` (prefix entry), and the client's `ON_OWNER_KILLED` spark `ascln_skill_02_death_01` now plays at the
   marked enemy that dies, next to the kit's 第一天赋 spread.
 
-**Read and left open** (now for a recorded reason, not a guess):
+**The last one** (the hidden tier-5 file had misled the first pass):
 
 - 魔王 S2 `cetsyr_s_2`: the row is `ON_OUTPUT_DAMAGE` → CreateBuff `cetsyr_s_2[unmoveable]` (effect
   `cetsyr_skill_02_tie`, life `unmoveable_duration` 3 s) — the 束缚 mark on an enemy a 微尘 hits. The skill **is
   reachable**: the 干员配置 screen picks every chess's skill (DESIGN §16, the official rule "开始游戏前…可以调整干员携带的
-  技能和模组"), so the earlier "unreachable" note was wrong. What is missing is the **kit's S2 mode**: the client switches the
-  motes to enemy-hitting (`extra_cnt` 6, `outside_radius` 2, `attack@atk` 0.65, `atk_scale` 2.2,
-  `unmoveable_duration` 3, `dynamic_spd` 0.9) and the kit only has S3 + the ally-healing talent. Without that mode there
-  is no moment to hang the tie on, so it stays a kit ticket (and a player who picks S2 today gets the generic spec).
+  技能和模组"). The tier-4 kit (`chess_char_4_25-cetsyr.js`) already implements S2 (6 motes at `outside_radius` 2, 220 %
+  true damage, 3 s bind, the `inspire` aura at 65 % of her ATK); the **tier-5** file (`chess_char_5_09`) is the hidden
+  record's older variant, which is what made the earlier note say "S2 missing". The bound enemy now wears the marker
+  `cetsyr:tie:<source>` (prefix) for the same 3 s, which plays `cetsyr_skill_02_tie`.
 - 黑 `shwaz_t_1` → `buff_defdown` and 冻河 `tocka_s1` are already the generic statuses (§2.21 / §2.33).
+
+No operator `conditional` row remains open.
 
 The charge markers are inert display buffs (`FX_BUFF_KEYS` → `snap.fxbuffs`); they change no number, and only the
 one-shots move the golden corpora (`events.fx`: default `roster-006/008/029/031/035/037` and `fields boss-boss_5-pair`,

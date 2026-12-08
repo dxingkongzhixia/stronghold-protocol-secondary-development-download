@@ -116,7 +116,11 @@ export default withDefaults({
                 if (!takeMote()) break;
                 hitAt.set(e.id, battle.time + MOTE_GAP);
                 battle.dealDamage(unit, e, { amount: unit.s.atk * num(bb.atk_scale, 2.2), type: 'true', isSkill: true, tags: ['skill', 'mote'] });
-                if (e.alive) battle.applyStatus(e, 'bind', { duration: num(bb.unmoveable_duration, 3), source: unit });
+                if (e.alive) {
+                  battle.applyStatus(e, 'bind', { duration: num(bb.unmoveable_duration, 3), source: unit });
+                  // the client's cetsyr_s_2[unmoveable] buff: the tie loop on the bound enemy for the same 3 s
+                  battle.addBuff(e, { key: `cetsyr:tie:${unit.id}`, duration: num(bb.unmoveable_duration, 3), refresh: 'replace', source: unit });
+                }
                 battle.fx('mote', { x: e.x, y: e.y, id: e.id });
               }
               return;

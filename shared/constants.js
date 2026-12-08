@@ -168,7 +168,7 @@ export const ANIM = Object.freeze({ IDLE: 0, MOVE: 1, ATTACK: 2, SKILL: 3, DIE: 
  */
 export const FX_BUFF_KEYS = Object.freeze([
   'aglna2:s3', 'alga:aura:', 'angel2:covenant', 'ascln:gift:', 'billro:s3atk', 'blaze2:downed', 'caper:s1ready',
-  'chen2:s2full', 'chen2:s2half',
+  'chen2:s2full', 'chen2:s2half', 'cetsyr:tie:',
   'dklord:aura', 'flamtl:evade', 'ghost2:abyss', 'gnosis:s2c1', 'gnosis:s2c2', 'horn:overload', 'horn:s2over',
   'leizi2:s1c1', 'leizi2:s1c2', 'leizi2:s1c3', 'lessng:s2block', 'lumen:s2c1', 'lumen:s2c2', 'malist:s2ready',
   'monstr:s1c', 'nearl2:s3combo', 'nymph:key', 'papyrs:s1', 'pasngr:enhance:', 'pasngr:lone', 'reed2:scorch', 'rmixer:s2guard',

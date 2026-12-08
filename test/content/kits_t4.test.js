@@ -926,6 +926,33 @@ test('魔王 S3: range up, trait 65 % ATK/s (生命回复速度), 鼓舞 +65 % o
   checkInvariants(h.b);
 });
 
+test('魔王 S2 明日渺远不及: a mote hitting an enemy deals 220 % ATK true damage + a 3 s bind with the official tie loop; 鼓舞 +65 % of her ATK on the other allies', () => {
+  const id = 'chess_char_4_25_a';
+  const s2 = ds.getChess(id, { skillIndex: 1 }).skill.bb;
+  const h = makeBattle({
+    defs: { enemies: { enemy_dummy: dummy() } },
+    units: [{ chessId: id, skillIndex: 1, row: 10, col: 5 }, { chessId: 'chess_char_1_02_a', row: 10, col: 6 }],
+    enemies: [{ key: 'enemy_dummy', pos: [10, 7] }],
+    timeLimit: 30, hooks: ['damaged', 'statusApplied'], captureNoisy: true,
+  });
+  h.run(0.3);
+  const u = h.unit(id), a = h.unit('chess_char_1_02_a'), e = h.enemies()[0];
+  assert.equal(u.skill.id, 'skchr_cetsyr_2', 'S2 selected');
+  assert.ok(u.skill.activate('test', { free: true }));
+  assert.ok(h.runUntil(() => e.findBuff('bind'), 5), 'a mote binds the enemy');
+  const hits = dmgBy(h, u, (c) => c.dmg?.tags?.includes('mote'));
+  assert.ok(hits.length >= 1, 'a mote hit');
+  approx(hits[0].amount, u.s.atk * s2.atk_scale, 1e-6, '220 % true');
+  assert.equal(hits[0].type, 'true');
+  assert.ok(e.findBuff('bind'), 'bound');
+  assert.ok(e.findBuff(`cetsyr:tie:${u.id}`), 'the official tie loop marker');
+  h.run(0.2);
+  const insp = a.findBuff('inspire');
+  assert.ok(insp, '鼓舞 on the ally');
+  approx(insp.data.val, u.s.atk * s2['attack@atk'], 1e-6, '65 % of her ATK');
+  checkInvariants(h.b);
+});
+
 test('魔王 elite module: ATK +8 % with ≥ 2 other operators in her normal range', () => {
   const id = 'chess_char_4_25_b';
   const mb = D(id).talents.find((t) => !t.name && t.bb.atk).bb;
