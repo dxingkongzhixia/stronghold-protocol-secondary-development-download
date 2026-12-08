@@ -865,8 +865,8 @@
         "enemy_9023_acdums": [12,0,12,0,0]
       },
       "hooks": [1,6,6000,0,0,0,0,0,0,28,0,0,0,0,0,0,30,28,1,0,0,0,0],
-      "events": {"cast":7,"fx":155,"leak":28,"spawn":36,"status":12},
-      "fx": {"appear":40,"beam":17,"disappear":48,"explode":22,"phase":20,"summon":8},
+      "events": {"cast":7,"fx":159,"leak":28,"spawn":36,"status":12},
+      "fx": {"appear":40,"beam":17,"disappear":48,"explode":22,"official":4,"phase":20,"summon":8},
       "snaps": "20dc16df 80e881ec b62876f7 da4a6ade 32ea19ae cc811376 24742616 9dd886c3 6da5af10 6a723a15 33d47a69 3c075c8b 86994056 1b5ef46f ae09d986 031b2a9c ce0a4892 0b04350a 1614ffa5 296b6256"
     },
     "hidden-boss_10-solo": {
@@ -1549,8 +1549,8 @@
       ],
       "enemies": {"enemy_1166_dusbr_2":[22,0,22,0,0],"enemy_1299_ymkilr_2":[4,0,4,0,0],"enemy_2123_dyjsww":[1,0,0,0,0],"enemy_2124_dyjsfg":[1,0,1,0,0]},
       "hooks": [1,6,6000,0,0,0,0,0,0,27,0,0,0,0,1,0,28,27,1,0,0,0,0],
-      "events": {"fx":61,"leak":27,"spawn":34,"status":24},
-      "fx": {"appear":14,"blink":6,"disappear":14,"lpLoss":26,"phase":1},
+      "events": {"fx":87,"leak":27,"spawn":34,"status":24},
+      "fx": {"appear":14,"blink":6,"disappear":14,"lpLoss":26,"official":26,"phase":1},
       "snaps": "2118f4ac d016cd5e 2dcfbed8 bc8f2a10 fc8e3ab8 f7827d65 c4781a50 d00f63c2 1cc8ca46 31fa95c9 11a3e3a4 b895aedd a6cdd511 3899d258 55b6561b 4587007f f9a463fc 00deada4 97d83a10 3d32cd38"
     },
     "boss-boss_17-solo": {

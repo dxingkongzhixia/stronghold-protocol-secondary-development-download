@@ -736,8 +736,8 @@
         "trap_258_rgcssm": [1,0,0,0,0]
       },
       "hooks": [1,27,5100,332,332,837,842,457,62,96,11,13,0,5338,85,19,79,34,1,62,5,0,1],
-      "events": {"atk":358,"bounty":4,"deploy":24,"die":62,"dmg":840,"engage":9,"fx":80,"heal":321,"layer":5,"leak":34,"rate":26,"skill":26,"spawn":97,"status":116},
-      "fx": {"beam":2,"blink":3,"dodge":1,"dp":2,"explode":7,"garrison":5,"lpLoss":22,"revive":1,"shield":2,"shieldBreak":2,"summon":8,"wolfShadow":2,"wolfShadowLost":6,"zone":17},
+      "events": {"atk":358,"bounty":4,"deploy":24,"die":62,"dmg":840,"engage":9,"fx":102,"heal":321,"layer":5,"leak":34,"rate":26,"skill":26,"spawn":97,"status":116},
+      "fx": {"beam":2,"blink":3,"dodge":1,"dp":2,"explode":7,"garrison":5,"lpLoss":22,"official":22,"revive":1,"shield":2,"shieldBreak":2,"summon":8,"wolfShadow":2,"wolfShadowLost":6,"zone":17},
       "snaps": "6d8858bc be060be7 64bdef22 1ea98cf2 977ad809 b7440bde 2555eb6f 287368e4 1c2820af 998e3322 40c75c52 d6e8eb70 ceec9ce0 cb3322d4 0252d921 1627c40d cf75a960"
     },
     "roster-012": {
@@ -3719,8 +3719,8 @@
         "trap_258_rgcssm": [3,0,0,0,35217]
       },
       "hooks": [1,35,6900,152,152,488,529,6094,44,116,12,11,0,9140,68,12,89,63,1,48,3,6,0],
-      "events": {"atk":188,"bounty":2,"deploy":35,"die":53,"dmg":526,"engage":6,"fx":237,"heal":72,"layer":3,"leak":63,"rate":45,"skill":23,"spawn":107,"status":251},
-      "fx": {"aoe":3,"blink":6,"burst":6,"devour":2,"disappear":1,"ember":1,"garrison":1,"garrisonGrant":2,"heal":41,"levitate":7,"logosLexicon":7,"lpLoss":55,"lure":4,"mantraGate":2,"mote":45,"palsy":5,"reweave":1,"shield":42,"summon":5,"telegraph":1},
+      "events": {"atk":188,"bounty":2,"deploy":35,"die":53,"dmg":526,"engage":6,"fx":292,"heal":72,"layer":3,"leak":63,"rate":45,"skill":23,"spawn":107,"status":251},
+      "fx": {"aoe":3,"blink":6,"burst":6,"devour":2,"disappear":1,"ember":1,"garrison":1,"garrisonGrant":2,"heal":41,"levitate":7,"logosLexicon":7,"lpLoss":55,"lure":4,"mantraGate":2,"mote":45,"official":55,"palsy":5,"reweave":1,"shield":42,"summon":5,"telegraph":1},
       "snaps": "cded51ed c6892698 1f204d3c e8efde50 8e371b04 f4a5130d d02350d6 ee47bead 778ec04b 66ecd867 7783c65f ca882a2a 2cc5c9b8 2306093d 20a6c301 a72e4d49 3b7b45f9 f782eea4 a7ad6992 c1b21000 755c9555 103b7007 3c76fe8c"
     },
     "roster-060": {
