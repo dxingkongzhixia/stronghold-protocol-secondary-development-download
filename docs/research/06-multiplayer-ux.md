@@ -200,6 +200,11 @@ A pill next to the exit button shows `NNms`, colored by tier:
 
 [ASSUMED] Colors mint / amber / red. Screenshots show the number in amber/orange at 58–85 ms.
 
+**Our smoothing (2026-12-09):** the heartbeat probes every 4 s, and the pill shows the **median of the last 5 pongs**
+(~20 s) instead of the single latest sample, so one Wi-Fi stall or a background tab waking up no longer flips the
+number or its colour; a real path change still wins within a few heartbeats. The clock-offset estimate keeps using
+each raw RTT, and a reconnect clears the window (`public/js/net.js` `PING_WINDOW` / `medianRtt`).
+
 ### 3.5 Anti-abuse
 
 - **模拟重载时间:** after starting a sim there are 20 s during which ending it blocks starting a new one immediately. [WIKI]

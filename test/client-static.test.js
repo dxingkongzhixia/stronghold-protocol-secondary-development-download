@@ -577,6 +577,56 @@ describe('net.js', () => {
     assert.equal(net.ping, 40);
   });
 
+  test('medianRtt averages the middle pair and never mutates its input', async () => {
+    const { medianRtt } = await mod('net.js');
+    assert.equal(medianRtt([40]), 40);
+    assert.equal(medianRtt([120, 40, 60]), 60);
+    assert.equal(medianRtt([120, 40, 60, 80]), 70);
+    const samples = [90, 10, 50];
+    assert.equal(medianRtt(samples), 50);
+    assert.deepEqual(samples, [90, 10, 50], 'sorted copy, not in place');
+  });
+
+  test('the ping pill shows the median of recent pongs, so one spike does not move it', async () => {
+    const { net, ws, timers } = await onlineNet();
+    const pong = (rtt) => {
+      net.probe();
+      const p = ws().last('ping');
+      timers.advance(rtt);
+      ws().recv({ t: 'pong', c: p.c, s: p.c });
+    };
+    pong(40);
+    pong(40);
+    assert.equal(net.ping, 40);
+    pong(120);                        // one bad sample…
+    assert.equal(net.ping, 40, 'a lone spike is ignored while the window still holds good samples');
+    pong(40);
+    pong(40);
+    assert.equal(net.ping, 40);
+    for (let i = 0; i < 5; i++) pong(120); // …but a real shift wins once it fills the window
+    assert.equal(net.ping, 120);
+  });
+
+  test('a reconnect starts the latency window over', async () => {
+    const { net, ws, timers } = await onlineNet();
+    for (let i = 0; i < 5; i++) {
+      net.probe();
+      const p = ws().last('ping');
+      timers.advance(120);
+      ws().recv({ t: 'pong', c: p.c, s: p.c });
+    }
+    assert.equal(net.ping, 120);
+    net.reconnectNow('凯尔希');
+    ws().open();
+    const hello = ws().last('hello');
+    ws().recv({ t: 'welcome', rid: hello.rid, playerId: 'p_1', token: 'tok-3', name: '凯尔希', serverNow: timers.now() });
+    net.probe();
+    const p = ws().last('ping');
+    timers.advance(60);
+    ws().recv({ t: 'pong', c: p.c, s: p.c });
+    assert.equal(net.ping, 60, 'the old path\'s 120 ms samples do not dilute the new measurement');
+  });
+
   test('silent socket is detected and replaced', async () => {
     const { net, sockets, timers } = await quiet(() => onlineNet());
     await quiet(async () => { timers.advance(20000); });

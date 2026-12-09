@@ -45,6 +45,21 @@ export const HELLO_TIMEOUT_MS = 8000;
 export function randomGuestName() { return t('游客{0}', { 0: Math.floor(1000 + Math.random() * 9000) }); }
 export const PING_INTERVAL_MS = 4000;
 export const DEAD_AFTER_MS = 15000;
+
+/**
+ * How many recent pong samples the displayed latency aggregates. The heartbeat runs every 4 s, so five samples cover
+ * about 20 s: one bad sample (a background tab waking up, a transient Wi-Fi stall) no longer makes the pill jump,
+ * while a real shift in the path still shows within a few heartbeats. The clock offset keeps using the raw RTT.
+ */
+export const PING_WINDOW = 5;
+
+/** Median of a non-empty list of RTT samples (not rounded; the caller rounds for display). */
+export function medianRtt(samples) {
+  const s = [...samples].sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
 /** Minimum gap between two `state.resync` requests: a gap in one channel is answered by the full frame of the next one. */
 export const RESYNC_GAP_MS = 1000;
 export const BACKOFF = Object.freeze({ base: 500, factor: 2, max: 10000, jitter: 0.2 });
@@ -153,7 +168,7 @@ export class Net {
     this.playerId = null;
     this.attempt = 0;          // consecutive failed connection attempts
     this.retryAt = 0;          // epoch ms of the next reconnect attempt (0 = none)
-    this.ping = null;          // last RTT in ms
+    this.ping = null;          // recent RTT in ms (median of the last PING_WINDOW pongs)
     this.lastError = null;     // last NetError relevant to the connection (e.g. hello rejected)
     this.clockOffset = 0;
     this.clockSynced = false;
@@ -173,6 +188,7 @@ export class Net {
     this._helloToken = null;
     this._lastRx = 0;
     this._unansweredSince = null; // time of the oldest ping sent since the last inbound frame
+    this._pingSamples = [];    // recent raw RTTs, newest last (at most PING_WINDOW)
     this._clockSamples = [];   // [{ offset, rtt }]
     // State-delta decoding (shared/stateDelta.js): only ever fed frames a server chose to send this client after its
     // hello named STATE_DELTA_VERSION. A missed frame blocks that channel, and one resync request per RESYNC_GAP_MS
@@ -364,6 +380,7 @@ export class Net {
     }
     this.ws = null;
     this._unansweredSince = null;
+    this._pingSamples = [];    // a new socket is a new path; do not let the old one's samples lag behind
     this._clearTimer('_pingTimer', 'clearInterval');
     this._clearTimer('_helloTimer', 'clearTimeout');
     this._helloRid = null;
@@ -674,7 +691,9 @@ export class Net {
     if (!Number.isFinite(c)) return;
     const rtt = now - c;
     if (!(rtt >= 0 && rtt < 60000)) return;
-    this.ping = Math.round(rtt);
+    this._pingSamples.push(rtt);
+    if (this._pingSamples.length > PING_WINDOW) this._pingSamples.shift();
+    this.ping = Math.round(medianRtt(this._pingSamples));
     if (Number.isFinite(msg.s)) this._addClockSample(msg.s + rtt / 2 - now, rtt);
     this._emit('ping', this.ping);
     this._emit('status', this.snapshot());
