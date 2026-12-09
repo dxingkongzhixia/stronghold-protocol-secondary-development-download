@@ -304,6 +304,7 @@ node tools/check-delivery.mjs --live                  # 加载链顺序 + 缓存
 - **实测（2026-12-08）**：`play:10785` 直连 JS 735 KB/s / 896 KB 主题图 721 KB/s；主域名 JS 314 KB/s / 主题图 419 KB/s（阿里云 3.45 Mbps 出口，432 KB/s 上限）。relay 正常：`asset-mirrors.json` + 头像 200、CORS `*`、45 ms。
 - **原因**：主域名 80/443 把整个游戏（数百个 ES module、美术预载、WebSocket）反代经过阿里云出口；换 origin 后 `play` 的浏览器 / Service Worker 缓存也是冷的。
 - **改法（保留阿里云反代，不取消）**：`shared/origins.js` 的 `OFFICIAL_ORIGIN` 改为 `https://play.strongholdprotocolcsym.top:10785`，新增 `officialRedirectFor(host,path,search,hash)`；`public/js/hostRedirect.js` 在 `index.html` 最前加载，检测到 `strongholdprotocolcsym.top` / `www.` 立即 `location.replace` 到 play（保留 path / query / hash）。主域名仍返回 200 给备案，玩家浏览器不会再去加载慢路径。
+- **冷加载队列**：`main.js preloadArt` 在 CDN / relay 镜像接管美术时跳过 boot slot 队列（`viaMirror`）；换 origin 后所有玩家都是冷缓存，原来的 1 个 slot 会让他们排队，而美术并不走机房上行。本地缓存模式（同源 SW）仍保留队列。
 - **验证**：`test/origins.test.js`（纯函数）+ `lobby` / `admin` 测试；待部署。
 - **仍可继续优化**：`play` 的 nginx 确认启用 HTTP/2；Google Fonts（`fonts.googleapis.com`）在国内可能卡，可考虑自托管/镜像；relay 在镜像列表第一位且实测正常。
 

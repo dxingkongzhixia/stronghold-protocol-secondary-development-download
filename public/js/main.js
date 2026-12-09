@@ -682,7 +682,7 @@ async function preloadArt() {
   // optional instead of returning early (that would silently skip the cache warmer).
   // Pick the CDN mirror first (js/assetMirror.js): it lets the boot preload come from gh-proxy / jsDelivr instead of
   // this box, while a dev origin and a silent mirror leave everything on this server.
-  await ensureAssetMirror();
+  const mirror = await ensureAssetMirror();
   // The local cache has two layers: the Service Worker (intercepts everything, needs HTTPS) and, when it cannot
   // register, the IndexedDB store for the files the game fetches itself (audio, scene bundles). The SW wins.
   setIdbEnabled(idbSupported() && !assetCacheSupported());
@@ -709,7 +709,14 @@ async function preloadArt() {
   // 20 Mbps, so a few simultaneous arrivals saturate it and spike everyone's ping. Only a COLD load queues — a
   // returning visitor whose images are already cached skips the gate entirely.
   let holding = false;
-  if (bootGate.supported && !(await artLikelyCached(urls))) {
+  // A CDN / relay mirror carries the art on its own (unmetered) link, so the game server's ~140 MB uplink is not the
+  // bottleneck and the boot slot — which serialises clients precisely because of that uplink — must not queue them.
+  // After an origin change every visitor is cold (the HTTP / Service Worker cache is per-origin): without this every
+  // cold player would wait behind the previous one for a gate whose resource they are not downloading from here.
+  // The local-cache mode keeps the manifests same-origin (the SW fills `sp-assets`), so its fallback preload still uses
+  // this server and keeps the gate.
+  const viaMirror = !!mirror && !localCacheMode();
+  if (bootGate.supported && !viaMirror && !(await artLikelyCached(urls))) {
     if (sub) { sub.hidden = false; sub.textContent = t('正在申请资源下载通道…'); }
     holding = await acquireBootSlot();
   }
