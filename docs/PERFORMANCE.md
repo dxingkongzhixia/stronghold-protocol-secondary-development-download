@@ -339,6 +339,16 @@ Match 已把 rehearsal 切成时间片，不会让单个回调跑完整场战斗
 - 加 soak：4 个 coop4 房间跑 30 分钟，记录 RSS / 事件循环延迟 / bot 队列。
 - 目标：空闲 <300 MB；4 房 <450 MB；无持续增长。
 
+### 5.4 备战 → 战斗的敌人模型预热（2026-12-09 已做）
+
+**现象**：休整期结束、下一局战斗开始时，新一波敌人的模型要等到开战后才下载/解析，画面先出占位、随后才“长出来”，观感是这一局加载卡而慢。
+
+**实测**（本机 headless Chrome + 真服务器、独立模拟两回合，注入 PerformanceObserver / rAF 采样；`m.private.nextEnemies` 在备战期已经给出下回合阵容）：开战 2 s 后 `assets.spine.stats()` 仍是 `ready 0 / loading 5 / failed 2`——五只敌人的骨架全部在开战瞬间才开始加载，其中两只还失败重试。备战期的棋子只引用了自己的模型，LRU 里没有任何敌方骨架。
+
+**改法**：`public/js/render/app.js` 的 `setPrep` 拿到 `nextEnemies` 后调用新增的 `warmEnemySpines()`：按 `assets.spineEntry(enemyKey)` 解析出模型，`assets.spine.acquire()` → `release()` 只做预热（不画、不碰模拟），骨架留在 LRU 空闲预算（`SPINE_IDLE_BYTES` 48 MB，远大于一回合的模型）。**一次只预热一个**、间隔 150 ms：一次性并发解析 5 个曾在备战期造成 447 ms 长任务，串行后长任务消失。同一阵容不重复预热（签名去重）。
+
+**效果**：开战 2 s 时 `ready 5/5`（第二回合 `9/9`），`loading 0`、`failed 0`；开战前后无 ≥80 ms 长任务、无 ≥80 ms rAF 间隙（改前实测备战期有 447 ms 长任务 + 488 ms 掉帧，改后为 0）。
+
 ---
 
 ## 6. P3：素材层（收益大、周期长）

@@ -157,6 +157,7 @@ import { stepClipBounds } from './spine.js';
 import { loadThree, loadBoardPack, loadScenePack, webgl2Available, boardArtListed } from './board3d/load.js';
 import { BoardScene } from './board3d/scene.js';
 import { layoutPen, penSignature, penZones, nativePenRect, penStage } from './pen.js';
+import { warmPreviewSpines } from './prepWarm.js';
 import { IDENTITY, bossPrepField, tilesToDisp, leaderStand } from './prepfield.js';
 import { pickOnTile, pickBattle, hitTiles } from './pick.js';
 import { promotionsOf } from './promote.js';
@@ -1019,6 +1020,7 @@ export async function createFieldView(host, options = {}) {
     diyPicks = src.diy && typeof src.diy === 'object' ? src.diy : {};
     ownPen = Array.isArray(src.nextEnemies) ? src.nextEnemies : null;
     setPenList(ownPen);
+    warmEnemySpines(ownPen);
     addList(src.hand, 'hand');
     // 规程 keeps equipment in its own 5-slot area (m.private.equipHand) and the official equipment tiles are row 8's
     // five tile_acbag pads (cols 4–8), the same pads 盟约 uses for its temp row; so the equipment is drawn by the board
@@ -1681,6 +1683,40 @@ export async function createFieldView(host, options = {}) {
     const release = sceneHold;
     sceneHold = null;
     if (release) { try { release(); } catch { /* ignore */ } }
+  }
+
+  // ---- next round's skeletons, warmed during prep -------------------------------------------------------------
+  // Every enemy model first seen when its round starts pays its download + skeleton parse at the prep -> battle switch
+  // (a cold `assets.spine` entry per variant, five of them still 'loading' two seconds into the fight on a local run),
+  // which is what reads as "the next battle loads slowly". m.private.nextEnemies already names the round's composition
+  // in prep, so parse those skeletons here, while the board is idle: the battle's UnitViews then find them ready and
+  // show the real model on their first frame. Acquire + release leaves them idle in the LRU (assets.js keeps idle
+  // skeletons under SPINE_IDLE_BYTES, far above a round's worth); no model is drawn and nothing touches the simulation.
+  let warmPenSig = '';
+  let warmPenTimer = null;
+
+  /** Warm the enemy skeletons of a nextEnemies preview list (own prep). Display only: errors are ignored. */
+  function warmEnemySpines(list) {
+    const keys = [];
+    for (const e of Array.isArray(list) ? list : []) {
+      const k = e && typeof e.enemyKey === 'string' ? e.enemyKey : '';
+      if (k && !keys.includes(k)) keys.push(k);
+    }
+    if (!keys.length) return;
+    const sig = keys.slice().sort().join('|');
+    if (sig === warmPenSig) return;
+    warmPenSig = sig;
+    if (warmPenTimer) { clearTimeout(warmPenTimer); warmPenTimer = null; }
+    warmPenTimer = setTimeout(() => {
+      warmPenTimer = null;
+      if (destroyed) return;
+      warmPreviewSpines(list, {
+        spineEntry: (id) => assets.spineEntry?.(id),
+        acquire: (entry) => assets.spine.acquire(entry),
+        release: (entry) => assets.spine.release(entry),
+        alive: () => !destroyed,
+      });
+    }, 500);
   }
 
   function enterBattle(meta) {
