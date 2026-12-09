@@ -9,13 +9,13 @@
 > 功能细节与每次改动的来龙去脉见 [`docs/MATCHMAKING.md`](MATCHMAKING.md)（§1–§50）。
 > 按问题查文档见 [`docs/QUERY-INDEX.md`](QUERY-INDEX.md)。
 
-## 0. 当前状态（2026-12-04）
+## 0. 当前状态（2026-12-09）
 
 | 项 | 值 |
 |---|---|
 | HEAD | 以 store 的 `git log -1` 为准（本页随文档重构一起更新；工作树应干净） |
 | 版本 | `0.4.0`（`package.json` / README 徽章 / `APP_VERSION` 一致；`test/docs-facts.test.js` 把关） |
-| 生产 | build **`cea7d84f0dd0`**（2026-12-04 13:34 重启；`/healthz` == 磁盘 `computeBuildTag()`） |
+| 生产 | build **`5c709cc5325f`**（2026-12-09 12:38 重启，`d8dbfd93b`；`/healthz` == 磁盘 `computeBuildTag()`） |
 | 中继 / GitHub / Gitee | 中继与 GitHub `master` 同源；Gitee 是 code-only 快照 |
 | 测试 | `npm test` 全量绿（数量见输出，不写死）；`npm run test:fast` ≤2 分钟；`npm run test:browser:smoke` 无需素材常开；CI 会跑**完整** golden |
 | 本轮主题 | 规程 boss / 护卫敌人 PRTS 修正、主题包、showtag、选中范围斜纹、设置分类与搜索、测试系统（golden 全量 CI / 快速档 / lint 预算 203）；随后：bosshp 86 s 用例改为确定性构造（1.8 s）、CI browser smoke job、`test/studio/` 安全与上传校验单测 |
@@ -61,9 +61,11 @@
 
 ## 3. 当前状态（2026-12-05 · 规程 V3_1_1 修复上线后实测）
 
+> **2026-12-09 部署说明**：`ec4ec4e18..d8dbfd93b` 的全部运行时改动已随 build **`5c709cc5325f`** 上线（含 TD-1/4/5/9、TD-6 前三批、元素爆发音效、加载慢修复）。下表 12-07 / 12-08 各行标「**未部署**」的**已完成项**因此均已上线；标「暂停 / 剩余」的仍是未做的工作，不是未部署。
+
 | 项 | 值 |
 |---|---|
-| 2026-12-08 域名切换后加载慢（**未部署**） | 主域名 80/443 阿里云反代整个游戏，实测 314–419 KB/s（阿里云 3.45 Mbps 上限），play 直连 721–735 KB/s；换 origin 后浏览器/SW 缓存也是冷的。保留反代：`OFFICIAL_ORIGIN` 改为 play，新增 `officialRedirectFor`；`public/js/hostRedirect.js` 在 index 最前检测主域名/www 立即跳 play（保留 path/query/hash），主域名仍返回 200 给备案。详见 §9。 |
+| 2026-12-09 域名切换后加载慢修复（**已部署**，build `5c709cc5325f`） | 主域名 80/443 阿里云反代整个游戏，实测 314–419 KB/s（阿里云 3.45 Mbps 上限），play 直连 721–735 KB/s；换 origin 后浏览器/SW 缓存也是冷的。保留反代：`OFFICIAL_ORIGIN` 改为 play，新增 `officialRedirectFor`；`public/js/hostRedirect.js` 在 index 最前检测主域名/www 立即跳 play（保留 path/query/hash），主域名仍返回 200 给备案。另在镜像接管预载时跳过 boot-slot 队列（`main.js`，冷缓存不再单槽排队）。详见 §9 与 [`DEPLOYS.md`](DEPLOYS.md)。 |
 | 2026-12-07 官方化尾巴暂停（**未部署**） | 按业主决定，TD-2 剩余 38 行、TD-3 剩余 10 行、TD-6 剩余逐 buff 音效映射暂停；已完成 TD-1/4/5/9 与 TD-6 前三批。原因：剩余多为外观细节或需逐 buff 手工映射；TD-7/8 被上游/客户端数据阻塞。恢复方法见 `docs/research/18-tech-debt.md` §0/§3。 |
 | 2026-12-07 技术债：逐效果音效第一/二/三批（TD-6，**未部署**） | 基础设施：`BUFF_AUDIO`（客户端 `audioSignal` → `sfx.battle` cue）、`AudioManager.buffCue`、`buffAudio` 模拟 fx 类型（`a: none`，仅音频）。第一批：流形假死 `mlyss_wtrman_t_1[fakedeath]` → `mlyssFakeDeath`，击杀替代通用 token 死亡音。第二批：止颂 S3 `lessng_s3_normal_audio` → `lessngS3`（仅无异常状态时）、银灰 S2 `svash2_s_2[hit]` → `svash2S2Hit`、图卡 S3 `tocka_s3_trigger_start_audio` → `tockaS3`。第三批（AA2 代理抓取）：寒芒克洛斯 S2 暖机 `kroos_s_2[warmed]` → `kroosS2Warmed`（40 层时）、伺夜狼群假死 `vigil_wolf_t_1[fakedeath]` → `vigilWolfFakeDeath`（仅击杀，叠在狼自身死亡音上）。清单增量补录并重算 hash/files/bytes。其余 1956 个模板信号 / 537 个 buff bank 仍需逐 buff 建立 sim key → 模板 → bank 映射。 |
 | 2026-12-07 技术债：状态图标（TD-5，**未部署**） | 结论：客户端没有单位头顶状态行；官方是顶部 `btn_check_buff` + `autochess_hud_buff_dialog`（`buff_icon_bg` 底板 + 7 类 `buff_icon_hub` 分类徽章 + 名称/描述），单位控制状态只靠官方状态特效。已移除项目自绘的头顶图标行和右侧效果列；顶部新增增益按钮，点开官方对话框列出 `m.private.effects`（band → `icon_band_skill`、team → `icon_team_buff`、机变/garrison → `icon_specific_char`、item/其他 → `icon_player_buff`），用官方底板 + 名称/描述。`statusIconKey` 仅保留给 `blocked` 标记。 |
@@ -298,14 +300,14 @@ node tools/check-delivery.mjs --live                  # 加载链顺序 + 缓存
 
 ## 9. 已知问题 / 待办
 
-**2026-12-08 域名切换后加载慢（已改，未上线）**
+**2026-12-08 域名切换后加载慢（已上线，build `5c709cc5325f`）**
 
 - **现象**：主域名 `strongholdprotocolcsym.top`（阿里云 80/443 反代）打开游戏很慢；玩家改用 `play.strongholdprotocolcsym.top:10785` 后正常。
 - **实测（2026-12-08）**：`play:10785` 直连 JS 735 KB/s / 896 KB 主题图 721 KB/s；主域名 JS 314 KB/s / 主题图 419 KB/s（阿里云 3.45 Mbps 出口，432 KB/s 上限）。relay 正常：`asset-mirrors.json` + 头像 200、CORS `*`、45 ms。
 - **原因**：主域名 80/443 把整个游戏（数百个 ES module、美术预载、WebSocket）反代经过阿里云出口；换 origin 后 `play` 的浏览器 / Service Worker 缓存也是冷的。
 - **改法（保留阿里云反代，不取消）**：`shared/origins.js` 的 `OFFICIAL_ORIGIN` 改为 `https://play.strongholdprotocolcsym.top:10785`，新增 `officialRedirectFor(host,path,search,hash)`；`public/js/hostRedirect.js` 在 `index.html` 最前加载，检测到 `strongholdprotocolcsym.top` / `www.` 立即 `location.replace` 到 play（保留 path / query / hash）。主域名仍返回 200 给备案，玩家浏览器不会再去加载慢路径。
 - **冷加载队列**：`main.js preloadArt` 在 CDN / relay 镜像接管美术时跳过 boot slot 队列（`viaMirror`）；换 origin 后所有玩家都是冷缓存，原来的 1 个 slot 会让他们排队，而美术并不走机房上行。本地缓存模式（同源 SW）仍保留队列。
-- **验证**：`test/origins.test.js`（纯函数）+ `lobby` / `admin` 测试；待部署。
+- **验证**：`test/origins.test.js`（纯函数）+ `lobby` / `admin` 测试；2026-12-09 12:38 已随 `d8dbfd93b` 部署，公网 `/healthz` build `5c709cc5325f` == 磁盘，主域名走跳转脚本、`/healthz` 仍 200。
 - **仍可继续优化**：`play` 的 nginx 确认启用 HTTP/2；Google Fonts（`fonts.googleapis.com`）在国内可能卡，可考虑自托管/镜像；relay 在镜像列表第一位且实测正常。
 
 
