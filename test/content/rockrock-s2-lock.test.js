@@ -257,10 +257,12 @@ for (const [id, moduleId] of [['chess_char_2_10_a', undefined], ['chess_char_2_1
       h.runUntil(() => h.b.time >= 15.1, 20);
       approx(u.findBuff('rockr:rock').stacks, 1);
       approx(u.findBuff('rockr:rock').mods.atkPct, t.atk);
+      assert.equal(u.findBuff('rockr:max'), null, 'the cap visual stays off below the cap');
       u.skill.stop();
       assert.deepEqual(u.liveRangeGrid, raw.rangeGrid);
       h.runUntil(() => h.b.time >= t.interval * (t.max_stack_cnt + 1), 80);
       assert.equal(u.findBuff('rockr:rock').stacks, t.max_stack_cnt);
+      assert.ok(u.findBuff('rockr:max'), 'the client rockr_t_1[effect_1] layer at the cap');
       done(h);
     }
   });

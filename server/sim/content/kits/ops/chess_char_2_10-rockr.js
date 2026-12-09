@@ -98,6 +98,11 @@ export default {
           if ((cur ? cur.stacks : 0) === n) return;
           if (n > 0) battle.addBuff(unit, { key: 'rockr:rock', mods: { atkPct: v }, stacks: n, maxStacks: max, tags: ['talent'] });
           else battle.removeBuff(unit, 'rockr:rock');
+          // Client rockr_t_1: the base `[atk]` buff carries no effect; only at the stack cap does it add the derived
+          // `rockr_t_1[effect_1]` (loop rockr_buff_01). An inert marker says "at the cap" for the display list.
+          const atMax = (unit.findBuff('rockr:rock')?.stacks ?? 0) >= max;
+          if (atMax && !unit.findBuff('rockr:max')) battle.addBuff(unit, { key: 'rockr:max', tags: ['talent'] });
+          else if (!atMax && unit.findBuff('rockr:max')) battle.removeBuff(unit, 'rockr:max');
         }, { owner: unit });
       } }],
     };

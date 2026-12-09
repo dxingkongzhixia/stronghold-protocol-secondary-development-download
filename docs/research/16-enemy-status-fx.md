@@ -704,6 +704,24 @@ guard refuses, and the element cues were merged into the otherwise unchanged man
 had downloaded but the manifest does not reference were removed again. The **gauge fill** (element hit) itself has no
 official cue in `audio_data.json` (only the burst does), so it stays silent.
 
+### 2.38 官方化尾巴恢复：洛洛 / 夕 的层数视觉、琳琅诗怀雅复活、寒芒克洛斯暴击 (2026-12-09)
+
+Owner resumed the officialisation tail (docs/research/18-tech-debt.md §0). Four TD-2 rows now have their client signal,
+re-read from `config/buff_template_holder.ab` (UnityPy `_templates`, the §2.35 method):
+
+| unit | client row | template evidence | sim |
+|---|---|---|---|
+| 洛洛 `rockr_t_1` | `rockr_buff_01` | `CreateBuff rockr_t_1[atk]` (ATK modifier, INFINITY, **no fx**) → `FilterByBuffStackCount` (`_stackCountKey = max_stack_cnt`, EQUALS) → `CreateBuff rockr_t_1[effect_1]` (`fx = rockr_buff_01`, INFINITY, derived) | `rockr:rock` keeps the ATK stacks; a new inert marker `rockr:max` exists only at the cap → `EXTRA_STATUS_LOOPS['rockr:max'] = ['rockr_buff_01']` |
+| 夕 `dusk_t_1` | `dusk_buff_03_start` / `_02` | `CreateBuff dusk_t_1[atk]` (fx `dusk_buff_03_start`, INFINITY) → `FilterByBuffStackCount` (`max_stack_cnt`, EQUALS) → `CreateBuff dusk_t_1[effect]` (fx `dusk_buff_03_start_02`, INFINITY) | kit's 化境 `dusk:realm` stacks → base loop; marker `dusk:realmMax` at the cap → the `_02` layer |
+| 琳琅诗怀雅 `swire2_t_2` | `swire2_buff_02_start` | event 82 (`ConsumeTrySetHpZeroModifier`) → `CreateBuff swire2_t_2[heal][eff_buff]` (fx `swire2_buff_02_start`, LIMITED) | 破财消灾's paid save plays `fx('official', { officialKey: 'swire2_buff_02_start' })` beside the generic revive |
+| 寒芒克洛斯 `kroos2_t_1[critical]` | `kroos2_attack_hit_02` | event 14 → `Dice` + `AtkScaleUp` → `CreateBuff stun` + `CreateBuff kroos_t_1[critical_effect]` on the **target** (fx `kroos2_attack_hit_02`, LIMITED) | 中的's crit branch plays the same official key on the target; the attack rows keep riding TalentFx's `extraAttack` |
+
+The two loops ride the existing display whitelist (`shared/constants.js` `FX_BUFF_KEYS` + `skills.js` `EXTRA_STATUS_LOOPS`),
+the markers carry no modifiers and no persistence (both talents reset on redeploy). The two one-shots are sim `official`
+events, so the golden moved only `events.fx` / `fx.official` (roster 3 scenarios, bonds 4): attributed with
+`npm run golden:attrib -- --paths server/sim` (baseline matched with the change reverted; HEAD corpus mismatched with it),
+then regenerated in its own commit. `public/js/render/fx/official.js` was rebuilt (the new keys are now referenced).
+
 ## 3. Verification
 
 - `node tools/vfx-skill-coverage.mjs`: enemy skills **87 planned / 0 unmapped**; the 14 keys are all placed.

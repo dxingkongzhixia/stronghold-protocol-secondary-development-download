@@ -28,6 +28,7 @@ test('破财消灾 doubles within one deployment and restarts at 5 DP after a re
   const { h, u, ps } = field();
   assert.equal(lethal(h, u, ps), 5, 'first save: 5 DP');
   assert.ok(u.alive && Math.abs(u.hp - u.s.maxHp * 0.8) < 1e-6, 'back to 80 % HP (hp_ratio at full potential)');
+  assert.ok(h.eventsOf('fx').some((f) => f[1] === 'official' && f[4]?.officialKey === 'swire2_buff_02_start'), 'the client save effect');
   assert.equal(lethal(h, u, ps), 10, 'second save of the same deployment: doubled');
   h.b.retreat(u);
   assert.ok(!u.alive);

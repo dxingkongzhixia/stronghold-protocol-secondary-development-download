@@ -1459,6 +1459,13 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'humus:recycle': Object.freeze(['humus_buff_03']),
   // 水月's slow aura on the enemies in range (mizuki_t_2, AuraAbility `on: targets`)
   'mizuki:slow:': Object.freeze(['mizuki_buff_01']),
+  // 夕's 化境 kill stacks: the client's dusk_t_1[atk] buff wears dusk_buff_03_start; at the stack cap it adds
+  // dusk_t_1[effect] (dusk_buff_03_start_02) — the marker only exists while the stacks are at the cap
+  'dusk:realm': Object.freeze(['dusk_buff_03_start']),
+  'dusk:realmMax': Object.freeze(['dusk_buff_03_start_02']),
+  // 洛洛's talent-1 ATK ramp: the client's rockr_t_1[atk] buff has no effect; only the cap adds the derived
+  // rockr_t_1[effect_1] (rockr_buff_01) — the marker only exists at the cap
+  'rockr:max': Object.freeze(['rockr_buff_01']),
   // 余's self buff while blocking (yu_t_1[self], BuffToOwnerDuringAbility ON_OWNER_BLOCKEE_CHANGED)
   'yu:t1': Object.freeze(['yu_talent_01']),
   // 浊心斯卡蒂's 海嗣 (seaborn) talent skadi2_t_2: the eye loop on the abyssal allies inside the seaborn's range

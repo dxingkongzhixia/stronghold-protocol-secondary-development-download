@@ -69,10 +69,15 @@ export default {
       skill: { kind: 'charges', attack: { atkScale: num(bb.atk_scale, 1), splashRadius: DUSK_SPLASH_RADIUS } },
       talents: [
         { install(battle, unit) { // 化境
+          const max = Math.max(1, num(t0.max_stack_cnt, 15));
           battle.on('kill', (c) => {
             const k = c.killer;
             if (!k || c.victim.side !== 'enemy' || !(k === unit || (k.kind === 'token' && k.ownerUnit === unit)) || !on(unit)) return;
-            battle.addBuff(unit, { key: 'dusk:realm', refresh: 'stack', maxStacks: Math.max(1, num(t0.max_stack_cnt, 15)), mods: { atkPct: num(t0.atk) } });
+            battle.addBuff(unit, { key: 'dusk:realm', refresh: 'stack', maxStacks: max, mods: { atkPct: num(t0.atk) } });
+            // Client dusk_t_1: the base `[atk]` buff wears dusk_buff_03_start; when its stack count reaches the cap it
+            // adds `dusk_t_1[effect]` (dusk_buff_03_start_02). The marker is the cap layer for the display list.
+            const atMax = (unit.findBuff('dusk:realm')?.stacks ?? 0) >= max;
+            if (atMax && !unit.findBuff('dusk:realmMax')) battle.addBuff(unit, { key: 'dusk:realmMax', tags: ['talent'] });
           }, { owner: unit });
         } },
         { install(battle, unit) { // 点睛

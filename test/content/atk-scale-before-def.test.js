@@ -74,6 +74,7 @@ test('寒芒克洛丝 中的: atk_scale is this attack\'s ATK, before DEF', (t) 
   forceProc(h);
   const scale = unit.def.talents[0].bb.atk_scale; // post-潜能 (data/chess.json stores the max-potential number)
   assertPreDef('kroos2', strike(h, unit, enemy), scale);
+  assert.ok(h.eventsOf('fx').some((f) => f[1] === 'official' && f[4]?.officialKey === 'kroos2_attack_hit_02'), 'the client critical spark');
   finish(h);
 });
 

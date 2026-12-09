@@ -595,6 +595,14 @@ test('夕 S1: next attack 180 % ATK with an expanded splash; T2 点睛 summons �
   const atk0 = u.s.atk;
   h.b.dealDamage(tok, e2, { amount: 1e9, type: 'true' });
   approx(u.s.atk, atk0 * (1 + t0.atk) / (1 + (u.findBuff('dusk:realm').stacks - 1) * t0.atk), 1e-6, '化境 via 小自在');
+  assert.equal(u.findBuff('dusk:realmMax'), null, 'the cap layer stays off below the cap');
+  const cap = Math.max(1, Number(t0.max_stack_cnt));
+  for (let i = 1; i < cap; i++) {
+    h.spawn('enemy_dummy', { pos: [10, 6] });
+    h.b.dealDamage(u, h.b.enemies.at(-1), { amount: 1e9, type: 'true' });
+  }
+  assert.equal(u.findBuff('dusk:realm').stacks, cap);
+  assert.ok(u.findBuff('dusk:realmMax'), 'the client dusk_t_1[effect] layer at the cap');
   h.run(t1['attack@tokenduration']);
   assert.equal(tok.alive, false, 'expires');
   clean(h);

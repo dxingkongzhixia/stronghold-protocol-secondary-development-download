@@ -232,6 +232,9 @@ export default {
             ctx.prevented = true;
             unit.hp = Math.max(1, unit.s.maxHp * num(t1.hp_ratio, 0.7));
             fx(battle, 'revive', unit, { cost });
+            // Client swire2_t_2 (event 82, the TrySetHpZeroModifier consumer = the paid save): it creates
+            // `swire2_t_2[heal][eff_buff]` whose effect is swire2_buff_02_start (docs/research/18-tech-debt.md TD-2).
+            fx(battle, 'official', unit, { officialKey: 'swire2_buff_02_start' });
           }, { owner: unit });
         } },
       ],

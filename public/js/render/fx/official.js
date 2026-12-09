@@ -114,6 +114,7 @@ export const FX_OFFICIAL = Object.freeze({
     kinds: [
       "coin",
       "explode",
+      "official",
       "revive",
       "summon"
     ],
