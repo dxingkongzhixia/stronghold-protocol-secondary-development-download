@@ -625,11 +625,11 @@ export class UnitView {
     const fx = fxAtlas();
     this.aura = null;
     if (this.golden) {
-      // 精锐 aura: a warm glow behind the model plus a gold ring on the ground (a single additive glow washed out on the
-      // bright sand boards — the owner could not see it, 2026-12-10)
+      // 精锐 ground effect, as the official client shows it (owner's reference clip, 2026-12-10): a soft gold pool on
+      // the ground under the feet with a brighter rim and a few twinkling sparks — not a vertical halo over the model.
       this.aura = new P.Sprite(fx.tex.glow);
-      this.aura.anchor.set(0.5, 0.62);
-      this.aura.tint = 0xffc94a;
+      this.aura.anchor.set(0.5, 0.5);
+      this.aura.tint = 0xffcf5a;
       this.aura.blendMode = P.BLEND_MODES.ADD;
       this.root.addChild(this.aura);
       this.auraRing = new P.Sprite(fx.tex.ring);
@@ -637,6 +637,14 @@ export class UnitView {
       this.auraRing.tint = 0xffc94a;
       this.auraRing.blendMode = P.BLEND_MODES.ADD;
       this.root.addChild(this.auraRing);
+      this.auraSparks = [[-0.34, -0.12], [0.32, -0.3], [0.12, -0.52], [-0.18, -0.6]].map(([sx, sy], i) => {
+        const sp = new P.Sprite(fx.tex.glow);
+        sp.anchor.set(0.5);
+        sp.tint = 0xfff0b0;
+        sp.blendMode = P.BLEND_MODES.ADD;
+        this.root.addChild(sp);
+        return { sp, sx, sy, ph: i * 1.7 };
+      });
     }
     this.body = new P.Container();
     this.root.addChild(this.body);
@@ -2323,15 +2331,21 @@ export class UnitView {
       this.facingArrow.alpha = 0.9 * alpha;
     } else if (this.facingArrow) this.facingArrow.visible = false;
 
-    // elite aura
+    // elite aura: ground pool + rim + sparks (flattened for the board's perspective)
     if (this.aura) {
-      const k = 0.5 + 0.16 * Math.sin(t * 2.2 + this.bob);
-      this.aura.alpha = k;
-      this.aura.scale.set((s * 1.5) / 128, (s * 2.1) / 128);
+      this.aura.alpha = 0.5 + 0.1 * Math.sin(t * 2.2 + this.bob);
+      this.aura.scale.set((s * 1.15) / 128, (s * 0.55) / 128);
     }
     if (this.auraRing) {
-      this.auraRing.alpha = 0.42 + 0.18 * Math.sin(t * 1.7 + this.bob);
-      this.auraRing.scale.set((s * 1.25) / 128);
+      this.auraRing.alpha = 0.4 + 0.12 * Math.sin(t * 1.7 + this.bob);
+      this.auraRing.scale.set((s * 1.05) / 128, (s * 0.5) / 128);
+    }
+    if (this.auraSparks) {
+      for (const k of this.auraSparks) {
+        k.sp.alpha = Math.max(0, Math.sin(t * 2.4 + k.ph)) ** 2 * 0.85;
+        k.sp.position.set(k.sx * s, k.sy * s);
+        k.sp.scale.set((s * 0.13) / 128);
+      }
     }
 
     // keep the original short-circuit: many views never build an actor (prep chips, diamonds, tests), so the model
