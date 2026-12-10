@@ -455,6 +455,7 @@ export async function createFieldView(host, options = {}) {
   let ownPen = null;          // the own m.private.nextEnemies (fallback composition of a scouted teammate's pen)
   let startDeployIds = null;   // the battle's initial units: their deploy events are not a deployment (no pillar)
   let startDeployUntil = 0;
+  let battleFirstFrame = false;
   let standInList = [];       // the own m.private.standIns (0.2.0 补位): pieces of these chess draw the stand-in
   let diyPicks = {};          // the own m.private.diy (0.2.0 自选编队): pieces of these DIY slots draw the operator
   let camBeforePen = null;    // { kind, opts } the camera the pen returns to
@@ -1748,7 +1749,8 @@ export async function createFieldView(host, options = {}) {
     endDragVisual(false);
     cancelReplay();  // the round start's replay is a prep-board thing: none of it reaches a battle (or a scouted board)
     clearViews();
-    startDeployIds = null;
+    startDeployIds = new Set();
+    battleFirstFrame = true;
     startDeployUntil = performance.now() + 1500;
     // prep -> battle: the units that were already standing keep their alpha. Their views are rebuilt for the battle, and
     // a fresh view starts at `fadeIn = 0` (units.js: 0 -> 1 over 0.25 s), which made the whole field flash out and fade
@@ -1890,6 +1892,9 @@ export async function createFieldView(host, options = {}) {
       case 'spawn': {
         const info = addInfo(e[1]);
         if (!info) break;
+        // the initial units' spawn+deploy arrive in the first event batch; remember them so their deploy is not a
+        // "new deployment" (see the deploy case). Later purchases/summons fall outside the start window.
+        if (info.side === 'ally' && info.kind !== 'device' && performance.now() < startDeployUntil) startDeployIds.add(info.id);
         gone.delete(info.id);
         const reused = views.get(info.id);   // a 重生 / a second life keeps the view: re-seed its attack pacing (#729)
         const v = battleView(info.id);
@@ -1913,7 +1918,7 @@ export async function createFieldView(host, options = {}) {
           // The battle's own initial deploys arrive with the first snapshot: those units were already standing in prep,
           // so the official client neither restarts their Start clip nor drops a deploy pillar. A purchase / summon
           // arriving later still plays both.
-          const quiet = v.info?.side === 'ally' && performance.now() < startDeployUntil && (startDeployIds?.has(v.id) ?? false);
+          const quiet = v.info?.side === 'ally' && performance.now() < startDeployUntil && !!startDeployIds?.has(v.id);
           if (!quiet) v.onDeploy?.();
           if (v.info?.kind !== 'device' && !wiring.deploy(v) && !quiet) fx.deploy(v);
         }
@@ -2081,8 +2086,11 @@ export async function createFieldView(host, options = {}) {
     interp.sample(renderT, sample);
     // the first battle snapshot: every unit on it was already standing (prep), so none of them fades in; units that
     // join later (a purchase, a summon) still do
-    const firstBattleFrame = sample.size > 0 && !startDeployIds;
-    if (firstBattleFrame) startDeployIds = new Set(sample.keys());
+    const entryFrame = battleFirstFrame && sample.size > 0;
+    if (entryFrame) {
+      for (const id of sample.keys()) startDeployIds.add(id);
+      battleFirstFrame = false;
+    }
     for (const [id, s] of sample) {
       let v = views.get(id);
       if (!v && gone.has(id)) {
@@ -2091,7 +2099,7 @@ export async function createFieldView(host, options = {}) {
       }
       if (!v) v = battleView(id) || createUnknown(id, s);
       if (!v) continue;
-      if (!v._seen) { v._seen = true; v.fadeIn = firstBattleFrame ? 1 : 0; }
+      if (!v._seen) { v._seen = true; v.fadeIn = entryFrame ? 1 : 0; }
       syncView(v, presentation.sample(s), renderT);
     }
     // knocked-out operators waiting to redeploy (b.snap `down`, user playtest #4 item 9): their view stays on the
