@@ -3,9 +3,19 @@
 // docs/PERFORMANCE.md §5.4.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { warmPreviewSpines } from '../../public/js/render/prepWarm.js';
+import { warmPreviewSpines, carriedBattleIds } from '../../public/js/render/prepWarm.js';
 
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
+
+test('carriedBattleIds pairs prep piece uids with the battle unit ids', () => {
+  assert.deepEqual([...carriedBattleIds(new Set([11, 12]), [
+    { id: 1, uid: 11 }, { id: 2, uid: 12 }, { id: 3 }, { id: 4, uid: 99 },
+  ])].sort(), [1, 2], 'id is the sim sequence, uid the piece');
+  assert.equal(carriedBattleIds(new Set([11]), [{ id: 1 }]), null, 'no match');
+  assert.equal(carriedBattleIds(new Set(), [{ id: 1, uid: 11 }]), null, 'nothing stood in prep');
+  assert.equal(carriedBattleIds(null, [{ id: 1, uid: 11 }]), null);
+  assert.equal(carriedBattleIds(new Set([11]), null), null);
+});
 
 test('dedupes enemy keys and skeletons, one model per turn', async () => {
   const tasks = [];

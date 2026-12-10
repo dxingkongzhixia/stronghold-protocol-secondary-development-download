@@ -157,7 +157,7 @@ import { stepClipBounds } from './spine.js';
 import { loadThree, loadBoardPack, loadScenePack, webgl2Available, boardArtListed } from './board3d/load.js';
 import { BoardScene } from './board3d/scene.js';
 import { layoutPen, penSignature, penZones, nativePenRect, penStage } from './pen.js';
-import { warmPreviewSpines } from './prepWarm.js';
+import { warmPreviewSpines, carriedBattleIds } from './prepWarm.js';
 import { IDENTITY, bossPrepField, tilesToDisp, leaderStand } from './prepfield.js';
 import { pickOnTile, pickBattle, hitTiles } from './pick.js';
 import { promotionsOf } from './promote.js';
@@ -453,7 +453,8 @@ export async function createFieldView(host, options = {}) {
   let penHidden = true;       // the pen's figures show with the prep and pen cameras (setPenHidden, view.js penShown)
   let penList = null;
   let ownPen = null;          // the own m.private.nextEnemies (fallback composition of a scouted teammate's pen)
-  let carriedFadeIds = null;  // uids already standing in prep: their first battle view skips the 0.25 s fade-in
+  let carriedFadeIds = null;  // battle ids already standing in prep: their first view skips the 0.25 s fade-in
+  let carriedUids = null;     // the prep piece uids that carry over (kept until the battle's unit meta arrives)
   let standInList = [];       // the own m.private.standIns (0.2.0 补位): pieces of these chess draw the stand-in
   let diyPicks = {};          // the own m.private.diy (0.2.0 自选编队): pieces of these DIY slots draw the operator
   let camBeforePen = null;    // { kind, opts } the camera the pen returns to
@@ -1019,6 +1020,7 @@ export async function createFieldView(host, options = {}) {
     prepRegionId = typeof o.regionId === 'string' ? o.regionId : null;
     standInList = Array.isArray(src.standIns) ? src.standIns.filter((x) => typeof x === 'string') : [];
     diyPicks = src.diy && typeof src.diy === 'object' ? src.diy : {};
+    carriedUids = null; // a new prep decides what carries into the next battle
     ownPen = Array.isArray(src.nextEnemies) ? src.nextEnemies : null;
     setPenList(ownPen);
     warmEnemySpines(ownPen);
@@ -1730,9 +1732,10 @@ export async function createFieldView(host, options = {}) {
     clearViews();
     // prep -> battle: the units that were already standing keep their alpha. Their views are rebuilt for the battle, and
     // a fresh view starts at `fadeIn = 0` (units.js: 0 -> 1 over 0.25 s), which made the whole field flash out and fade
-    // back in on every round start (screen recording, 2026-12-10: ~0.3 s of ghost-transparent operators). A unit that
-    // really joins later (a purchase, a summon) still fades in normally.
-    carriedFadeIds = !meta.prep && prepPieces.length ? new Set(prepPieces.map((p) => p.uid)) : null;
+    // back in on every round start (screen recording, 2026-12-10: ~0.3 s of ghost-transparent operators). The battle's
+    // unit ids are the sim's own sequence (`u.id`), not the prep piece uids, so match by `uid` and remember the ids.
+    // A unit that really joins later (a purchase, a summon) still fades in normally.
+    if (!meta.prep && prepPieces.length) carriedUids = new Set(prepPieces.map((p) => p.uid));
     if (prepPieces.length) promoBase = prepPieces;
     prepPieces = [];
     prepMapChars = [];
@@ -1762,6 +1765,9 @@ export async function createFieldView(host, options = {}) {
     tiles.setBattleRect(rect);
     board3d?.setBattleRect(rect);
     for (const u of Array.isArray(meta.units) ? meta.units : []) addInfo(u);
+    // the battle's ids of the units that stood in prep (u.uid = the prep piece uid): their first view skips the fade
+    carriedFadeIds = carriedBattleIds(carriedUids, meta.units);
+    if (carriedFadeIds) carriedUids = null;
     // the official effects of this battle's units load now (the prep → battle switch), the board's heights for their
     // depth-tested materials
     if (ofx.active && !battleMeta.prep) {
