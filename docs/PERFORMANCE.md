@@ -355,7 +355,7 @@ Match 已把 rehearsal 切成时间片，不会让单个回调跑完整场战斗
 
 **第二次尝试（已放弃）**：曾把备战棋子视图保留到战斗模型就绪（`retiredViews`），但本地迭代显示：当战斗的 `meta.units` 晚到/为空时，替身会在 1 s 后消失，反而更糟；最终没有采用，代码回到 `clearViews()`。
 
-**最终修正（同日 14:xx，现场录屏 142144 复核）**：官方客户端在开战时**没有**任何部署/转场特效——查了本地客户端的 fx 索引（无 `battle_start` / `combat_start` 类转场 prefab）和 HUD 资源（只有 `hudPanel/bg_battle`、`roundStartDialog/*`，即回合开始横幅），所以开战应是“直接切换 + 作战开始横幅”。我们闪的根因在模拟的初始事件：`Battle._deploy` 给每个初始单位发 `deploy` 事件，渲染层把它当成新部署——`UnitView.onDeploy()` 把 `fadeIn` 重置为 0（于是又淡入一次），`fx.deploy` 再播一次落地光柱。修法：第一帧战斗快照记下初始单位 id（`startDeployIds`，1.5 s 窗口），这些单位的 `deploy` 事件只保留官方部署天赋（`wiring.deploy`），跳过 `onDeploy` 与 `fx.deploy`；第一帧的所有视图直接 `fadeIn = 1`。之后购买/召唤/再部署仍正常播出。
+**最终修正（同日 14:xx，现场录屏 142144 复核）**：官方客户端在开战时**没有**任何部署/转场特效——查了本地客户端的 fx 索引（无 `battle_start` / `combat_start` 类转场 prefab）和 HUD 资源（只有 `hudPanel/bg_battle`、`roundStartDialog/*`，即回合开始横幅），所以开战应是“直接切换 + 作战开始横幅”。我们闪的根因在模拟的初始事件：`Battle._deploy` 给每个初始单位发 `deploy` 事件，渲染层把它当成新部署——`UnitView.onDeploy()` 把 `fadeIn` 重置为 0（于是又淡入一次），`fx.deploy` 再播一次落地光柱。修法：第一帧战斗快照记下初始单位 id（`startDeployIds`，1.5 s 窗口），这些单位的 `deploy` 事件只保留官方部署天赋（`wiring.deploy`），跳过 `onDeploy` 与 `fx.deploy`；第一帧的所有视图直接 `fadeIn = 1`。之后购买/召唤/再部署仍正常播出。实现细节：初始单位的 `spawn` 事件和 `deploy` 事件在同一批、且 `spawn` 先到，所以除第一帧快照外，也要在 `spawn` 里把“开战窗口内的己方单位”记进 `startDeployIds`——只靠 `syncBattle` 的第一帧标记已经太晚。
 
 **同批**：业主指出顶栏“闪电”按钮（TD-5 的「生效中的效果」入口）不在需求内，已从 HUD 移除；`ui/buffDialog.js` 保留但暂无入口。
 

@@ -65,6 +65,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-10 开战初始部署光柱（**已部署**，静态热更） | 初始单位的 `deploy` 事件与 `spawn` 同批且 `spawn` 先到，`syncBattle` 第一帧才记 `startDeployIds` 太晚；改为 `spawn` 时在开战窗口内记入，首帧 `fadeIn = 1`，跳过 `onDeploy`/`fx.deploy`（保留官方部署天赋）。 |
 | 2026-12-10 敌人离开攻击范围后攻击动画循环（**已部署**，静态热更） | `UnitView._liveTarget()` 原来只按距离 ≤ 4 格判断目标是否“还在”，敌人穿过后仍被当作目标，`_predictWindUp` 每帧继续起手，攻击 clip 循环。新增 `targetPick.js#isInReach()`（与 `pickNearest` 同一套范围网格 + 阻挡格），`ctx.targetInReach` 由 `app.js` 提供，`_liveTarget` 必须真实在范围内；单测覆盖“2 格远但在范围外”“阻挡格”“死亡/无范围数据”。 |
 | 2026-12-10 备战→战斗淡入修复 + 移除增益按钮（**已部署**，静态热更） | 现场录屏显示切换时整场先空、再半透明淡入（约 0.25 s），随后官方化排查到模拟的初始 `deploy` 事件被当成新部署：`UnitView.onDeploy()` 把 `fadeIn` 重置为 0（又淡入一次），`fx.deploy` 再播落地光柱——这就是“闪两下”。官方客户端开战没有部署/转场特效（fx 索引无 `battle_start` 类 prefab，HUD 只有 `roundStartDialog/*` 横幅）。修法：第一帧战斗快照记下初始单位（`startDeployIds`，1.5 s 窗口），其 `deploy` 事件只保留官方部署天赋（`wiring.deploy`），跳过 `onDeploy` / `fx.deploy`；第一帧视图直接 `fadeIn = 1`，之后购买/召唤/再部署仍正常播出。同批按业主决定移除顶部闪电「生效中的效果」按钮（TD-5 的入口；`buffDialog.js` 保留无入口）。详见 `docs/PERFORMANCE.md` §5.4 与 `docs/research/18-tech-debt.md` TD-5。 |
 | 2026-12-09 备战→战斗敌人模型预热（**已部署**，静态热更） | 休整期结束开战时，下一波敌人的骨架才第一次下载/解析（实测开战 2 s 后 `assets.spine.stats()` 仍是 `ready 0 / loading 5 / failed 2`），画面先占位再“长出来”。`m.private.nextEnemies` 备战期已知阵容：新增 `public/js/render/prepWarm.js`，`setPrep` 时逐个 `spine.acquire → release` 预热（间隔 150 ms；并发版本曾造成 447 ms 长任务），不绘制、不碰模拟；按阵容签名去重、视图销毁即停。改后开战 2 s：`ready 5/5` / 第二回合 `9/9`，`loading 0`；开战切换无 ≥80 ms 长任务/掉帧。详见 `docs/PERFORMANCE.md` §5.4。 |
