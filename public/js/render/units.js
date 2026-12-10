@@ -625,11 +625,18 @@ export class UnitView {
     const fx = fxAtlas();
     this.aura = null;
     if (this.golden) {
+      // 精锐 aura: a warm glow behind the model plus a gold ring on the ground (a single additive glow washed out on the
+      // bright sand boards — the owner could not see it, 2026-12-10)
       this.aura = new P.Sprite(fx.tex.glow);
       this.aura.anchor.set(0.5, 0.62);
       this.aura.tint = 0xffc94a;
       this.aura.blendMode = P.BLEND_MODES.ADD;
       this.root.addChild(this.aura);
+      this.auraRing = new P.Sprite(fx.tex.ring);
+      this.auraRing.anchor.set(0.5, 0.5);
+      this.auraRing.tint = 0xffc94a;
+      this.auraRing.blendMode = P.BLEND_MODES.ADD;
+      this.root.addChild(this.auraRing);
     }
     this.body = new P.Container();
     this.root.addChild(this.body);
@@ -2318,9 +2325,13 @@ export class UnitView {
 
     // elite aura
     if (this.aura) {
-      const k = 0.35 + 0.12 * Math.sin(t * 2.2 + this.bob);
+      const k = 0.5 + 0.16 * Math.sin(t * 2.2 + this.bob);
       this.aura.alpha = k;
-      this.aura.scale.set((s * 1.3) / 128, (s * 1.9) / 128);
+      this.aura.scale.set((s * 1.5) / 128, (s * 2.1) / 128);
+    }
+    if (this.auraRing) {
+      this.auraRing.alpha = 0.42 + 0.18 * Math.sin(t * 1.7 + this.bob);
+      this.auraRing.scale.set((s * 1.25) / 128);
     }
 
     // keep the original short-circuit: many views never build an actor (prep chips, diamonds, tests), so the model

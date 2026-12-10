@@ -1092,13 +1092,9 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 const TIER_HEX = ['', '#a8a8a8', '#f2f2f2', '#34e6b2', '#34b8d8', '#f8bf00', '#f88000'];
 /** The official battle chip sprite (45×45): `ui/chessLevelSprite/chess_level_icon_<tier>`. */
 const chipIconUrl = (t) => `/assets/ui/chessLevelSprite/chess_level_icon_${t}.png`;
-/** The official 精锐 badge (`shopCharChessInfoData[*].eliteIconId` = `char_elite_gold_2`; base_1/base_2 are the
- *  normal E1/E2 card badges). 39×49. */
-const ELITE_GOLD_URL = '/assets/ui/charEliteSprite/char_elite_gold_2.png';
 let _chips = null;
 /** `{ 1..6: HTMLImageElement }` once the official chip art loaded (the canvas atlas keeps the drawn fallback until then). */
 let _chipImgs = null;
-let _eliteGold = null;
 let _chipLoadingFrom = null;
 
 /**
@@ -1113,11 +1109,7 @@ function drawChips(c, w, h) {
     const x = t * w + ox, y = g * h + oy;
     c.save();
     const img = _chipImgs && _chipImgs[t];
-    if (g && _eliteGold) {
-      // the official 精锐 badge replaces the gold-ringed tier plate on a golden unit
-      const bh = S, bw = Math.round(S * _eliteGold.width / _eliteGold.height);
-      c.drawImage(_eliteGold, x + (S - bw) / 2, y, bw, bh);
-    } else if (img) {
+    if (img) {
       c.drawImage(img, x, y, S, S);
       if (g) { c.strokeStyle = '#ffd75e'; c.lineWidth = 3; c.strokeRect(x + 1.5, y + 1.5, S - 3, S - 3); }
     } else if (g) {
@@ -1146,18 +1138,17 @@ function ensureChipIcons(assets) {
   if (_chipImgs || !assets || typeof assets.image !== 'function' || _chipLoadingFrom === assets) return;
   _chipLoadingFrom = assets;
   const imgs = {};
-  let left = 7;
+  let left = 6;
   const done = () => {
     if (--left > 0) return;
     _chipImgs = imgs;
     if (!_chips) return;
     try { drawChips(_chips.canvas.getContext('2d'), _chips.w, _chips.h); _chips.base.update(); } catch { /* keep the fallback */ }
   };
-  assets.image(ELITE_GOLD_URL).then((img) => { if (img) _eliteGold = img; done(); }, done);
   for (let t = 1; t <= 6; t++) assets.image(chipIconUrl(t)).then((img) => { imgs[t] = img; done(); }, done);
 }
 
-/** Tier chip texture: tier 1–6; golden (精锐) shows the official `char_elite_gold_2` badge (gold ring fallback until it loads). */
+/** Tier chip texture: tier 1–6; golden (精锐) wears a gold ring over the same official plate (the official board chip keeps the tier numeral — the 精锐 badge belongs to the card watermark). */
 export function tierChip(tier, golden, assets) {
   if (!_chips) {
     const P = PIXI();
