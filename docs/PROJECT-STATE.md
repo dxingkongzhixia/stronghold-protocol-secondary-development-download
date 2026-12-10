@@ -65,6 +65,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-10 精锐外观徽章（**已部署**，静态热更） | 官方 `eliteIconId`：普通 1–2 阶 `char_elite_base_1`、3–6 阶 `char_elite_base_2`、精锐恒为 `char_elite_gold_2`；棋盘精锐单位头顶徽章改为直接画官方金色徽章（金圈仅加载兜底）。晋升规则（3 并 1、第 3 个不入手、原部署位、临时 0 费高 1 阶商店）已按 PRTS 核对并在 `acquire.js` 中实现。 |
 | 2026-12-10 刷新/进入先白屏（**已部署**，静态热更） | `index.html` 外链 CSS 未到时页面是白色；`<head>` 内联 `html/body` 深色底与 `.boot` 启动页关键样式，样式表到达后照常覆盖。 |
 | 2026-12-10 开战初始部署光柱（**已部署**，静态热更） | 初始单位的 `deploy` 事件与 `spawn` 同批且 `spawn` 先到，`syncBattle` 第一帧才记 `startDeployIds` 太晚；改为 `spawn` 时在开战窗口内记入，首帧 `fadeIn = 1`，跳过 `onDeploy`/`fx.deploy`（保留官方部署天赋）。 |
 | 2026-12-10 敌人离开攻击范围后攻击动画循环（**已部署**，静态热更） | `UnitView._liveTarget()` 原来只按距离 ≤ 4 格判断目标是否“还在”，敌人穿过后仍被当作目标，`_predictWindUp` 每帧继续起手，攻击 clip 循环。新增 `targetPick.js#isInReach()`（与 `pickNearest` 同一套范围网格 + 阻挡格），`ctx.targetInReach` 由 `app.js` 提供，`_liveTarget` 必须真实在范围内；单测覆盖“2 格远但在范围外”“阻挡格”“死亡/无范围数据”。 |
