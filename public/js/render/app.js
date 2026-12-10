@@ -453,6 +453,7 @@ export async function createFieldView(host, options = {}) {
   let penHidden = true;       // the pen's figures show with the prep and pen cameras (setPenHidden, view.js penShown)
   let penList = null;
   let ownPen = null;          // the own m.private.nextEnemies (fallback composition of a scouted teammate's pen)
+  let carriedFadeIds = null;  // uids already standing in prep: their first battle view skips the 0.25 s fade-in
   let standInList = [];       // the own m.private.standIns (0.2.0 补位): pieces of these chess draw the stand-in
   let diyPicks = {};          // the own m.private.diy (0.2.0 自选编队): pieces of these DIY slots draw the operator
   let camBeforePen = null;    // { kind, opts } the camera the pen returns to
@@ -1727,6 +1728,11 @@ export async function createFieldView(host, options = {}) {
     endDragVisual(false);
     cancelReplay();  // the round start's replay is a prep-board thing: none of it reaches a battle (or a scouted board)
     clearViews();
+    // prep -> battle: the units that were already standing keep their alpha. Their views are rebuilt for the battle, and
+    // a fresh view starts at `fadeIn = 0` (units.js: 0 -> 1 over 0.25 s), which made the whole field flash out and fade
+    // back in on every round start (screen recording, 2026-12-10: ~0.3 s of ghost-transparent operators). A unit that
+    // really joins later (a purchase, a summon) still fades in normally.
+    carriedFadeIds = !meta.prep && prepPieces.length ? new Set(prepPieces.map((p) => p.uid)) : null;
     if (prepPieces.length) promoBase = prepPieces;
     prepPieces = [];
     prepMapChars = [];
@@ -2053,9 +2059,10 @@ export async function createFieldView(host, options = {}) {
       }
       if (!v) v = battleView(id) || createUnknown(id, s);
       if (!v) continue;
-      if (!v._seen) { v._seen = true; v.fadeIn = 0; }
+      if (!v._seen) { v._seen = true; v.fadeIn = carriedFadeIds?.has(id) ? 1 : 0; }
       syncView(v, presentation.sample(s), renderT);
     }
+    if (sample.size) carriedFadeIds = null; // only the first battle snapshot skips the entry fade
     // knocked-out operators waiting to redeploy (b.snap `down`, user playtest #4 item 9): their view stays on the
     // field knocked down under a redeploy ring (UnitView.setDown) — made on the spot for one already down when this
     // field was entered; one that leaves the list without a redeploy fades out

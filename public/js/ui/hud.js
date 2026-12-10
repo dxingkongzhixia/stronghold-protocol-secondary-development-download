@@ -498,7 +498,7 @@ export function PauseButton({ paused, busy = false, onToggle }) {
  *     `left` (a leaker in 联防): its enemies still standing — the capsule's ×N tag
  */
 export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, onReady, readyBusy, readyCount, playerCount, pen = false, penAvail = false, onPen = () => {},
-  config = null, frozenAt = null, pause = null, live = null, spectator = false, onBuff = null,
+  config = null, frozenAt = null, pause = null, live = null, spectator = false,
   spectators = null, myId = null, isHost = false, onRemoveSpectator = null, room = null, native = false }) {
   // The prefab group_hud comes from the local-art manifest (data.get('local')), which a fresh match may not have loaded
   // yet: load it here so both the default 盟约 and 规程 draws use the same official top bar (not only after a screen that
@@ -567,11 +567,6 @@ export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, 
               chev=${btn.left.back ? '◀◀' : null} on=${!!drawer && !pen} onClick=${onLeft} testid="check-player" />
           <//>
         </span>
-        ${onBuff ? html`<${Tooltip} text=${t('生效中的效果')} placement="bottom">
-          <button type="button" class="gtop__iconbtn gtop__buffbtn tapx" aria-label=${t('生效中的效果')} data-testid="check-buff" onClick=${onBuff}>
-            <${GIcon} name="bolt" />
-          </button>
-        </${Tooltip}>` : null}
         <i class="gtop__plus gtop__plus--l" aria-hidden="true"></i>
         <div class="gtop__band gtop__band--pf" role="status" aria-label=${t('第 {round} 回合，生命值 {lp}', { round: roundText, lp: Number.isFinite(lp) ? lp : '--' })}>
           <${RegHudBand} pack=${pack} phase=${phase} round=${roundText} lp=${Number.isFinite(lp) ? lp : null} pending=${pending} hud=${hud}
@@ -589,11 +584,6 @@ export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, 
           <${CheckBtn} sprite=${btn.left.sprite} cls=${cx('gtop__iconbtn', btn.left.back && 'is-back')} label=${btn.left.label}
             chev=${btn.left.back ? '◀◀' : null} on=${!!drawer && !pen} onClick=${onLeft} testid="check-player" />
         <//>
-        ${onBuff ? html`<${Tooltip} text=${t('生效中的效果')} placement="bottom">
-          <button type="button" class="gtop__iconbtn gtop__buffbtn tapx" aria-label=${t('生效中的效果')} data-testid="check-buff" onClick=${onBuff}>
-            <${GIcon} name="bolt" />
-          </button>
-        </${Tooltip}>` : null}
         <div class="roundbox">
           <span class="roundbox__label">${t('回合')}</span>
           <b class="roundbox__num num">${roundText}</b>
