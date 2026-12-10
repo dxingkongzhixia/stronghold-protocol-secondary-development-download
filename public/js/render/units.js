@@ -625,25 +625,15 @@ export class UnitView {
     const fx = fxAtlas();
     this.aura = null;
     if (this.golden) {
-      // 精锐 ground effect, as the official client shows it (owner's reference clip, 2026-12-10): a soft gold pool on
-      // the ground under the feet with a brighter rim and a few twinkling sparks — not a vertical halo over the model.
-      this.aura = new P.Sprite(fx.tex.glow);
-      this.aura.anchor.set(0.5, 0.5);
-      this.aura.tint = 0xffcf5a;
-      this.aura.blendMode = P.BLEND_MODES.ADD;
-      this.root.addChild(this.aura);
-      this.auraRing = new P.Sprite(fx.tex.ring);
-      this.auraRing.anchor.set(0.5, 0.5);
-      this.auraRing.tint = 0xffc94a;
-      this.auraRing.blendMode = P.BLEND_MODES.ADD;
-      this.root.addChild(this.auraRing);
-      this.auraSparks = [[-0.34, -0.12], [0.32, -0.3], [0.12, -0.52], [-0.18, -0.6]].map(([sx, sy], i) => {
+      // 精锐 effect as the official client shows it: a few golden glints drifting around the operator (the gold arc
+      // under the feet in the reference clip is the facing marker, unrelated). No ground pool / halo.
+      this.auraSparks = [[-0.32, -0.62], [0.28, -0.5], [0.12, -0.82], [-0.12, -0.38], [0.34, -0.78], [-0.3, -0.3]].map(([sx, sy], i) => {
         const sp = new P.Sprite(fx.tex.glow);
         sp.anchor.set(0.5);
         sp.tint = 0xfff0b0;
         sp.blendMode = P.BLEND_MODES.ADD;
         this.root.addChild(sp);
-        return { sp, sx, sy, ph: i * 1.7 };
+        return { sp, sx, sy, ph: i * 1.31 };
       });
     }
     this.body = new P.Container();
@@ -2331,23 +2321,15 @@ export class UnitView {
       this.facingArrow.alpha = 0.9 * alpha;
     } else if (this.facingArrow) this.facingArrow.visible = false;
 
-    // elite aura: ground pool + rim + sparks (flattened for the board's perspective)
-    if (this.aura) {
-      this.aura.alpha = 0.5 + 0.1 * Math.sin(t * 2.2 + this.bob);
-      this.aura.scale.set((s * 1.15) / 128, (s * 0.55) / 128);
-    }
-    if (this.auraRing) {
-      this.auraRing.alpha = 0.4 + 0.12 * Math.sin(t * 1.7 + this.bob);
-      this.auraRing.scale.set((s * 1.05) / 128, (s * 0.5) / 128);
-    }
+    // elite glints (精锐): small golden sparkles drifting around the operator, each on its own phase
     if (this.auraSparks) {
       for (const k of this.auraSparks) {
-        k.sp.alpha = Math.max(0, Math.sin(t * 2.4 + k.ph)) ** 2 * 0.85;
-        k.sp.position.set(k.sx * s, k.sy * s);
-        k.sp.scale.set((s * 0.13) / 128);
+        const a = 0.5 + 0.5 * Math.sin(t * 3.1 + k.ph);
+        k.sp.alpha = a * a * 0.9;
+        k.sp.position.set(k.sx * s + Math.sin(t * 1.3 + k.ph) * s * 0.05, k.sy * s + Math.cos(t * 1.1 + k.ph) * s * 0.04);
+        k.sp.scale.set((s * 0.1) / 128);
       }
     }
-
     // keep the original short-circuit: many views never build an actor (prep chips, diamonds, tests), so the model
     // only counts when a spine is actually shown
     const actor = spineShown ? this.actor : null;
