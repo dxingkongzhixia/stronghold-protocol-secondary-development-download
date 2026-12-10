@@ -353,6 +353,8 @@ Match 已把 rehearsal 切成时间片，不会让单个回调跑完整场战斗
 
 **同日修正**：第一版直接拿备战 `piece.uid` 去比战斗视图 id，但战斗 id 是模拟自己的序号（`players.js`：`id: ++_idSeq`，`uid` 才是棋子 uid），所以全都没匹配上；另外客户端会先收到一个 `meta.units` 为空的 `enterBattle`、随后才收到带单位的那个，早先的 `prepPieces` 已被清空。最终实现抽到 `prepWarm.js` 的纯函数 `carriedBattleIds(prepUids, units)`：按 `uid` 配对、产出战斗 id；`carriedUids` 跨两次 `enterBattle` 保留到真正映射成功。`test/render/prep-warm.test.js` 覆盖 id≠uid、无匹配、空列表。
 
+**第二次修正（同日晚）**：现场仍看到“闪两下”。根因是切换瞬间先 `clearViews()`、新视图接下来才建好（模型要等 Spine 数据挂上），期间出现空场/头像占位。改为**保留备战棋子视图**（`retiredViews`），直到战斗自己的干员 Spine 已就绪（`spineReady`；最多 1 s，避免模型失败时留残影）再销毁；新视图一开始就带 `fadeIn = 1`。本地逐帧截图复核：开战首帧起干员就是完整不透明模型，没有空场、没有头像占位、没有淡入。
+
 **同批**：业主指出顶栏“闪电”按钮（TD-5 的「生效中的效果」入口）不在需求内，已从 HUD 移除；`ui/buffDialog.js` 保留但暂无入口。
 
 ---
