@@ -2,6 +2,15 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
+  <!-- Critical paint before the stylesheets arrive: without it the first frames of a refresh are a white page (the
+       recorded reload showed ~0.25–0.5 s of white before the dark boot screen). Keep in step with css/screens/protocol-boot.css. -->
+  <style>
+    html, body { margin: 0; background: #0c0f0e; color: #c3cbc7; }
+    .boot { position: fixed; inset: 0; z-index: 9999; background: #0c0f0e; }
+    .boot__inner { display: grid; place-items: center; gap: 14px; text-align: center; }
+    .boot__hex { width: 42px; height: 42px; border: 2px solid #4ed8af; transform: rotate(45deg); }
+    .boot__text { font: 600 12px/1.6 system-ui, sans-serif; letter-spacing: .3em; color: #7f8f89; }
+  </style>
   <!-- A landscape game: no page zoom (iOS additionally needs the gesture handling of js/ui/device.js), full-bleed behind
        notches (viewport-fit=cover; css/devices.css keeps the HUD inside the safe area). -->
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
