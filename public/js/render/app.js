@@ -165,7 +165,7 @@ import { ensurePixi } from './app/pixi.js';
 import { advanceEffectClock } from './app/playback.js';
 import { createWindUpLookahead } from './app/windup.js';
 import { markAreaAttacks } from './facing.js';
-import { pickNearest } from './targetPick.js';
+import { pickNearest, isInReach } from './targetPick.js';
 import { pieceDirOf, pickUnitOf } from './app/pick.js';
 import { CAMERA_MS, BOARD3D_STABLE_MS, BOARD3D_RETRY_MS, PEN_CAMERA_MS, RANGE_GROUPS, LEADER_HIT_STYLE, DRAG_HOLD_TILES, CHAIN_KINDS, DROP_PENDING_MS, DEPLOY_REPLAY_MS } from './app/tune.js';
 import { boardPreference, switchableBox, bandFor, fieldRows, boardArea, viewKind, restView, flightView } from './app/view.js';
@@ -488,6 +488,16 @@ export async function createFieldView(host, options = {}) {
     },
     // Is there an enemy in reach right now? (see nearestTarget)
     hasTarget: (view) => !!ctx.nearestTarget?.(view),
+    // Is THIS enemy inside the unit's reach? The predicted wind-up keeps its last target only while it does (an enemy
+    // that walked through and out of range must not keep the attack clip going).
+    targetInReach: (view, target) => {
+      const rec = ctx.lookupDef ? ctx.lookupDef(view.info) : null;
+      const grid = rec && Array.isArray(rec.rangeGrid) ? rec.rangeGrid : null;
+      if (!grid || !grid.length) return false;
+      const blocks = !view.isEnemy && (Number(rec?.stats?.blockCnt) || 0) > 0;
+      const rows = Number(stageRec?.size?.[0]) || 64, cols = Number(stageRec?.size?.[1]) || 64;
+      return isInReach(view, target, { grid, blocks, rows, cols });
+    },
     crowded: () => views.size > 90,
     renderer: app.renderer,
     frameNo: () => frameNo,

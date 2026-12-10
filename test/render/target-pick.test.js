@@ -2,7 +2,7 @@
 // (ui/facing.js rangeTiles, the same rule the battle uses) plus the tiles a blocker blocks. Display only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inRangeKeys, pickNearest } from '../../public/js/render/targetPick.js';
+import { inRangeKeys, pickNearest, isInReach } from '../../public/js/render/targetPick.js';
 
 const enemy = (id, x, y, extra = {}) => ({ id, isEnemy: true, alive: true, dying: 0, destroyed: false, x, y, ...extra });
 const viewsOf = (...list) => new Map(list.map((v) => [v.id, v]));
@@ -52,4 +52,14 @@ test('the nearest in-range enemy wins when several are attackable', () => {
   const far = enemy('far', 7, 12);
   const near = enemy('near', 6, 12);
   assert.equal(pickNearest(viewsOf(far, near), me(5, 12), { grid }).id, 'near');
+});
+
+test('isInReach follows the range grid: an enemy that walked out is not a live target', () => {
+  const grid = [[0, 0], [0, 1]];
+  const view = me(5, 12, 'RIGHT');
+  assert.equal(isInReach(view, enemy('a', 5.9, 12), { grid, blocks: true }), true, 'own tile');
+  assert.equal(isInReach(view, enemy('b', 7, 12), { grid, blocks: true }), false, 'two tiles ahead: near, but out of range');
+  assert.equal(isInReach(view, enemy('c', 5, 11), { grid, blocks: true }), true, 'the blocked tile');
+  assert.equal(isInReach(view, enemy('d', 5.9, 12, { dying: 0.1 }), { grid }), false, 'dying');
+  assert.equal(isInReach(view, enemy('e', 5.9, 12), { grid: null }), false, 'no range data');
 });

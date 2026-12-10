@@ -22,6 +22,23 @@ export function inRangeKeys(grid, row, col, dir, { blocks = false, rows = 64, co
 }
 
 /**
+ * Is `target` standing on one of the keys `view` may attack (same grid rotation as pickNearest)? A target that walked
+ * out of range is not (the predicted wind-up used to keep a target within 4 tiles, so an enemy passing through kept the
+ * attack clip looping after it left).
+ * @param {{ x: number, y: number, dir?: string|null, isEnemy?: boolean, visFacing?: number }} view
+ * @param {{ x: number, y: number, alive?: boolean, dying?: number, destroyed?: boolean, isEnemy?: boolean }} target
+ * @param {{ grid: Array<[number, number]>|null, blocks?: boolean, rows?: number, cols?: number }} opts
+ * @returns {boolean}
+ */
+export function isInReach(view, target, { grid, blocks = false, rows = 64, cols = 64 } = {}) {
+  if (!view || !target || !target.isEnemy || target.destroyed || !target.alive || target.dying) return false;
+  if (!Array.isArray(grid) || !grid.length) return false;
+  const row = Math.round(view.y), col = Math.round(view.x);
+  const dir = view.dir || (Number(view.visFacing) < 0 ? 'LEFT' : 'RIGHT');
+  return inRangeKeys(grid, row, col, dir, { blocks, rows, cols }).has(`${Math.round(target.y)},${Math.round(target.x)}`);
+}
+
+/**
  * The nearest live enemy view standing on one of those keys, or null.
  * @param {Map<any, any>} views id -> UnitView
  * @param {{ x: number, y: number, dir?: string|null, isEnemy?: boolean, visFacing?: number }} view the attacker

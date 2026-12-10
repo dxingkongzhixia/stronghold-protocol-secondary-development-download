@@ -1595,6 +1595,9 @@ export class UnitView {
   _liveTarget() {
     const t = this._lastTarget;
     if (!t || t.destroyed || !t.alive || t.dying) return null;
+    // in the unit's actual reach now: an enemy that merely walked near (the old 4-tile test) but left the range grid
+    // kept the predicted wind-up going, so the attack clip looped after the enemy was gone (owner report, 2026-12-10)
+    if (this.ctx.targetInReach) return this.ctx.targetInReach(this, t) ? t : null;
     return Math.abs(t.x - this.x) + Math.abs(t.y - this.y) <= 4 ? t : null;
   }
 
