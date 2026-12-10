@@ -93,6 +93,11 @@ export function ChessCard({ slot, idx, priv, frozen = false, reason = null, free
   const hint = mergeHint(priv, slot.id);
   const willMerge = !!hint;
   const bonds = Array.isArray(c?.bonds) ? c.bonds : [];
+  // The official card's watermark is the operator's elite badge (`shopCharChessInfoData[*].eliteIconId`): base_1 for
+  // E1 (tier 1–2), base_2 for E2 (tier 3–6), gold_2 for a 精锐. The bond glyphs stay on the bottom rows.
+  const golden = !!(c?.isGolden || c0?.isGolden || dr?.isGolden);
+  const eliteIcon = golden ? 'char_elite_gold_2' : tier <= 2 ? 'char_elite_base_1' : 'char_elite_base_2';
+  const eliteUrl = data.get('assets')?.ui?.[`charEliteSprite/${eliteIcon}`] || null;
   const disabled = !!reason;
   const lo = si ? standInLoadout(si, LOOKUPS.getChess, data.get('backups')) : c ? chessLoadout(c, priv?.loadout, dr ? diyGetter(LOOKUPS.getChess, priv, diyData) : LOOKUPS.getChess, { ops: priv?.ops ?? null, effects: data.get('effects') }) : null;
   const tap = () => { if (onTap) onTap(idx); else if (!disabled) onBuy(idx); else onDetail(slot.id, 'chess', hint); };
@@ -103,7 +108,7 @@ export function ChessCard({ slot, idx, priv, frozen = false, reason = null, free
       onClick=${tap} onContextMenu=${(e) => { e.preventDefault(); onDetail(slot.id, 'chess', hint); }}
       aria-label=${`${t('{name}，价格 {price}', { name, price: slot.price })}${armed ? (disabled ? t('，无法购买') : t('，再次点击确认')) : ''}`} aria-pressed=${onTap ? String(!!armed) : undefined}>
     <span class="scard__bg" aria-hidden="true"></span>
-    <span class="scard__water" aria-hidden="true">${bonds[0] ? html`<${BondGlyph} bondId=${bonds[0]} />` : null}</span>
+    <span class="scard__water" aria-hidden="true">${eliteUrl ? html`<img src=${eliteUrl} alt="" />` : bonds[0] ? html`<${BondGlyph} bondId=${bonds[0]} />` : null}</span>
     <${Img} src=${chessPortraitUrl(m, c)} class="scard__art" />
     <span class="scard__top">
       <${TierChip} tier=${tier} size="md" />
