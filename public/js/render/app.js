@@ -157,7 +157,7 @@ import { stepClipBounds } from './spine.js';
 import { loadThree, loadBoardPack, loadScenePack, webgl2Available, boardArtListed } from './board3d/load.js';
 import { BoardScene } from './board3d/scene.js';
 import { layoutPen, penSignature, penZones, nativePenRect, penStage } from './pen.js';
-import { warmPreviewSpines, carriedBattleIds } from './prepWarm.js';
+import { warmPreviewSpines } from './prepWarm.js';
 import { IDENTITY, bossPrepField, tilesToDisp, leaderStand } from './prepfield.js';
 import { pickOnTile, pickBattle, hitTiles } from './pick.js';
 import { promotionsOf } from './promote.js';
@@ -453,10 +453,8 @@ export async function createFieldView(host, options = {}) {
   let penHidden = true;       // the pen's figures show with the prep and pen cameras (setPenHidden, view.js penShown)
   let penList = null;
   let ownPen = null;          // the own m.private.nextEnemies (fallback composition of a scouted teammate's pen)
-  let carriedFadeIds = null;  // battle ids already standing in prep: their first view skips the 0.25 s fade-in
-  let retiredViews = [];      // prep views kept on screen until the battle's own views exist (no empty frame)
-  let retireDeadline = 0;     // ... but never longer than a second (a model that fails must not leave ghosts)
-  let carriedUids = null;     // the prep piece uids that carry over (kept until the battle's unit meta arrives)
+  let startDeployIds = null;   // the battle's initial units: their deploy events are not a deployment (no pillar)
+  let startDeployUntil = 0;
   let standInList = [];       // the own m.private.standIns (0.2.0 补位): pieces of these chess draw the stand-in
   let diyPicks = {};          // the own m.private.diy (0.2.0 自选编队): pieces of these DIY slots draw the operator
   let camBeforePen = null;    // { kind, opts } the camera the pen returns to
@@ -931,6 +929,7 @@ export async function createFieldView(host, options = {}) {
     for (const k of [...views.keys()]) if (prefix == null || String(k).startsWith(prefix)) dropView(k);
   }
 
+
   // ---- prep -----------------------------------------------------------------------------------------------
 
   function pieceInfo(piece, area) {
@@ -1022,11 +1021,7 @@ export async function createFieldView(host, options = {}) {
     prepRegionId = typeof o.regionId === 'string' ? o.regionId : null;
     standInList = Array.isArray(src.standIns) ? src.standIns.filter((x) => typeof x === 'string') : [];
     diyPicks = src.diy && typeof src.diy === 'object' ? src.diy : {};
-    carriedUids = null; // a new prep decides what carries into the next battle
-    if (retiredViews.length) {
-      for (const v of retiredViews) { try { v.destroy(); } catch { /* ignore */ } }
-      retiredViews.length = 0;
-    }
+    startDeployIds = null;
     ownPen = Array.isArray(src.nextEnemies) ? src.nextEnemies : null;
     setPenList(ownPen);
     warmEnemySpines(ownPen);
@@ -1731,20 +1726,24 @@ export async function createFieldView(host, options = {}) {
   function enterBattle(meta) {
     if (destroyed || !meta || typeof meta !== 'object') return false;
     holdScene(true); // before the prep views go: the cache is never "quiet" across the switch
+    // The same field can be published twice: a loading meta first (no units) and the runner's full meta next. Rebuilding
+    // for the second one cleared the field for a frame; register the late units on the view that is already running.
+    if (mode === 'battle' && battleMeta && meta.fieldId && meta.fieldId === battleMeta.fieldId
+      && (meta.kind || 'normal') === battleMeta.kind) {
+      for (const u of Array.isArray(meta.units) ? meta.units : []) addInfo(u);
+      return true;
+    }
     presentation.reset();
     drag.reset();
     endDragVisual(false);
     cancelReplay();  // the round start's replay is a prep-board thing: none of it reaches a battle (or a scouted board)
-    // Keep the prep units on screen until the battle's own views are created: destroying them here left one or two
-    // frames of an empty field while the new UnitViews awaited their Spine data (screen recording, 2026-12-10).
-    for (const [k, v] of [...views]) { views.delete(k); if (hoverUnit === v) hoverUnit = null; retiredViews.push(v); }
-    retireDeadline = performance.now() + 1000;
+    clearViews();
+    startDeployIds = null;
+    startDeployUntil = performance.now() + 1500;
     // prep -> battle: the units that were already standing keep their alpha. Their views are rebuilt for the battle, and
     // a fresh view starts at `fadeIn = 0` (units.js: 0 -> 1 over 0.25 s), which made the whole field flash out and fade
-    // back in on every round start (screen recording, 2026-12-10: ~0.3 s of ghost-transparent operators). The battle's
-    // unit ids are the sim's own sequence (`u.id`), not the prep piece uids, so match by `uid` and remember the ids.
-    // A unit that really joins later (a purchase, a summon) still fades in normally.
-    if (!meta.prep && prepPieces.length) carriedUids = new Set(prepPieces.map((p) => p.uid));
+    // back in on every round start (screen recording, 2026-12-10: ~0.3 s of ghost-transparent operators). The first
+    // battle snapshot's units are all already standing, so none of them fades in; a later purchase / summon still does.
     if (prepPieces.length) promoBase = prepPieces;
     prepPieces = [];
     prepMapChars = [];
@@ -1774,9 +1773,6 @@ export async function createFieldView(host, options = {}) {
     tiles.setBattleRect(rect);
     board3d?.setBattleRect(rect);
     for (const u of Array.isArray(meta.units) ? meta.units : []) addInfo(u);
-    // the battle's ids of the units that stood in prep (u.uid = the prep piece uid): their first view skips the fade
-    carriedFadeIds = carriedBattleIds(carriedUids, meta.units);
-    if (carriedFadeIds) carriedUids = null;
     // the official effects of this battle's units load now (the prep → battle switch), the board's heights for their
     // depth-tested materials
     if (ofx.active && !battleMeta.prep) {
@@ -1903,7 +1899,14 @@ export async function createFieldView(host, options = {}) {
       case 'deploy': {
         gone.delete(e[1]);
         const v = battleView(e[1]);
-        if (v) { v.onDeploy?.(); if (v.info?.kind !== 'device' && !wiring.deploy(v)) fx.deploy(v); }
+        if (v) {
+          // The battle's own initial deploys arrive with the first snapshot: those units were already standing in prep,
+          // so the official client neither restarts their Start clip nor drops a deploy pillar. A purchase / summon
+          // arriving later still plays both.
+          const quiet = v.info?.side === 'ally' && performance.now() < startDeployUntil && (startDeployIds?.has(v.id) ?? false);
+          if (!quiet) v.onDeploy?.();
+          if (v.info?.kind !== 'device' && !wiring.deploy(v) && !quiet) fx.deploy(v);
+        }
         break;
       }
       case 'atk': {
@@ -2066,6 +2069,10 @@ export async function createFieldView(host, options = {}) {
     slideAt = interp.nextSnapT(renderT);
     if (slideAt > renderT) interp.forEachUpcoming(renderT, slideAt, startSlide);
     interp.sample(renderT, sample);
+    // the first battle snapshot: every unit on it was already standing (prep), so none of them fades in; units that
+    // join later (a purchase, a summon) still do
+    const firstBattleFrame = sample.size > 0 && !startDeployIds;
+    if (firstBattleFrame) startDeployIds = new Set(sample.keys());
     for (const [id, s] of sample) {
       let v = views.get(id);
       if (!v && gone.has(id)) {
@@ -2074,23 +2081,8 @@ export async function createFieldView(host, options = {}) {
       }
       if (!v) v = battleView(id) || createUnknown(id, s);
       if (!v) continue;
-      if (!v._seen) { v._seen = true; v.fadeIn = carriedFadeIds?.has(id) ? 1 : 0; }
+      if (!v._seen) { v._seen = true; v.fadeIn = firstBattleFrame ? 1 : 0; }
       syncView(v, presentation.sample(s), renderT);
-    }
-    if (sample.size) {
-      carriedFadeIds = null; // only the first battle snapshot skips the entry fade
-      // drop the prep stand-ins once the battle's ally models are on screen (or after a second, so a failed model
-      // cannot leave ghosts): the models look the same, so the swap reads as no flash at all
-      if (retiredViews.length) {
-        const waiting = [...sample.keys()].some((id) => {
-          const v = views.get(id);
-          return !!v && v.info?.side === 'ally' && v.info?.kind === 'op' && !v.spineReady;
-        });
-        if (!waiting || performance.now() >= retireDeadline) {
-          for (const v of retiredViews) { try { v.destroy(); } catch { /* ignore */ } }
-          retiredViews.length = 0;
-        }
-      }
     }
     // knocked-out operators waiting to redeploy (b.snap `down`, user playtest #4 item 9): their view stays on the
     // field knocked down under a redeploy ring (UnitView.setDown) — made on the spot for one already down when this
