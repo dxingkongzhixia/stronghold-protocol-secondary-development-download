@@ -15,7 +15,7 @@
 |---|---|
 | HEAD | 以 store 的 `git log -1` 为准（本页随文档重构一起更新；工作树应干净） |
 | 版本 | `0.4.0`（`package.json` / README 徽章 / `APP_VERSION` 一致；`test/docs-facts.test.js` 把关） |
-| 生产 | build **`5c709cc5325f`**（2026-12-09 12:38 重启，`d8dbfd93b`；`/healthz` == 磁盘 `computeBuildTag()`） |
+| 生产 | build **`d5981527c21a`**（2026-12-11 11:00 重启，`cb0c2400c`；`/healthz` == 磁盘 `computeBuildTag()`） |
 | 中继 / GitHub / Gitee | 中继与 GitHub `master` 同源；Gitee 是 code-only 快照 |
 | 测试 | `npm test` 全量绿（数量见输出，不写死）；`npm run test:fast` ≤2 分钟；`npm run test:browser:smoke` 无需素材常开；CI 会跑**完整** golden |
 | 本轮主题 | 规程 boss / 护卫敌人 PRTS 修正、主题包、showtag、选中范围斜纹、设置分类与搜索、测试系统（golden 全量 CI / 快速档 / lint 预算 203）；随后：bosshp 86 s 用例改为确定性构造（1.8 s）、CI browser smoke job、`test/studio/` 安全与上传校验单测 |
@@ -65,7 +65,7 @@
 
 | 项 | 值 |
 |---|---|
-| 2026-12-11 官方化尾巴收尾（TD-3，**未部署**） | TD-3 最后三条可达项：① 沸血骑士团精锐 `enemy_1103_wdkght_2` 手写 kit——任意敌方单位死亡 +1 层 ATK+10 %/ASPD+5（上限 10），显示 loop `enemy_wdkght_skill_01_buff` / 满层 `_start_03`；② 萨卡兹骸骨拷打者 `ab:torture` → `enemy_spnaxe_2_buff_1`；③ 假想敌：蚀蛛死亡特效按 `ON_OWNER_KILLED_BY_MAIN_TARGET` 触发（伤害层新增只读标记 `_lastHitMain`）。TD-2 剩余 34 行、TD-6 逐 buff 音效、TD-3 剩余 7 行（源石地块/载具链接/指挥官 buff）在 `docs/research/18-tech-debt.md` §0 标记为 closed/blocked。golden 已归因（默认 + act3 v3_1/v3_1_1）并单独提交。**需重启才生效**。 |
+| 2026-12-11 官方化尾巴收尾（TD-3，**已部署**，build `d5981527c21a`） | TD-3 最后三条可达项：① 沸血骑士团精锐 `enemy_1103_wdkght_2` 手写 kit——任意敌方单位死亡 +1 层 ATK+10 %/ASPD+5（上限 10），显示 loop `enemy_wdkght_skill_01_buff` / 满层 `_start_03`；② 萨卡兹骸骨拷打者 `ab:torture` → `enemy_spnaxe_2_buff_1`；③ 假想敌：蚀蛛死亡特效按 `ON_OWNER_KILLED_BY_MAIN_TARGET` 触发（伤害层新增只读标记 `_lastHitMain`）。TD-2 剩余 34 行、TD-6 逐 buff 音效、TD-3 剩余 7 行（源石地块/载具链接/指挥官 buff）在 `docs/research/18-tech-debt.md` §0 标记为 closed/blocked。golden 已归因（默认 + act3 v3_1/v3_1_1）并单独提交。**需重启才生效**。 |
 | 2026-12-10 精锐金色星点（**已部署**，静态热更） | 业主澄清：官方片段里脚下金色弧线是**朝向标记**，不是精锐。精锐改为单位周围 6 颗错相闪烁/轻漂移的金色星点（`auraSparks`），头顶层级盘 + 金圈不变。 |
 | 2026-12-10 精锐地面光池（**已部署**，静态热更） | 官方精锐是脚下扁椭圆金色光池 + 地面亮边 + 周身金色星点，头顶层级盘 + 金圈不变；`units.js` 的 `aura` 改为贴地椭圆（1.15×0.55 格）、`auraRing` 压扁成亮边、新增 4 颗错相星点。 |
 | 2026-12-10 精锐头顶图标/金光（**已部署**，静态热更） | 官方 `char_elite_gold_2` 只用于**卡面水印**；棋盘头顶恢复“官方层级盘 + 金圈”（22:17 版换成徽章图后在亮背景下看起来像图标丢失）。精锐光晕加强并加地面金环（`aura` alpha 0.5±0.16、1.5×2.1 格；`auraRing` alpha 0.42±0.18、1.25 格）。 |
