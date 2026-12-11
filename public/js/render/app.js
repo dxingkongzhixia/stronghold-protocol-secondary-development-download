@@ -1737,11 +1737,10 @@ export async function createFieldView(host, options = {}) {
   function enterBattle(meta) {
     if (destroyed || !meta || typeof meta !== 'object') return false;
     holdScene(true); // before the prep views go: the cache is never "quiet" across the switch
-    // The same field can be published twice: a loading meta first (usually no units) and the full meta next. A
-    // loading meta must not rebuild. A meta that finally carries the units MUST rebuild, though: on a slow client the
-    // loading entry may have cleared the prep views before any unit info was known, the battle snapshot then could not
-    // build the ally views, and the operators stayed invisible after 休整期 (owner report, other PC, 2026-12-11). The
-    // rebuild is safe now: the entry fade / deploy pillar are suppressed for the first frame.
+    cancelReplay();  // the round start's replay is a prep-board thing: none of it reaches a battle (or a scouted board)
+    // Same field published twice: a loading meta (no units) then the full one. The loading one must not rebuild; a
+    // units meta must when a view is missing — on a slow client the loading entry cleared the prep views before any
+    // unit info was known, so the operators stayed invisible after 休整期. Entry fade/deploy are suppressed meanwhile.
     if (mode === 'battle' && battleMeta && meta.fieldId && meta.fieldId === battleMeta.fieldId
       && (meta.kind || 'normal') === battleMeta.kind) {
       const late = Array.isArray(meta.units) ? meta.units : [];
@@ -1755,7 +1754,6 @@ export async function createFieldView(host, options = {}) {
     presentation.reset();
     drag.reset();
     endDragVisual(false);
-    cancelReplay();  // the round start's replay is a prep-board thing: none of it reaches a battle (or a scouted board)
     clearViews();
     startDeployIds = new Set();
     battleFirstFrame = true;
