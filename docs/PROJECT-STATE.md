@@ -65,7 +65,7 @@
 
 | 项 | 值 |
 |---|---|
-| 2026-12-11 备战→战斗视图接管（**已实现，未部署**） | 开战不再 `clearViews()` + 逐个重建：`takeOverPrepViews`（`render/app/info.js`）只接管**真实战斗**中自己棋盘上 uid / 身体 / 星级 / 时装都匹配的棋子，`UnitView.adoptBattle` 把同一个视图（连同 SpineActor）改挂到战斗 id，补齐 HP / 朝向 / 技能槽 / 攻速并保持 `fadeIn = 1`；其余视图照旧重建。侦察板、队友（uid 会重复）、飞行 / 形态单位不接管。消除开战一帧内构造十几个 SpineActor 的卡顿；慢客户端“干员消失”的补齐重建路径保留。`test/render/prep-adopt.test.js`。 |
+| 2026-12-11 备战→战斗视图接管（**已部署**，静态热更，build 不变 `d5981527c21a`） | 开战不再 `clearViews()` + 逐个重建：`takeOverPrepViews`（`render/app/info.js`）只接管**真实战斗**中自己棋盘上 uid / 身体 / 星级 / 时装都匹配的棋子，`UnitView.adoptBattle` 把同一个视图（连同 SpineActor）改挂到战斗 id，补齐 HP / 朝向 / 技能槽 / 攻速并保持 `fadeIn = 1`；其余视图照旧重建。侦察板、队友（uid 会重复）、飞行 / 形态单位不接管。消除开战一帧内构造十几个 SpineActor 的卡顿；慢客户端“干员消失”的补齐重建路径保留。`test/render/prep-adopt.test.js`。 |
 | 2026-12-11 部分设备开战干员消失（**已部署**，静态热更） | 慢网络下先收到 units 为空的战斗 meta（清掉备战视图），带单位的 meta 被同场次跳过分支只 addInfo；若快照已消费则干员无视图。现在空 meta 仍跳过，带单位的 meta 仅在视图缺失/unknown 时完整重建。 |
 | 2026-12-11 官方化尾巴收尾（TD-3，**已部署**，build `d5981527c21a`） | TD-3 最后三条可达项：① 沸血骑士团精锐 `enemy_1103_wdkght_2` 手写 kit——任意敌方单位死亡 +1 层 ATK+10 %/ASPD+5（上限 10），显示 loop `enemy_wdkght_skill_01_buff` / 满层 `_start_03`；② 萨卡兹骸骨拷打者 `ab:torture` → `enemy_spnaxe_2_buff_1`；③ 假想敌：蚀蛛死亡特效按 `ON_OWNER_KILLED_BY_MAIN_TARGET` 触发（伤害层新增只读标记 `_lastHitMain`）。TD-2 剩余 34 行、TD-6 逐 buff 音效、TD-3 剩余 7 行（源石地块/载具链接/指挥官 buff）在 `docs/research/18-tech-debt.md` §0 标记为 closed/blocked。golden 已归因（默认 + act3 v3_1/v3_1_1）并单独提交。**需重启才生效**。 |
 | 2026-12-10 精锐金色星点（**已部署**，静态热更） | 业主澄清：官方片段里脚下金色弧线是**朝向标记**，不是精锐。精锐改为单位周围 6 颗错相闪烁/轻漂移的金色星点（`auraSparks`），头顶层级盘 + 金圈不变。 |
