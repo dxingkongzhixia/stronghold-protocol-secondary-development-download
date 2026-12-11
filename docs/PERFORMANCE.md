@@ -353,13 +353,15 @@ Match 已把 rehearsal 切成时间片，不会让单个回调跑完整场战斗
 
 **后续（2026-12-10，现场录屏复核）**：预热只解决了“敌方模型后到”，切换本身还有一次**整场重建**——`enterBattle` → `clearViews()` 把备战棋子全部销毁，战斗首帧再创建；新视图的 `fadeIn` 从 0 开始（`units.js`：0→1 用 0.25 s），所以录屏里 7.15 s 整场空、7.35 s 干员半透明、7.5 s 才实心。修法：`enterBattle` 记录备战期已在场的单位 uid（`carriedFadeIds`），战斗首帧为这些单位直接置 `fadeIn = 1`（不再整场淡入）；之后真正加入的单位（购买/召唤）仍正常淡入。动画/部署 clip 不变。
 
-**同日修正**：第一版直接拿备战 `piece.uid` 去比战斗视图 id，但战斗 id 是模拟自己的序号（`players.js`：`id: ++_idSeq`，`uid` 才是棋子 uid），所以全都没匹配上；另外客户端会先收到一个 `meta.units` 为空的 `enterBattle`、随后才收到带单位的那个，早先的 `prepPieces` 已被清空。最终实现抽到 `prepWarm.js` 的纯函数 `carriedBattleIds(prepUids, units)`：按 `uid` 配对、产出战斗 id；`carriedUids` 跨两次 `enterBattle` 保留到真正映射成功。`test/render/prep-warm.test.js` 覆盖 id≠uid、无匹配、空列表。
+**同日修正**：第一版直接拿备战 `piece.uid` 去比战斗视图 id，但战斗 id 是模拟自己的序号（`players.js`：`id: ++_idSeq`，`uid` 才是棋子 uid），所以全都没匹配上；另外客户端会先收到一个 `meta.units` 为空的 `enterBattle`、随后才收到带单位的那个，早先的 `prepPieces` 已被清空。最终实现抽到 `prepWarm.js` 的纯函数 `carriedBattleIds(prepUids, units)`：按 `uid` 配对、产出战斗 id；`carriedUids` 跨两次 `enterBattle` 保留到真正映射成功。`test/render/prep-warm.test.js` 覆盖 id≠uid、无匹配、空列表。（该函数随后被 2026-12-11 的“视图接管”取代，已删除。）
 
 **第二次尝试（已放弃）**：曾把备战棋子视图保留到战斗模型就绪（`retiredViews`），但本地迭代显示：当战斗的 `meta.units` 晚到/为空时，替身会在 1 s 后消失，反而更糟；最终没有采用，代码回到 `clearViews()`。
 
 **最终修正（同日 14:xx，现场录屏 142144 复核）**：官方客户端在开战时**没有**任何部署/转场特效——查了本地客户端的 fx 索引（无 `battle_start` / `combat_start` 类转场 prefab）和 HUD 资源（只有 `hudPanel/bg_battle`、`roundStartDialog/*`，即回合开始横幅），所以开战应是“直接切换 + 作战开始横幅”。我们闪的根因在模拟的初始事件：`Battle._deploy` 给每个初始单位发 `deploy` 事件，渲染层把它当成新部署——`UnitView.onDeploy()` 把 `fadeIn` 重置为 0（于是又淡入一次），`fx.deploy` 再播一次落地光柱。修法：第一帧战斗快照记下初始单位 id（`startDeployIds`，1.5 s 窗口），这些单位的 `deploy` 事件只保留官方部署天赋（`wiring.deploy`），跳过 `onDeploy` 与 `fx.deploy`；第一帧的所有视图直接 `fadeIn = 1`。之后购买/召唤/再部署仍正常播出。实现细节：初始单位的 `spawn` 事件和 `deploy` 事件在同一批、且 `spawn` 先到，所以除第一帧快照外，也要在 `spawn` 里把“开战窗口内的己方单位”记进 `startDeployIds`——只靠 `syncBattle` 的第一帧标记已经太晚。
 
 **同批**：业主指出顶栏“闪电”按钮（TD-5 的「生效中的效果」入口）不在需求内，已从 HUD 移除；`ui/buffDialog.js` 保留但暂无入口。
+
+**视图接管（2026-12-11，替换“整场重建”）**：`enterBattle` 不再先 `clearViews()` 再为每个战斗单位新建视图。新增 `render/app/info.js#takeOverPrepViews`：仅对**真实战斗**（非侦察 `prep` 板）、**自己棋盘上**、`uid` 与身体 / 星级 / 时装都匹配的棋子，从 `views` 取下 `p:<uid>` 视图；`UnitView.adoptBattle(info)` 把同一个视图改挂到战斗单位 id（模型和 SpineActor 不重建），补齐 `maxHp / dir / skillIndex / atkInterval` 等战斗状态，保持 `fadeIn = 1` 并标 `_seen`（首帧不再淡入、也不会被当作占位）。其余视图仍照旧销毁重建；侦察板、队友单位（各玩家 `uid` 会重复）、飞行 / 形态单位一律不接管。收益：开战不再有一帧内构造十几个 SpineActor 的卡顿；慢客户端即使先收到 `units` 为空的 meta，带单位的 meta 仍会走既有的补齐重建路径，干员不会消失。`test/render/prep-adopt.test.js` 覆盖接管与所有拒绝条件。
 
 ---
 
