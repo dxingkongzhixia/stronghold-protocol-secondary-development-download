@@ -114,6 +114,9 @@ export const DOT_KITS = Object.freeze({
     sil: true,
     death(c, b, e) {
       if (c.reason !== 'killed') return;
+      // ON_OWNER_KILLED_BY_MAIN_TARGET: the client plays this only when the killing blow was an attack that had the
+      // 蚀蛛 as its main target (not a splash hit)
+      if (e._lastHitMain) b.fx('official', { x: e.x, y: e.y, id: e.id, officialKey: 'enemy_actoxi_die_2_start' });
       const k = c.killer && c.killer.side === 'ally' && c.killer.alive ? c.killer : null;
       const atk = e.s.atk;
       // a sourceless zone (`src` null): its ticks skip a 隐匿 / untargetable / sleeping operator (PRTS 假想敌：蚀裂: no 无视

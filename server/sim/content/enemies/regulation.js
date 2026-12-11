@@ -1119,4 +1119,19 @@ export const REGULATION_KITS = Object.freeze({
   enemy_9039_acrefm: kitAcrefm,
   enemy_9031_acrefd: kitAcrefd,
   enemy_9038_achest: kitAchest,
+  // 沸血骑士团精锐 (act3 only): every enemy-side death grants one stack of ATK +10 % / ASPD +5 (max 10); the client's
+  // wdkght_t creates wdkght_t[enhance] (fx enemy_wdkght_skill_01_buff) and, at the cap, wdkght_t[effect]
+  // (enemy_wdkght_skill_01_start_03) — display markers only, the mods are the talent itself.
+  enemy_1103_wdkght_2: (ab) => [{
+    spawn(b, e) { watchDeaths(b, e); },
+    otherDeath(c, b, e) {
+      const u = c.unit;
+      if (!u || u === e || u.side !== 'enemy' || c.reason !== 'killed') return;
+      const max = Math.max(1, tv(ab, 'enhance.max_stack_cnt', 10));
+      b.addBuff(e, { key: 'ab:wdkghtEnhance', refresh: 'stack', stacks: 1, maxStacks: max,
+        mods: { atkPct: tv(ab, 'enhance.atk', 0.1), aspd: tv(ab, 'enhance.attack_speed', 5) }, tags: ['talent'] });
+      const cur = e.findBuff('ab:wdkghtEnhance');
+      if ((cur?.stacks ?? 0) >= max && !e.findBuff('ab:wdkghtMax')) b.addBuff(e, { key: 'ab:wdkghtMax', tags: ['talent'] });
+    },
+  }],
 });

@@ -451,6 +451,9 @@ export function applyHpLoss(battle, source, target, amount, dmg, mark) {
   }
   target.stats.taken += dealt;
   target.lastHitAt = battle.time;
+  // Display-only: was this hit an attack whose MAIN target was this unit? (enemy_actoxi's ON_OWNER_KILLED_BY_MAIN_TARGET
+  // death effect; splash / chain hits are not the main target). Never part of the simulation's numbers.
+  target._lastHitMain = !!dmg && !!dmg.isAttack && !dmg.isSplash && !(Array.isArray(dmg.tags) && dmg.tags.includes('chain'));
   if (dmg && !dmg.silent && amount >= 0.5) {
     const shown = dmg.type === 'element' ? dmg.element : dmg.type === 'elemental' ? (dmg.element || 'true') : dmg.type;
     // 'r' is display-only (official red number). Absent on every other hit, so the tuple stays four elements.

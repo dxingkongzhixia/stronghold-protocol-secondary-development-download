@@ -176,6 +176,8 @@ export const FX_BUFF_KEYS = Object.freeze([
   'rmixer:t1', 'rockr:max', 'saga:dying', 'saria:suit', 'skadi2:seabornEye', 'skill:chen3:respawn', 'skill:philae_rage', 'slent2:grave',
   'talent:ascln_shadow', 'talent:crow', 'talent:typhon:fang', 'talent:vvana:shield',
   'talent:demetr:means', 'titi:vigor', 'trait:swire2_module', 'texas2:drizzleDot:', 'udflow:dot:', 'yu:t1',
+  // TD-3 tail: 沸血骑士团精锐's kill stacks (base + cap) and 萨卡兹骸骨拷打者's ATK stack loop
+  'ab:wdkghtEnhance', 'ab:wdkghtMax', 'ab:torture',
 ]);
 
 export const ERR = Object.freeze({

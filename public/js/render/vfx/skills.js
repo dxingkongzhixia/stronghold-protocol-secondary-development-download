@@ -1466,6 +1466,11 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 洛洛's talent-1 ATK ramp: the client's rockr_t_1[atk] buff has no effect; only the cap adds the derived
   // rockr_t_1[effect_1] (rockr_buff_01) — the marker only exists at the cap
   'rockr:max': Object.freeze(['rockr_buff_01']),
+  // 沸血骑士团精锐's kill stacks: wdkght_t[enhance] loops enemy_wdkght_skill_01_buff, at the cap it adds wdkght_t[effect]
+  // (enemy_wdkght_skill_01_start_03); 萨卡兹骸骨拷打者's ATK stack buff wears enemy_spnaxe_2_buff_1
+  'ab:wdkghtEnhance': Object.freeze(['enemy_wdkght_skill_01_buff']),
+  'ab:wdkghtMax': Object.freeze(['enemy_wdkght_skill_01_start_03']),
+  'ab:torture': Object.freeze(['enemy_spnaxe_2_buff_1']),
   // 余's self buff while blocking (yu_t_1[self], BuffToOwnerDuringAbility ON_OWNER_BLOCKEE_CHANGED)
   'yu:t1': Object.freeze(['yu_talent_01']),
   // 浊心斯卡蒂's 海嗣 (seaborn) talent skadi2_t_2: the eye loop on the abyssal allies inside the seaborn's range
