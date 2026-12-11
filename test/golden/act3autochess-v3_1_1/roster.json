@@ -768,8 +768,8 @@
         "enemy_9006_actoxi": [15,15,0,960,180000]
       },
       "hooks": [1,17,4774,420,420,1201,1202,733,64,65,21,17,7,9947,1464,17,63,1,1,72,5,0,2],
-      "events": {"atk":503,"bounty":7,"deploy":14,"die":64,"dmg":1200,"engage":12,"fx":91,"heal":500,"layer":5,"leak":1,"rate":344,"skill":38,"spawn":79,"status":390},
-      "fx": {"beam":3,"blink":2,"camouflage":1,"dodge":2,"dp":4,"drone":14,"explode":2,"garrison":5,"revive":1,"shield":2,"shieldBreak":2,"summon":1,"telegraph":1,"wolfShadow":6,"wolfShadowLost":6,"zone":39},
+      "events": {"atk":503,"bounty":7,"deploy":14,"die":64,"dmg":1200,"engage":12,"fx":105,"heal":500,"layer":5,"leak":1,"rate":344,"skill":38,"spawn":79,"status":390},
+      "fx": {"beam":3,"blink":2,"camouflage":1,"dodge":2,"dp":4,"drone":14,"explode":2,"garrison":5,"official":14,"revive":1,"shield":2,"shieldBreak":2,"summon":1,"telegraph":1,"wolfShadow":6,"wolfShadowLost":6,"zone":39},
       "snaps": "bc45d139 57da0f81 a6c38920 2c057d90 2b82c6e2 ef99bf15 155db70f 9ecd8c14 fabd30fb 422d2f5f ab6d6676 89a9beba 4cbd2057 1df0d69b 8184b11d 7dd2b7e7"
     },
     "roster-012": {
@@ -827,8 +827,8 @@
         "enemy_9006_actoxi": [1,1,0,2081,15000]
       },
       "hooks": [1,18,3255,112,112,237,246,0,15,17,17,17,0,8964,0,5,13,2,1,15,1,0,0],
-      "events": {"atk":122,"bounty":6,"deploy":18,"die":15,"dmg":246,"engage":4,"fx":8,"layer":1,"leak":2,"rate":7,"skill":38,"spawn":29,"status":15},
-      "fx": {"explode":1,"garrison":1,"veenVolley":2,"volley":3,"zone":1},
+      "events": {"atk":122,"bounty":6,"deploy":18,"die":15,"dmg":246,"engage":4,"fx":9,"layer":1,"leak":2,"rate":8,"skill":38,"spawn":29,"status":14},
+      "fx": {"explode":1,"garrison":1,"official":1,"veenVolley":2,"volley":3,"zone":1},
       "snaps": "8559c82e eced9726 c6597fe5 79153a6a 72e658bd 12c35cd0 da70fe13 0bca8bd8 c932400e d5fd658d 41d555d8"
     },
     "roster-013": {
@@ -1564,8 +1564,8 @@
         "enemy_9028_acfncb": [1,1,0,0,4320]
       },
       "hooks": [1,32,5860,345,345,2071,2386,3518,138,153,58,56,37,23211,309,11,136,0,1,140,2,48,25],
-      "events": {"atk":406,"bounty":7,"cast":4,"deploy":29,"die":153,"dmg":2306,"engage":8,"fx":865,"heal":1038,"layer":2,"rate":179,"skill":114,"spawn":166,"status":753},
-      "fx": {"aoe":94,"bulletClear":1,"burst":48,"devour":2,"dodge":25,"downed":2,"explode":7,"garrisonGrant":2,"heal":137,"logosLexicon":52,"mantraArc":15,"mantraGate":1,"mantraGrant":7,"mote":54,"palsy":6,"redistribute":45,"revive":2,"reweave":3,"shield":147,"shockBlast":34,"sp":15,"splash":37,"summon":13,"talent":3,"tide":4,"zone":109},
+      "events": {"atk":406,"bounty":7,"cast":4,"deploy":29,"die":153,"dmg":2306,"engage":8,"fx":891,"heal":1038,"layer":2,"rate":179,"skill":114,"spawn":166,"status":753},
+      "fx": {"aoe":94,"bulletClear":1,"burst":48,"devour":2,"dodge":25,"downed":2,"explode":7,"garrisonGrant":2,"heal":137,"logosLexicon":52,"mantraArc":15,"mantraGate":1,"mantraGrant":7,"mote":54,"official":26,"palsy":6,"redistribute":45,"revive":2,"reweave":3,"shield":147,"shockBlast":34,"sp":15,"splash":37,"summon":13,"talent":3,"tide":4,"zone":109},
       "snaps": "fa3bfa34 993e4125 a288d229 f80d4513 6459c00c e314a2e6 6d6602b2 45a14590 e9a40d8b 27a54cd1 603994a8 48b8c768 cff57f2a 0e08a137 62d7d848 2a618d20 623492ad 14936035 0088ae6c 91b8c02b"
     },
     "roster-024": {
@@ -2330,7 +2330,7 @@
         "enemy_9030_acpara": [1,0,1,0,1455]
       },
       "hooks": [1,19,3600,154,154,183,194,1178,2,9,2,2,0,4382,0,0,9,7,1,2,1,0,0],
-      "events": {"atk":154,"deploy":17,"die":2,"dmg":176,"engage":4,"fx":5,"heal":36,"layer":1,"leak":7,"rate":1179,"skill":10,"spawn":27,"status":14},
+      "events": {"atk":154,"deploy":17,"die":2,"dmg":176,"engage":4,"fx":5,"heal":36,"layer":1,"leak":7,"rate":1179,"skill":10,"spawn":27,"status":13},
       "fx": {"garrison":1,"telegraph":2,"veenVolley":2},
       "snaps": "92aefd19 223e99ba d9fe85da f300d619 2d7cec42 ea93f389 60027afb 498df1b4 81428f3e 5c621205 a3f8e536 2de542b1"
     },
@@ -3451,8 +3451,8 @@
         "enemy_9006_actoxi": [15,15,0,23861,373248]
       },
       "hooks": [1,23,5255,731,707,1812,3546,532,77,80,17,18,0,16078,73,84,68,0,1,77,0,0,3],
-      "events": {"atk":1143,"bounty":4,"deploy":23,"die":80,"dmg":3546,"engage":8,"fx":368,"heal":329,"rate":214,"skill":39,"spawn":83,"status":172},
-      "fx": {"aoe":4,"disappear":4,"displace":285,"dodge":3,"dp":4,"explode":1,"phase":1,"reborn":1,"shield":7,"shieldBreak":5,"summon":6,"zone":47},
+      "events": {"atk":1143,"bounty":4,"deploy":23,"die":80,"dmg":3546,"engage":8,"fx":377,"heal":329,"rate":214,"skill":39,"spawn":83,"status":172},
+      "fx": {"aoe":4,"disappear":4,"displace":285,"dodge":3,"dp":4,"explode":1,"official":9,"phase":1,"reborn":1,"shield":7,"shieldBreak":5,"summon":6,"zone":47},
       "snaps": "7bd6e13f 6ec8a828 1fd9f8e8 1e50b2ac 26609db0 e47c3a71 d0cb19d6 45ba9384 f6511b5c f3479a0f e1581de6 4a597f22 483025e9 cd940eab 83e611c7 b5ac3612 a7969745 58fc9343"
     },
     "roster-056": {
@@ -3786,8 +3786,8 @@
         "enemy_9006_actoxi": [15,6,9,7637,222642]
       },
       "hooks": [1,23,5425,256,256,961,964,907,47,84,25,23,0,5986,325,15,70,36,1,53,4,0,3],
-      "events": {"atk":502,"bounty":2,"deploy":20,"die":48,"dmg":961,"engage":9,"fx":62,"heal":265,"layer":4,"leak":36,"rate":123,"skill":48,"spawn":83,"status":523},
-      "fx": {"aoe":1,"dilemma":3,"displace":1,"dodge":3,"dollEnd":1,"frostNova":8,"garrison":2,"pull":1,"shield":3,"shieldBreak":3,"substitute":2,"summon":2,"swap":1,"volley":1,"weightless":4,"zone":26},
+      "events": {"atk":502,"bounty":2,"deploy":20,"die":48,"dmg":961,"engage":9,"fx":68,"heal":265,"layer":4,"leak":36,"rate":123,"skill":48,"spawn":83,"status":523},
+      "fx": {"aoe":1,"dilemma":3,"displace":1,"dodge":3,"dollEnd":1,"frostNova":8,"garrison":2,"official":6,"pull":1,"shield":3,"shieldBreak":3,"substitute":2,"summon":2,"swap":1,"volley":1,"weightless":4,"zone":26},
       "snaps": "78b5db46 cf42a876 17f456ea 6c0a5772 1caaa41e 3fc63c87 9b71913e 30c7bb54 a84881fa ac3435bc daa78781 5db1b35c 3bc09bba becc1b89 ad5542ca a0674750 4b4cc768 76dc465d"
     },
     "roster-062": {

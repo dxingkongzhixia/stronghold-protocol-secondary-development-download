@@ -478,7 +478,7 @@
         "enemy_9034_acblk": [12,3,9,95136,34560]
       },
       "hooks": [1,21,6164,790,790,759,746,4410,61,155,22,20,0,14420,1992,14,143,94,1,62,0,0,34],
-      "events": {"atk":828,"deploy":19,"die":61,"dmg":746,"engage":7,"fx":98,"heal":129,"leak":94,"rate":158,"skill":42,"spawn":157,"status":327},
+      "events": {"atk":828,"deploy":19,"die":61,"dmg":746,"engage":7,"fx":98,"heal":129,"leak":94,"rate":166,"skill":42,"spawn":157,"status":326},
       "fx": {"aoe":9,"dodge":35,"dp":17,"revive":1,"slash":30,"spGain":5,"telegraph":1},
       "snaps": "71aad6ce 498531fd 9741ea20 ca506f0e 57e2795c 83d9495b 71bb1978 88c4f10f a7206b8c 50fdd4fd 34b6edb5 ded3c91d a0fd06e6 d07a2158 ab38974c ab494d47 0fd7de4d 023f7d90 0acbb53a 99cbbe5d 6f1a307a"
     },

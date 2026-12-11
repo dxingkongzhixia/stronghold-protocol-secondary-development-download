@@ -368,8 +368,8 @@
       ],
       "enemies": {"enemy_1267_nhpbr_2":[27,5,22,8313,73681],"enemy_1270_nhstlk_2":[36,3,33,31828,185258],"enemy_9006_actoxi":[39,1,38,59834,194660]},
       "hooks": [1,21,6148,701,701,917,912,2564,21,114,50,50,0,16502,0,21,102,93,1,27,0,0,5],
-      "events": {"atk":753,"deploy":19,"die":21,"dmg":899,"engage":6,"fx":22,"heal":591,"leak":93,"rate":527,"skill":100,"spawn":116,"status":120},
-      "fx": {"dodge":5,"shield":5,"undying":6,"zone":6},
+      "events": {"atk":753,"deploy":19,"die":21,"dmg":899,"engage":6,"fx":23,"heal":591,"leak":93,"rate":527,"skill":100,"spawn":116,"status":120},
+      "fx": {"dodge":5,"official":1,"shield":5,"undying":6,"zone":6},
       "snaps": "9252b958 ebbb5333 1a699074 e1874b13 f93a36d1 1dff0579 894877ba 71b159da 9222a24e ebf4c477 452ef89e fafeb294 15e12013 20368e12 90f70a7b 217d29e9 1f24f806 24863c29 a98731a0 44bb5783 e95a84a9"
     },
     "diy-010": {
@@ -1021,8 +1021,8 @@
       ],
       "enemies": {"enemy_1267_nhpbr_2":[36,24,12,20559,486706],"enemy_1270_nhstlk_2":[27,13,14,40749,756537],"enemy_9006_actoxi":[30,13,16,65779,906851]},
       "hooks": [1,24,6900,1172,1172,2714,2723,1962,66,108,189,189,0,30442,111,66,93,42,1,69,0,0,0],
-      "events": {"atk":1228,"deploy":21,"die":66,"dmg":2319,"engage":12,"fx":99,"heal":997,"leak":42,"rate":885,"skill":378,"spawn":108,"status":433},
-      "fx": {"aoe":50,"revive":3,"shield":9,"zone":37},
+      "events": {"atk":1228,"deploy":21,"die":66,"dmg":2319,"engage":12,"fx":103,"heal":997,"leak":42,"rate":885,"skill":378,"spawn":108,"status":433},
+      "fx": {"aoe":50,"official":4,"revive":3,"shield":9,"zone":37},
       "snaps": "c50a8a7e 457260b8 8ec53819 d1db5ed3 666f9ac9 44bb0a59 0c6b4bd8 3af1cda7 ab10485f 9c2eed58 3b0e6ab6 499d6355 8683f2e3 fd6748b5 0164d04c 32648ee2 8be8cb2a 470e80b1 03399aca ecf8b340 01543f82 da4219ba 6a8c7714"
     },
     "diy-026": {
@@ -3168,8 +3168,8 @@
       ],
       "enemies": {"enemy_1267_nhpbr_2":[27,7,20,7802,210206],"enemy_1270_nhstlk_2":[36,7,29,5089,372193],"enemy_9006_actoxi":[39,9,30,2980,601426]},
       "hooks": [1,19,6120,530,530,742,742,0,32,111,65,63,0,27890,64,9,102,79,1,32,0,0,0],
-      "events": {"atk":530,"deploy":17,"die":32,"dmg":742,"engage":12,"fx":64,"leak":79,"rate":52,"skill":128,"spawn":116,"status":59},
-      "fx": {"displace":48,"zone":16},
+      "events": {"atk":530,"deploy":17,"die":32,"dmg":742,"engage":12,"fx":73,"leak":79,"rate":52,"skill":128,"spawn":116,"status":59},
+      "fx": {"displace":48,"official":9,"zone":16},
       "snaps": "399254b0 c71a905e 17207fdd 31fe014e c152cf81 a75ecdd6 00d5105d 8965940b 17126543 1934963a 20c7186d 82a5cc59 534b6fc2 5f171e8e 8bad3b67 d601c538 7f17ae17 622fe31d 96f839b2 b0373e1e e941bd74"
     },
     "diy-076": {

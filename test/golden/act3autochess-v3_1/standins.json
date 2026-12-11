@@ -492,7 +492,7 @@
         "enemy_9034_acblk": [12,3,9,91540,34560]
       },
       "hooks": [1,21,6120,701,701,648,618,104,38,149,20,20,0,15099,450,20,134,111,1,38,0,0,46],
-      "events": {"atk":724,"bounty":1,"deploy":19,"die":38,"dmg":618,"engage":7,"fx":83,"heal":102,"leak":111,"rate":181,"skill":40,"spawn":148,"status":140},
+      "events": {"atk":724,"bounty":1,"deploy":19,"die":38,"dmg":618,"engage":7,"fx":83,"heal":102,"leak":111,"rate":186,"skill":40,"spawn":148,"status":139},
       "fx": {"aoe":9,"dodge":46,"dp":7,"slash":18,"spGain":3},
       "snaps": "77b36011 f94d6760 95cd8e42 07923158 ddfe931a cbc9e57e a4980a8e 826083b3 1ef02d6c dfb10fe2 fa1ed720 11d58194 7e5a300d 5839a07f 3f5d18e9 a5ade543 12593446 09f2ded2 5154adff 5b9f502f 8a99fc7c"
     },

@@ -996,8 +996,8 @@
         "enemy_9006_actoxi": [30,30,0,10195,909792]
       },
       "hooks": [1,32,5491,370,370,2146,3135,7906,110,121,157,155,0,16123,4604,57,110,0,1,303,2,1,0],
-      "events": {"atk":443,"bounty":6,"deploy":29,"die":121,"dmg":2156,"engage":10,"fx":493,"heal":1428,"layer":2,"rate":362,"skill":312,"spawn":130,"status":770},
-      "fx": {"anchor":6,"aoe":52,"buffAudio":48,"burst":1,"candle":3,"ember":4,"garrison":2,"healAoe":76,"overload":4,"revive":3,"sp":100,"substitute":1,"summon":3,"swap":1,"telegraph":1,"teleport":7,"zone":181},
+      "events": {"atk":443,"bounty":6,"deploy":29,"die":121,"dmg":2156,"engage":10,"fx":513,"heal":1428,"layer":2,"rate":362,"skill":312,"spawn":130,"status":770},
+      "fx": {"anchor":6,"aoe":52,"buffAudio":48,"burst":1,"candle":3,"ember":4,"garrison":2,"healAoe":76,"official":20,"overload":4,"revive":3,"sp":100,"substitute":1,"summon":3,"swap":1,"telegraph":1,"teleport":7,"zone":181},
       "snaps": "859c9db3 87b4991a dd7bd7f1 9d5dfeb7 326034fc b22b5852 b22f3272 e4f98446 3aa905e4 0c192c9b a9800af5 26147aea 9abbfff2 853b910e 23ef3b11 59291f66 6788c0e5 0256d43e 5f9f0a9b"
     },
     "roster-016": {
@@ -1727,8 +1727,8 @@
         "enemy_9006_actoxi": [12,5,6,7047,152192]
       },
       "hooks": [1,14,5100,528,528,1908,1908,33,40,65,103,104,0,6310,45,26,57,24,1,40,3,0,0],
-      "events": {"atk":714,"bounty":3,"deploy":14,"die":41,"dmg":1817,"engage":12,"fx":115,"heal":33,"layer":3,"leak":24,"rate":120,"skill":210,"spawn":69,"status":186},
-      "fx": {"blink":1,"buff":1,"coin":38,"explode":14,"garrison":3,"shield":19,"shieldBreak":1,"strike":12,"summon":1,"volley":7,"zone":18},
+      "events": {"atk":714,"bounty":3,"deploy":14,"die":41,"dmg":1817,"engage":12,"fx":119,"heal":33,"layer":3,"leak":24,"rate":120,"skill":210,"spawn":69,"status":186},
+      "fx": {"blink":1,"buff":1,"coin":38,"explode":14,"garrison":3,"official":4,"shield":19,"shieldBreak":1,"strike":12,"summon":1,"volley":7,"zone":18},
       "snaps": "5642f363 7e26c734 97bcc30d be8b3a6b 82946f92 43ce5e2e 9d7d73e6 010d602c 9a728f9a 2f46e205 f5f1104a 907cda17 566b0bb6 53a0f6ac 4967c6b9 19910cc7 4a02ef17"
     },
     "roster-028": {
@@ -2668,8 +2668,8 @@
         "enemy_9006_actoxi": [12,3,9,14069,174171]
       },
       "hooks": [1,33,5353,586,586,1942,2030,2234,52,86,11,9,10,23449,688,44,64,32,1,76,15,6,3],
-      "events": {"atk":665,"bounty":1,"deploy":30,"die":54,"dmg":2025,"engage":12,"fx":107,"heal":821,"layer":15,"leak":32,"rate":125,"skill":20,"spawn":80,"status":446},
-      "fx": {"aoe":6,"beam":2,"bloodBattle":1,"burst":6,"crit":16,"displace":3,"dodge":3,"dollEnd":3,"downed":1,"ember":1,"explode":2,"garrison":15,"meltdown":3,"overload":1,"reborn":1,"revive":6,"substitute":7,"summon":1,"swap":3,"telegraph":1,"zone":25},
+      "events": {"atk":665,"bounty":1,"deploy":30,"die":54,"dmg":2025,"engage":12,"fx":108,"heal":821,"layer":15,"leak":32,"rate":125,"skill":20,"spawn":80,"status":446},
+      "fx": {"aoe":6,"beam":2,"bloodBattle":1,"burst":6,"crit":16,"displace":3,"dodge":3,"dollEnd":3,"downed":1,"ember":1,"explode":2,"garrison":15,"meltdown":3,"official":1,"overload":1,"reborn":1,"revive":6,"substitute":7,"summon":1,"swap":3,"telegraph":1,"zone":25},
       "snaps": "59145cc0 6cf732bf 360ef37e bdce6e8d 6ffe3ddb 947d5cdc eff10118 c93ba720 dddf61a8 1fb1330f 053479f2 c3c8a06e 28bbed70 709b1fd4 d89abbd4 6ba5faca f26154df 8fc52ad1"
     },
     "roster-044": {
