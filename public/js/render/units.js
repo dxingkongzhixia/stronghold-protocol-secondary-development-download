@@ -1566,6 +1566,55 @@ export class UnitView {
   }
 
   /**
+   * Take over a prep piece as the battle unit it becomes (render/app.js enterBattle, takeOverPrepViews): the model and
+   * its SpineActor stay, so the prep → battle switch costs no rebuild. The caller has matched the piece (same body,
+   * plate and outfit) and already moved the view to the battle id; this applies the state the constructor derived from
+   * the piece info. The view was standing, so it keeps full alpha (`fadeIn = 1`) and is marked seen: the first battle
+   * snapshot neither fades it in nor treats it as a placeholder. `land()` no longer applies (this.prep is false).
+   * @param {object} info the battle UnitInfo (render/app/info.js renderInfo)
+   * @returns {boolean} whether the view was taken over
+   */
+  adoptBattle(info) {
+    if (this.destroyed || !info || this.prep !== true || this.isEnemy) return false;
+    this.prep = false;
+    this.id = info.id;
+    this.uid = info.uid ?? this.uid;
+    this.info = { ...info };
+    this.tier = clamp(Number(info.tier) || this.tier, 1, 6);
+    this.golden = !!info.golden;
+    this.isToken = info.kind === 'token';
+    this.isBoss = false;
+    this.flying = info.motion === 'FLY';
+    if (typeof info.dir === 'string') this.setDir(info.dir);
+    this.skillIndex = Number.isInteger(info.skillIndex) ? info.skillIndex : null;
+    if (this.actor) this.actor.setSkillIndex(this.skillIndex ?? undefined);
+    this.maxHp = Number(info.maxHp) || 1;
+    this.hp = this.maxHp;
+    this.ghostHp = this.hp;
+    this.alive = true; this.dying = 0; this.dieT = 0; this.remove = false; this.down = null; this.consumedDur = 0;
+    this.statuses.clear();
+    this.flags = 0; this.anim = ANIM.IDLE;
+    this.alpha = 1; this.fadeIn = 1;
+    this.slide = null; this.zTarget = null; this.shadowZ = null; this.shadowZTarget = null;
+    this.hover = 0; this.lift = 0; this.dimmed = false;
+    this.lunge = 0; this.recoil = 0; this.strike = 0; this.flash = 0; this.shake = 0;
+    this._tween = null; this._home = null; this._sig = null;
+    this._showFacing = undefined;
+    this._landUntil = 0;
+    this._pendingDeployElapsed = null;
+    this.sp = 0; this.spMax = 0; this.ammo = null; this.wolves = null; this.coins = null; this.energy = null;
+    this.neg = 0; this.el = null; this.elFill = 0; this.elUntil = 0; this.elDur = 0;
+    this._castSeen = false; this._castTarget = null; this._channelKey = null; this._channeling = false;
+    this.unbalanceUntil = 0; this._unbalanceOn = false;
+    this._seen = true;
+    this._born = nowMs();
+    this._unknown = false;
+    this.setWorld(info.x, info.y, this.z);
+    this.respawn(this.info);
+    return true;
+  }
+
+  /**
    * Face this attack's target. An enemy turns when the target is not straight ahead (|dx| > 0.1); an operator keeps
    * its deploy direction (research 09 §1.2). The wind-up uses the same rule the moment its clip starts (上游 #869):
    * the strike used to be the first time the model turned, so a blocker redeployed behind a walking enemy was swung

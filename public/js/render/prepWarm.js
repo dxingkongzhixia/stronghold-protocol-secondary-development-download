@@ -14,22 +14,6 @@
 // Kept out of render/app.js so the orchestration is unit-testable with fake timers (test/render/prep-warm.test.js).
 
 /**
- * The battle ids of the units that stood in prep: `prepUids` are the prep pieces' `uid`s (server `piece.uid`), while a
- * battle unit's id is the sim's own sequence (`server/sim/battle/players.js`: `id: ++_idSeq`, `uid` the piece's). Pairing
- * them by id alone silently misses every unit — that was the first fix's bug (screen recording, 2026-12-10).
- *
- * @param {Set<number>|null} prepUids
- * @param {Array<object>|null} units field meta units (`unitInfo`: id, uid)
- * @returns {Set<number>|null}
- */
-export function carriedBattleIds(prepUids, units) {
-  if (!prepUids || !prepUids.size) return null;
-  const ids = new Set();
-  for (const u of Array.isArray(units) ? units : []) if (u && prepUids.has(u.uid)) ids.add(u.id);
-  return ids.size ? ids : null;
-}
-
-/**
  * Warm `list` (an m.private.nextEnemies preview list) through the asset layer.
  *
  * @param {Array<object>|null} list

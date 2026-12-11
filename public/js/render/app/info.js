@@ -22,6 +22,56 @@ export const showsDeathFx = (info, consumed = false, reason = null) => !consumed
  * field watched later, 联防 observers, a reconnect, server-run watchers: no fx of the change is replayed) start on that
  * clip set (render/units.js FORMS); it used to be dropped here, so such views drew the first form (player report #5).
  */
+/**
+ * The prep-piece views that become a battle's first units (render/app.js enterBattle). A prep piece and the battle unit
+ * it deploys as are the same body under the same match uid, so its view is taken over (`UnitView.adoptBattle`) instead
+ * of being destroyed and rebuilt — the prep → battle switch used to construct a dozen SpineActors in one frame and, on a
+ * slow client that received the field meta in two parts, could leave an operator with no view at all (2026-12-11).
+ *
+ * Only a real battle takes views (a scouted `prep` board never does), only the own board (`prepPieces` area 'board'),
+ * only own units (match uids are per-player: a teammate's uid may equal one of ours) and only when the body, tier and
+ * outfit match. Anything else is rebuilt by the caller as before. The taken views are removed from `views` here.
+ * @param {Map<string, object>} views the renderer's view map
+ * @param {Array<{uid?: number, area?: string}>} prepPieces the own prep's piece list (render/app.js setPrep)
+ * @param {Array<object>} units battle UnitInfo list (m.field / fieldMeta)
+ * @param {{ myPlayerId?: string|null, prep?: boolean }} [opts] `prep`: a read-only scouted board (never takes views)
+ * @returns {{ v: object, info: object, key: string }[]} the taken views with their battle info and old key
+ */
+export function takeOverPrepViews(views, prepPieces, units, opts = {}) {
+  const out = [];
+  if (opts.prep || !views || !Array.isArray(units) || !units.length) return out;
+  const entries = new Map();
+  for (const e of Array.isArray(prepPieces) ? prepPieces : []) if (e && Number.isInteger(e.uid)) entries.set(e.uid, e);
+  if (!entries.size) return out;
+  const myPlayerId = typeof opts.myPlayerId === 'string' && opts.myPlayerId ? opts.myPlayerId : null;
+  const used = new Set();
+  for (const u of units) {
+    const info = renderInfo(u);
+    if (!info || used.has(info.id)) continue;
+    if (info.side !== 'ally' || (info.kind !== 'op' && info.kind !== 'token')) continue;
+    if (!Number.isInteger(info.uid)) continue;
+    const entry = entries.get(info.uid);
+    if (!entry || entry.area !== 'board') continue;
+    // own pieces only: a shared field lists teammates' units too and match uids restart per player
+    if (myPlayerId != null && info.ownerId !== myPlayerId) continue;
+    const key = 'p:' + info.uid;
+    const v = views.get(key);
+    if (!v || v.destroyed || typeof v.adoptBattle !== 'function' || views.has(info.id)) continue;
+    // the same body, rarity plate and outfit — everything the view derived from the piece info at construction
+    if (v.info?.kind !== info.kind || v.info?.defId !== info.defId) continue;
+    if ((v.info?.spine || null) !== (info.spine || null)) continue;
+    if ((v.info?.skin || null) !== (info.skin || null)) continue;
+    if (v.tier !== Math.max(1, Math.min(6, Number(info.tier) || 1))) continue;
+    if (v.golden !== !!info.golden) continue;
+    // a model form / a flying summon needs the constructor's form and motion setup: rebuild instead
+    if (info.boss || info.motion === 'FLY' || info.form) continue;
+    views.delete(key);
+    out.push({ v, info, key });
+    used.add(info.id);
+  }
+  return out;
+}
+
 export function renderInfo(u) {
   if (!u || typeof u !== 'object' || (typeof u.id !== 'number' && typeof u.id !== 'string')) return null;
   return {

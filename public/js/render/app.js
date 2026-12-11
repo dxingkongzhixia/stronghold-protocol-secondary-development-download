@@ -25,7 +25,10 @@
 //                                               built yet); the timers end with prep mode (enterBattle) and destroy
 //   view.enterBattle(fieldMeta)                 m.field { fieldId, kind, rect, stageId, units: [UnitInfo] } — each
 //                                               unit through renderInfo(UnitInfo) (an enemy's `form`: a view built
-//                                               mid-battle starts in the current model form)
+//                                               mid-battle starts in the current model form). A real battle takes over
+//                                               the prep views of its own board pieces (prep → battle costs no model
+//                                               rebuild: render/app/info.js takeOverPrepViews, UnitView.adoptBattle)
+//                                               and rebuilds the rest (a scouted board never takes any)
 //   view.pushSnapshot(snap); view.pushEvents(ev | { ev, gt })  b.snap / b.ev wire frames as received (game time in
 //                                               `gt`; a numeric `t` is accepted for raw Battle snapshots / recordings)
 //                                               — 100 ms interpolation buffer; b.snap `down` keeps knocked-out
@@ -169,7 +172,7 @@ import { pickNearest, isInReach } from './targetPick.js';
 import { pieceDirOf, pickUnitOf } from './app/pick.js';
 import { CAMERA_MS, BOARD3D_STABLE_MS, BOARD3D_RETRY_MS, PEN_CAMERA_MS, RANGE_GROUPS, LEADER_HIT_STYLE, DRAG_HOLD_TILES, CHAIN_KINDS, DROP_PENDING_MS, DEPLOY_REPLAY_MS } from './app/tune.js';
 import { boardPreference, switchableBox, bandFor, fieldRows, boardArea, viewKind, restView, flightView } from './app/view.js';
-import { renderInfo, FORCED_EXIT, showsDeathFx } from './app/info.js';
+import { renderInfo, FORCED_EXIT, showsDeathFx, takeOverPrepViews } from './app/info.js';
 import { resolveAssets, makeData, withTimeout, BOARD_RES, qualityResolution, loadRenderScale, releaseGl } from './app/host.js';
 import { t } from '../../../shared/i18n.js';
 import { isMultiRegionStage, stageRegionById } from '../../../shared/stageRegions.js';
@@ -178,7 +181,7 @@ import { fieldRegion, stageGeometry, stageSize, regionCameraRect, regionInventor
 export { ensurePixi } from './app/pixi.js';
 export { PEN_CAMERA_MS, LEADER_HIT_STYLE, DRAG_HOLD_TILES, DEPLOY_REPLAY_MS } from './app/tune.js';
 export { viewKind, boardArea, bandFor, fieldRows, penShown, showsPen, leaderShown, restView, flightView, boardPreference, switchableBox } from './app/view.js';
-export { FORCED_EXIT, showsDeathFx, renderInfo } from './app/info.js';
+export { FORCED_EXIT, showsDeathFx, renderInfo, takeOverPrepViews } from './app/info.js';
 export { releaseGl } from './app/host.js';
 
 /** The options `fx.damage` / `fx.heal` get when the official effects already drew the hit (render/fx/numbers.js
@@ -1754,14 +1757,21 @@ export async function createFieldView(host, options = {}) {
     presentation.reset();
     drag.reset();
     endDragVisual(false);
+    // Prep -> battle: the piece views that become the battle's first units are taken over, not destroyed and rebuilt.
+    // Their Spine actors stay (a dozen fresh ones in one frame was the round start's hitch), and a slow client that
+    // receives the field meta in two parts no longer loses them (they are only handed over when the units are known).
+    const taken = takeOverPrepViews(views, prepPieces, Array.isArray(meta.units) ? meta.units : [], {
+      myPlayerId: ctx.myPlayerId, prep: meta.prep === true,
+    });
     clearViews();
     startDeployIds = new Set();
     battleFirstFrame = true;
     startDeployUntil = performance.now() + 1500;
-    // prep -> battle: the units that were already standing keep their alpha. Their views are rebuilt for the battle, and
-    // a fresh view starts at `fadeIn = 0` (units.js: 0 -> 1 over 0.25 s), which made the whole field flash out and fade
-    // back in on every round start (screen recording, 2026-12-10: ~0.3 s of ghost-transparent operators). The first
-    // battle snapshot's units are all already standing, so none of them fades in; a later purchase / summon still does.
+    // prep -> battle: the units that were already standing keep their alpha. A fresh view starts at `fadeIn = 0`
+    // (units.js: 0 -> 1 over 0.25 s), which made the whole field flash out and fade back in on every round start
+    // (screen recording, 2026-12-10: ~0.3 s of ghost-transparent operators). The first battle snapshot's units are all
+    // already standing, so none of them fades in; a later purchase / summon still does. The adopted views were standing
+    // already and keep fadeIn = 1 outright.
     if (prepPieces.length) promoBase = prepPieces;
     prepPieces = [];
     prepMapChars = [];
@@ -1791,6 +1801,20 @@ export async function createFieldView(host, options = {}) {
     tiles.setBattleRect(rect);
     board3d?.setBattleRect(rect);
     for (const u of Array.isArray(meta.units) ? meta.units : []) addInfo(u);
+    // the taken-over prep views join under their battle ids (the bodies / plates / outfits already match; see
+    // takeOverPrepViews). The info registered above carries the resolved outfit: a view whose model would differ is
+    // destroyed here and rebuilt by the first snapshot instead.
+    for (const { v, info } of taken) {
+      const registered = infos.get(info.id);
+      let ok = false;
+      try {
+        ok = !!registered && (registered.skin || null) === (v.info?.skin || null) && v.adoptBattle(registered);
+      } catch (err) {
+        console.warn('[render] prep view take-over', err);
+      }
+      if (ok) views.set(info.id, v);
+      else { try { v.destroy(); } catch { /* ignore */ } }
+    }
     // the official effects of this battle's units load now (the prep → battle switch), the board's heights for their
     // depth-tested materials
     if (ofx.active && !battleMeta.prep) {
