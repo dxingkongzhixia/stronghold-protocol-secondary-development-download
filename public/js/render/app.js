@@ -1737,12 +1737,20 @@ export async function createFieldView(host, options = {}) {
   function enterBattle(meta) {
     if (destroyed || !meta || typeof meta !== 'object') return false;
     holdScene(true); // before the prep views go: the cache is never "quiet" across the switch
-    // The same field can be published twice: a loading meta first (no units) and the runner's full meta next. Rebuilding
-    // for the second one cleared the field for a frame; register the late units on the view that is already running.
+    // The same field can be published twice: a loading meta first (usually no units) and the full meta next. A
+    // loading meta must not rebuild. A meta that finally carries the units MUST rebuild, though: on a slow client the
+    // loading entry may have cleared the prep views before any unit info was known, the battle snapshot then could not
+    // build the ally views, and the operators stayed invisible after 休整期 (owner report, other PC, 2026-12-11). The
+    // rebuild is safe now: the entry fade / deploy pillar are suppressed for the first frame.
     if (mode === 'battle' && battleMeta && meta.fieldId && meta.fieldId === battleMeta.fieldId
       && (meta.kind || 'normal') === battleMeta.kind) {
-      for (const u of Array.isArray(meta.units) ? meta.units : []) addInfo(u);
-      return true;
+      const late = Array.isArray(meta.units) ? meta.units : [];
+      for (const u of late) addInfo(u);
+      // a loading meta: keep what is on screen. A units meta: rebuild only when a view is missing / was an unknown
+      // (the slow-client case above), otherwise the running views already carry the right infos.
+      if (!late.length) return true;
+      const needs = late.some((u) => { const v = views.get(u?.id); return !v || v._unknown; });
+      if (!needs) return true;
     }
     presentation.reset();
     drag.reset();
