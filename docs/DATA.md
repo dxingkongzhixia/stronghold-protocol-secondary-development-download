@@ -32,6 +32,18 @@ Unknown options or a missing option value are errors (exit code 2); `--refresh` 
   after four attempts aborts the build (exit code 1), even if an older cached file exists. Generated files and the
   previous report remain untouched, including with `--force`; successfully downloaded cache entries are not rolled
   back. Retry `--refresh` to complete the refresh; cached files are not verified to share an upstream revision.
+- **Default build provenance (recorded 2026-12-12).** No single public upstream snapshot reproduces the committed
+  default (`act2autochess`) data: after 2026-11-01 the mirror no longer carries `act2autochess` in
+  `activity_table.json`, while the older season snapshot lacks the characters added on 2026-10-29. The cache that
+  reproduces `data/` byte-for-byte is therefore a **mix**:
+  - season / level / enemy tables from `fe7d8d05ed` (2026-10-24, Data 26-10-22; still has `act2autochess`);
+  - `character_table` / `char_patch_table` / `skill_table` / `skin_table` from `08ba2aea0e` (2026-11-01,
+    Data 26-10-29; adds `char_4244_tocka` / `char_4246_dminon` / `char_4247_oxi` to 自选).
+  To restore it: build once with
+  `SP_GAMEDATA_BASE=https://gh-proxy.com/https://raw.githubusercontent.com/Kengxxiao/ArknightsGameData/fe7d8d05ed/zh_CN/gamedata/`,
+  overwrite those four `excel/*.json` from `08ba2aea0e`, then run `--offline`. `.cache/` is git-ignored: without it
+  `test/data.test.js` skips only its byte-for-byte rebuild check (the raw-data cross-checks still run). The
+  2026-12-12 rebuild changed only `diy.officialPool`'s order (the current `naturalCmp` sorts numerically).
 - **Report.** A run that reaches integrity validation writes `.cache/build-data-report.json` (counts, byte sizes, warnings (each once), errors, `written`).
   Integrity errors (see §17) make the exit code 1 **and leave the previous output untouched** (unless `--force`);
   warnings never do. Each output file is written atomically (temp file + rename).
