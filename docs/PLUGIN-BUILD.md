@@ -55,6 +55,12 @@ memo 永远 miss——而 miss 只意味着「慢」，不会报错。这就是�
 `room.setPlugins` 的行为：记录待处理集 → 立刻让子进程构建 → 构建完如果仍是最新选择就应用（同一房间同时只跑
 一个构建；更新的点击会在当前构建结束后按最新集再跑一次）。启动或开局前 `_buildPendingPlugins` / `applyPlugins` 会应用待处理集。
 
+**原生 Keel 模块（`sim`/`match`/`policy`）的集合不走子进程预构建**：子进程的 registry 只有 manifest、没有
+`keel/<id>/<entry>` 的源码字节，预构建会生成一个丢掉原生模块、`cs` 也不同的集合。`createKeelContentSets().prebuild`
+对含原生模块的组合直接返回 `null`，由主进程同步构建（保留 `index.keel` 与真实 `cs`）；数据/外观插件仍走子进程。
+原生源码/脚本文件的哈希已经进入 `content.hash`（`withContentHash`），所以 memoKey/落盘缓存键会随源码变化；
+旧版本在旧键下存的坏集合不会被命中。第一次仍会重建并覆盖，之后重启可以直接走安全缓存。
+
 ## 4. 踩过的坑（症状 → 真因 → 怎么确认 → 修法）
 
 | # | 症状 | 真因 | 怎么确认 | 修法 |

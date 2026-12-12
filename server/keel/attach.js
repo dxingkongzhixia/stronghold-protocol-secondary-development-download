@@ -104,6 +104,9 @@ export function attachKeel(battle, opts) {
   };
 
   for (const [event, map] of Object.entries(handlers)) {
+    // A plugin that does not implement this hook pays nothing: no listener, no unit view, no JSON clone per hit.
+    const hookName = BATTLE_HOOKS[event];
+    if (!runtime.hasHook(hookName)) continue;
     battle.on(event, (ctx) => {
       const { hook, view, write } = map(ctx);
       runtime.runHook(hook, view);

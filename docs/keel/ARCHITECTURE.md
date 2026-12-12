@@ -56,6 +56,9 @@
 - **浏览器不执行 match/policy meta**；meta 代码不下发。
 - **页面不 eval 插件代码**；原生 sim 和 v2 sandbox 脚本都在 Worker 的 SES 里。
 - **manifest 3 是唯一入口**；manifest 2 不再直接加载。
+- **`compat.v2Script` 扫描期只读源码**：`loadKeelPlugin(dir,{code:false})` / match host 的 `code:'meta'` 只读取入口字节并算 lock，不 import；只有 owner 信任门（`applyTrust`）放行后，`loadKeelPluginMap` 才调用 `bindV2Setups` 绑定 `setup(sp)`。直接 loader（`tools` / 测试）默认仍 import，便于单测。
+- **match/policy meta 代码随房间走**：`wireOptions` 把父进程扫描到的原生源码 / v2 脚本描述符与 `metaHash` 一起发给 match host；host 用这些字节 import（不再重读磁盘），并拒绝 `metaHash` 不一致的目录。`metaHash` 覆盖 manifest、lock hash 与每个 meta 入口的 sha256，所以启动后改插件文件不会被执行。
+- **原生 meta 与 v2 一样在 SES 里编译**：内容集带 `nativeMeta` 时，host 强制使用 permission-limited 子进程；`loadKeelDescriptor` 通过 `loadKeelModule` 编译父进程发来的原生 meta 源码（无 Node import、无 `Math.random`），而不是用普通 ESM import。数据/外观/语言插件不受影响。
 
 ## 2. 代码分层
 

@@ -22,8 +22,8 @@
 | `content` | `files` / `parts` / `provides` / `consumes` | content set 构建期；服务端与客户端数据 | `data` | `content` | `content.define` / `content.extend` / `content.patch` / `content.override` / `content.reference` / `content.dsl` / `content.offers` | 纯数据；不执行代码 |
 | `asset` | `files` / `assets` | 安装期 / 视觉集 `/vs`、`/p` | `data` | `asset` | `asset.add` / `asset.override` / `asset.theme` | 立绘、Spine、音频、FX、主题、UI 资源 |
 | `sim` | `entry`（ESM） | 浏览器模拟 Worker（`WorkerSimHost`） | `sandbox` | `sim` | `sim.read` / `sim.damage.write` / `sim.heal.write` / `sim.buff.write` / `sim.bond.read` / `sim.bond.write` / `sim.status.write` / `sim.spawn` / `sim.rng` / `sim.fx` / `sim.code` | SES；每 field 一个 Worker；`trust: native` 被拒绝 |
-| `match` | `entry`（ESM） | 服务端 match host child（meta） | `sandbox` | `match` | `match.read` / `match.economy.write` / `match.rng` / `match.code` / `native.execute` | 只加载 `match` / `policy`，不会进页面 |
-| `policy` | `entry`（ESM） | 服务端 match host child（meta） | `sandbox` | `policy` | `policy.observe` / `policy.act` | 预算 0.2ms/hook、0.05ms/frame、100ms/match |
+| `match` | `entry`（ESM） | 服务端 match host child（meta；sandbox 内容集在 SES 里编译） | `sandbox` | `match` | `match.read` / `match.economy.write` / `match.rng` / `match.code` / `native.execute` | 只加载 `match` / `policy`，不会进页面 |
+| `policy` | `entry`（ESM） | 服务端 match host child（meta；sandbox 内容集在 SES 里编译） | `sandbox` | `policy` | `policy.observe` / `policy.act` | 实测预算 25ms/hook、30ms/frame、3000ms/match |
 | `ui` | `entry`（HTML）+ `slots` | 客户端沙箱 frame | `sandbox` | `ui` | `ui.frame` / `ui.theme` / `ui.native` | `slots` 只能是 `hud.right` / `result.tab` / `stats.tab` / `room.panel` |
 | `lang` | `entry` 或 `files`（JSON） | 加载期语言包 / 文本覆盖 | `data` | `lang` | 无 | 只做 i18n，不跑代码 |
 
@@ -169,7 +169,7 @@ Hook 表（`server/keel/attach.js` + `shared/keel/contracts.js`）：
 
 ### 2.5 `policy`
 
-`entry` 是 ESM；实际预算默认 **0.2 ms/hook、0.05 ms/frame、100 ms/match**（`shared/keel/budget.js`，不是 50 ms）。
+`entry` 是 ESM；实际预算默认 **25 ms/hook、30 ms/frame、3000 ms/match**（`shared/keel/budget.js`，按 `performance.now()` 实测，不是调用次数）。
 
 | Hook | ctx | 当前状态 |
 |---|---|---|

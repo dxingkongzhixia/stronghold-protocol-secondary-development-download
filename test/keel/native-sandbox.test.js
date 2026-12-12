@@ -66,6 +66,8 @@ test('a native Keel module sees only its compartment: no page globals, no networ
             storage: typeof globalThis.localStorage,
             evalType: typeof globalThis.eval,
             hostGlobal: typeof globalThis.__keelProbe,
+            randomType: typeof Math.random,
+            sinType: typeof Math.sin(1),
           });
         },
       },
@@ -77,6 +79,8 @@ test('a native Keel module sees only its compartment: no page globals, no networ
     ticks: 1, document: 'undefined', process: 'undefined', fetch: 'undefined', storage: 'undefined', evalType: 'undefined',
     // the compartment has a global of its own; the Worker's is untouched (this probe is never set there)
     hostGlobal: 'number',
+    randomType: 'undefined',
+    sinType: 'number',
   });
   assert.equal(out.hostGlobal, 'undefined');
 });

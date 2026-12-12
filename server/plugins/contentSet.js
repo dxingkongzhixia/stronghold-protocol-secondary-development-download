@@ -434,8 +434,11 @@ function composeContentSet({ registry, ids = [], checkDataOnly = false, allowInc
     if (section === 'keel') continue; // index.keel names these already
     index[section][name.slice(0, -5)] = { url, ...f };
   }
+  const nativeMeta = plugins.some(p => p.nativeMeta === true)
+    || keelPlugins.some(p => (p.keel.modules ?? []).some(m => m && (m.kind === 'match' || m.kind === 'policy')));
   const set = deepFreeze({ cs, vanilla, plugins: plugins.map(p => ({ id: p.id, version: p.manifest.version, hash: p.content.hash })),
-    data, files, ...(scripts.length ? {scripts, execution} : {}), ...(rules ? { rules } : {}), modes: Object.values(data.config.modes), problems: [], warnings, index, settings, bounds: boundsSnap,
+    data, files, ...(scripts.length ? {scripts, execution} : {}), ...(rules ? { rules } : {}), ...(nativeMeta ? { nativeMeta: true } : {}),
+    modes: Object.values(data.config.modes), problems: [], warnings, index, settings, bounds: boundsSnap,
     kitted: [...KITTED_CHARS, ...Object.keys(data.backups.units).filter(id => !own(base.data.backups.units, id))],
     // PLUGIN API v2 (docs/PLUGINS.md §10b): the interaction windows the set declares, tagged with their plugin. Data
     // only and already checked by the registry; a set without one omits the field, so nothing downstream changes.

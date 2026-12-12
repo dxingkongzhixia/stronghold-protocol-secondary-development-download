@@ -43,6 +43,7 @@ test('the Keel content set serves native module sources and pins them in index.k
   const contents = createKeelContentSets({ plugins: map, vanillaData: getData() });
   const resolved = contents.resolve([id], { scope: 'room' });
   assert.equal(resolved.ok, true, JSON.stringify(resolved.problems ?? resolved));
+  assert.equal(resolved.set.nativeMeta, undefined, 'a sim-only native set does not need the meta sandbox');
   const cs16 = resolved.set.cs.slice(0, 16);
   const index = JSON.parse(contents.file(cs16, 'index.json').body.toString('utf8'));
   const entry = index.keel?.plugins?.find((p) => p.id === id);
@@ -59,6 +60,34 @@ test('the Keel content set serves native module sources and pins them in index.k
   assert.ok(file?.body?.length);
   assert.match(file.body.toString('utf8'), /export default/);
   assert.ok(contents.dataOf(resolved.set.cs).enemies.enemy_x_native_set_demo);
+});
+
+test('a native policy set is marked as needing the meta sandbox', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'keel-policy-set-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const id = 'keel-policy';
+  fs.cpSync(path.join(process.cwd(), 'plugins/_template/keel-policy'), path.join(tmp, id), { recursive: true });
+  const locked = packPlugin(path.join(tmp, id), { dataDir: path.join(process.cwd(), 'data') });
+  assert.equal(locked.wrote, true, JSON.stringify(locked.build?.issues ?? []));
+  const map = await loadKeelPluginMap(tmp, { host: '127.0.0.1', mode: 'sandbox' });
+  assert.ok(map.has(id));
+  const contents = createKeelContentSets({ plugins: map, vanillaData: getData() });
+  const resolved = contents.resolve([id], { scope: 'room' });
+  assert.equal(resolved.ok, true, JSON.stringify(resolved.problems ?? resolved));
+  assert.equal(resolved.set.nativeMeta, true, 'the host must fork the permission-limited SES child');
+});
+
+test('a native content set is never prebuilt by the legacy child registry', async (t) => {
+  const { tmp, id } = plugin(t);
+  const map = await loadKeelPluginMap(tmp, { host: '127.0.0.1', mode: 'sandbox' });
+  const contents = createKeelContentSets({ plugins: map, vanillaData: getData() });
+  // The child builder scans plugins/ with the legacy registry and has no native source bytes. Returning null makes
+  // the lobby fall back to the synchronous build in this process, which keeps keel/<id>/<entry> and the real cs.
+  assert.equal(await contents.prebuild([id], { scope: 'room' }), null);
+  const resolved = contents.resolve([id], { scope: 'room' });
+  assert.equal(resolved.ok, true, JSON.stringify(resolved.problems ?? resolved));
+  const index = JSON.parse(contents.file(resolved.set.cs.slice(0, 16), 'index.json').body.toString('utf8'));
+  assert.ok(index.keel?.plugins?.find((p) => p.id === id)?.modules?.length, 'the native module survives');
 });
 
 test('the reference template is delivered as sim only: content, asset and sim reach the browser, policy stays meta', async (t) => {

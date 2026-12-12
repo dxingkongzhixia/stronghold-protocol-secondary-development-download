@@ -14,9 +14,11 @@ export class KeelBudgetError extends Error {
  * @param {{ perHook?: number, perFrame?: number, perMatch?: number }} [limits] milliseconds
  */
 export function createBudget(limits = {}) {
-  const perHook = Number.isFinite(limits.perHook) ? Number(limits.perHook) : 0.2;
-  const perFrame = Number.isFinite(limits.perFrame) ? Number(limits.perFrame) : 0.05;
-  const perMatch = Number.isFinite(limits.perMatch) ? Number(limits.perMatch) : 100;
+  // Milliseconds of measured hook time. The old 0.2 / 0.05 / 100 defaults were estimates charged as a fixed
+  // 0.01 ms per call, which made a frame a five-hook quota; these are real wall-clock budgets instead.
+  const perHook = Number.isFinite(limits.perHook) ? Number(limits.perHook) : 25;
+  const perFrame = Number.isFinite(limits.perFrame) ? Number(limits.perFrame) : 30;
+  const perMatch = Number.isFinite(limits.perMatch) ? Number(limits.perMatch) : 3000;
   let hook = 0;
   let frame = 0;
   let match = 0;

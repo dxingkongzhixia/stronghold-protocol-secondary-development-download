@@ -84,7 +84,7 @@ export default {
   "frame": 60,
   "state": { "demo:sim:sim/index.js": { "version": 1, "value": { "ticks": 60 } } },
   "commands": { "demo:sim:sim/index.js": [] },
-  "budgets": { "demo:sim:sim/index.js": { "hook": 0.01, "frame": 0.01, "match": 0.6, "limits": { "perHook": 0.2, "perFrame": 0.05, "perMatch": 100 } } },
+  "budgets": { "demo:sim:sim/index.js": { "hook": 0.42, "frame": 0.42, "match": 0.42, "limits": { "perHook": 25, "perFrame": 30, "perMatch": 3000 } } },
   "views": {}, "finished": false,
   "disabled": []
 }
@@ -97,11 +97,13 @@ export default {
 
 | 预算 | 默认 | 行为 |
 |---|---|---|
-| `perHook` | 0.2ms | 单次 hook 超过 → `KEEL_BUDGET`，模块禁用 |
-| `perFrame` | 0.05ms | 一帧累计超过 → 同上 |
-| `perMatch` | 100ms | 整局累计超过 → 同上 |
+| `perHook` | 25ms | 单次 hook 实测超过 → `KEEL_BUDGET`，模块禁用 |
+| `perFrame` | 30ms | 一帧累计超过 → 同上 |
+| `perMatch` | 3000ms | 整局累计超过 → 同上 |
 
-hook 成本是**估计值**（默认 0.01ms），不是实测；真实设备校准仍是可选项。
+hook 成本是 `performance.now()` 的**实测墙钟毫秒**（测试/基准可用 `cost` 显式覆盖）。旧版按每次固定
+0.01ms 计费，`perFrame 0.05` 实际等于“每帧 5 次 hook”；现在不再有调用次数上限。超预算的那一次会执行完再禁用
+模块，单次超时无法抢占（JS 单线程）。
 
 ## 6. host 接口
 

@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { EXTENSIONS, resetExtensions } from '../../server/sim/content/extensions.js';
 import { kitOf } from '../../server/sim/content/index.js';
 import { isV2Script, loadV2ScriptPlugin, loadV2Setup, runV2Setup } from '../../server/keel/v2-script.js';
-import { loadKeelPluginMap } from '../../server/keel/room-source.js';
+import { loadKeelPlugin, loadKeelPluginMap } from '../../server/keel/room-source.js';
+import { packPlugin } from '../../server/plugins/pack.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SCRIPT = path.join(ROOT, 'test/fixtures/keel/v2-script.js');
@@ -79,6 +80,43 @@ test('a plugin map applies the script trust gates to a Keel v2 script', async (t
   t.after(() => fs.rmSync(parent, { recursive: true, force: true }));
   const map = await loadKeelPluginMap(parent, { mode: undefined });
   assert.equal(map.get('keel-v2-demo').v2.disabled.code, 'PLUGIN_SCRIPTS_DISABLED');
+});
+
+function v2MarkerPlugin(t, id = 'keel-v2-marker', body = 'export default function setup() {}\n') {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'keel-v2-gate-'));
+  const dir = path.join(parent, id);
+  fs.mkdirSync(path.join(dir, 'sim'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'sim/index.js'), body);
+  fs.writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({
+    manifest: 3, id, name: 'v2 gate', version: '1.0.0', app: '*', api: { sim: 1 }, scope: ['room'], trust: 'sandbox',
+    modules: [{ kind: 'sim', entry: 'sim/index.js', permissions: ['sim.code'] }],
+    compat: { v2Script: true },
+    legacy: { class: 'script', permissions: ['sim.code'], entry: { sim: 'sim/index.js' } },
+  }));
+  t.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  return { parent, dir, id };
+}
+
+test('the room map does not run a v2 script before the trust gate', async (t) => {
+  const { parent, dir, id } = v2MarkerPlugin(t, 'keel-v2-marker', 'throw new Error("v2 top-level ran");\nexport default function setup() {}\n');
+  const map = await loadKeelPluginMap(parent, { mode: undefined });
+  // If the scan imported the file, the throw would have dropped it from the map; a disabled entry proves it did not.
+  const entry = map.get(id);
+  assert.equal(entry.v2.disabled.code, 'PLUGIN_SCRIPTS_DISABLED');
+  assert.equal(typeof entry.v2.setup, 'undefined', 'no setup was bound for a refused script');
+
+  // a direct loader still imports it (tools/tests) and therefore sees the top-level throw
+  await assert.rejects(() => loadKeelPlugin(dir), /v2 top-level ran/);
+});
+
+test('an allowed v2 script is bound only after applyTrust', async (t) => {
+  const { parent, dir, id } = v2MarkerPlugin(t, 'keel-v2-allowed');
+  const packed = packPlugin(dir, { dataDir: path.join(process.cwd(), 'data') });
+  assert.equal(packed.wrote, true, JSON.stringify(packed.build?.issues ?? []));
+  const map = await loadKeelPluginMap(parent, { host: '127.0.0.1', mode: 'sandbox' });
+  const entry = map.get(id);
+  assert.equal(entry?.v2?.disabled, undefined);
+  assert.equal(typeof entry.v2.setup, 'function', 'the trust gate bound the setup');
 });
 
 test('isV2Script is only true for a manifest-2 script/trusted entry', () => {

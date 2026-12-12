@@ -38,6 +38,7 @@ const isFn = (v) => typeof v === 'function';
  *   seed?: number|string,
  *   budget?: { perHook?: number, perFrame?: number, perMatch?: number },
  *   applyCommand?: (command: any, moduleId: string) => any,
+ *   now?: () => number,   // monotonic ms; tests inject a fake clock
  * }} opts
  */
 export function createKeelRuntime(opts) {
@@ -45,6 +46,7 @@ export function createKeelRuntime(opts) {
   const manifest = opts.manifest;
   const host = opts.host;
   const seed = opts.seed ?? 0;
+  const clock = typeof opts.now === 'function' ? opts.now : () => (globalThis.performance?.now?.() ?? Date.now());
   const codeModules = (opts.modules ?? []).filter((m) => CODE_KINDS.has(m.kind) && m.code);
 
   /** @type {any[]} */
@@ -150,6 +152,8 @@ export function createKeelRuntime(opts) {
         id: r.id, kind: r.kind, entry: r.entry, disabled: r.disabled, capabilities: [...r.permissions], loadMs: r.loadMs,
       }));
     },
+    /** Whether any live module exports this hook (the battle bridge skips events no plugin subscribes to). */
+    hasHook(name) { return runtimes.some((r) => !r.disabled && isFn(r.code.hooks?.[name])); },
     get errors() { return clone(errors); },
     get logs() { return clone(logs); },
     get views() { return clone(views); },
@@ -162,7 +166,7 @@ export function createKeelRuntime(opts) {
      * @param {{ cost?: number }} [options]
      */
     runHook(name, ctx = {}, options = {}) {
-      const cost = Number.isFinite(options.cost) ? Number(options.cost) : 0.01;
+      const explicitCost = Number.isFinite(options.cost) ? Number(options.cost) : null;
       const before = errors.length;
       /** Hook return values, in module order (the host consumes `policy.decide` / `policy.onDraft` actions). */
       let results = null;
@@ -174,18 +178,20 @@ export function createKeelRuntime(opts) {
       for (const rt of runtimes) {
         const fn = rt.code.hooks?.[name];
         if (!isFn(fn) || rt.disabled) continue;
+        // The cost is the measured wall time of this call unless a caller gives an explicit cost (tests, benchmarks).
+        // Charging after the call means one overrun runs once and then disables the module; it never lets a plugin
+        // exceed the budget silently, and a fast hook no longer spends a fixed 0.01 ms of a five-call frame quota.
+        const started = explicitCost === null ? clock() : 0;
+        let value;
+        try { value = fn(ctx, rt.api); } catch (err) { disable(rt, name, err); continue; }
+        const cost = explicitCost === null ? Math.max(0, clock() - started) : explicitCost;
         const charged = rt.budget.charge(name, cost);
         if (!charged.ok) {
-          errors.push({ module: rt.id, hook: name, code: 'KEEL_BUDGET', message: `${charged.reason} budget exceeded (${charged.used.hook.toFixed(3)}ms hook, ${charged.used.match.toFixed(3)}ms match)` });
+          errors.push({ module: rt.id, hook: name, code: 'KEEL_BUDGET', message: `${charged.reason} budget exceeded (${charged.used.hook.toFixed(3)}ms hook, ${charged.used.frame.toFixed(3)}ms frame, ${charged.used.match.toFixed(3)}ms match)` });
           rt.disabled = true;
           continue;
         }
-        try {
-          const value = fn(ctx, rt.api);
-          if (value !== undefined) (results ??= []).push({ module: rt.id, value });
-        } catch (err) {
-          disable(rt, name, err);
-        }
+        if (value !== undefined) (results ??= []).push({ module: rt.id, value });
       }
       return { ok: errors.length === before, errors: errors.slice(before), results: results ?? EMPTY_RESULTS };
     },

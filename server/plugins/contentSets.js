@@ -207,6 +207,7 @@ export function createContentSets({ registry, vanillaData, log = noopLog, maxSet
         extra: {
           plugins: built.plugins ?? [], modes: built.modes ?? [], kitted: built.kitted ?? null, warnings: built.warnings ?? [],
           bounds: built.bounds ?? null, offers: built.offers ?? [], scripts: built.scripts ?? [], execution: built.execution ?? null,
+          nativeMeta: built.nativeMeta === true,
           rules: built.rules ?? null, ...(args ? { args } : {}),
         },
       });
@@ -245,6 +246,7 @@ export function createContentSets({ registry, vanillaData, log = noopLog, maxSet
         : { code: String(w?.code || 'warning'), params: { ...(w || {}) } })),
       served, dataBytes,
       ...(built.scripts?.length ? {execution:built.execution, scripts:built.scripts} : {}),
+      ...(built.nativeMeta === true ? { nativeMeta: true } : {}),
       ...(built.rules ? { rules: built.rules } : {}),
       // the official-bounds snapshot (DESIGN §32.5) its match host installs — the one its pages install too
       bounds: built.bounds && built.bounds.v === 1 ? built.bounds : null,
@@ -258,10 +260,11 @@ export function createContentSets({ registry, vanillaData, log = noopLog, maxSet
    * The content set of the content plugins `ids` (closed and in load order — server/plugins/roomSets.js), built or
    * remembered (see the header).
    * @param {string[]} ids
-   * @param {{ settings?: Record<string, Record<string, unknown>>, replacing?: string | null }} [opts]
+   * @param {{ settings?: Record<string, Record<string, unknown>>, replacing?: string | null, allowIncompatible?: boolean, fresh?: boolean }} [opts]
+   *   `fresh`: never adopt the on-disk cache (build inputs missing from memoKey, e.g. native Keel sources)
    * @returns {{ ok: true, set: ContentSet } | { error: string, detail: string }}
    */
-  function resolve(ids, { settings = {}, replacing = null, allowIncompatible = false } = {}) {
+  function resolve(ids, { settings = {}, replacing = null, allowIncompatible = false, fresh = false } = {}) {
     requests++;
     // the same plugins, in the same state, with the same (normalized) settings: the set built before (a build takes a few
     // hundred ms of this process — every rooms: fixed room, every 「重新应用」 and every cosmetic switch beside them asks again)
@@ -281,7 +284,9 @@ export function createContentSets({ registry, vanillaData, log = noopLog, maxSet
       // manifest changed on disk since — same files, same cs — is refused here rather than built to find out]
       if (full) { refused++; return busy(); }
       // A combination this server built before (even before a restart): its bytes are on disk, so nothing is built.
-      if (cache && mk) set = adoptCached(cache.load(mk, cacheIdentity()));
+      // `fresh` skips it: a caller whose build inputs are not all in memoKey (the Keel native sources) must not adopt a
+      // set an older build stored under the same key.
+      if (cache && mk && !fresh) set = adoptCached(cache.load(mk, cacheIdentity()));
       if (!set) {
         let built;
         const started = Date.now();

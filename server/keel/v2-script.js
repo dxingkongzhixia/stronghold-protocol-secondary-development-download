@@ -38,21 +38,21 @@ export async function loadV2Setup(source, opts = {}) {
 }
 
 /**
- * Read and import a v2 script plugin folder (manifest entry.sim / entry.meta).
+ * Read a v2 script plugin folder **without importing it**. The room map and the match host use this: their
+ * descriptors carry the source bytes (and the lock verdict) so no plugin code runs in the server's main process
+ * before the owner trust gate has decided. Call `bindV2Setups` only after that gate.
  * @param {string} dir
  * @param {{ id: string, permissions?: string[], overrides?: string[], entry?: { sim?: string, meta?: string } }} manifest
  */
-export async function loadV2ScriptPlugin(dir, manifest) {
+export async function readV2ScriptPlugin(dir, manifest) {
   const rels = [...new Set([manifest?.entry?.sim, manifest?.entry?.meta].filter(Boolean))];
   if (!rels.length) throw new KeelV2Error('KEEL_V2_ENTRY', 'the manifest has no entry.sim / entry.meta');
-  const setups = [];
   const sources = new Map();
   for (const rel of rels) {
     const file = path.join(path.resolve(dir), rel);
     let source;
     try { source = fs.readFileSync(file, 'utf8'); } catch (e) { throw new KeelV2Error('KEEL_V2_READ', `cannot read ${rel}: ${e.message}`); }
     sources.set(rel, source);
-    setups.push({ rel, setup: await loadV2Setup(source) });
   }
   // A lock next to the plugin is byte-level tamper detection; no lock keeps the old trust chain's decision.
   let tampered = false;
@@ -66,9 +66,41 @@ export async function loadV2ScriptPlugin(dir, manifest) {
       }
     } catch { tampered = true; }
   }
+  return {
+    entry: rels.length === 1 ? rels[0] : rels,
+    rels,
+    sources: Object.fromEntries(sources),
+    manifest,
+    tampered,
+  };
+}
+
+/**
+ * Import the source bytes of a `readV2ScriptPlugin` result into one `setup(sp)`. This is the only step that runs
+ * plugin code: call it after `applyTrust` (or in a tool/test loader), never while merely scanning the folders.
+ * @param {{ entries?: string[], rels: string[], sources: Record<string, string>, manifest: any, tampered: boolean }} descriptor
+ * @param {{ sdkUrl?: string }} [opts]
+ */
+export async function bindV2Setups(descriptor, opts = {}) {
+  if (!descriptor || !Array.isArray(descriptor.rels) || !descriptor.sources) throw new KeelV2Error('KEEL_V2_READ', 'readV2ScriptPlugin first');
+  const setups = [];
+  for (const rel of descriptor.rels) {
+    setups.push({ rel, setup: await loadV2Setup(descriptor.sources[rel], opts) });
+  }
   // One plugin = one sp; sim and meta entries run in declaration order against it (the old loader's order).
   const setup = (sp) => { for (const s of setups) s.setup(sp); };
-  return { setup, entry: rels.length === 1 ? rels[0] : rels, setups, manifest, tampered };
+  return { ...descriptor, setup, setups };
+}
+
+/**
+ * Read and import a v2 script plugin folder (manifest entry.sim / entry.meta). Backward-compatible for tools/tests;
+ * the room-map path uses `readV2ScriptPlugin` + a post-trust `bindV2Setups` instead.
+ * @param {string} dir
+ * @param {{ id: string, permissions?: string[], overrides?: string[], entry?: { sim?: string, meta?: string } }} manifest
+ * @param {{ sdkUrl?: string }} [opts]
+ */
+export async function loadV2ScriptPlugin(dir, manifest, opts = {}) {
+  return bindV2Setups(await readV2ScriptPlugin(dir, manifest), opts);
 }
 
 /**

@@ -61,6 +61,45 @@ function wireKeelContent(content) {
   };
 }
 
+/** The executable bytes of a native Keel plugin's meta modules (match/policy), as JSON-safe data the host can import
+ *  without reading disk. Sim modules stay out: the host never runs them. */
+function wireNative(p) {
+  const native = p?.native;
+  if (!native || !Array.isArray(native.entries) || !native.sources) return null;
+  const entries = native.entries.filter((rel) => (p.manifest?.modules ?? [])
+    .some((m) => m && (m.kind === 'match' || m.kind === 'policy') && m.entry === rel));
+  if (!entries.length) return null;
+  return {
+    entries,
+    sources: Object.fromEntries(entries.map((rel) => [rel, native.sources[rel]])),
+    files: Object.fromEntries(entries.map((rel) => [rel, native.files?.[rel] ?? null])),
+    lockHash: native.lockHash ?? null,
+    lockValid: native.lockValid === true,
+    execution: native.execution ?? null,
+  };
+}
+
+/** The v2-script descriptor (sources included): the host's SES setup must run the bytes the parent scanned. */
+function wireV2(v2) {
+  if (!v2 || (!v2.script && !v2.sources)) return null;
+  return {
+    entry: v2.entry,
+    rels: Array.isArray(v2.rels) ? v2.rels : null,
+    sources: v2.sources ?? null,
+    tampered: v2.tampered === true,
+    plugin: { permissions: v2.plugin?.permissions ?? [], overrides: v2.plugin?.overrides ?? [] },
+    settings: v2.settings ?? {},
+    disabled: v2.disabled ?? null,
+    script: v2.script ? {
+      sources: v2.script.sources ?? {},
+      files: v2.script.files ?? {},
+      manifestSource: v2.script.manifestSource ?? null,
+      lockHash: v2.script.lockHash ?? null,
+      execution: v2.script.execution ?? null,
+    } : null,
+  };
+}
+
 export function wireOptions(opts) {
   const out = {};
   for (const k of ['roomCode', 'mode', 'difficulty', 'modeId', 'aiPicksLast', 'seats', 'spectators', 'seed', 'matchNo', 'cs', 'vs', 'requireCs', 'kitted', 'version']) {
@@ -78,11 +117,24 @@ export function wireOptions(opts) {
   if (opts.clientsOnly === true) out.clientsOnly = true;
   // Rule switches ride with the content set. A room that declares none keeps today's worker payload.
   if (opts.rules && typeof opts.rules === 'object' && !Array.isArray(opts.rules)) out.rules = opts.rules;
-  // Keel descriptors carry code/functions: send only the durable identity. The host child reloads each folder itself.
+  // Keel descriptors carry code/functions: send the durable identity, the scanned code bytes and their hash. The host
+  // child imports those bytes (never a fresh disk read) so a plugin file changed after the server scanned it cannot run.
   if (opts.keel?.plugins?.length) out.keel = {
     plugins: opts.keel.plugins.map((p) => (p.dir
-      ? { id: p.id, origin: 'folder', dir: p.dir, manifest: p.manifest }
-      : { id: p.id, origin: 'builtin', manifest: p.manifest, content: wireKeelContent(p.content) })),
+      ? {
+        id: p.id, origin: 'folder', dir: p.dir, manifest: p.manifest,
+        ...(p.metaHash ? {
+          metaHash: p.metaHash,
+          // Meta rooms are loaded from this payload, not the folder: the host child's permission grants may not include a
+          // plugin moved outside the install root, and the parent already checked these bytes.
+          ...(p.content ? { content: wireKeelContent(p.content) } : {}),
+          ...(p.ui ? { ui: p.ui } : {}),
+          ...(Array.isArray(p.offers) ? { offers: p.offers } : {}),
+        } : {}),
+        ...(wireNative(p) ? { native: wireNative(p) } : {}),
+        ...(wireV2(p.v2) ? { v2: wireV2(p.v2) } : {}),
+      }
+      : { id: p.id, origin: 'builtin', manifest: p.manifest, ...(p.metaHash ? { metaHash: p.metaHash } : {}), content: wireKeelContent(p.content) })),
   };
   return out;
 }

@@ -75,9 +75,9 @@ export function loadKeelModule(source, opts = {}) {
   const compiled = compileModule(source, parse);
   // A Keel module is self-contained: the host functions arrive through the runtime's api, not a module graph.
   if (compiled.deps.length) throw denied('PLUGIN_SANDBOX_IMPORT', compiled.deps[0]);
-  // Native modules run the same Math as the server's match child (not the v2 scripts' deterministic subset), so a
-  // module that uses it observes the same values on both sides.
-  const c = confinedCompartment({ Math });
+  // Native modules get the same deterministic subset as v2 scripts: no Math.random, and sin/cos/atan2/pow/hypot from
+  // detmath. A native sim that wants randomness must use the runtime's api.rng stream, never the host RNG.
+  const c = confinedCompartment({ Math: safeMath });
   const sourceURL = typeof opts.sourceURL === 'string' ? opts.sourceURL.replace(/[^\w./-]/g, '_').slice(0, 200) : '';
   const ns = c.evaluate(sourceURL ? `${compiled.code}\n//# sourceURL=${sourceURL}` : compiled.code)(globalThis.harden([]));
   const code = ns.default;

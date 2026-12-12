@@ -63,6 +63,15 @@ test('the same seed and inputs give the same hash', () => {
   assert.equal(ra.hash(), rb.hash());
 });
 
+test('hasHook reports only hooks a live module exports', () => {
+  const rt = createKeelRuntime({ manifest: manifest(), modules: modules({ hooks: { 'sim.tick'() {} } }), host: hostWithTarget() });
+  assert.equal(rt.hasHook('sim.tick'), true);
+  assert.equal(rt.hasHook('sim.hit'), false);
+  rt.start();
+  rt.runHook('sim.tick', {}, { cost: 99 }); // over budget: the module is disabled
+  assert.equal(rt.hasHook('sim.tick'), false);
+});
+
 test('a denied capability disables the module, with a coded error', () => {
   const bad = { hooks: { 'sim.tick'(_ctx, api) { api.damage({ target: 'target', amount: 1 }); } } };
   const rt = createKeelRuntime({ manifest: manifest(), modules: modules(bad, ['sim.read']), host: hostWithTarget() });
@@ -72,6 +81,21 @@ test('a denied capability disables the module, with a coded error', () => {
   assert.equal(rt.errors[0].code, 'KEEL_DENIED');
   assert.equal(rt.modules[0].disabled, true);
   assert.equal(rt.runHook('sim.tick').errors.length, 0);
+});
+
+test('the budget measures wall time, not a fixed per-call estimate', () => {
+  let t = 0;
+  const slow = { hooks: { 'sim.tick'() { t += 5; } } };
+  const rt = createKeelRuntime({
+    manifest: manifest(), modules: modules(slow), host: hostWithTarget(),
+    budget: { perHook: 1 }, now: () => t,
+  });
+  rt.start();
+  const r = rt.runHook('sim.tick');
+  assert.equal(r.ok, false);
+  assert.equal(rt.errors[0].code, 'KEEL_BUDGET');
+  assert.match(rt.errors[0].message, /hook budget exceeded/);
+  assert.equal(rt.modules[0].disabled, true);
 });
 
 test('a budget overrun disables the module', () => {

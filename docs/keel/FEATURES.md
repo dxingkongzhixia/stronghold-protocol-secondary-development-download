@@ -104,8 +104,9 @@
 ## 7. 比赛逻辑（match）与策略（policy）
 
 - `match`：`match.onMatchStart` / `onRoundStart` / `onRoundEnd` / `checkEnd`；可读比赛视图、受控经济/状态命令。
-- `policy`：`policy.decide` 已接入（返回值被消费）；`policy.onDraft` 尚未派发。服务端 meta，实际预算 **0.2 ms/hook、0.05 ms/frame、100 ms/match**（`shared/keel/budget.js`；不是 50 ms）。
+- `policy`：`policy.decide` 已接入（返回值被消费）；`policy.onDraft` 尚未派发。服务端 meta，实测墙钟预算 **25 ms/hook、30 ms/frame、3000 ms/match**（`shared/keel/budget.js`；按 `performance.now()` 计，不是调用次数）。
 - 运行位置：match host child（`server/match/host`），不在浏览器；浏览器不下载 meta 代码。
+- 隔离：内容集带 `nativeMeta` 时 host 强制使用 permission-limited 子进程，并用 SES 编译父进程扫描的 meta 源码；`metaHash` 不一致拒绝；不再每次开局从磁盘 import。
 - 适用：比赛规则、回合经济、胜负条件、AI/策略选择。
 
 ## 8. 界面（ui）

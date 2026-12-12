@@ -22,13 +22,13 @@
 |---|---|---|---|---|---|---|---|
 | S1 | sim | `sim.setup` | 关卡/编队/种子 | 注册 buff/效果 | `sim.read` | 1ms/局 | stable |
 | S2 | sim | `sim.battleStart` | 全场 | 初始单位/装置 | `sim.spawn` | 0.5ms/局 | stable |
-| S3 | sim | `sim.deploy` | 单位/初始/再部署 | 初始属性/一次性 buff | `sim.buff.write` | 0.2ms/次 | stable |
-| S4 | sim | `sim.tick` | `dt`/全场视图 | 通过句柄改状态 | `sim.read` | 0.05ms/帧 | stable |
-| S5 | sim | `sim.beforeAttack` | 攻击者/目标 | 过滤/替换目标 | `sim.read` | 0.2ms/次 | stable |
-| S6 | sim | `sim.hit` | 伤害包 | `amount/type/tags/取消` | `sim.damage.write` | 0.2ms/次 | stable |
-| S7 | sim | `sim.damaged` | 实际伤害 | 触发反击（重入防护） | `sim.damage.write` | 0.2ms/次 | stable |
-| S8 | sim | `sim.heal` | 治疗包 | 改治疗量 | `sim.heal.write` | 0.2ms/次 | stable |
-| S9 | sim | `sim.kill` | 击杀者/死者 | 复活/掉落/计数 | `sim.damage.write` | 0.2ms/次 | stable |
+| S3 | sim | `sim.deploy` | 单位/初始/再部署 | 初始属性/一次性 buff | `sim.buff.write` | 25ms/次 | stable |
+| S4 | sim | `sim.tick` | `dt`/全场视图 | 通过句柄改状态 | `sim.read` | 30ms/帧 | stable |
+| S5 | sim | `sim.beforeAttack` | 攻击者/目标 | 过滤/替换目标 | `sim.read` | 25ms/次 | stable |
+| S6 | sim | `sim.hit` | 伤害包 | `amount/type/tags/取消` | `sim.damage.write` | 25ms/次 | stable |
+| S7 | sim | `sim.damaged` | 实际伤害 | 触发反击（重入防护） | `sim.damage.write` | 25ms/次 | stable |
+| S8 | sim | `sim.heal` | 治疗包 | 改治疗量 | `sim.heal.write` | 25ms/次 | stable |
+| S9 | sim | `sim.kill` | 击杀者/死者 | 复活/掉落/计数 | `sim.damage.write` | 25ms/次 | stable |
 | S10 | sim | `sim.battleEnd` | 结果 | 追加结算 | `sim.read` | 1ms/局 | stable |
 
 ## 3. Match（4）
@@ -38,13 +38,13 @@
 | M1 | match | `match.onMatchStart` | 比赛视图 | 受控命令 | `match.read` | 1ms/局 | stable |
 | M2 | match | `match.onRoundStart` | 回合/经济/商店 | 候选/状态 | `match.economy.write` | 0.5ms/回合 | stable |
 | M3 | match | `match.onRoundEnd` | 结算 | 奖励/状态 | `match.economy.write` | 0.5ms/回合 | stable |
-| M4 | match | `match.checkEnd` | 比赛视图 | 返回胜负 | `match.read` | 0.2ms/回合 | stable |
+| M4 | match | `match.checkEnd` | 比赛视图 | 返回胜负 | `match.read` | 25ms/回合 | stable |
 
 ## 4. Policy（2）
 
 | ID | 域 | 扩展点 | 可读 | 可写 | 能力 | 预算 | 稳定性 |
 |---|---|---|---|---|---|---|---|
-| P1 | policy | `policy.decide` | 观察 + 合法动作 | 返回一个动作 | `policy.observe` | `budgetMs`（文档值；runtime 实际只强制 0.2/0.05/100 ms） | stable |
+| P1 | policy | `policy.decide` | 观察 + 合法动作 | 返回一个动作 | `policy.observe` | `budgetMs`（文档值；runtime 实际只强制 25/30/3000 ms） | stable |
 | P2 | policy | `policy.onDraft` | 选秀/商店 | 返回选择 | `policy.act` | 50ms | stable |
 
 ## 5. UI（2）
@@ -72,7 +72,7 @@
 3. 每个点必须有：可读、可写、能力、预算、稳定性。
 4. 能力必须来自 `KEEL_PERMISSIONS`；模块种类越权直接拒绝。
 5. `surface --check` 校验本表的 **id 集合 / stable 数量 / 字段非空**与常量一致；它不比对 `point` / `readable` / `capability` / `budget` 的具体值。
-6. 表中的 `budget` 是契约意图；runtime 实际只强制 `perHook` / `perFrame` / `perMatch`（默认 0.2 / 0.05 / 100 ms，`shared/keel/budget.js`），尚未逐点实现 `budgetMs`。
+6. 表中的 `budget` 是契约意图；runtime 实际只强制 `perHook` / `perFrame` / `perMatch`（默认 25 / 30 / 3000 ms，`shared/keel/budget.js`），尚未逐点实现 `budgetMs`。
 
 ## 9. 当前运行时状态
 

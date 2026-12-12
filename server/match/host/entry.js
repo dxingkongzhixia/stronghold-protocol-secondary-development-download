@@ -36,7 +36,8 @@ import { getData, setData } from '../../data.js';
 import { installOfficialBounds } from '../../../shared/plugins/officialBounds.js';
 import { contentHashOf } from '../../../shared/plugins/identity.js';
 import { versionOfData } from '../../../shared/versions.js';
-import { loadKeelPlugin } from '../../keel/room-source.js';
+import { loadKeelModules } from '../../../shared/keel/index.js';
+import { loadKeelPlugin, metaHashOf } from '../../keel/room-source.js';
 
 /** A worker thread (parentPort), else a child process (its IPC channel). */
 const viaWorker = !!parentPort;
@@ -243,23 +244,79 @@ function diag(match) {
     version: versionOfData(installed),
     errorCount: match.errorCount ?? 0, errors: (match.errors || []).slice(0, 3).map((e) => String(e?.label || e?.message || e).slice(0, 200)),
     verifyStats: match.verifyStats ? { ...match.verifyStats } : null, simErrors: match.simErrors ?? 0,
+    keel: match.keelMatch ? { modules: match.keelMatch.modules, errors: match.keelMatch.errors } : null,
     fields: Array.isArray(match.fields) ? match.fields.map((f) => ({ fieldId: f.fieldId, kind: f.kind, players: Array.isArray(f.players) ? [...f.players] : [], mode: f.mode ?? null,
       authority: f.authority ?? null, done: !!f.done, resultSource: f.resultSource ?? null, battleId: f.battleId ?? null })) : [],
   };
 }
 
+/** The SES compiler for native meta modules (created once per sandboxed host). */
+let nativeMetaSandbox = null;
+async function nativeMetaLoader() {
+  if (!sandbox) return null;
+  if (!nativeMetaSandbox) {
+    nativeMetaSandbox = (async () => {
+      const { initializeSandbox, loadKeelModule } = await import('../../../shared/plugins/sandbox.js');
+      await initializeSandbox({ loadSES: () => import('ses') });
+      const { parse } = await import('acorn');
+      return { loadKeelModule, parse };
+    })();
+  }
+  return nativeMetaSandbox;
+}
+
 /** Rehydrate the serializable Keel descriptor inside the host child (module functions cannot cross IPC). The host loads
- *  only match/policy modules: the server runs the room's meta hooks, never its battle sim (D11). */
+ *  only match/policy modules: the server runs the room's meta hooks, never its battle sim (D11). Native meta code is
+ *  compiled in SES when the set is sandboxed; its source bytes are the parent's scan, never a fresh disk read. */
 async function loadKeelDescriptor(opts) {
   const plugins = opts?.keel?.plugins;
   if (!Array.isArray(plugins) || !plugins.length) return opts;
+  const ses = await nativeMetaLoader();
   const loaded = [];
   for (const p of plugins) {
     if (!p?.dir) { loaded.push(p); continue; }
     try {
-      const plugin = await loadKeelPlugin(p.dir, { code: 'meta' });
-      if (plugin?.manifest && !plugin.problems.length) loaded.push(plugin);
-      else log.warn(`[host] keel ${p.id}: ${(plugin?.problems ?? ['no manifest']).join('; ')}`);
+      // A meta/v2 plugin is reconstructed from the parent's payload: its folder may be outside the permission child's
+      // readable install root, and its manifest/content/code bytes were already checked by the parent.
+      if (p.native?.sources || p.v2) {
+        const plugin = {
+          id: p.id, dir: p.dir, manifest: p.manifest, modules: [],
+          ...(p.native ? { native: p.native } : {}),
+          ...(p.v2 ? { v2: p.v2 } : {}),
+          ...(p.content ? { content: p.content } : {}),
+          ...(p.ui ? { ui: p.ui } : {}),
+          ...(Array.isArray(p.offers) ? { offers: p.offers } : {}),
+          problems: [], warnings: [],
+        };
+        if (p.native?.sources) {
+          const loadModule = async (rel) => {
+            const source = p.native.sources[rel];
+            if (typeof source !== 'string') throw new Error(`no scanned source for ${rel}`);
+            if (ses) return { default: ses.loadKeelModule(source, { parse: ses.parse, sourceURL: `keel/${p.id}/${rel}` }) };
+            return import('data:text/javascript;charset=utf-8,' + encodeURIComponent(source));
+          };
+          plugin.modules = await loadKeelModules(p.manifest, {
+            kinds: ['match', 'policy'], urlOf: (rel) => rel, load: loadModule,
+          });
+        }
+        if (p.metaHash && metaHashOf(plugin) !== p.metaHash) {
+          log.warn(`[host] keel ${p.id}: meta code does not match the parent's scanned snapshot; skipped`);
+          continue;
+        }
+        loaded.push(plugin);
+        continue;
+      }
+      // A data/content plugin (no meta code) still needs its folder; the permission root covers the normal install.
+      const plugin = await loadKeelPlugin(p.dir, { code: 'meta', executeV2: false });
+      if (!plugin?.manifest || plugin.problems.length) {
+        log.warn(`[host] keel ${p.id}: ${(plugin?.problems ?? ['no manifest']).join('; ')}`);
+        continue;
+      }
+      if (p.metaHash && metaHashOf(plugin) !== p.metaHash) {
+        log.warn(`[host] keel ${p.id}: meta code does not match the parent's scanned snapshot; skipped`);
+        continue;
+      }
+      loaded.push(plugin);
     } catch (e) { log.warn(`[host] keel ${p.id}: ${e?.message ?? e}`); }
   }
   return { ...opts, keel: { ...opts.keel, plugins: loaded } };

@@ -101,7 +101,9 @@ export function createMatchHosts({ contents, log = noopLog, options = {} }) {
       if (!set || !files) throw new HostError(ERR.INTERNAL, `the content set ${csUrlPart(cs)} is not kept by this server`);
       const scripts = set.scripts || [];
       if (scripts.length) verifyScripts(scripts, set.hashInput);
-      const sandbox = scriptExecution(scripts) === 'sandbox';
+      // A set with native match/policy code needs the permission-limited child too: its meta modules are compiled in
+      // SES by the host (entry.js), not imported from disk with full Node access.
+      const sandbox = scriptExecution(scripts) === 'sandbox' || set.nativeMeta === true;
       if (sandbox && scriptMode() !== 'sandbox') throw new HostError('PLUGIN_SANDBOX_DISABLED', 'SP_PLUGIN_SCRIPTS=sandbox required');
       if (sandbox && scripts.some(p => p.class !== 'script')) throw new HostError('PLUGIN_SANDBOX_CLASS', 'trusted plugins must never enter SES');
       this.plugins = versionKind ? String(set.name || csUrlPart(cs)) : (set.plugins || []).map((p) => `${p.id}@${p.version}`).join(', ');
