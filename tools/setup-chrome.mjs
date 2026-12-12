@@ -7,7 +7,7 @@
 // It never touches the repository or the release bundle: the binary lands in `.cache/browsers/`, which is
 // git-ignored. `tools/browser-path.mjs` finds it automatically.
 
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { ROOT, BROWSER_CACHE, findChrome } from './browser-path.mjs';
 
@@ -19,14 +19,17 @@ const version = (() => {
   }
   return 'stable';
 })();
+if (!/^[A-Za-z0-9._-]+$/.test(version)) { console.error('[setup:chrome] bad version'); process.exit(2); }
 
 const spec = `chrome-headless-shell@${version}`;
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 const cli = ['--yes', '@puppeteer/browsers', 'install', spec, '--path', path.relative(ROOT, BROWSER_CACHE) || '.cache/browsers'];
 
-console.log(`[setup:chrome] ${npx} ${cli.join(' ')}`);
+const cmd = `${npx} --yes @puppeteer/browsers install ${spec} --path "${cli[cli.length - 1]}"`;
+console.log(`[setup:chrome] ${cmd}`);
 try {
-  execFileSync(npx, cli, { cwd: ROOT, stdio: 'inherit', env: process.env });
+  const r = spawnSync(cmd, { cwd: ROOT, stdio: 'inherit', env: process.env, shell: true });
+  if (r.status) process.exit(r.status || 1);
 } catch (e) {
   console.error('[setup:chrome] download failed. Check the network, or set CHROME_PATH to an installed browser.');
   process.exit(e.status || 1);
