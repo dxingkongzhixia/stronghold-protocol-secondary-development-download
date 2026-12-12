@@ -18,12 +18,16 @@ export function loadRegistry(root) {
 export function validateRegistry(reg, root) {
   if (!reg || reg.version !== 1) throw new Error('registry: expected version 1');
   const ids = new Set();
+  const CATS = new Set(['data', 'assets', 'reverse']);
   for (const t of reg.tools || []) {
     if (!t.id || ids.has(t.id)) throw new Error(`registry: duplicate/missing tool id ${t.id}`);
     ids.add(t.id);
     if (!['node', 'python'].includes(t.runtime)) throw new Error(`registry: ${t.id}: bad runtime ${t.runtime}`);
     if (!t.script || !fs.existsSync(path.join(root, t.script))) throw new Error(`registry: ${t.id}: missing ${t.script}`);
     if (!t.summary) throw new Error(`registry: ${t.id}: no summary`);
+    if (!CATS.has(t.category)) throw new Error(`registry: ${t.id}: bad category ${t.category}`);
+    if (!['cli', 'module'].includes(t.kind)) throw new Error(`registry: ${t.id}: bad kind ${t.kind}`);
+    if (t.kind === 'module' && !t.via) throw new Error(`registry: ${t.id}: a module needs via`);
   }
   const sids = new Set();
   for (const s of reg.sources || []) {
@@ -105,6 +109,7 @@ export function findPython(root) {
 export function resolveRun({ registry, id, args = [], root, client = null }) {
   const tool = (registry.tools || []).find((t) => t.id === id);
   if (!tool) throw new Error(`unknown tool ${id} (see: node tools/toolkit.mjs list)`);
+  if (tool.kind === 'module') throw new Error(`${id} is a library module, not a runnable tool — ${tool.via}`);
   const out = [];
   for (const [flag, value] of Object.entries(tool.defaults || {})) {
     const given = args.some((a) => a === flag || a.startsWith(`${flag}=`));

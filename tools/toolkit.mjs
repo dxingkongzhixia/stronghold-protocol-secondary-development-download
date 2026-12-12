@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // tools/toolkit.mjs — the agent toolkit: one CLI over this repository's extraction and data tools.
 //
-//   node tools/toolkit.mjs list [--json]
+//   node tools/toolkit.mjs list [--json] [--category data|assets|reverse]
 //   node tools/toolkit.mjs sources [--json] [--check]
 //   node tools/toolkit.mjs client [--json] [--root <dir>]
 //   node tools/toolkit.mjs run <tool> [--print] [--json] [--root <dir>] [-- <args…>]
@@ -26,7 +26,7 @@ const USAGE = `usage:
   node tools/toolkit.mjs provenance [--json] [--tail N]`;
 
 function parse(argv) {
-  const o = { json: false, print: false, check: false, root: null, tail: 20, args: [], rest: [] };
+  const o = { json: false, print: false, check: false, root: null, category: null, tail: 20, args: [], rest: [] };
   const dash = argv.indexOf('--');
   const head = dash >= 0 ? argv.slice(0, dash) : argv;
   o.args = dash >= 0 ? argv.slice(dash + 1) : [];
@@ -36,6 +36,7 @@ function parse(argv) {
     else if (a === '--print') o.print = true;
     else if (a === '--check') o.check = true;
     else if (a === '--root') o.root = head[++i];
+    else if (a === '--category') o.category = head[++i];
     else if (a === '--tail') o.tail = Math.max(1, Number(head[++i]) || 20);
     else o.rest.push(a);
   }
@@ -67,10 +68,13 @@ async function main() {
   }
 
   if (o.command === 'list') {
-    if (o.json) { console.log(JSON.stringify({ tools: registry.tools }, null, 2)); return; }
-    for (const t of registry.tools) {
-      console.log(`${t.id.padEnd(14)} ${t.runtime.padEnd(6)} ${t.summary}`);
+    const tools = o.category ? registry.tools.filter((t) => t.category === o.category) : registry.tools;
+    if (o.json) { console.log(JSON.stringify({ tools }, null, 2)); return; }
+    for (const t of tools) {
+      const kind = t.kind === 'module' ? 'module' : t.runtime;
+      console.log(`[${t.category}] ${t.id.padEnd(20)} ${kind.padEnd(7)} ${t.summary}`);
       console.log(`${' '.repeat(21)}needs: ${(t.needs || []).join(', ') || '-'}  outputs: ${(t.outputs || []).join(', ') || '-'}`);
+      if (t.via) console.log(`${' '.repeat(21)}via: ${t.via}`);
       if (t.example) console.log(`${' '.repeat(21)}e.g. ${t.example}`);
     }
     return;
@@ -126,7 +130,9 @@ async function main() {
     const client = (tool.needs || []).includes('local-client') || Object.values(tool.defaults || {}).some((v) => String(v).includes('{client.'))
       ? needClient(registry, o.root)
       : detectClient({ root: o.root, registry });
-    const resolved = resolveRun({ registry, id, args: o.args, root: ROOT, client: client.found ? client : null });
+    let resolved;
+    try { resolved = resolveRun({ registry, id, args: o.args, root: ROOT, client: client.found ? client : null }); }
+    catch (e) { fail(e.message); }
     const printable = { ...resolved, client: client.found ? { root: client.root, ab: client.ab } : null };
     if (o.print) {
       if (o.json) console.log(JSON.stringify(printable, null, 2));

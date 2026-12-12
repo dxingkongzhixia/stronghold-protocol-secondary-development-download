@@ -88,3 +88,21 @@ test('the CLI client command reports the same tree as JSON', () => {
   assert.equal(j.found, true);
   assert.equal(j.ab, ab);
 });
+
+test('the reverse category is discoverable: CLIs run, library modules carry via', () => {
+  const reg = loadRegistry(ROOT);
+  const rev = reg.tools.filter((t) => t.category === 'reverse');
+  assert.ok(rev.length >= 15, `reverse tools: ${rev.length}`);
+  assert.ok(rev.some((t) => t.id === 'extract' && t.kind === 'cli'));
+  assert.ok(rev.some((t) => t.id === 'fx' && t.kind === 'module' && /extract\.py/.test(t.via)));
+  assert.throws(() => resolveRun({ registry: reg, id: 'fx', args: [], root: ROOT }), /library module/);
+});
+
+test('list --category reverse returns only that category (CLI)', () => {
+  const r = spawnSync(process.execPath, [join(ROOT, 'tools/toolkit.mjs'), 'list', '--category', 'reverse', '--json'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const j = JSON.parse(r.stdout);
+  assert.ok(j.tools.length >= 15);
+  assert.ok(j.tools.every((t) => t.category === 'reverse'));
+  assert.ok(j.tools.some((t) => t.id === 'aklz4' && t.kind === 'module'));
+});

@@ -10,6 +10,7 @@
 
 ```bash
 node tools/toolkit.mjs list                     # 工具目录（id / 运行时 / 依赖 / 输出）
+node tools/toolkit.mjs list --category reverse  # 只看客户端逆向/解包工具
 node tools/toolkit.mjs client                   # 自动找本地客户端，打印 AB / Bundles / PersistentData
 node tools/toolkit.mjs sources --check          # 资料来源 + 在线探测（HEAD）
 node tools/toolkit.mjs run extract -- --only map/autochess --print-jobs
@@ -58,6 +59,44 @@ node tools/toolkit.mjs client --root "D:\...\Arknights bilibili" --json
 当前工具（`node tools/toolkit.mjs list` 为准）：
 
 `build-data` · `fetch-assets` · `extract` · `extract-voice` · `illust` · `sfx` · `music` · `skins` · `fetch-scenes` · `plugin-art`
+
+### 3.1 客户端逆向 / 解包（资源级）
+
+这些工具在 **Unity AssetBundle / prefab / typetree** 层工作，**不做代码级逆向**（没有 IL2CPP / `global-metadata.dat` 解析、没有反编译、没有 Frida/Ghidra/IDA、没有协议抓包）。`fx.py` 里的 “il2cpp metadata” 只是人工抄录的 Enum 名称。
+
+可直接运行的（`run <id>`）：
+
+| id | 作用 |
+|---|---|
+| `extract` | 主解包入口（UnityPy）；`--only fx / scene / theme / ui / ...` 覆盖特效、场景、主题、UI |
+| `extract-voice` | 从客户端语音 bundle 填 `data/assets.json` 的语音 |
+| `illust` / `sfx` / `music` | 立绘 / 技能音效 / 音乐 |
+| `skins` / `skins-split` / `spine-webp` | 时装包生成、按大小上限拆分、Spine 图集转 WebP |
+| `import-scenes` | 解 `PersistentData/HGDownload/<version>/*.dat` 里的战场 bundle |
+| `face-modes` | charpack 朝向/表情字段 → `public/js/render/faceModes.js` |
+| `enemy-prefab-anim` | 敌人 prefab 的官方动画表 / ability key |
+| `enemy-model-offsets` / `enemy-scales` | 敌人模型位移 / 缩放 |
+| `committed-manifest` | 写出提交用的本地提取清单 |
+| `season-entry` | 规程赛季入场屏（prefab + legacy clip） |
+
+库模块（`kind: module`，不能 `run`，按 `via` 调用）：
+
+| id | 调用方式 |
+|---|---|
+| `aklz4` | UnityPy 读取 bundle 时的 LZ4AK 解码 |
+| `bundles` | `extract.py` 的 bundle 流水线 |
+| `fx` | `extract.py --only fx [--fx-set used]` |
+| `scenes` / `regulation-scenes` | `extract.py --only scene` |
+| `ui-components` | `extract.py` 的 UI jobs |
+| `autochess-themes` | `extract.py --only theme --themes <dir>` |
+| `derived` | `extract.py` / `scenes.py` 的法线/粗糙度贴图 |
+| `operators` | `extract.py` 的 `plugin-art` job |
+| `expected` | `extract.py` 与测试共享的期望分组 |
+
+```bash
+node tools/toolkit.mjs list --category reverse
+node tools/toolkit.mjs run enemy-prefab-anim -- --only enemy_1305_mhslim
+```
 
 ## 4. 新增一个工具 / 来源
 

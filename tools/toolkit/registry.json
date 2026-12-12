@@ -78,114 +78,553 @@
   ],
   "tools": [
     {
-      "id": "build-data",
-      "runtime": "node",
-      "script": "tools/build-data.mjs",
-      "summary": "Build data/*.json from the official gamedata cache + docs/research (never hand-edit data/).",
-      "needs": ["cache", "network"],
-      "defaults": {},
-      "outputs": ["data/"],
-      "sources": ["gamedata", "gh-proxy", "jsdmirror"],
-      "example": "node tools/build-data.mjs --offline --out /tmp/x --cache .cache/gamedata"
-    },
-    {
       "id": "fetch-assets",
       "runtime": "node",
       "script": "tools/fetch-assets.mjs",
       "summary": "Download/index the art, fonts and audio the client needs (public/assets, public/fonts, data/assets.json).",
-      "needs": ["network"],
+      "needs": [
+        "network"
+      ],
       "defaults": {},
-      "outputs": ["public/assets/", "public/fonts/", "data/assets.json"],
-      "sources": ["relay", "jsdmirror", "gh-proxy"],
-      "example": "node tools/fetch-assets.mjs --asset-source=mirror"
-    },
-    {
-      "id": "extract",
-      "runtime": "python",
-      "script": "tools/local-extract/extract.py",
-      "summary": "Extract autochess art (board atlas, UI sprites, emotes, guidebook, projectiles) from a local client.",
-      "needs": ["local-client", "python"],
-      "defaults": { "--game": "{client.ab}" },
-      "outputs": ["public/assets/local/", "data/local-assets.json"],
-      "sources": ["localClient"],
-      "example": "node tools/toolkit.mjs run extract -- --only map/autochess --print-jobs"
-    },
-    {
-      "id": "extract-voice",
-      "runtime": "python",
-      "script": "tools/local-extract/extract-voice.py",
-      "summary": "Fill the manifest's operator voice files from the client's voice bundles.",
-      "needs": ["local-client", "python"],
-      "defaults": { "--voice-dir": "{client.voice}" },
-      "outputs": ["public/assets/audio/voice/", "data/assets.json"],
-      "sources": ["localClient"],
-      "example": "node tools/toolkit.mjs run extract-voice -- --print-jobs"
-    },
-    {
-      "id": "illust",
-      "runtime": "python",
-      "script": "tools/local-extract/illust.py",
-      "summary": "Extract operator full-body illustrations from the client's chararts bundles.",
-      "needs": ["local-client", "python"],
-      "defaults": { "--game": "{client.ab}" },
-      "outputs": ["public/assets/char/illust/"],
-      "sources": ["localClient"],
-      "example": "node tools/toolkit.mjs run illust -- --only char_002_amiya"
-    },
-    {
-      "id": "sfx",
-      "runtime": "python",
-      "script": "tools/local-extract/sfx.py",
-      "summary": "Extract skill/attack sound effects from the client's audio bundles.",
-      "needs": ["local-client", "python"],
-      "defaults": { "--game": "{client.ab}" },
-      "outputs": ["public/assets/audio/sfx/"],
-      "sources": ["localClient"],
-      "example": "node tools/toolkit.mjs run sfx -- --list"
-    },
-    {
-      "id": "music",
-      "runtime": "python",
-      "script": "tools/local-extract/music.py",
-      "summary": "Extract and loudness-normalise the client's music into var/music.",
-      "needs": ["local-client", "python"],
-      "defaults": { "--game": "{client.ab}" },
-      "outputs": ["var/music/"],
-      "sources": ["localClient", "monsterSiren"],
-      "example": "node tools/toolkit.mjs run music -- --list"
-    },
-    {
-      "id": "skins",
-      "runtime": "python",
-      "script": "tools/local-extract/skins.py",
-      "summary": "Build a skins plugin from the client's chararts (pictures, Spine, catalogue).",
-      "needs": ["local-client", "python", "cache"],
-      "defaults": { "--game": "{client.ab}" },
-      "outputs": ["plugins/<id>/"],
-      "sources": ["localClient"],
-      "example": "node tools/toolkit.mjs run skins -- --dry-run"
+      "outputs": [
+        "public/assets/",
+        "public/fonts/",
+        "data/assets.json"
+      ],
+      "sources": [
+        "relay",
+        "jsdmirror",
+        "gh-proxy"
+      ],
+      "example": "node tools/fetch-assets.mjs --asset-source=mirror",
+      "category": "assets",
+      "kind": "cli"
     },
     {
       "id": "fetch-scenes",
       "runtime": "python",
       "script": "tools/local-extract/fetch_scenes.py",
       "summary": "Download an in-season battlefield scene bundle from the official CDN into .cache/official-scenes.",
-      "needs": ["network", "python"],
+      "needs": [
+        "network",
+        "python"
+      ],
       "defaults": {},
-      "outputs": [".cache/official-scenes/"],
-      "sources": ["officialCdn"],
-      "example": "node tools/toolkit.mjs run fetch-scenes -- --list"
+      "outputs": [
+        ".cache/official-scenes/"
+      ],
+      "sources": [
+        "officialCdn"
+      ],
+      "example": "node tools/toolkit.mjs run fetch-scenes -- --list",
+      "category": "assets",
+      "kind": "cli"
+    },
+    {
+      "id": "build-data",
+      "runtime": "node",
+      "script": "tools/build-data.mjs",
+      "summary": "Build data/*.json from the official gamedata cache + docs/research (never hand-edit data/).",
+      "needs": [
+        "cache",
+        "network"
+      ],
+      "defaults": {},
+      "outputs": [
+        "data/"
+      ],
+      "sources": [
+        "gamedata",
+        "gh-proxy",
+        "jsdmirror"
+      ],
+      "example": "node tools/build-data.mjs --offline --out /tmp/x --cache .cache/gamedata",
+      "category": "data",
+      "kind": "cli"
+    },
+    {
+      "id": "aklz4",
+      "category": "reverse",
+      "kind": "module",
+      "runtime": "python",
+      "script": "tools/local-extract/aklz4.py",
+      "summary": "The LZ4AK decompressor (Ark-Unpacker, BSD-3) that UnityPy uses for this client's bundles.",
+      "via": "used by every UnityPy read",
+      "needs": [],
+      "defaults": {},
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ]
+    },
+    {
+      "id": "autochess-themes",
+      "category": "reverse",
+      "kind": "module",
+      "runtime": "python",
+      "script": "tools/local-extract/autochess_themes.py",
+      "summary": "Official in-match UI themes (spTheme 1 packs).",
+      "via": "extract.py --only theme --themes <dir>",
+      "needs": [],
+      "defaults": {},
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ]
+    },
+    {
+      "id": "bundles",
+      "category": "reverse",
+      "kind": "module",
+      "runtime": "python",
+      "script": "tools/local-extract/bundles.py",
+      "summary": "Read a Windows client's active hot-update over its packaged bundles; build a hardlink tree for extract.py.",
+      "via": "imported by the bundle pipeline",
+      "needs": [],
+      "defaults": {},
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ]
+    },
+    {
+      "id": "committed-manifest",
+      "category": "reverse",
+      "kind": "cli",
+      "runtime": "node",
+      "script": "tools/local-extract/committed-manifest.mjs",
+      "summary": "Write the committed local-extraction manifest (data/local-assets.committed.json) from the current files.",
+      "needs": [],
+      "defaults": {},
+      "outputs": [
+        "data/local-assets.committed.json"
+      ],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run committed-manifest -- --out data/local-assets.committed.json"
+    },
+    {
+      "id": "derived",
+      "category": "reverse",
+      "kind": "module",
+      "runtime": "python",
+      "script": "tools/local-extract/derived.py",
+      "summary": "Derive three.js normal / roughness maps from Unity BC5 / DXT5nm packed textures.",
+      "via": "shared by extract.py and scenes.py",
+      "needs": [],
+      "defaults": {},
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ]
+    },
+    {
+      "id": "enemy-model-offsets",
+      "category": "reverse",
+      "kind": "cli",
+      "runtime": "python",
+      "script": "tools/local-extract/enemy_model_offsets.py",
+      "summary": "Official per-model placement (offset / scale) relative to the unit position, read from the client battle prefabs.",
+      "needs": [
+        "local-client",
+        "python"
+      ],
+      "defaults": {
+        "--game": "{client.ab}"
+      },
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run enemy-model-offsets -- --only-fly"
+    },
+    {
+      "id": "enemy-prefab-anim",
+      "category": "reverse",
+      "kind": "cli",
+      "runtime": "python",
+      "script": "tools/local-extract/enemy_prefab_anim.py",
+      "summary": "Dump every enemy battle prefab's official animation table and ability keys to tools/assets/spine-enemy-prefabs.json.",
+      "needs": [
+        "local-client",
+        "python"
+      ],
+      "defaults": {
+        "--game": "{client.ab}"
+      },
+      "outputs": [
+        "tools/assets/spine-enemy-prefabs.json"
+      ],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run enemy-prefab-anim -- --only enemy_1305_mhslim"
+    },
+    {
+      "id": "enemy-scales",
+      "category": "reverse",
+      "kind": "cli",
+      "runtime": "python",
+      "script": "tools/local-extract/enemy_scales.py",
+      "summary": "Official drawn size of enemy Spine models (skeleton units x SkeletonDataAsset.scale x prefab scale).",
+      "needs": [
+        "local-client",
+        "python"
+      ],
+      "defaults": {
+        "--game": "{client.ab}"
+      },
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run enemy-scales -- --json"
+    },
+    {
+      "id": "expected",
+      "category": "reverse",
+      "kind": "module",
+      "runtime": "node",
+      "script": "tools/local-extract/expected.mjs",
+      "summary": "The expected local-extraction groups shared by extract.py and the tests.",
+      "via": "imported by extract.py / tests",
+      "needs": [],
+      "defaults": {},
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ]
+    },
+    {
+      "id": "extract",
+      "runtime": "python",
+      "script": "tools/local-extract/extract.py",
+      "summary": "Extract autochess art (board atlas, UI sprites, emotes, guidebook, projectiles) from a local client.",
+      "needs": [
+        "local-client",
+        "python"
+      ],
+      "defaults": {
+        "--game": "{client.ab}"
+      },
+      "outputs": [
+        "public/assets/local/",
+        "data/local-assets.json"
+      ],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run extract -- --only map/autochess --print-jobs",
+      "category": "reverse",
+      "kind": "cli"
+    },
+    {
+      "id": "extract-voice",
+      "runtime": "python",
+      "script": "tools/local-extract/extract-voice.py",
+      "summary": "Fill the manifest's operator voice files from the client's voice bundles.",
+      "needs": [
+        "local-client",
+        "python"
+      ],
+      "defaults": {
+        "--voice-dir": "{client.voice}"
+      },
+      "outputs": [
+        "public/assets/audio/voice/",
+        "data/assets.json"
+      ],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run extract-voice -- --print-jobs",
+      "category": "reverse",
+      "kind": "cli"
+    },
+    {
+      "id": "face-modes",
+      "category": "reverse",
+      "kind": "cli",
+      "runtime": "python",
+      "script": "tools/local-extract/face_modes.py",
+      "summary": "Generate public/js/render/faceModes.js from the client charpack ability face fields (front/back modes, turn timing).",
+      "needs": [
+        "local-client",
+        "python"
+      ],
+      "defaults": {
+        "--client": "{client.ab}"
+      },
+      "outputs": [
+        "public/js/render/faceModes.js"
+      ],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run face-modes -- --all"
+    },
+    {
+      "id": "fx",
+      "category": "reverse",
+      "kind": "module",
+      "runtime": "python",
+      "script": "tools/local-extract/fx.py",
+      "summary": "Official battle-effects extraction (prefabs, ParticleSystem, materials, effect enums).",
+      "via": "extract.py --only fx [--fx-set used]",
+      "needs": [],
+      "defaults": {},
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ]
+    },
+    {
+      "id": "illust",
+      "runtime": "python",
+      "script": "tools/local-extract/illust.py",
+      "summary": "Extract operator full-body illustrations from the client's chararts bundles.",
+      "needs": [
+        "local-client",
+        "python"
+      ],
+      "defaults": {
+        "--game": "{client.ab}"
+      },
+      "outputs": [
+        "public/assets/char/illust/"
+      ],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run illust -- --only char_002_amiya",
+      "category": "reverse",
+      "kind": "cli"
+    },
+    {
+      "id": "import-scenes",
+      "category": "reverse",
+      "kind": "cli",
+      "runtime": "python",
+      "script": "tools/local-extract/import_scenes.py",
+      "summary": "Unpack the battlefield bundles a running client downloaded (PersistentData/HGDownload/<version>/*.dat) into an extract.py --scenes directory.",
+      "needs": [
+        "local-client",
+        "python"
+      ],
+      "defaults": {
+        "--from-client": "{client.data}"
+      },
+      "outputs": [
+        ".cache/official-scenes/imported/"
+      ],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run import-scenes -- --match act3autochess"
+    },
+    {
+      "id": "music",
+      "runtime": "python",
+      "script": "tools/local-extract/music.py",
+      "summary": "Extract and loudness-normalise the client's music into var/music.",
+      "needs": [
+        "local-client",
+        "python"
+      ],
+      "defaults": {
+        "--game": "{client.ab}"
+      },
+      "outputs": [
+        "var/music/"
+      ],
+      "sources": [
+        "localClient",
+        "monsterSiren"
+      ],
+      "example": "node tools/toolkit.mjs run music -- --list",
+      "category": "reverse",
+      "kind": "cli"
+    },
+    {
+      "id": "operators",
+      "category": "reverse",
+      "kind": "module",
+      "runtime": "python",
+      "script": "tools/local-extract/operators.py",
+      "summary": "Local official art for plugin references outside our roster (sprite packs / defaultskin prefabs).",
+      "via": "imported by extract.py's plugin-art job",
+      "needs": [],
+      "defaults": {},
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ]
     },
     {
       "id": "plugin-art",
       "runtime": "node",
       "script": "tools/local-extract/plugin-art.mjs",
       "summary": "Collect referenced official operator art for a plugin (see the script header for flags).",
-      "needs": ["local-client"],
+      "needs": [
+        "local-client"
+      ],
       "defaults": {},
-      "outputs": ["public/assets/local/"],
-      "sources": ["localClient"],
-      "example": "node tools/toolkit.mjs run plugin-art -- --help"
+      "outputs": [
+        "public/assets/local/"
+      ],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run plugin-art -- --help",
+      "category": "reverse",
+      "kind": "cli"
+    },
+    {
+      "id": "regulation-scenes",
+      "category": "reverse",
+      "kind": "module",
+      "runtime": "python",
+      "script": "tools/local-extract/regulation_scenes.py",
+      "summary": "规程 (act3autochess) battlefield art in the same scene/<stageId>/ format.",
+      "via": "extract.py --only scene (regulation stages)",
+      "needs": [],
+      "defaults": {},
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ]
+    },
+    {
+      "id": "scenes",
+      "category": "reverse",
+      "kind": "module",
+      "runtime": "python",
+      "script": "tools/local-extract/scenes.py",
+      "summary": "Official battlefield scenes: meshes, lightmaps and 3D board art.",
+      "via": "extract.py --only scene",
+      "needs": [],
+      "defaults": {},
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ]
+    },
+    {
+      "id": "season-entry",
+      "category": "reverse",
+      "kind": "cli",
+      "runtime": "python",
+      "script": "tools/local-extract/season_entry.py",
+      "summary": "Read the 规程 season entry screen from a client activity bundle (prefab + legacy clip).",
+      "needs": [
+        "local-client",
+        "python"
+      ],
+      "defaults": {},
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run season-entry -- <Arknights_Data/... path>"
+    },
+    {
+      "id": "sfx",
+      "runtime": "python",
+      "script": "tools/local-extract/sfx.py",
+      "summary": "Extract skill/attack sound effects from the client's audio bundles.",
+      "needs": [
+        "local-client",
+        "python"
+      ],
+      "defaults": {
+        "--game": "{client.ab}"
+      },
+      "outputs": [
+        "public/assets/audio/sfx/"
+      ],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run sfx -- --list",
+      "category": "reverse",
+      "kind": "cli"
+    },
+    {
+      "id": "skins",
+      "runtime": "python",
+      "script": "tools/local-extract/skins.py",
+      "summary": "Build a skins plugin from the client's chararts (pictures, Spine, catalogue).",
+      "needs": [
+        "local-client",
+        "python",
+        "cache"
+      ],
+      "defaults": {
+        "--game": "{client.ab}"
+      },
+      "outputs": [
+        "plugins/<id>/"
+      ],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run skins -- --dry-run",
+      "category": "reverse",
+      "kind": "cli"
+    },
+    {
+      "id": "skins-split",
+      "category": "reverse",
+      "kind": "cli",
+      "runtime": "python",
+      "script": "tools/local-extract/skins-split.py",
+      "summary": "Split an extracted outfit plugin into parts that fit the plugin / visual-set size limits and shrink illustrations.",
+      "needs": [
+        "python"
+      ],
+      "defaults": {},
+      "outputs": [
+        "plugins/<id>-part*/"
+      ],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run skins-split -- plugins/local-skins --parts 2"
+    },
+    {
+      "id": "spine-webp",
+      "category": "reverse",
+      "kind": "cli",
+      "runtime": "python",
+      "script": "tools/local-extract/spine-webp.py",
+      "summary": "Convert a cosmetic plugin's Spine page textures to WebP, keeping the atlas and overlay in step.",
+      "needs": [
+        "python"
+      ],
+      "defaults": {},
+      "outputs": [
+        "plugins/<id>/"
+      ],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run spine-webp -- plugins/local-skins --quality 90"
+    },
+    {
+      "id": "ui-components",
+      "category": "reverse",
+      "kind": "module",
+      "runtime": "python",
+      "script": "tools/local-extract/ui_components.py",
+      "summary": "Unity UI components read from prefab typetrees (layout groups, tweens, saved child positions).",
+      "via": "imported by extract.py's UI jobs",
+      "needs": [],
+      "defaults": {},
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ]
     }
   ]
 }
