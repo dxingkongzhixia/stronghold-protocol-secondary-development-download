@@ -88,6 +88,7 @@ test('every chess, 自选 form and stand-in form: the raw keyframes plus every p
   let n = 0, withSteps = 0;
   for (const c of Object.values(chess)) {
     if (c.isDiy || !c.charId) continue;
+    if (!CT[c.charId]) continue; // a fork-only operator: no official character_table row to derive from
     check(c.chessId, c.charId, c.status, c.statsBase ?? c.stats);
     n++;
     if (Object.keys(steps(c.charId)).length) withSteps++;
@@ -96,6 +97,7 @@ test('every chess, 自选 form and stand-in form: the raw keyframes plus every p
   assert.ok(withSteps >= 220, `chess with potential steps: ${withSteps}`);
   let forms = 0;
   for (const [charId, u] of Object.entries(backups.units)) {
+    if (!CT[charId]) continue;
     for (const f of Object.values(u.forms)) { check(`${charId}@${f.status.phase}/${f.status.level}`, charId, f.status, f.stats); forms++; }
   }
   assert.ok(forms >= 200, `checked ${forms} unit forms`);
@@ -114,6 +116,7 @@ test('talent candidates: every chess talent is the last one unlocked at its stat
   let potentialTalents = 0;
   for (const c of Object.values(chess)) {
     if (c.isDiy || !c.charId) continue;
+    if (!CT[c.charId]) continue; // a fork-only operator: no official character_table row to derive from
     const base = c.talentsBase ?? c.talents;
     (CT[c.charId].talents || []).forEach((t, index) => {
       const cands = (t.candidates || []).filter((x) => ok(x, c.status.phase, c.status.level));

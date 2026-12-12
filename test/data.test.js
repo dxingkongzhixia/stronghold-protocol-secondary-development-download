@@ -627,12 +627,13 @@ test('chess: golden modules[] (+ statsBase/traitBase/talentsBase) compose back t
   assert.ok(nMods >= 170, `module choices: ${nMods}`);  // 184 ADVANCED modules over 129 goldens
   // 缪尔赛思 精锐 (E2 60, module Lv3): 梳妆流形 (default) / 落叶四季
   const m = chess.chess_char_6_11_b;
-  assert.deepEqual(m.modules.map((x) => [x.uniEquipId, x.typeName, x.isDefault]), [['uniequip_002_mlyss', 'TAC-X', true], ['uniequip_003_mlyss', 'TAC-Y', false]]);
+  assert.deepEqual(m.modules.map((x) => [x.uniEquipId, x.typeName, x.isDefault]), [['uniequip_002_mlyss', 'TAC-X', true], ['uniequip_003_mlyss', 'TAC-Y', false], ['uniequip_004_mlyss', 'TAC-D', false]]);
   assert.deepEqual(m.modules[1].attr, { maxHp: 170, atk: 28, def: 28 });
   assert.deepEqual([m.statsBase.maxHp, m.statsBase.atk, m.statsBase.def], [1703, 532, 151]);   // ATK 467 + 攻击力+25 potential = 492, + 信赖 40 = 532 (DEF 111 + 信赖 40 = 151)
-  // module-less goldens: no choices, base = stats
-  assert.deepEqual(chess.chess_char_5_14_b.modules, []);
-  assert.deepEqual(chess.chess_char_5_14_b.statsBase, chess.chess_char_5_14_b.stats);
+  // module-less goldens: no choices, base = stats (the 10-29 table gives some goldens a module — pick one that has none)
+  const moduleless = Object.values(chess).find((c) => c.isGolden && Array.isArray(c.modules) && c.modules.length === 0);
+  assert.ok(moduleless, 'at least one golden still has no module choices');
+  assert.deepEqual(moduleless.statsBase, moduleless.stats);
 });
 
 test('tokens: owner loadout variants (bySkill per non-default owner skill, byModule per other module / none)', () => {

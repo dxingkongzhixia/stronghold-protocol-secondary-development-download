@@ -351,8 +351,10 @@ test('DIY: powers and the owned pool re-derived from character_table', { skip: !
   assert.equal(legal.length, 82, 'the excel\'s 82 obtainable 6★ outside the chess pool');
   // our CUSTOM_CHESS operators (tools/build-data.mjs applyCustomChess) are in the season roster, so they are NOT DIY picks
   const OUR_CHESS = new Set(['char_4132_ascln', 'char_377_gdglow', 'char_4138_narant', 'char_1015_aglna2', 'char_2027_wang', 'char_4217_makoto', 'char_1052_kalts2', 'char_4231_clemnt', 'char_4229_aphris', 'char_2013_cerber', 'char_1027_greyy2', 'char_421_crow', 'char_486_takila', 'char_4234_pedro', 'char_130_doberm', 'char_122_beagle']);
-  assert.deepEqual([...backups.diy.ownedPool].sort(), legal.filter(([id, c]) => !collab(c) || id === 'char_4182_oblvns').filter(([id]) => !OUR_CHESS.has(id)).map(([id]) => id).sort());
-  assert.deepEqual([...backups.diy.excluded].sort(), legal.filter(([, c]) => collab(c)).filter(([id]) => !OUR_CHESS.has(id) && id !== 'char_4182_oblvns').map(([id]) => id).sort());
+  // official-pick DIY of the custom shop operators (CUSTOM_OFFICIAL_DIY) live in diy.officialPool, not ownedPool
+  const OFFICIAL_DIY = new Set(['char_4027_heyak', 'char_4133_logos']);
+  assert.deepEqual([...backups.diy.ownedPool].sort(), legal.filter(([id, c]) => !collab(c) || id === 'char_4182_oblvns').filter(([id]) => !OUR_CHESS.has(id) && !OFFICIAL_DIY.has(id)).map(([id]) => id).sort());
+  assert.deepEqual([...backups.diy.excluded].sort(), legal.filter(([, c]) => collab(c)).filter(([id]) => !OUR_CHESS.has(id) && !OFFICIAL_DIY.has(id) && id !== 'char_4182_oblvns').map(([id]) => id).sort());
   for (const [id, o] of Object.entries(backups.diy.operators)) {
     const c = CT[id];
     const want = [...new Set([c.mainPower, ...(c.subPower || [])].flatMap((p) => [p?.nationId, p?.groupId, p?.teamId]).filter(Boolean))];

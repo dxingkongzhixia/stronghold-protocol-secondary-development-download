@@ -97,11 +97,13 @@ test('every chess and 自选 form at every potential: the raw keyframes plus the
   let n = 0;
   for (const c of Object.values(chess)) {
     if (c.isDiy || !c.charId) continue;
+    if (!CT[c.charId]) continue; // a fork-only operator: no official character_table row to derive from
     for (let rank = 0; rank <= FULL_RANK; rank++) { const r = atRank(c, rank); check(c.chessId, c.charId, c.status, r.statsBase ?? r.stats, rank); n++; }
   }
   assert.ok(n >= 258 * 6 && n % 6 === 0, `checked ${n} chess × rank stats`);
   let forms = 0;
   for (const [charId, u] of Object.entries(backups.units)) {
+    if (!CT[charId]) continue;
     for (const f of Object.values(u.forms)) {
       for (let rank = 0; rank <= FULL_RANK; rank++) check(`${charId}@${f.status.phase}/${f.status.level}`, charId, f.status, atRank(f, rank).stats, rank);
       forms++;
@@ -134,9 +136,13 @@ test('talent candidates at every potential: each talent is the last one unlocked
   };
   for (const c of Object.values(chess)) {
     if (c.isDiy || !c.charId) continue;
+    if (!CT[c.charId]) continue; // a fork-only operator: no official character_table row to derive from
     checkList(c.chessId, c.charId, c.status, c.talentsBase ?? c.talents);
   }
-  for (const [charId, u] of Object.entries(backups.units)) for (const f of Object.values(u.forms)) checkList(`${charId}@${f.status.phase}/${f.status.level}`, charId, f.status, f.talents);
+  for (const [charId, u] of Object.entries(backups.units)) {
+    if (!CT[charId]) continue;
+    for (const f of Object.values(u.forms)) checkList(`${charId}@${f.status.phase}/${f.status.level}`, charId, f.status, f.talents);
+  }
   assert.ok(moved >= 150, `talents whose potential step moves them: ${moved}`);
 });
 
