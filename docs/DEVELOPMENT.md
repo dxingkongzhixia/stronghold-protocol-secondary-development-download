@@ -9,7 +9,7 @@ Who this is for: anyone (human or AI) changing this fork. It is the map of **how
 content, the server, the tests and the asset pipeline fit together**, plus where our own content lives. It does not
 restate the upstream design — it points at it:
 
-> **Navigation.** §1 The two trees · §2 Repository layout · §3 The build / data pipeline · §4 The kit structure · §5 How `sim/` and `content/` fit together · §6 Professions and our engine carve-outs · §7 Running the server · §8 Running the tests · §9 The asset pipeline · §10 Where our custom content lives · §11 Publishing · §12 Our fork-only mechanisms (merge-critical) · §13 Lobby community data + match statistics.
+> **Navigation.** §1 One tree · §2 Repository layout · §3 The build / data pipeline · §4 The kit structure · §5 How `sim/` and `content/` fit together · §6 Professions and our engine carve-outs · §7 Running the server · §8 Running the tests · §9 The asset pipeline · §10 Where our custom content lives · §11 Publishing · §12 Our fork-only mechanisms (merge-critical) · §13 Lobby community data + match statistics.
 > See also [`docs/QUERY-INDEX.md`](QUERY-INDEX.md) (lookup).
 
 | Read this | For |
@@ -24,7 +24,7 @@ restate the upstream design — it points at it:
 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) | conventions, tests, PR flow |
 | [`docs/DESIGN.md`](DESIGN.md) → [`docs/design/`](design/) + [`docs/history/`](history/) | the authoritative rules (index + per-release revisions) |
 | [`docs/DATA.md`](DATA.md) · [`docs/SIM.md`](SIM.md) · [`docs/META.md`](META.md) · [`docs/ASSETS.md`](ASSETS.md) · [`docs/BALANCE.md`](BALANCE.md) | generated data, the combat engine, the match engine, assets, difficulty |
-| [`docs/MATCHMAKING.md`](MATCHMAKING.md) | **our** features and every decision record (§22 merge blacklist, §23–§37 the custom operators, §0–§49 total (the file opens with a 目录)) |
+| [`docs/MATCHMAKING.md`](MATCHMAKING.md) | **our** features and every decision record (§22 merge blacklist, §23–§37 the custom operators, §0–§50 total (the file opens with a 目录)) |
 | [`docs/OUR-FEATURES.md`](OUR-FEATURES.md) | **the fork-only mechanisms catalog** (what is ours, where it lives, how to extend it, the tests that pin it, and the merge "must not be lost" note) — see §12 |
 | [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md) | the end-to-end recipe for adding a custom operator |
 | [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) | the authoring handbook for bonds / strategies / bounty leaders / operators and the 资料库 (CODEX) browser (Chinese) |
@@ -74,7 +74,7 @@ Rules:
 | `server/` | Node platform + match engine + **combat simulator** (see §4–§6). `server/index.js` is the entry point. |
 | `shared/` | Code shared by server and browser (pure ESM, no Node API): `constants.js`, `protocol.js` (the wire contract), and ~35 pure modules — `loadoutRecord.js`, `forms.js`, `bandBonds.js`, `standIn.js`, `diy.js`, `potential.js`, `stageRegions.js`, `stateDelta.js`, `i18n.js`, `assetPaths.js`, … — plus the `plugins/`, `keel/` and `studio/` subdirectories. |
 | `public/` | The browser client (native ESM, no bundler): `js/` screens, UI, render (PixiJS 2D + three.js 3D), battle runner; `css/`; `i18n/`; `dev/` local toys. |
-| `data/` | **Generated** JSON (see §3): `chess.json`, `tokens.json`, `enemies.json`, `stages.json`, `items.json`, `bonds.json`, `bands.json`, `garrisons.json`, `choices.json`, `waves.json`, `config.json`, `factions.json`, `bosses.json`, `emotes.json`, `assets.json`, `tuning.json`, `i18n/*.json`. |
+| `data/` | **Generated** JSON (see §3): `chess.json`, `tokens.json`, `enemies.json`, `stages.json`, `items.json`, `bonds.json`, `bands.json`, `garrisons.json`, `choices.json`, `waves.json`, `config.json`, `factions.json`, `bosses.json`, `emotes.json`, `assets.json`, `i18n/*.json`（`tuning.json` 是手维护覆盖层，见 §3）. |
 | `docs/` | This documentation set, `docs/design/` + `docs/history/` (the split design doc), `docs/research/` (official-data research, machine-readable), `docs/img/`. |
 | `tools/` | Build/data/assets/golden/i18n/balance tooling (see §3, §8, §9). `tools/local-extract/` extracts from a local game client. |
 | `test/` | `node:test` suites: `content/`, `sim/`, `match/`, `ui/`, `render/`, `e2e/`, and the root integration suites (see §8). |
@@ -141,7 +141,7 @@ operator, registered in `server/sim/content/kits/index.js`:
 - Files load with a guarded dynamic `import`; a kit that throws is logged and skipped, and its chess falls back to the
   generic kit (`server/sim/content/generic.js`), so the server and page never break.
 
-Tests and tools: `test/content/kits_t<N>.test.js`, `test/content/kits_alt_t<N>.test.js`, `test/content/kits_layout.test.js`,
+Tests and tools: `test/content/kits_t1t2.test.js`, `test/content/kits_t3…t6.test.js`, `test/content/kits_alt_t<N>.test.js`, `test/content/kits_layout.test.js`,
 and `node tools/kit-coverage.mjs`. The recipe for a new operator (data → kit → art/voice → counts/tests → release) is
 [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md).
 
@@ -213,7 +213,7 @@ node server/index.js   # http://localhost:3000   (or: npm start / npm run dev fo
 | Thing | Value |
 |---|---|
 | Port | `3000` (`PORT` env overrides) |
-| Bind | `0.0.0.0`; set `HOST=127.0.0.1` behind a proxy |
+| Bind | `::` (dual-stack; falls back to `0.0.0.0`); set `HOST=127.0.0.1` behind a proxy |
 | Health | `GET /healthz` (reports the `build` hash) |
 | Admin | `http://localhost:3000/admin?token=<var/admin-token.txt>` (the token is also printed in the startup log) |
 | Read-only public API | `GET /online/api` |
@@ -229,7 +229,7 @@ On Linux the upstream `scripts/start.sh` works. See `docs/DEPLOY.md` for firewal
 ## 8. Running the tests
 
 ```powershell
-node --test                              # the whole suite (CI: ~5k tests)
+npm test                                 # the whole suite (~9.8k tests)
 node --test test/sim/ test/match/        # the engine
 node --test test/content/                # content coverage (kits, bonds, items, …)
 node --test test/ui/                     # client logic
@@ -267,7 +267,7 @@ regression net: any change that moves a stored number must be **explained**, not
 ## 9. The asset pipeline
 
 Game art/audio is copyrighted (c) Hypergryph / Yostar and **is committed** to this (public) repository as of
-2026-10-08: `public/assets/**` (~570 MB, ~9600 files), `public/fonts/**` and `public/vendor/**`, so a plain clone
+2026-10-08: `public/assets/**` (~1.59 GB, 34,385 files), `public/fonts/**` and `public/vendor/**`, so a plain clone
 runs with no fetch step. `data/local-assets.json` (the per-machine local-client manifest) is still git-ignored.
 Refreshing art is now optional — fetch/extract only the files that changed upstream and commit them.
 
@@ -397,9 +397,8 @@ chooser and the 设置 row are `public/js/ui/assetMode.js`. Tests: `test/ui/asse
 ## 10. Where our custom content lives
 
 Relative to the upstream, this fork adds the account/matchmaking/spectate/admin features, the lobby community
-(更新日志 / bug提交 / 公开房间, §13) and **twenty** custom shop
-operators (injected via `CUSTOM_CHESS` in `tools/build-data.mjs`), each with a data entry, a kit, and (usually) art
-and voice:
+(更新日志 / bug提交 / 公开房间, §13) and **twenty** shop operators added or restored via `CUSTOM_CHESS` in `tools/build-data.mjs`, each with a data
+entry, a kit, and (usually) art and voice; the eight with their own decision records are listed below:
 
 | Operator | charId | Tier | Kit file (`server/sim/content/kits/ops/`) | Record |
 |---|---|---|---|---|
@@ -548,7 +547,7 @@ the 8 custom operators, the 3D board/scene stack and the 0.4.0 version) stayed o
 | W1–W5 / U-Forge | W1–W5, U1–U6 / Forge | `shared/plugins/{theme,notices,rules,records,errors,surface}.js`, `server/plugins/{registry,contentData,forgeImport,pack}.js`, `public/js/ui/{pluginTag,pluginPanel,notices}.js` | `test/plugins/forgeImport.test.js`, `test/plugins/...`; Forge packs, rules, records and official-skill binding |
 | Offers | W2 offers | `public/js/ui/offerOverlay.js`, `public/js/ui/gameActions.js` (`offer`), `public/js/screens/game.js`, `public/css/screens/game-panels.css` | `test/ui/plugin-offers.test.js` |
 | Plugin settings UI | upstream plugin panel | `public/js/ui/pluginSettings.js`, `public/js/ui/numberInput.js`, `public/js/ui/pluginPanel.js`, `public/js/ui/pluginTag.js` | UI/plugin tests; range/step validation, rule line |
-| Test console + `SP_TEST_MODE` | upstream 0.3.1 test console | `public/js/ui/{testConsole,testDock,testAudit}.js`, `server/lobby.js` (`room.test`, `setTestHost`), `server/match/{testCommands,testTrace,testReplay}.js`, `shared/testMode.js` | `test/test-mode.test.js`; create/join/spectate consent, `g.test`, audit, timers, replay, results excluded from stats |
+| Test console + `SP_TEST_MODE` | upstream 0.3.1 test console | `public/js/ui/{testConsole,testDock,testAudit}.js`, `server/lobby.js` (`room.test`, `setTestHost`), `server/match/match/testCommands.js`, `server/match/{testTrace,testReplay}.js`, `shared/testMode.js` | `test/test-mode.test.js`; create/join/spectate consent, `g.test`, audit, timers, replay, results excluded from stats |
 | Skins | #685 / #686 | `shared/protocol.js` (`room.skins`, `SKIN_LIMITS`), `server/match/{PlayerState,player/basics,player/views,player/round,views}.js`, `public/js/assets.js`, `public/js/render/{app,units,app/info}.js`, `public/js/ui/{skins,skinPicker}.js`, `public/js/screens/{loadout,diy}.js` | `test/skins.test.js`, `test/lobby-skins.test.js`, `test/ui/{skin-picker,fieldHost-skins}.test.js`, `test/render/skin-presentation.test.js`; `docs/SKINS.md` |
 | Seven official 0.3.1 `op-*` kits | 0.3.1 official packs | `server/sim/content/kits/ops/op-{ascln,gdglow,narant,aglna2,wang,kalts2,clemnt}.js` | `diy.officialPool` keeps them compatible with our custom shop operators; `test/diy.test.js`, `test/content/{kits_layout,chess_kalts2}.test.js` |
 | 7 UI PRs | #695 / #696 / #698 / #699 / #703 / #704 / #705 | `public/js/ui/{matchPopups,protocolBoot,turnPopup,bossPlates,downedPlate}.js`, `public/js/screens/{lobby,sweep,settle,game}.js` | already merged before the plugin stack; this branch keeps them green |

@@ -8,7 +8,7 @@ The project's code is GPL-3.0-or-later (`LICENSE`); none of the items below is c
 
 - **Game assets.** All images, Spine models, audio and game data are © **Hypergryph (上海鹰角网络)**. The overseas publisher is **Yostar**.
   - This is an **unofficial, non-commercial fan project**: no ads, donations or paywall.
-  - Assets are fetched from public community dumps at install time and are not redistributed in this repository. The plug-and-play bundle attached to a GitHub release does carry them (with the local-client art) under the same non-commercial terms, with `NOTICE.md` inside.
+  - Assets are committed in this repository under the non-commercial terms (the release bundle carries them too, with `NOTICE.md` inside). The plug-and-play bundle attached to a GitHub release does carry them (with the local-client art) under the same non-commercial terms, with `NOTICE.md` inside.
   - Assets will be removed on request from the rights holders.
   - The client must show a credits screen: "Arknights © Hypergryph / Yostar. This is an unofficial fan project; all game assets belong to their owners."
 - **Asset dumps and tools.** Credit to:
@@ -22,7 +22,7 @@ The project's code is GPL-3.0-or-later (`LICENSE`); none of the items below is c
   - **Bender:** © Jovanny Lemonad (Oleg Zhuravlev, Ivan Gladkikh). Free for personal and commercial use.
   - **Novecento Wide:** © Jan Tonellato / Synthview. Free licence.
   - Both are mirrored from TimWangZi/The-font-of-Arknights.
-  - Noto Sans SC and Noto Serif SC (SIL OFL) are loaded from Google Fonts, not self-hosted.
+  - Noto Sans SC, Oxanium and Rajdhani (SIL OFL) are loaded from Google Fonts, not self-hosted.
 
 ### Skill attack banks (0.2.3, PR #410)
 

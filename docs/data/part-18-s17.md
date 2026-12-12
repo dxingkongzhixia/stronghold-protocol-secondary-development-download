@@ -8,7 +8,7 @@ The reusable reference pass is `shared/plugins/validate.js validateReferences`; 
 
 Every PRESET chess is its own backup and the stand-in builder gives it back field for field (§18); the **55** NORMAL chess
 that have a backup (both forms) compose into their stand-in with an unlocked backup skill and, on the elite form, its
-module at that level — the other 16 CUSTOM_BASE records have no backup and are skipped;
+module at that level — the other 20 CUSTOM_BASE records have no backup and are skipped;
 every DIY prototype pick has a form for both slot statuses and its locked skill / module there; every owned pick has
 both slot forms with its three skills, every module of the character at the elite's stage and a `tokens` variant per
 summon; derived DIY bonds exist; an owned pick's summon is a `backups.json` record, while an official-DIY pick of a custom

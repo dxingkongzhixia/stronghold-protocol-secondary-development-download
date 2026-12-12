@@ -31,7 +31,7 @@
 
 - 新增关底 Boss **PRTS，“源代码”** 与对应的 **拟态机械**；
 - 同一内容加入**隐藏 Boss**变体；
-- 新增 Touch 式策略 **`band_x_prts_source_code_touch`**：每名玩家获得特殊凯尔希 + M3；
+- 新增 Touch 式策略 **`band_x_prts_kaltsit_touch`**：每名玩家获得特殊凯尔希 + M3；
 - 所有机制以**通用引擎字段**实现，后续插件可复用；
 - 默认关闭，不改变原版 Boss 池、默认 golden 与平衡。
 
@@ -112,13 +112,13 @@
 
 ```json
 "grantUnit": {
-  "charId": "char_003_kalts", "tier": 3, "elite": true,
+  "charId": "char_x_prts_kaltsit_one", "tier": 3, "elite": true,
   "skill": 2, "skillLocked": true,
   "bonds": ["steadShip", "preciShip"],
-  "token": "token_10002_kalts_mon3tr",
+  "token": "token_x_prts_kaltsit_mon3tr",
   "tokenOnDeath": "downed"
 },
-"fieldElites": { "count": 2, "pool": "deployed", "random": true },
+"eliteGate": { "others": 2, "at": "battleStart" },
 "restEndBondLayers": { "scope": "self", "layers": 3, "activeOnly": true }
 ```
 
@@ -134,7 +134,7 @@
 plugins/prts-source-code/          分类：新增敌人
   plugin.json                     category: "enemy"
   content/{bosses,enemies,waves,modes}.json
-  assets/{images,spine,audio,fx}
+  assets/{images,spine,fx}（audio 是 manifest 对 vanilla `boss_8` 的引用）
   README.md
 
 plugins/prts-kaltsit/              分类：新增策略
@@ -232,19 +232,19 @@ plugins/prts-kaltsit/              分类：新增策略
 
 ### 6.1 触发
 
-- band：`band_x_prts_source_code_touch`（显示名「凯尔希」，初始生命值 28，图标为插件自带的凯尔希策略卡）；
+- band：`band_x_prts_kaltsit_touch`（显示名「凯尔希」，初始生命值 28，图标为插件自带的凯尔希策略卡）；
 - 仅在启用 PRTS 内容集的房间进入策略卡池；当前数据未把这张卡绑定到具体 Boss（房间是否选 PRTS 由房主/Boss 池决定）；
 - 任意一名玩家选中后，**全队生效**（参照 Touch 的 team grant；人类与 AI 队友都包括）；
 - 队友的凯尔希同样占用该玩家的预备医疗格；战斗开始不会再额外生成 Touch 的预备医疗地图角色；凯尔希被移出该格后，也不会重新显示 Touch 的预备医疗；
-- 策略效果 / 图鉴图标使用 `iconId = band_x_prts_source_code_touch`，不再沿用 Touch 的 `icon_amedic`；
+- 策略效果 / 图鉴图标使用 `iconId = band_x_prts_kaltsit_touch`，不再沿用 Touch 的 `icon_amedic`；
 - 未选中则不生成凯尔希。
 
 ### 6.2 凯尔希
 
-- `char_003_kalts`，**3 本**，**默认非精锐**；
+- `char_x_prts_kaltsit_one`（基于官方 `char_003_kalts`），**3 本**，**默认非精锐**；
 - **固定 3 技能**，不可变更；
 - 默认盟约：**坚守 `steadShip` + 精准 `preciShip`**（owner 2026-10-22：移除 **助力 `deputShip`**，凯尔希不再通过助力在休整期给自己叠层）；
-- 携带可部署的 **M3**：`token_10002_kalts_mon3tr`，**默认非精锐**；
+- 携带可部署的 **M3**：`token_x_prts_kaltsit_mon3tr`，**默认非精锐**；
 - 凯尔希本身按**持久特殊单位**处理：选择策略后直接替换 Touch 的预备医疗占位，站在同一个固定格（不再先放手牌）；可在备战移动，不可出售；被击倒后在下一个备战期回到场上（默认满血）。
 
 ### 6.3 精锐门槛（owner 2026-10-20）
@@ -279,7 +279,7 @@ plugins/prts-kaltsit/              分类：新增策略
 ## 7. UI / 接入
 
 - 房间创建：Boss/模式选择中加入 PRTS；隐藏 Boss 沿用现有隐藏机制；
-- 策略卡：PRTS 内容集房间出现 `band_x_prts_source_code_touch`，使用插件自带的凯尔希图标；
+- 策略卡：PRTS 内容集房间出现 `band_x_prts_kaltsit_touch`，使用插件自带的凯尔希图标；
 - Boss HUD：清除协议倒计时、拟态复活层数、PRTS 可攻击状态；
 - 预警：复用 `matchPopups` 红色 PhasePopup + 屏幕边缘；
 - 图鉴/插件面板：PRTS、拟态、凯尔希策略的说明；标注“非官方玩法插件”。

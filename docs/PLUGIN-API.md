@@ -18,34 +18,34 @@ Deprecation is this prose, not a fourth stability. A stable name that has to go 
 
 Studio routes are stable and **local-only**: this machine and the LAN, and the studio key (`X-SP-Studio`). Local-only is this paragraph, not a column of the table.
 
-This project does not host plugins and does not run a market. A catalogue (`schemas/catalog.schema.json`, docs/PLUGINS.md §17) is a document someone else publishes. Installing still means this server downloads one https zip and checks its SHA-256. The rows of the table are produced from the closed sets in the code (`node tools/plugin.mjs surface --write`). A new member of one of those sets (a manifest field, a permission, a class, a patch operation, a compact-record field, an overlay leaf, a DSL word, a postMessage name, a slot, a studio route, an error code, a catalogue field, an SDK member) belongs in the table. Every export of `shared/plugins/sdk.js` belongs in the table too, anchored at that export (`uncoveredSdkExports`). A new function in another module that is not a new member of one of those sets is not a new row. `test/plugins/surface.test.js` reads the `api()` function and requires its method and path to equal `STUDIO_ROUTES` in both directions.
+This project does not host plugins and does not run a market. A catalogue (`schemas/catalog.schema.json`, docs/PLUGINS.md §17) is a document someone else publishes. Installing still means this server downloads one https zip and checks its SHA-256. The rows of the table are produced from the closed sets in the code (`node tools/plugin.mjs surface --write`). A new member of one of those sets (a manifest field, a permission, a class, a patch operation, a compact-record field, an overlay leaf, a DSL word, a postMessage name, a slot, a studio route, an error code, a catalogue field, an SDK member) belongs in the table. Every export of `shared/plugins/sdk.js` belongs in the table too, anchored at that export (`uncoveredSdkExports`). A new function in another module that is not a new member of one of those sets is not a new row. There is no separate `test/plugins/surface.test.js`; the studio routes are generated from `STUDIO_ROUTES` by `node tools/plugin.mjs surface --write`.
 
 The 0.3.1 effects surfaces (`record.operator.fx`, `overlay.fx.*`, `dsl.fx.plugin`) are presentation extensions
-compiled by the plugin loader. See [PLUGINS.md §9](PLUGINS.md#operator-effects-031) for their schemas, limits and
+compiled by the plugin loader. See [PLUGINS.md §9](plugins/part-09-s9.md) for their schemas, limits and
 fallbacks. They do not change the sim event protocol or the identity of content which does not use them.
 Since 0.3.1, stable `manifest.field.rules` and `rule.*` rows expose the four closed rule switches in
 `RULE_SWITCHES` (shared/plugins/rules.js). Only gameplay classes may declare them. Declared options enter the
 content identity; conflicting options return `PLUGIN_RULE_CONFLICT`. The full semantics, defaults, and assumptions
-are in [PLUGINS.md](PLUGINS.md#rule-switches). `g.unequip { itemUid }` is a server-checked game intent, available only
-under unequip=allow; interface plugins still cannot send game intents.
+are in [PLUGINS.md](plugins/part-10-s10.md). `g.unequip { itemUid }` is declared by the `unequip` rule switch but is **not wired** (no intent handler
+or client implementation yet); interface plugins still cannot send game intents.
 
 The 0.3.1 import polish (§34.27) reuses stable `manifest.field.optional` for companion cosmetics (id → exact
 version); it adds no manifest field, slot or wire message. Optional personal cosmetics remain the player's choice.
-See [PLUGINS.md](PLUGINS.md#import-and-display-polish-031-3427) for hint visibility and record-permission checks.
+See [PLUGINS.md](plugins/part-17-s16.md) for hint visibility and record-permission checks.
 
 ## The table
 
 Optional local extraction for official plugin operators outside the roster (§34.28) fills the installation's existing
 `chars` asset slots before cosmetic composition. It adds no author-facing field or stable surface name; existing
-`overlay.chars.*` files/references and their precedence are unchanged. See [ASSETS.md](ASSETS.md#official-operator-art-referenced-by-plugins-031).
+`overlay.chars.*` files/references and their precedence are unchanged. See [ASSETS.md](assets/part-05-the-committed-manifest-and-the-served-manifests.md#the-committed-manifest-and-the-served-manifests).
 
-Theme values and announcements are specified in [PLUGINS §9.1–§9.2](PLUGINS.md#91-theme-variables). `shared/plugins/theme.js` exports the single `THEME_TOKENS` allowlist used by validation and application. Announcements use `notices: [{ id, title, body, date?, i18n? }]` on any class; they are catalogue data and excluded from gameplay descriptors. Adding/editing/removing notices and changing personal theme values preserve `cs`, `vs` and room-facing plugin hashes: manifests always use the same canonical representation without `notices`/`theme`, while raw lock verification remains intact. Theme values have a 400-character raw limit (before trimming/parsing); notice catalogues skip entries that do not fit the 100-entry/48 KiB caps. Server and client both enforce these bounds. Notice-only personal cosmetics remain available as dependencies. [ASSUMED] Cosmetic lock identity includes checked Spine metadata, with actual shaping files hashed separately. Canonicalization migrates pre-fix raw-manifest identities even for plugins without the new fields.
+Theme values and announcements are specified in [PLUGINS §9.1–§9.2](plugins/part-09-s9.md). `shared/plugins/theme.js` exports the single `THEME_TOKENS` allowlist used by validation and application. Announcements use `notices: [{ id, title, body, date?, i18n? }]` on any class; they are catalogue data and excluded from gameplay descriptors. Adding/editing/removing notices and changing personal theme values preserve `cs`, `vs` and room-facing plugin hashes: manifests always use the same canonical representation without `notices`/`theme`, while raw lock verification remains intact. Theme values have a 400-character raw limit (before trimming/parsing); notice catalogues skip entries that do not fit the 100-entry/48 KiB caps. Server and client both enforce these bounds. Notice-only personal cosmetics remain available as dependencies. [ASSUMED] Cosmetic lock identity includes checked Spine metadata, with actual shaping files hashed separately. Canonicalization migrates pre-fix raw-manifest identities even for plugins without the new fields.
 Offers (0.3.1, API 2) are declarative JSON. The stable manifest/permission/error rows below are dated 0.3.1;
 API 1 manifests remain supported without this part. Native match intents are `g.offer` / `g.offerRefresh`
 `{offerId, pluginId, seq, idx, cardId?}`; `m.public.offers` restores full window state, including per-seat
 `slots[].available` (current grant availability). An unavailable or failed grant returns `BAD_TARGET` and leaves the
 seat unpicked; refresh remains possible. This is native match state, not a script SDK callback. Sources, effect bounds and examples:
-[PLUGINS §10b](PLUGINS.md#10b-offers--interaction-windows). No new script SDK permission is implied.
+[PLUGINS §10b](plugins/part-11-s10b.md). No new script SDK permission is implied.
 
 Studio authoring follow-up (0.3.1, §34.29): `bond`, `item`, `trait`, `offers` and `rules` are template IDs for the
 existing new/authoring/trial routes. `POST validate-dsl` additionally accepts `{draft:{id,template,target,options}}`
@@ -625,7 +625,7 @@ replacement. No route or frozen plugin grammar member is added; the stable surfa
 
 The Forge shim exposes the first eight digits of the actual room `cs` as `net.welcome().mods.digest` [ASSUMED]. Room changes replace it; leaving a room or an unavailable identity clears it. It is never invented. Its `/shared/i18n.js` compatibility module supplies only `t`: static named aliases and namespaces bind it, unsupported static exports are refused; literal dynamic imports also supply `t`.
 
-Operator trait declarations are content-only additions in 0.3.1 (#671): see PLUGIN-DSL §10 and
+Operator trait declarations are content-only additions in 0.3.1 (#671): see [`PLUGINS §10`](plugins/part-20-tests.md) and
 `schemas/operator-trait.schema.json`. The loader validates this extension before delegating the legacy grammar;
 legacy `validateDsl`/`compileDsl` remain unchanged. The app-owned setup adapter is internal, not an author scripting API.
 

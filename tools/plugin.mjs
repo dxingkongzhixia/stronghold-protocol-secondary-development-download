@@ -107,7 +107,7 @@ const STATUS_WORD = {
 };
 
 /** The documents whose symptom table `errors --write` keeps: path, language. */
-export const TABLE_DOCS = Object.freeze([['docs/PLUGINS.md', 'en'], ['docs/PLUGIN-GUIDE.md', 'zh']]);
+export const TABLE_DOCS = Object.freeze([['docs/plugins/part-16-s15.md', 'en'], ['docs/PLUGIN-GUIDE.md', 'zh']]);
 
 /** The folders the registry reads in a checkout. @param {string} root */
 export const pluginDirs = (root) => ({

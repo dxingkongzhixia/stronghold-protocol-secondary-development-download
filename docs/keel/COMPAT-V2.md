@@ -91,7 +91,7 @@ node tools/keel.mjs graph prts-kaltsit
 
 1. `keel migrate <id> --write` 生成 `plugin.keel.json`；
 2. 在 `plugin.keel.json` 写 `"compat": { "v2Script": true }`，并保留 `legacy.entry` / `legacy.permissions`；
-3. v2 setup **默认执行**；`KEEL_V2=0` 是唯一的 opt-out（`KEEL=1` 不再是开关）；
+3. v2 setup **总是执行**（没有环境变量开关）；
 4. `Match` 构造阶段执行 `runV2Setups`，得到该 match **自己的** extension registry；
 5. `Match.newBattle` 把它作为 `opts.extensions` 交给 `Battle`，kit / enemy / content / meta 都从这份 registry 安装。
 

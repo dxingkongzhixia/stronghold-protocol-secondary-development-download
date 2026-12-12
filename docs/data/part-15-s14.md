@@ -1,10 +1,10 @@
-# DATA §14 — `tokens.json` — `{ [tokenId]: Token }` (26)
+# DATA §14 — `tokens.json` — `{ [tokenId]: Token }` (27)
 
 Part of [DATA.md](../DATA.md)
 
-## 14. `tokens.json` — `{ [tokenId]: Token }` (26)
+## 14. `tokens.json` — `{ [tokenId]: Token }` (27)
 
-`kind`: `summon` (23 chess summons), `bondSummon` (`enemy_9012_acloon` 炎佑 for 炎 6/9), `mapChar` (`char_605_cmedic`
+`kind`: `summon` (24 chess summons), `bondSummon` (`enemy_9012_acloon` 炎佑 for 炎 6/9), `mapChar` (`char_605_cmedic`
 预备干员-医疗 / `char_613_acmedc` Touch placed by band `band_amedic`).
 
 | Field | Example (`token_10028_vigil_wolf`) | Meaning |

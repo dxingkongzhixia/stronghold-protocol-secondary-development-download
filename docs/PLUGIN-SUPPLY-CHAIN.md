@@ -72,7 +72,7 @@ node tools/plugin.mjs install https://example.test/plugin.zip --sha256 <64-hex>
 
 ## 6. 来源与审计
 
-- 记录安装来源 URL、sha256、安装时间和操作者
+- 记录安装来源 URL、sha256、安装时间和操作者（**尚未实现**；目前后台审计只记 id / version）
 - 运营台的策略、商城、审核、安装/卸载会写 `var/admin-audit.log`
 - 插件安装建议在服务器 owner 的 shell 或 owner token 后台执行，并保留 shell 历史/变更记录
 - 商城下载/镜像：`var/plugin-market/mirrors.json` + `tools/push-plugin-market.mjs`；中继优先，主服务器兜底

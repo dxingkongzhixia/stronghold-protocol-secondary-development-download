@@ -42,8 +42,9 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     environment:
+      HOST: "127.0.0.1"
       SP_PLUGIN_SCRIPTS: "trusted"
-      SP_SCRIPT_PROBE_CACHE: "/tmp/plugin-probes.json"
+      SP_PLUGIN_PROBE_CACHE: "/tmp/plugin-probes.json"
       # 只在明确需要时设置；公网默认不要 trusted-force
       # SP_PLUGINS: "host"
     volumes:

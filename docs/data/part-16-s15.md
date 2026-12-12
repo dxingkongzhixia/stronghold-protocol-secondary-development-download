@@ -13,17 +13,17 @@ Part of [DATA.md](../DATA.md)
    only as a 自选 piece — a PlayerBattleInput entry with its `diy` pick (docs/SIM.md §12; shared/diy.js) — and a slot
    without a legal pick fields nothing. Played since 0.2.0: the player fills the slots on the 自选编队 tab (`room.diy`)
    and its own shop sells them (server/match/player/diy.js; §18).
-3. **Module-less chess**: 11 records (蒂比, 凛御银灰, 予愿安洁莉娜, 凯尔希·思衡托, 克莱门莎, 佩德洛 (eq1),
-   米格鲁 (eq0), the 4 DIY slots) have no module; their golden record has `module:{id:null,active:false}` and no
-   module stat bonus. Five of them also have no `statsBase` (they never had an `equipLevel > 0` module).
+3. **Module-less chess**: 蒂比, the 4 甄选干员, 米格鲁, 予愿安洁莉娜, 凯尔希·思衡托, 霍尔海雅, 逻各斯, 云迹,
+   克莱门莎, 佩德洛 and 莫菲丝 have no default module; their golden record has no module stat bonus. Nine of them
+   also have no `statsBase` (they never had an `equipLevel > 0` module).
 4. **Hidden chess (17)** are kept with `visible:false`; several operators exist in two tiers with one hidden
    (锡人, 耶拉, 录武官, 白面鸮, 百炼嘉维尔, 魔王, 华法琳, 妮芙).
-5. **Every non-DIY chess (290 records: 145 normal + 145 golden) has a resolvable default skill, stats and range** — no
+5. **Every non-DIY chess (298 records: 149 normal + 149 golden) has a resolvable default skill, stats and range** — no
    skill anomalies. (The older 258 = 129+129 excluded the 16 `visible:false` records that are neither `isHidden` nor DIY.)
 6. **Skill triggers** (§2.2): the class rows cover every MANUAL skill of the class (all 重装 MANUAL skills are
    `TAKE_DAMAGE` but the six of the deliberate deviation, DESIGN §21.29, which are `DEFAULT` with `rawRule` `TAKE_DAMAGE` (深巡 S2 then `ACTIVE_RANGE`), and 余 S2, `SKILL_RANGE` on its x-1 (DESIGN §22.10); 薄绿 / 卡涅利安 / 蜜蜡 S2 and 玛恩纳 S1 `SEARCH`; 伺夜 / 魔王 / 浊心斯卡蒂 S3 `SP_FULL`) and no AUTO skill (古米 /
    雷蛇 / 瑕光 / 塞雷娅 / 号角 / 信仰搅拌机 S1, 伺夜 S1/S2, 魔王 S1); 13 MANUAL skills (26 normal + elite records) with
-   their own 技能范围 are `SKILL_RANGE` (德克萨斯 S2, 凛御银灰 S2, 锏 S2/S3, 异客 S3, 忍冬 S2, 焰尾 S2 …); 余 S2 joins them by the §22.10 deviation, 14 skills / 28 records in the data; 39 MANUAL skills (78 records) whose
+   their own 技能范围 are `SKILL_RANGE` (德克萨斯 S2, 凛御银灰 S2, 锏 S2/S3, 异客 S3, 忍冬 S2, 焰尾 S2 …); 余 S2 joins them by the §22.10 deviation, 14 skills / 28 records in the data; 47 MANUAL skills (94 records; 48 distinct skill ids) whose
    running attack range strictly contains the operator's own are `ACTIVE_RANGE` (the owner's rule of 2026-10-05; 莫斯提马 S3,
    银灰 S3, 史尔特尔 S2 / S3 …; from the `SEARCH` row 薄绿 S1, 蜜蜡 S1, 卡涅利安 S3, 玛恩纳 S2, 安洁莉娜 S3, and 深巡 S2 over
    its deviation), plus 预备干员 Touch S2 / S3 and Raidian S3 in `backups.json`.

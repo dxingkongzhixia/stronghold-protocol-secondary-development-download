@@ -17,12 +17,13 @@ server/sim/
   Battle.js        one field (normal / unite / boss / hidden) — the class: constructor, method install, public API
   battle/          Battle's methods by concern: players, lifecycle (start / step / end), hooks (bus, timers, callback
                    isolation), spawns, deploy, blocking, status (buffs, statuses), combat, queries (+ ranges), summons,
-                   tiles (relocation, bodies, tactical points), displacement, economy (DP, layers, coins), events
+                   tiles (relocation, bodies, tactical points), displacement, economy (DP, layers, coins), events, waves (簇火),
+                   triggers, domains (场), fever, traps
   constants.js     TICK, MOVE_SCALE, ATTACK_PAUSE, element numbers, tuning knobs
   rng.js           mulberry32 PRNG (+ int/range/chance/pick/shuffle/weighted)
   detmath.js       hypot / powi / sin / cos / atan2 with the same bits on every engine — the sim never calls the
                    implementation-approximated Math functions (hypot, sin, cos, atan2, pow, ** …; lint + test enforce it)
-  grid.js          stage grid, tile semantics, 8-dir A* (no corner cutting), obstacles
+  grid.js          stage grid, tile semantics, 4-dir SPFA flow field per destination (Bresenham smoothing), obstacles
   units.js         Unit model + stat aggregation
   buffs.js         Buff model, mod keys, status catalogue
   damage.js        damage / heal pipeline, shields, dodge, element gauges

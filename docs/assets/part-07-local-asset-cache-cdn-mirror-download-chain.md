@@ -14,7 +14,7 @@ matches keep their bandwidth. This is a **fork-only** feature — the merge-crit
 - **`GET /asset-index.json`** (`server/assetindex.js`; route in `server/http/static.js`) →
   `{ version, app, revision, count, bytes, files, sources }`:
   - `files` — `{ url: byteSize }` for every cacheable file that `data/assets.json` (plus the committed / per-machine
-    local manifests) names under `/assets` and `/fonts` **and that exists on disk** (15,065 files, 935,359,318 bytes here on 2026-11-07; ~14k / ~828 MB when written).
+    local manifests) names under `/assets` and `/fonts` **and that exists on disk** (19,040 files, 1,306,921,543 bytes on 2026-12-12).
   - `revision` — a deterministic hash of `files` (`indexVersion`); an **equal revision means the client's cache already
     matches**, so nothing is downloaded. Rebuilt only when a source manifest changes (mtime-keyed cache).
   - `sources` — the fallback origins a cache miss may try, best first (`assetSources`): read straight out of
@@ -91,7 +91,7 @@ cleared by the player or the browser.
 **How the field test was run (2026-10-13).** Served the dev tree on `127.0.0.1:3100`; chose 缓存到本地; the cache filled
 to **2461 files / 138 MB**, revision matching the server; then **stopped the server** and fetched a cached asset — it
 still returned **200 / 56,617 B from the local cache**. The default pre-cache is the boot **image** set
-(`collectArtUrls(manifest, 'all')`, ~139 MiB); the full index is ~935 MB (2026-11-07) and stays **on-demand** (or 立即缓存).
+(`collectArtUrls(manifest, 'all')`, ~139 MiB); the full index is ~1.3 GB (2026-12-12) and stays **on-demand** (or 立即缓存).
 
 **Testing.** `test/asset-index.test.js` (collection / version / disk pass / mtime cache), `test/ui/asset-cache.test.js`
 (`syncPlan`, `cacheIsCurrent`, `candidatesFor`, `fetchArtFile` fallback + size check), `test/asset-rate-limit.test.js`

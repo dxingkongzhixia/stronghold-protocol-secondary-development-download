@@ -74,5 +74,5 @@
   - `2234645ee` 按高度完整显示
   - `f27436dd4` 索引时间戳防缓存
   - `6d0354f7a` 静态立绘压暗做底（方案 1）
-  - 回滚提交见 `docs/PROJECT-STATE.md` 的部署表「移除动态皮肤实验」一行。
+  - 回滚提交见 `docs/PROJECT-STATE.md` 的 2026-10-29 部署批次行（删除 `public/js/ui/hub/dynIllust.js`）。
 - 生产备份（含当时前端/索引）：`/root/sp-backup-dyn-20261028-220038/`、`/root/sp-backup-dyn-20261028-225530/`。

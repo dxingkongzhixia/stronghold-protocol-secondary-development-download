@@ -49,7 +49,7 @@ Content operator records may supply `trait: { desc, dsl, translations? }`, where
 is an inline DSL object or a plugin-local JSON path. `text: { zh }` is also accepted. Translations map en/ja/ko/zh-TW
 to text and use the existing checked garrison overlays. Normal/elite forms may override `trait` independently.
 Alternatively `kit.dsl.trait: { desc, on, meta? }` separates mode traits from skill talents and global prep effects.
-See [PLUGIN-DSL §10](../PLUGIN-DSL.md#10-干员特质031671) for both #671 examples and exact bounds.
+See [PLUGINS §10](part-10-s10.md) for both #671 examples and exact bounds.
 
 An existing official operator accepts a minimal `{ op: 1, charId, trait, forms?, overrides? }` record with
 `data.add`, `data.patch`, `dsl` permissions. [ASSUMED] Traits add by default; record-level

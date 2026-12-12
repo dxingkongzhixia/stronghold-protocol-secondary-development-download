@@ -134,7 +134,7 @@
 6. **资料库**：无需改动——`codexModel.js` 直接从 `bonds.json` 派生。
 
 > 自造盟约的完整草案（成员名单、机制、构建 / 运行时改动、分期与风险）见
-> [`BOND-BOLIVAR.md`](BOND-BOLIVAR.md)（玻利瓦尔，未实现）。
+> [`BOND-BOLIVAR.md`](BOND-BOLIVAR.md)（玻利瓦尔：原型已实现，未上线；`plugins/bolivar` 未随仓库提交）。
 
 ---
 
@@ -167,10 +167,9 @@
 
 **#488（道具库存）**：`<获得时>` 特质与策略的**白给**（发装备）**不是商店购买**，官方文本没有库存前提。上游
 `6bfc08270c` 把 `acquireItem` 加上 `itemPool.canGain` 卡库、且 `effectsMeta.js grantItem` 丢掉了调用方已传的 `requirePool:false`，
-导致缪尔赛思特质 / 「变形者集群」策略发到第 3 张「变形同构体」就不发了（GitHub #488）。**本分支不改**：`acquireItem`
-**没有** `itemPool` 检查，白给不受库存约束；`bands/meta.js` 的 `preparation_start_gain_chess_from_round` 调用 `grant` 时显式传
-`{ requirePool: false, source: 'band' }`。自检：`grep -rn "itemPool\|canGain" server` 应为空（或上述发放处传 `requirePool:false`）；
-`test/content/garrisons_meta.test.js` #488。详见 [`docs/MATCHMAKING.md`](MATCHMAKING.md) §39.2 / §22 与
+导致缪尔赛思特质 / 「变形者集群」策略发到第 3 张「变形同构体」就不发了（GitHub #488）。**本分支的处理**：`acquireItem` 接受 `requirePool`
+（测试模式会走 `pool.canGain`），普通白给由调用方显式传 `{ requirePool: false, source: 'band' }`，并已在
+`effectsMeta.grantItem` 转发；`test/content/garrisons_meta.test.js` 覆盖 #488。详见 [`docs/MATCHMAKING.md`](MATCHMAKING.md) §39.2 / §22 与
 [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0。
 
 **模式对策略的禁用**：`gameLogic bandOffBonds` / `modeOffBonds`（`bands.json bondIds` ∩ `inactiveBondIds`）——策略仍可选，
@@ -291,7 +290,7 @@ node tools/keel.mjs check prts-kaltsit --strict
    （默认塔露拉 S3：一个 6★ 自选位 + 同一兵线持续来敌），页面把模拟的快照 / 事件喂给真实战场渲染器，所以能看到
    技能是否释放、波次打的伤害数字、元素损伤计量（面板的「灼燃爆发 / 最高」）以及官方特效。参数：
    `?unit=char_xxxx&s=0|1|2&stage=<stageId>&wave=<waveId>`（`&mix=1` 用整波模板而不是单路流；`&elite=0` 用非精英形态；
-   `&hp=1` 用模板原始血量而不是 6 倍的试桩血量；`&speed=1|2|4`）。**录像 / 特效演示看不出「技能没触发」**，
+   `&hp=1` 用模板原始血量而不是 6 倍的试桩血量；`&speed=1|2|4|8`）。**录像 / 特效演示看不出「技能没触发」**，
    这类 bug 只有真模拟能复现。
 
 ---
@@ -375,6 +374,8 @@ node tools/keel.mjs check prts-kaltsit --strict
 | `city` | act2 m01（叙拉古·城市） | 2.45 | 0.15 | 3.0 | 1/1/1 | 0.95 | 1 | 无 | 无 |
 | `kxmr` | act2 m03（含 TX_KXMR 与 TX_LMZ 两族，取前者） | 2.0 | 0.13 | 2.4 | 0.98/1.00/1.03 | 0.94 | **1.95** | 无 | 无 |
 | `lmz` | 暂无仅含 `TX_LMZ` 的场景（`TX_LMZ`-only 时启用），与 kxmr 同值 | 2.0 | 0.13 | 2.4 | 0.98/1.00/1.03 | 0.94 | **1.95** | 无 | 无 |
+| `icewild` | act3 m09/m11 | 2.4 | 0.07 | 3.4 | 0.97/1.00/1.06 | 1.02 | 1 | 无 | 无 |
+| `church` | act3 m10/m12（教堂塔） | 2.4 | 0.11 | 3.1 | 1.03/1.00/0.95 | 0.98 | 1 | 无 | 无 |
 | `default` | 未列出的场景 | 1.5 | 0.12 | — | 1/1/1 | 0.94 | 1 | 无 | 无 |
 
 取样（同 1280×720 战斗相机，区域 = 画面中部 25–78% × 28–80%；mean / std，0–255 亮度）：
@@ -421,7 +422,7 @@ apron: {
 
 官方是 Unity HDR：一盏**方向光太阳**（`scene.json` 的 `light .dir/.color/.intensity`，由场景 bundle 的 Light 导出）+ 烘焙光照贴图（间接光 + AO + 阴影遮罩）+ **实时阴影**。我们的移植：
 - 方向光 / 环境光来自 `scene.json`（`sceneMaterial` 的 `uLightDir/uLightColor`，`uLmScale` 用烘焙光）。
-- **太阳增益**：`uLightColor = scene light.intensity × SCENE_LIGHT.direct × theme.sun`。官方沙地亮沙 ≈ (223,180,131)、背光沙 ≈ (129,104,77)，亮/暗比约 1.7；我们原来只有约 1.25（sun = 1、intensity 1.1），场地偏平、发暗。沙地主题给 `sun: 1.85`，把太阳提亮到官方的反差。
+- **太阳增益**：`uLightColor = scene light.intensity × SCENE_LIGHT.direct × theme.sun`。官方沙地亮沙 ≈ (223,180,131)、背光沙 ≈ (129,104,77)，亮/暗比约 1.7；我们原来只有约 1.25（sun = 1、intensity 1.1），场地偏平、发暗。沙地主题给 `sun: 3.4`，把太阳提亮到官方的反差。
 - 官方场景的网格现在 `receiveShadow`（`scene.js` `_buildScene`），`sceneMaterial`（`lights: true`）在片元里对方向光取 `directionalShadowMap[0]` 的阴影，即官方那种道具投在场地上的投影；阴影相机由 `_fitShadow` 贴合场地。
 - **道具不合并、地形不投影**（owner 反馈「看不出光照效果」的根因）：官方场景的**地表**（平铺格 / 宽缓沙丘）按材质 + 光照图页合并成一块（省 draw call），但**竖着的道具**（岩石 / 木箱 / 仙人掌 / 草丛，`load.js splitSceneProps` 按三角形连通分量 + 高度/占地阈值判定）拆成**独立的 props 网格**，各自 `castShadow`。地表本身**不投**实时阴影——它的阴影早已烘焙进光照图 A 的 shadowmask（官方 Shadowmask 模式），重投会把整片场地自阴影、把太阳压平。于是：道具把**清晰的投影**投到地面上（这是低分辨率烘焙给不了的），地表只**接收**。实测（act1autochess_m01 战斗相机）：关掉实时阴影只影响约 6.9 万像素（全场 0.92M 的 7%），正是道具投影；关掉太阳则影响约 72 万像素（mean ΔL 37），说明太阳确实在照。
 - **合并 / 拆分与 draw call**（提交 `f76a0704` 把竖着的道具从地表里拆出来）：地表仍按材质 + 光照图页合并成一块（省 draw call），道具各自成网格。实测 `act1autochess_m01`（1280×720）：`prep` 13 → 16、`battle` 15 → 18 calls，三角形 **16,561 不变**（道具只是从地表网格里分出来，不是新增几何）；最差的 `act2autochess_m02` 19/20 → 25/26 calls；金属 / 程序化板**完全不动**（9 calls / 2,236 tris，逐像素一致——回归基线）。

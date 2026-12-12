@@ -6,8 +6,8 @@ Part of [UPSTREAM-MERGES.md](../UPSTREAM-MERGES.md)
 
 **What it was.** The large feedback7 stream, upstream HEAD **`62eb1134` (feedback7 v0.2.2)**, later **`1db8e510`
 (0.2.3, also `upstreamm/master`)**. The full ordered upstream commit list is preserved at
-`D:\DOTK\_merge-attrib\all-fb7.txt` (138 commits); the per-commit triage is in
-`D:\DOTK\_merge-attrib\apply-log.txt` and the area index in `order.txt` / `take-order.txt`. Areas:
+`_merge-attrib/all-fb7.txt` (138 commits；旧桌面快照，本检出已无该目录)；per-commit triage 历史见
+提交记录（原 `apply-log.txt` / `order.txt` / `take-order.txt` 已不在本检出）。Areas:
 `G-TOOLS`, `G-UI`, `G-SMALL`, `stats`, `UIBACK`, `R22-GHSIM`, `R22-OSIM`, `R22-RENDER`, `R22-HUD`,
 `R22-FIELDS`, `R22-LATE`, `R22-VOICES`, `dober`, `R22-E2EFIX`, `R22-UNBAL`, `R22-LOADOUT`.
 

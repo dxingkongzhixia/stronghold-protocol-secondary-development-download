@@ -17,7 +17,7 @@ B–E 全部完成后，应满足：
 - [ ] 不启用插件时，原版 Boss 池、默认 golden、普通战斗完全不变；
 - [ ] 普通 Boss 3 次重构、隐藏 Boss 5 次重构，血量/轮次/权重符合设计表；
 - [ ] 清除协议、DP、限制写入、光球、悬浮、链式反应都通过数据字段驱动；
-- [ ] 凯尔希 / M3 的全队授予、精锐门槛、击倒复活、休整期 +3 全部通过；
+- [ ] 凯尔希 / M3 的全队授予、精锐门槛、击倒复活、休整期随机棋子（取代旧的 +3）全部通过；
 - [ ] 房间选择、策略卡、Boss HUD、清除协议预警可用；
 - [ ] `npm test`、插件 `check`、i18n、默认 golden 全绿；
 - [x] 只有 owner 明确同意后才部署（2026-10-23 已批准并上线）。
@@ -50,8 +50,8 @@ B–E 全部完成后，应满足：
 - [x] B0-4：`grantUnit` 团队授予/去重/不可出售、战斗开始 `eliteGate`、休整期 `restEndBondLayers` 已接入并有测试；
 - [x] B0-5：`plugins/prts-source-code` 骨架已建立；凯尔希从 `data/backups.json` 的官方记录生成，M3 token 生成 namespaced 记录；`plugin check --strict` 通过；
 - [x] B1：PRTS / 拟态 enemy、普通/隐藏 boss、PRTS 专属波次（普通/隐藏/单双人）、modes bossWeights 与 rounds.bossTemplates 已加入；实际组合与 `buildBossWave` 已验证，普通/隐藏波次都生成 PRTS + 拟态；凯尔希改用真实 `char_003_kalts` kit；
-- [x] C1：`band_x_prts_source_code_touch` 记录和 `grantUnit` / `eliteGate` / `restEndBondLayers` 已写入；M3 20 秒击倒复活、最多 2 次已实现并验证（第 3 次永久退场）；
-- [x] 素材：PRTS / 拟态 Spine、敌人图标、M3 模型和 Boss BGM 已迁入 `plugins/prts-source-code/assets/`，主程序只保留 vanilla 素材；
+- [x] C1：`band_x_prts_kaltsit_touch` 记录和 `grantUnit` / `eliteGate` / `restEndBondLayers` 已写入；M3 20 秒击倒复活、最多 2 次已实现并验证（第 3 次永久退场）；
+- [x] 素材：PRTS / 拟态 Spine、敌人图标在 `plugins/prts-source-code/assets/`；M3 模型在 `plugins/prts-kaltsit/assets/spine/token/`；Boss BGM 是 manifest 对 vanilla `boss_8` 的引用；
 - [x] 客户端特效：PRTS / 拟态 20 个官方 FX prefab、73 张贴图和 16 个网格已迁入 `plugins/prts-source-code/assets/fx/`，由 `official: true` 的插件 FX 容器加载；全局 PRTS FX 条目已移除；Boss BGM 通过插件资产覆盖层引用官方 PRTS 战场音乐；
 - [x] 敌人图标：PRTS / 拟态 158×158 官方头像已补齐（`public/assets/enemy/icon/`），Boss 结算头像会通过 `handbookId` 回退；
 - [x] 官方 FX 接线：协议通过 `b.fx('plugin', { skill: 'plugin:prts-source-code:<prefab>' })` 播放插件 FX，客户端 `PluginFxPlayer` 把插件目录下的 prefab / 纹理 / 网格装入官方 FX 库；协议已接 start / buff / die / line / skill / projectile / deploy-lock / warning；
@@ -156,9 +156,9 @@ plugins/prts-source-code/
 
 - `revive.count: 5`；
 - `revive.atk: 150`；
-- `clearProtocol.hiddenAt: 75`、`clearProtocol.hiddenLp: 15`（或直接用 `at:75, lp:15`，二选一，最终数据只保留一种表达）；
+- `clearProtocol.hiddenAt: 120`、`clearProtocol.hiddenLp: 6`（引擎优先用 `hiddenAt ?? at` / `hiddenLp ?? lp`）；
 - 拟态共用；攻击力提升由隐藏 PRTS 的 `revive.atk` 驱动；
-- 链式反应 5 目标、0.6× 伤害：`beam.targets: 5`、`beam.damageScale: 0.6`；间隔 24 秒；`deployLock.count: 6`、`duration: 15`；
+- 链式反应 5 目标、0.6× 伤害：`beam.targets: 5`、`beam.damageScale: 0.6`；间隔 24 秒；`deployLock.count: 4`、`duration: 10`（复活后 `6 / 15`）；
 - 光球/悬浮按隐藏表强化：确认是否沿用普通值，若强化则在隐藏 PRTS 记录覆盖。
 
 验收：
@@ -255,14 +255,14 @@ node --test test/plugins
 
 新增：
 
-- `band_x_prts_source_code_touch`
+- `band_x_prts_kaltsit_touch`
 - `effect_x_prts_source_code_touch`（如 records 要求 `effectRef`）
 
 字段：
 
 ```json
 {
-  "bandId": "band_x_prts_source_code_touch",
+  "bandId": "band_x_prts_kaltsit_touch",
   "name": "PRTS：源代码",
   "sortId": 41,
   "modeTypeList": ["SINGLE", "MULTI"],
@@ -279,7 +279,7 @@ node --test test/plugins
       "skill": 2,
       "skillLocked": true,
       "bonds": ["deputShip", "steadShip", "preciShip"],
-      "token": "token_x_prts_source_code_mon3tr",
+      "token": "token_x_prts_kaltsit_mon3tr",
       "tokenOnDeath": "downed",
       "reviveMs": 20000,
       "maxRevives": 2
@@ -302,17 +302,17 @@ node --test test/plugins
 
 数据：
 
-- `plugins/prts-source-code/data/operator.json`：`charId: char_003_kalts`，`tier 3`，normal / elite 两形态；
+- `plugins/prts-kaltsit/data/operator.json`：`charId: char_003_kalts`，`tier 3`，normal / elite 两形态；
 - 固定 S3：`skill: 2`、`skillLocked: true`；
 - 默认盟约：`steadShip` / `preciShip`（`deputShip` 已由 owner 于 2026-10-22 移除）；
-- token：`token_x_prts_source_code_mon3tr`，normal / elite 变体；
+- token：`token_x_prts_kaltsit_mon3tr`，normal / elite 变体；
 - 凯尔希不可出售，可在备战移动，击倒后下一备战期满血回归。
 
 运行时应做：
 
-1. 任意玩家选中 `band_x_prts_source_code_touch` 后，对所有存活玩家（含 AI 队友）执行一次 `grantUnit`；
+1. 任意玩家选中 `band_x_prts_kaltsit_touch` 后，对所有存活玩家（含 AI 队友）执行一次 `grantUnit`；
 2. 已有该特殊单位时不重复授予；
-3. 授予时写 `piece.meta.special = 'band:band_x_prts_source_code_touch'`、`unsellable`、`returnNextPrep`；
+3. 授予时写 `piece.meta.special = 'band:band_x_prts_kaltsit_touch'`、`unsellable`、`returnNextPrep`；
 4. `PlayerState.sell` 拒绝不可出售；`move` 正常；
 5. 授予时直接占据 Touch 的预备医疗固定格（`placement: "amedicSlot"`），替换该占位；玩家仍可在备战中移动；
 6. 被击倒后下一备战期回到场上（沿用现有 `isDown` / 返还逻辑或新增专用字段）；
@@ -375,7 +375,7 @@ node --test test/plugins
 - [ ] 凯尔希撤退/死亡时行为确定；
 - [ ] 普通/精锐 M3 都正确。
 
-### C5. 休整期 +3
+### C5. 休整期随机棋子（取代旧的 +3）
 
 - 每个休整期回合结束时；
 - 只作用凯尔希自身；
@@ -416,9 +416,9 @@ node --test test/plugins
 ### D1. 房间与策略卡
 
 - Boss 池来自模式数据，插件启用后 PRTS 自动出现；
-- 策略卡 `band_prts_touch` 使用现有 band 草稿 UI，不新增交互窗口；
+- 策略卡 `band_x_prts_kaltsit_touch` 使用现有 band 草稿 UI，不新增交互窗口；
 - 如果 `bossIds` 过滤生效，非 PRTS 房间看不到该卡；
-- 需要图标：`assets.json bands[band_x_prts_source_code_touch]`，没有官方图标时用现有 Touch / PRTS 图标占位。
+- 需要图标：`assets.json bands[band_x_prts_kaltsit_touch]`，没有官方图标时用现有 Touch / PRTS 图标占位。
 
 ### D2. Boss HUD
 
@@ -467,7 +467,7 @@ node --test test/plugins
 | 层 | 用例 |
 |---|---|
 | engine | B0 的 `bosses`/band 过滤/隐藏配对 |
-| Boss | 普通 3 次、隐藏 5 次完整循环；最终击倒；清除 90/75；DP；锁 4/6；光球；悬浮；光束打断 |
+| Boss | 普通 3 次、隐藏 5 次完整循环；最终击倒；清除 120/6；DP；锁 4/10（复活后 6/15）；光球；悬浮；光束打断 |
 | Band | 全队授予、精锐门槛、M3 20 s/2 次、休整 +3 |
 | Plugin | `plugin check --strict`、manifest、数据引用、i18n |
 | 回归 | 默认 golden 不变；`npm test` 全绿 |

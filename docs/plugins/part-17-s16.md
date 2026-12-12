@@ -129,7 +129,7 @@ Modules (`statsBase`, `traitBase`, `talentsBase`), new garrisons and bonds remai
 
 ### Mapping
 
-Forge `behaviour: [{ switch, option? }]` maps to the four [rule switches](#rule-switches). Omitting `option`
+Forge `behaviour: [{ switch, option? }]` maps to the four [rule switches](part-10-s10.md#rule-switches). Omitting `option`
 declares that switch's default (WORKSHOP §1.22–§1.23); the declaration is retained in the content hash and conflicts
 with a different option. Explicit null, non-string or unknown options remain invalid. A valid declaration
 implies gameplay (`combat: true` is not required on input) and produces a content plugin even with no other data.

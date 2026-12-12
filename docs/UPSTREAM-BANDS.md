@@ -33,7 +33,7 @@
   `ev.done`（没做成 → 不扣费、不消耗次数），成功后扣费、记次数、按 `ev.cooldown` 设冷却，最后跑
   `onBandSkillUsed`（只做“成功使用之后”的记账，例如指令费用成长/重置）；
 - `ctx.refreshShop()` = 免费的 `PlayerState.refresh({ free: true })`（band 技能自己的刷新）；
-- 协议、i18n、客户端 UI（`m.private.bandSkill` 视图 + `ui/bandSkill.js` 技能按钮/目标选择）已接入；HUD 布局待 P3 后续。
+- 协议、i18n、客户端 UI（`m.private.bandSkill` 视图 + `ui/bandSkill.js` 技能按钮/目标选择）已接入（`BandSkill` 由 `views.js bandSkillView` 提供，HUD 已挂载）。
 
 ## 已完成（本树）
 

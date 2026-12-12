@@ -14,7 +14,7 @@ remaining 20 normal records are `visible:false` without `isHidden`/`isDiy` (the 
 | `chessId`, `baseId`, `goldenId`, `isGolden` | `"chess_char_1_01_b"`, `"chess_char_1_01_a"`, `"chess_char_1_01_b"`, `true` | normal/golden pair (`upgradeNum` is 0 and `upgradeChessId` null on the golden record; the normal `_a` carries the merge target) |
 | `tier` | `1` | 阶 I–VI (shop tier) |
 | `identifier`, `shopSortId` | `133`, `1` | official ordering |
-| `isHidden`, `isDiy`, `visible` | | `visible = !isHidden && !isDiy` at record level (only visible chess enter the shop pool); `splitCustomShop` can clear `visible` afterwards for faction/custom records (16 normal records in the current build) |
+| `isHidden`, `isDiy`, `visible` | | `visible = !isHidden && !isDiy` at record level (only visible chess enter the shop pool); `splitCustomShop` can clear `visible` afterwards for faction/custom records (20 normal records in the current build) |
 | `chessType` | `"PRESET"` | `PRESET` / `NORMAL` / `DIY` |
 | `backup` | `{"charId":"char_611_acnipe","tmplId":null,"skillIndex":2,"uniEquipId":"uniequip_002_acnipe","potRank":0}` (`chess_char_5_22_a/_b`, 妮芙) | the shop row's official stand-in fields (`backupCharId`, `backupTmplId`, `backupCharSkillIndex`, `backupCharUniEquipId`, `backupCharPotRank`), the same on both forms: PRESET (特许) = itself, NORMAL = the 补位 stand-in fielded when the player marked the operator as not owned (干员持有, §18), DIY = none (`charId` null). A row that names a template (`backupTmplId`; 规程's 阿米娅, whose chess is her 医疗 body `char_1037_amiya3` from `char_patch_table`) is applied at build time: `charId` and `backupCharId` become the template's and `tmplId` is stored as null — the chess record and every field below are the template character's |
 | `charId` | `"char_498_inside"` | operator (null for DIY) |
@@ -105,7 +105,7 @@ everything needed to resolve a unit for `(chessId, skillIndex, moduleId)` (`simd
 - `statsBase` / `traitBase` / `talentsBase` — the golden record **without** any module (`stats` / `trait` / `talents`
   keep the default module, unchanged). `test/data.test.js` proves that composing the default module onto the base
   reproduces `stats`, `trait` and `talents` exactly for every golden chess.
-- Module-less goldens (11 records: 蒂比, 凛御银灰, 予愿安洁莉娜, 凯尔希·思衡托, 克莱门莎, 佩德洛, 米格鲁, the 4 DIY slots):
+- Module-less goldens (蒂比, the 4 甄选干员, 米格鲁, 予愿安洁莉娜, 凯尔希·思衡托, 霍尔海雅, 逻各斯, 云迹, 克莱门莎, 佩德洛, 莫菲丝):
   `modules: []`, base = own values. Normal chess have none of these fields.
 - Module parts flagged `isToken` and the per-token attribute blackboards go to the summons: `tokens.json →
   variants[owner].byModule` (§14). Module choices never change the combat classification (`dmgType`…; the build warns
@@ -133,8 +133,8 @@ owner's potential; a token record's top-level defaults stay full):
 
 `tools/build-data.mjs` runs the chess / backups / tokens builders at every rank (`ctx.potRank`) and annotates the
 full-rank build from the others; the build fails unless `atRank` rebuilds every rank exactly, and the unit-form parity
-(§18) holds at every rank. Nothing else depends on potential (no skill, trait or list length) — except that the 16
-`visible:false` faction/custom records still carry a `potDown["4"].visible` leaf from the annotation pass; it is stale
+(§18) holds at every rank. Nothing else depends on potential (no skill, trait or list length) — except that the 20
+`visible:false` faction/custom records still carry a `potDown["4"].visible` leaf from the annotation pass (19 do; 莫菲丝 has none); it is stale
 after `splitCustomShop` and should be ignored. The data translations
 (`data/i18n/*.json`) translate the chained texts too. 练度 (the 自持有 bonus) is no record field: it is the
 `char_attribute_mul` of the effects.json CHAR_MAP records `aceffect_char_1…4` (§7), applied to the unit.

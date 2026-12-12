@@ -65,7 +65,7 @@
 | 权威 | 实现 | 状态 / 历史 |
 |---|---|---|
 | [`DESIGN.md`](DESIGN.md) → [`design/`](design/)（现行规则章节） | [`SIM.md`](SIM.md)（战斗）· [`META.md`](META.md)（对局/匹配） | [`history/`](history/)（各版本修订） |
-| [`RULES.md`](RULES.md)（规则入口 + 权威顺序 + 改规则流程） | [`DATA.md`](DATA.md)（字段与生成） | [`MATCHMAKING.md`](MATCHMAKING.md)（决策记录 §0–§49） |
+| [`RULES.md`](RULES.md)（规则入口 + 权威顺序 + 改规则流程） | [`DATA.md`](DATA.md)（字段与生成） | [`MATCHMAKING.md`](MATCHMAKING.md)（决策记录 §0–§50） |
 | [`PLAYING.md`](PLAYING.md)（玩家可读规则） | — | [`BOND-BOLIVAR.md`](BOND-BOLIVAR.md)（草案，未上线） |
 
 ### 2.2 引擎、代码与平衡
@@ -103,7 +103,7 @@
 |---|---|
 | **唯一入口：目录、命令、golden 规则、CI、已知不稳定** | [`TESTING.md`](TESTING.md) |
 | 速查表（层级 / 命令 / 何时必须） | [`AI-AGENT.md`](AI-AGENT.md) §6 |
-| CI（`test` / `tooling` / `mobile-audit`） | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) |
+| CI（7 个 job：`test` / `tooling` / `node24` / `golden` / `mobile-audit` / `browser-smoke-pre` / `browser-smoke-match`） | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) |
 | golden 语料与重算 | `test/golden/*.json` · `tools/golden.mjs` |
 | 手机矩阵 | [`MOBILE-UI.md`](MOBILE-UI.md) §7 · `npm run check:mobile` |
 
@@ -155,7 +155,7 @@
 | 主线未并入台账（参考；已冻结） | [`UPSTREAM-DEV-TRIAGE.md`](UPSTREAM-DEV-TRIAGE.md) |
 | **规程（卫戍协议·规程）并入清单** | [`UPSTREAM-REGULATION.md`](UPSTREAM-REGULATION.md) |
 | 规程 band（策略）实现计划 | [`UPSTREAM-BANDS.md`](UPSTREAM-BANDS.md) |
-| 决策记录 §0–§49 | [`MATCHMAKING.md`](MATCHMAKING.md) |
+| 决策记录 §0–§50 | [`MATCHMAKING.md`](MATCHMAKING.md) |
 | 评估过但暂不实现 | [`FUTURE-FEATURES.md`](FUTURE-FEATURES.md) |
 | 全部维护中文档（自动生成） | [`INDEX.md`](INDEX.md)（`npm run docs:index`；`npm run docs:check` 校验） |
 | **模块 → 文档链索引（真人链 / AI 链 + 权威·实现·测试·代码）** | [`MODULE-INDEX.md`](MODULE-INDEX.md) |
@@ -273,7 +273,7 @@
 |---|---|
 | `test/docs-links.test.js` | 每个 `.md` 的每个相对链接都必须存在 |
 | `test/docs-consistency.test.js` | 钉住的文档（`DESIGN` / `design/` / `history/` / `SIM` / `META` / `DATA` / 根 `README` / `DEPLOY` / `PLAYING`）的措辞与代码一致 |
-| `test/docs-paths.test.js` | 5 个入口文档里的路径（`ARCHITECTURE` / `CONTRIBUTING` / `QUERY-INDEX` / `PROJECT-STATE` / `TESTING` / `DEVELOPER` / `AI-AGENT`） |
+| `test/docs-paths.test.js` | 8 个入口文档里的路径（`ARCHITECTURE` / `CONTRIBUTING` / `QUERY-INDEX` / `PROJECT-STATE` / `TESTING` / `DEVELOPER` / `AI-AGENT` / `MODULE-INDEX`） |
 | `test/docs-mojibake.test.js` | 每个 `.md` 的编码 |
 | `test/docs-facts.test.js` | 命令 / 工具路径 / 版本一致 / 无孤儿 / `test/fast.list` / front-matter 与 `INDEX.md` 同步 / `TEST-INVENTORY.md` 与代码同步 |
 

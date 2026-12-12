@@ -31,7 +31,7 @@
 
 ### 1. 打开工作台
 
-服务器启动后，窗口里会多一行 **`Studio:`**，后面是工作台的地址，形如 `http://localhost:3000/studio/#key=…`。
+工作台地址是 `http://localhost:3000/studio/#key=…`；钥匙在服务器的 `plugins/.studio-key` 文件里（启动 banner 不单独打印 `Studio:` 行）。
 点开它（或复制到浏览器）。`#key=` 后面是**工作台钥匙**：新建、修改插件都要用它。浏览器会记住钥匙，以后直接打开
 `http://localhost:3000/studio/` 就行。同一个局域网里的其他电脑：把地址里的 `localhost` 换成服务器的局域网地址（窗口里
 `LAN:` 那一行）。如果打开的工作台顶部有一条「只能查看」的提示，说明这个浏览器还没有钥匙——把 `Studio:` 那一行的地址
@@ -114,8 +114,8 @@ node tools/plugin.mjs check my-texas
 node tools/plugin.mjs pack my-texas --zip
 ```
 
-`node tools/plugin.mjs new` 不带参数会列出所有模板。`plugin.json` 开头的 `"$schema": "../../schemas/plugin.schema.json"`
-让 VS Code 这类编辑器自动补全字段、标出写错的地方。一次检查 `plugins/` 里的全部文件夹，或一次点名多个文件夹时，还会按
+`node tools/plugin.mjs new` 不带参数会列出所有模板。`new` 生成 Keel manifest 3，不写 `$schema`；manifest 3 的 schema 是
+`schemas/keel-manifest.schema.json`（需要编辑器补全时在 VS Code 设置里关联）。一次检查 `plugins/` 里的全部文件夹，或一次点名多个文件夹时，还会按
 注册表的规则看跨插件的问题：重复的 id、同一种语言的第二个覆盖（提示里写明已经生效的是哪个插件，按文件夹名排序，第一个
 胜出）、两个界面插件要同一个位置（警告 `PLUGIN_UI_SLOT_SHARED`：对局里用标签切换，一次只显示一个，不是失败）。只检查
 一个文件夹时不扫其他文件夹。`plugin list` 和服务器读同一个 `SP_PLUGIN_SCRIPTS`：`sandbox` 且锁有效时脚本插件是已加载，
@@ -347,14 +347,14 @@ unequip（official／allow）；每项下面显示作用说明。选「继承」
    官方特效需要 3D 和安装好的本地素材；画面下方报告实际状态。切到后台会暂停，回来需手动开始。
 5. 下载场景 JSON 分享复现条件，或导入 JSON；只在校验成功后替换场景。浏览器保存最后一个有效场景，重新打开
    页面或点「打开上次场景」即可恢复，不把场景或钥匙写入分享网址。高级 JSON 可设置携带生命 / 技力、补位和
-   战斗条件用的整备事实，字段定义见 [插件参考](PLUGINS.md#test-console)。
+   战斗条件用的整备事实，字段定义见 [插件参考](plugins/part-16-s15.md)。
 
 联防的默认练习把整波敌人作为漏怪；精确复现应填写实际漏怪列表。领袖战使用本场阵地数对应的共享生命池，
 不重现其他战场或队伍生命结算。没有整备商店、魔法道具、获取时特质、任意属性改写或插件内容组合；界面列出
 这些范围及不支持的整备机变。空的自定义敌人列表可用于观察部署和技能，运行到设定上限。这个沙盒不到服务器
 对局里去改状态。
 
-完整对局用大厅里的测试房间，默认关着。服主用 `SP_TEST_MODE=1` 或 `scripts/start.sh --test-mode 1` 打开。
+完整对局用大厅里的测试房间，默认关着。服主用 `SP_TEST_MODE=1` 打开（启动脚本没有 `--test-mode` 参数）。
 默认的 `::` / `0.0.0.0` 在这台机器的网卡都是局域网时会开；有公网地址，或监听地址本身是公网，必须用 `force`，启动时用中文说明原因。认不出的取值保持关闭并警告。欢迎消息带 `testMode` 时，建房框多一个「测试房间」。作战进行中不能开关计时。
 只有房主能建，也只有房主能在局内的测试面板里改资金、发棋子 / 装备 / 召唤物、改目标生命、跳回合或阶段、
 指定下一轮商店、开关计时、激活/叠盟约、换策略、升级、加悬赏、选机变。同盟房的其他人在加入或观战前要确认「测试」提示，不能下指令。
@@ -663,8 +663,7 @@ node tools/plugin.mjs test my-script
 ```
 
 `test` 会在本机执行作者的测试代码，不受服务器沙箱开关和受信任哈希许可限制；它不是生产环境的安全检查。
-正式房间默认不开脚本。服主设置 `SP_PLUGIN_SCRIPTS=sandbox` 后（也可以启动时加 `--scripts sandbox`，Windows 上直接
-双击 `scripts\start-windows-sandbox.bat`），`script` 类在 SES 沙箱中运行，浏览器用 Worker，服务器用受限子进程；要求锁文件与全部文件一致，不要求每位玩家逐个同意，也允许公网监听。修改文件后需重新打包。
+正式房间默认不开脚本。服主设置 `SP_PLUGIN_SCRIPTS=sandbox` 后（没有 `--scripts` 启动参数，也没有 Windows 沙箱 `.bat`），`script` 类在 SES 沙箱中运行，浏览器用 Worker，服务器用受限子进程；要求锁文件与全部文件一致，不要求每位玩家逐个同意，也允许公网监听。修改文件后需重新打包。
 
 `trusted` / `trusted-force` 是原生受信任执行：服主审查文件后，在 `plugins/config.json` 的 `trusted` 中填写锁文件
 SHA-256，每位在座玩家也要同意。公网、`0.0.0.0` / `::` 通配监听或公网反代需 `trusted-force`。
@@ -726,7 +725,7 @@ SP_E2E=1 node --test test/ui/plugins-settings.e2e.test.js
 `art.assets`（avatar/portrait/spine/voice/skillIcon/subProfIcon；加 Golden 指定精锐），
 以及 `origin: { charId?, chessId? }`（存在且一致的官方来源）。`art.ref` 给默认美术与语音。
 [ASSUMED] 来源只作记录，不继承数值或技能；隐藏也排除 `as: "both"` 的自选身份；借用语音共享语音库的浏览器偏好。
-Forge 的 baseId 是普通棋子 id，不当官方来源猜测。详见 [PLUGINS §16](PLUGINS.md#16-forge-import)。
+Forge 的 baseId 是普通棋子 id，不当官方来源猜测。详见 [PLUGINS §16](plugins/part-17-s16.md)。
 
 ### Forge 导入后继续适配（0.3.1）
 
@@ -735,7 +734,7 @@ Forge 的 baseId 是普通棋子 id，不当官方来源猜测。详见 [PLUGINS
 - 内置语言也能装 lang 插件：[ASSUMED] 同语言只收一个覆盖包（文件夹排序决定），只改提供的词条，缺失词条回退内置。
   仍由每个浏览器选语言，不跟房间走、不影响战斗。原文 zh 不作为语言包。
 - 界面包的 `PLUGIN_FORGE_MOUNT` 表示挂载点需要人工适配；`PLUGIN_FORGE_PANEL_SCRIPT` 表示面板脚本没复制。
-  报告会写面板名、原挂载点和建议插槽；建议不是自动映射。只读且依赖都在包内的面板会复制进沙箱 iframe，不再报「没有复制」，导入时仍然不执行脚本。全部九种挂载点见 [PLUGINS §16](PLUGINS.md#16-forge-import)。
+  报告会写面板名、原挂载点和建议插槽；建议不是自动映射。只读且依赖都在包内的面板会复制进沙箱 iframe，不再报「没有复制」，导入时仍然不执行脚本。全部九种挂载点见 [PLUGINS §16](plugins/part-17-s16.md)。
 - 外观模板自带原创 CC0 棋盘格 PNG 和短音 OGG。工作台新建美术/音频模板时，目标的第一个插槽会填入示例 [ASSUMED]；可直接替换后校验、打包。
 
 
@@ -774,7 +773,7 @@ Forge 导入会转换新盟约、支持的装备/驻守效果/效果/召唤物�
 工作台勾选「离线导入（不下载官方数据表）」同样禁止预览和确认时联网；切换会清除旧报告。
 下载失败或拒绝时仍跳过并说明原因，不猜数字、不阻断其余导入。大厅、对局和游戏客户端不下载官方表。
 [ASSUMED] 缺表时先按官方 id 的语法与名单差集触发补表，美术提取仍须表内确有该干员且按原流程明确同意；
-现有坏表只在 refresh 时替换，大小上限依次为 32/32/2/16/16/32 MiB，详细结构与并发限制见 [PLUGINS §16](PLUGINS.md#16-forge-import)。
+现有坏表只在 refresh 时替换，大小上限依次为 32/32/2/16/16/32 MiB，详细结构与并发限制见 [PLUGINS §16](plugins/part-17-s16.md)。
 输出插件带齐推导数值，使用者不需要这些表。缺 kit 时用通用技能，并明确标注 [ASSUMED]。
 新干员技能黑板里，官方表从未使用且不属于间隔、周期或消耗步长的键，可保留 ±10 亿内的有限数值
 （例如治疗量 `heal: 65` / `80`）[ASSUMED]；官方已有键仍受原版最大值 10 倍、至少 64 的上限约束，
@@ -796,7 +795,7 @@ Kazdel/Rhodes 同样不能仅靠数据恢复自定义行为。结城理原包未
 没有本机客户端、没有对应资源或跳过提取时，插件自带美术照常显示，否则仍可能缺图或使用通用棋子标记。
 提取后重启服务并刷新页面。不会下载官方美术，也不额外提取时装、完整立绘、语音或改动玩法数据。
 [ASSUMED] 已有安装素材的同名槽位优先，部分提取保留先前成功的槽位；检测要求基础图片与正反面模型，
-缓存官方表声明有精二时也检查精二图片。文件只写入忽略的本地美术目录，具体路径和隔离提取见 [ASSETS.md](ASSETS.md#official-operator-art-referenced-by-plugins-031)。
+缓存官方表声明有精二时也检查精二图片。文件只写入忽略的本地美术目录，具体路径和隔离提取见 [ASSETS.md](assets/part-05-the-committed-manifest-and-the-served-manifests.md#the-committed-manifest-and-the-served-manifests)。
 
 借用官方特效，在干员 JSON 顶层写 `"fx":{"unit":"char_112_siege","skills":{"0":"skchr_siege_3"}}`。
 这里的 `0` 是本插件技能的第一个槽位，右边是要借用的官方技能。它只决定画面，不继承数值、技能逻辑或模型。
@@ -826,7 +825,7 @@ Kazdel/Rhodes 同样不能仅靠数据恢复自定义行为。结城理原包未
 浏览器准备和合并素材时会再次校验单位归属及预制体内容；非法包不参与合并。切换素材组或销毁回放会释放序列帧底层贴图。
 编译特效仍仅显示在 3D。[ASSUMED] 每包 256 文件 / 32 MiB，单 JSON 1 MiB，JSON 总共 4 MiB；
 贴图仅接受 8 位 RGB/RGBA PNG，宽高最多 2048；序列帧最多 256 帧、60 fps；粒子上限等完整规则见
-[PLUGINS.md 的 Operator effects](PLUGINS.md#operator-effects-031)。这些限制是本项目的资源预算，不是官方数值。
+[PLUGINS.md 的 Operator effects](plugins/part-09-s9.md)。这些限制是本项目的资源预算，不是官方数值。
 
 保存文件后，在 `/studio/` 选择插件 →「试一场」→「单干员对木桩」→「优先使用插件的新干员」→「开始对照」。
 检查技能开始 / 持续 / 结束、普攻、命中、弹道，再切「画面」的 2d / 3d 和「官方特效」的关闭 / 精简 / 完整。
@@ -836,7 +835,7 @@ Forge 的 `fx.silentPhases` 会变成外观插件的同名声明，只取消该 
 ### 房间规则开关（0.3.1）
 
 只改规则也能做成 content 插件，不需要虚假的数据补丁或权限。在 plugin.json 写例如
-`"rules": { "prepLoadout": "prep", "unequip": "allow" }`，由房主选择插件后生效。
+`"rules": { "prepLoadout": "prep", "unequip": "allow" }`，由房主选择插件后生效（`unequip` 目前只是声明，尚未接线）。
 房间的插件标签、列表和对局角落会用文字显示当前规则；浏览器自己不能开启。
 
 | 开关 | 默认 | 可选 |
@@ -844,7 +843,7 @@ Forge 的 `fx.silentPhases` 会变成外观插件的同名声明，只取消该 
 | shopBias | official：官方抽取 | bondBias：商店装备偏向本玩家已激活盟约的 giveBondId，阶级与库存限制照旧；同阶级没有候选就回落，不直接授予盟约，也不额外偏向核心盟约或骑士戒律 |
 | prepLoadout | locked：简报后锁定 | prep：休整期、未准备时可打开干员调配；复用 room.loadout，只覆盖提交点名的干员，明确的默认值表示恢复默认，其他人保留；简报仍整份替换 |
 | morphPairing | official：同构体占格，配对所有其他盟约装备 | plus：同构体不占格，每人一件，只配对装备行最左边的盟约装备；两格普通装备仍在，替换不会销毁同构体 |
-| unequip | official：无法卸下 | allow：休整期未准备时，干员的装备详情有「卸下」；先退回手牌最右空位，再进临时区；都满则 HAND_FULL，装备不动；机器人不会卸下 |
+| unequip | official：无法卸下 | allow：**尚未接线**（无 `g.unequip` 处理器/客户端）；声明值参与冲突检查，但不会出现「卸下」按钮 |
 
 未知开关、选项或外观/界面/语言插件声明 rules 会报 PLUGIN_RULES。两插件把同一个开关设成不同选项，
 报 PLUGIN_RULE_CONFLICT 并点名双方；同选项可以重复。显式写默认值也参与冲突检查和内容哈希。
@@ -858,7 +857,7 @@ Forge 的 `fx.silentPhases` 会变成外观插件的同名声明，只取消该 
 
 Forge 导入会把 behaviour 的四个开关转成 rules，自动成为玩法插件，支持只有开关的包；未知项逐条跳过并说明。
 option 可以省略：省略表示明确选择该开关的默认项，仍进入哈希和冲突检查；显式 null、非字符串或未知选项仍跳过。
-重复且选项不同则保留第一条 [ASSUMED]。本项不导入公告。完整定义见 [PLUGINS.md](PLUGINS.md#rule-switches)。
+重复且选项不同则保留第一条 [ASSUMED]。本项不导入公告。完整定义见 [PLUGINS.md](plugins/part-10-s10.md)。
 
 
 ### 给干员加特质（0.3.1，#671）
@@ -882,11 +881,11 @@ JSON 文件里写 `{ "dsl": 1, "meta": { "on": [{ "when": "gain", "do": [{ "gain
 代价是每个受影响战场一次完整服务器推演。普通房间、未参战或禁用增层时不增加此开销。
 严格检查识别必需权限，旧一键修复不能误删；不存在的物品／盟约引用立即报错。
 [ASSUMED] 引用依赖插件时，把依赖放在同级目录并写入 requires；检查只读取和组合数据，不执行脚本。
-完整事件、库存规则、schema 与可复制的两份规格见 [PLUGIN-DSL 第10节](PLUGIN-DSL.md#10-干员特质031671)。
+完整事件、库存规则、schema 与可复制的两份规格见 [`PLUGINS §10`](plugins/part-20-tests.md)。
 ## 声明式交互窗口（0.3.1，PR #682）
 
-感谢 **@DuolaCCCCat** 的 PR #682（#681）。把 [示例插件](examples/offers-demo/plugin.json) 所在目录复制到
-`plugins/offers-demo/`，执行 `node tools/plugin.mjs check plugins/offers-demo`，然后在房间中启用。
+感谢 **@DuolaCCCCat** 的 PR #682（#681）。把 [示例插件](examples/offers-demo/plugin.json) 所在目录复制到 `plugins/offers-demo/`，先执行
+`node tools/keel.mjs import offers-demo --write` 迁移 manifest 2，再执行 `node tools/plugin.mjs check plugins/offers-demo`，然后在房间中启用。
 示例没有脚本和官方美术；[窗口声明](examples/offers-demo/offers.json) 在第 1、3、9 轮的官方机变结束后打开，
 [候选卡片](examples/offers-demo/cards.json) 各自声明名称、说明、符号图标和收益。
 
@@ -916,7 +915,7 @@ item/chess 为一个记录 id。省略卡片 apply 时继承窗口 apply。引�
 完成并真正开始回合之后初始化，保证隐藏关扣血有效。
 联机显示「等待队友」、未选人数和倒计时，观战只读，大字与触屏可以滚动。断线重连恢复完整窗口；测试日志记录
 `g.offer`/`g.offerRefresh` 并可回放。声明及候选文件都会改变插件内容哈希，未使用 offers 的插件不会增加哈希输入。
-协议及完整规则见 [PLUGINS §10b](PLUGINS.md#10b-offers--interaction-windows)。
+协议及完整规则见 [PLUGINS §10b](plugins/part-11-s10b.md)。
 
 
 ## 插件风险说明

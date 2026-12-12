@@ -10,7 +10,7 @@ each (`server/http/assetIndex.js`, `server/http/assetViews.js`):
 
 - Shortly after the start (1 s) the server hashes every file under `public/assets/` and `public/fonts/` in the
   background: SHA-256, the first 16 hex digits. The hashes are kept in `.cache/asset-hashes.json` by path + size +
-  mtime, so a restart only stats the files and reads none of the unchanged ones (28,451 files / 1,209,306,046 bytes on
+  mtime, so a restart only stats the files and reads none of the unchanged ones (34,392 files / 1,707,479,258 bytes on
   the maintainer's machine; the rebuild that hashed 14 changed files took 2.5 s on 2026-11-07 — 12,691 files / 724 MB and
   1.3 s / 0.25 s when this was written). A file whose size or mtime changed is hashed
   again; a re-extraction, `setup --force` or a Docker rebuild then costs the players only the files whose bytes changed.

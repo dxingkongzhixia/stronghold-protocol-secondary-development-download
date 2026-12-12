@@ -6,7 +6,7 @@
 
 ## 1. 先看结论
 
-- Forge 包不会被直接运行；导入器只读字节，把它转成我们的 manifest 2 插件。
+- Forge 包不会被直接运行；导入器只读字节，把它转成 Keel manifest 3，并保留一份 v2 `plugin.json` 副本。
 - 一个 Forge 包可能生成多个插件：`content`、`cosmetic`、`ui`、`lang` 和可选的 `kits-<id>` 脚本插件。
 - 转换是**选择性**的。Forge 的服务端逻辑、引擎资源容器、动画/特效行为声明、任意脚本不会自动执行，也不会被猜测翻译。
 - 所有没导入的条目都应出现在 `IMPORT-REPORT.md` 或 `--json` 报告里；没有出现在报告里的拒绝项视为导入器缺陷。
@@ -110,7 +110,7 @@
 - `--no-scripts` 不生成脚本插件，报告会逐文件说明。
 - 其他 `.js` 技能脚本不会被运行或转换。
 - 脚本插件需要有效的 `plugin.lock.json`；sandbox 模式也需要 lock 校验，trusted 模式还需要 owner pin。
-- 声明 DSL 的 Forge 脚本当前会跳过该脚本插件（`PLUGIN_DSL_UNAVAILABLE`）。
+- 声明 DSL 的 Forge 脚本目前没有独立错误码，按普通脚本进入审查；不要依赖 `PLUGIN_DSL_UNAVAILABLE`。
 
 ## 7. 导入报告怎么读
 

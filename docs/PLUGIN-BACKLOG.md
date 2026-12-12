@@ -307,7 +307,7 @@
 - 仍缺：首次大插件全量扫描、下载并发 / 进度、构建排队；这些需要压测数据后再调参。
 - 现有上限：
   - 单插件 200 MB
-  - 2000 文件
+  - 5000 文件
   - `maxSets` 限制内容集
 - 风险：
   - 首次扫描 / 哈希慢
@@ -351,7 +351,7 @@
 
 - 状态：`PARTIAL`
 - 完成：插件面板已提示「改变玩法...非官方对局，不计入统计总览」；玩家风险说明再次说明。
-- 未完成：`screens/settle.js` 仍保留旧占位 `UnofficialMark = () => null` / `isModdedRoom = () => false`；结算页的非官方标记和 `levelProgress.counted` 仍错误。
+- 已完成：`screens/settle.js` 使用 `ui/pluginTag.js` 的 `UnofficialMark` / `isModdedRoom`；结算页的非官方标记和 `levelProgress.counted` 已正确。
 - 现状：内容插件对局默认排除统计，`withModded` 可切换
 - 风险：
   - 玩家可能误以为战绩丢失

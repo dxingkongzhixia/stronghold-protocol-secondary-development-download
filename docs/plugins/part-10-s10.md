@@ -6,7 +6,7 @@ Part of [PLUGINS.md](../PLUGINS.md)
 
 A `content` plugin is now `loaded`: the registry snapshots its declared JSON; `buildContentSet` applies the selected
 plugins in dependency order and validates the **whole merged data**. No third-party code is imported or evaluated.
-Room selection, worker isolation and HTTP/client switching are §11 (P1c). Start with `plugins/_template/content/`, copied
+Room selection, worker isolation and HTTP/client switching are §11 (P1c). Start with `plugins/_template/keel-content/`, copied
 to `plugins/data-demo/`. Rename its record namespaces too when renaming that folder.
 
 ### Rule switches
@@ -31,7 +31,7 @@ cannot enable one. The match host takes rules from the verified content set, ove
 
 > **Wiring status in this tree:** the table and validation are implemented, but only part of the gameplay is wired.
 > `shopBias` (`bondBias`) is ignored by the production item roll (`economy.js _rollItemSlot` passes no bias);
-> `morphPairing` (`plus`) has no slot/bond/BattleSpec implementation; `unequip` has no `g.unequip` protocol message or
+> `morphPairing` (`plus`) has no player-equip slot implementation (`morphSlotPolicy` exists for the bot/studio); `unequip` has no `g.unequip` protocol message or
 > intent; `prepLoadout` accepts the PREP loadout but its summon-card reconciliation (`_reconcileTokensFor`) is missing.
 > Until these are finished, treat the switches as declaration/validation features, not promises.
 
@@ -110,7 +110,7 @@ import path. A referenced kit's numbers come from the new record. Keep official 
 skills; a one-skill DIY clone can reuse a chess kit's default skill [ASSUMED]. A one-skill DSL kit uses the same
 `bindDefaultSkill` helper, so a 自选 piece and a 补位 stand-in take that default spec as `skills[id]`
 (`skillSource: 'skills'`). A shop chess keeps `kit.skill`. Multi-skill clones are not auto-bound. `extensions.js` stays empty for vanilla; P3a registers
-scripts through it (§13); `dsl/compile.js` is P2's compiler (§12) and data plugins use it (§12, PLUGIN-DSL.md §9). A plugin operator whose id
+scripts through it (§13); `dsl/compile.js` is P2's compiler (§12) and data plugins use it (§12). A plugin operator whose id
 starts with `char_x_` and whose chess and backup records have neither `potDown` nor a talent `potBelow` accepts only
 the default potential 6. Official operators, including `char_616_pithst`, are unchanged. 调配 and 自选 omit its potential control; 练度 remains available. Sync drops a stored non-default potential
 and the server rejects a raw client message.

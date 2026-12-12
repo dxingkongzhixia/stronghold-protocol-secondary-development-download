@@ -161,7 +161,7 @@
   新测试 `test/render/skill-front-face.test.js` 211 行，`docs/ASSETS.md` 一句。
 - 规则：面向 **UP**，且**背面骨架的技能角色是 `via: 'attack'`**（背面没有这支技能的 clip，只借了普攻三连）、
   **正面有真正的技能 clip** → 开技能切正面模型；flag 结束（瞬时技能等 clip 播完自身长度 + End）再切回背面。
-- 数据已就绪：`data/assets.json` 646 处、`skins/catalogue.json` 600 处 `via:"attack"`（10-27 补 `anims` 后才覆盖皮肤）。
+- 数据已就绪：`data/assets.json` 721 处、`skins/catalogue.json` 660 处 `via:"attack"`（10-27 补 `anims` 后才覆盖皮肤）。
 - 命中范围（用我们的数据实测）：**8 名干员** —— 德克萨斯（剑雨）、推进之王、蛇屠箱、初雪、艾雅法拉、年、塞雷娅、铃兰；
   **13 套皮肤** —— 德州 `epoque#7`/`winter#1`、蛇屠箱 `wild#1`/`yun#7`、艾雅法拉 `sanrio#2`/`summer#5`、
   塞雷娅 `boc#1`/`test#1`、推进之王 `striker#2`/`wild#2`、初雪 `snow#1`、年 `cfa#1`。
@@ -268,7 +268,7 @@
 
 ### 10.1 硬前提
 
-本 fork 没有官方版本系统：`shared/versions.js` 原为桩（`VERSIONS = []`），`data/versions/`、`server/versions.js`、
+本 fork 已补官方版本系统（原先 `shared/versions.js` 是桩，`VERSIONS = []`）：`data/versions/`、`server/versions.js`、
 `public/js/versions.js`、`tools/versions/*` 均不存在（§2「版本系统」当年的排除决定）。规程在上游正是「第四个版本目录 +
 一个版本对局宿主」，所以主体是**补上这套基础设施**，不是挑选提交。
 
@@ -289,20 +289,20 @@
 | 测试 | 199 文件 +37 440（`test/ui` 87；规程 golden 6 文件约 14 390 行） |
 | 工具 | 36 文件 +12 323（`tools/versions/*` + 主题提取器） |
 | 美术 | `data/assets.json` +94 敌人 / +40 干员模型（1.88 → 2.37 MiB），77 个规程敌人 Spine；素材本体走中继，不入 git |
-| golden | 上游已改为**按版本分目录**（`test/golden/<slug>/*.json`）；我们仍是单一语料 279 场景 |
+| golden | 上游已改为**按版本分目录**（`test/golden/<slug>/*.json`）；我们默认 275 场景，另有 V3_1 / V3_1_1 各 304 场景 |
 | 冲突面 | 自 `488db49f1` 起两边都改过 **271 个文件**；规程窗口**触及全部 14 个 §0 永不合并路径**（board3d、下载页、audio.js、title.js、game.js、Match/gamedata/bondsMeta/spDraft、data/assets.json） |
 
 ### 10.3 阶段清单
 
 | 阶段 | 内容 | 预估（单人，含测试） | 状态 |
 |---|---|---|---|
-| **0 版本宿主** | 注册表、`server/versions.js`、`server/data.js` 版本数据、`http/config.js versionsFrom`、`http/static.js` 版本路由 + `/cs/`、buildTag、`/healthz.versions`、lobby 版本字段、`match/host` 的 `kind:'version'`（复用现有插件宿主）、每版本 bounds、插件 `versions`、页面版本选择器、`tools/versions/*` + `build-data --version`、13 个版本测试 | 5–8 人日 | 进行中（见 10.6） |
-| **1 规程数据** | `tools/versions/act3autochess-v3_1.mjs` + tables + regulation adapters/layouts + pin `6f63c14e`；离线重建 16 文件逐字节验收（不许手改 JSON） | 3–5 | 未开始 |
-| **2 规则与内容** | 6 个模块 + 37 kits；MAP09 隐匿、萨卡兹亡语、Boss 受击区/茧索敌、莱塔尼亚召唤、装备容量、升级奖励、隐蔽地形、按模式血池、指令、寻宝；对局侧 #925/#930–#937/#944 | 8–12 | 未开始 |
-| **3 UI/主题** | 规程 HUD、双栏简报、装备报告、领袖战徽章、选择自编、版本选择器、官方主题包/提取器、每版本音乐（3D 简报图与 board3d 冲突，建议降级静态图） | 8–12 | 未开始 |
-| **4 美术/音频** | 版本并集规划 + fetch/local-extract；77 敌人 Spine、37 干员模型、主题图、音乐；中继发布与首包体积 | 3–5 | 未开始 |
-| **5 golden/CI** | 按版本分目录的 golden（`test/golden/<slug>/*.json`、`tools/golden.mjs --version`）；规程 golden **必须在我们树上生成**；CI 分片重配 | 3–5 | 未开始 |
-| **6 冲突适配** | 271 文件与 14 条 §0 路径逐块重写；保留予愿安洁莉娜/`grounded`/B4 公式/65 批 VFX/插件内容集/admin/i18n/潜能默认 | 3–5 | 未开始 |
+| **0 版本宿主** | 注册表、`server/versions.js`、`server/data.js` 版本数据、`http/config.js versionsFrom`、`http/static.js` 版本路由 + `/cs/`、buildTag、`/healthz.versions`、lobby 版本字段、`match/host` 的 `kind:'version'`（复用现有插件宿主）、每版本 bounds、插件 `versions`、页面版本选择器、`tools/versions/*` + `build-data --version`、13 个版本测试 | 5–8 人日 | 已完成 |
+| **1 规程数据** | `tools/versions/act3autochess-v3_1.mjs` + tables + regulation adapters/layouts + pin `6f63c14e`；离线重建 16 文件逐字节验收（不许手改 JSON） | 3–5 | 已完成 |
+| **2 规则与内容** | 6 个模块 + 37 kits；MAP09 隐匿、萨卡兹亡语、Boss 受击区/茧索敌、莱塔尼亚召唤、装备容量、升级奖励、隐蔽地形、按模式血池、指令、寻宝；对局侧 #925/#930–#937/#944 | 8–12 | 已完成 |
+| **3 UI/主题** | 规程 HUD、双栏简报、装备报告、领袖战徽章、选择自编、版本选择器、官方主题包/提取器、每版本音乐（3D 简报图与 board3d 冲突，建议降级静态图） | 8–12 | 已完成 |
+| **4 美术/音频** | 版本并集规划 + fetch/local-extract；77 敌人 Spine、37 干员模型、主题图、音乐；中继发布与首包体积 | 3–5 | 已完成 |
+| **5 golden/CI** | 按版本分目录的 golden（`test/golden/<slug>/*.json`、`tools/golden.mjs --version`）；规程 golden **必须在我们树上生成**；CI 分片重配 | 3–5 | 已完成 |
+| **6 冲突适配** | 271 文件与 14 条 §0 路径逐块重写；保留予愿安洁莉娜/`grounded`/B4 公式/65 批 VFX/插件内容集/admin/i18n/潜能默认 | 3–5 | 已完成 |
 
 合计约 **33–52 人日**；MVP（不做主题包、每版本音乐、3D 简报图）约 **22–30 人日**。
 
@@ -310,7 +310,7 @@
 
 - **路线 A**：版本共存；默认版本保持 `act2autochess`（盟约），`LOBBY_DEFAULT_VERSION` 也保持默认——主线把大厅预选改成
   规程（owner 2026-11-09），我们**不跟**，直到 owner 另行决定。
-- 注册表**只登记两个版本**（默认 + `act3autochess@V3_1`）；第一期/第二期上的历史数据目录与 golden 不并入，
+- 注册表登记**三个版本**（默认 + `act3autochess@V3_1` + `V3_1_1`）；第一期/第二期上的历史数据目录与 golden 不并入，
   以后要加只是「一行注册 + 一份 build profile」。
 - 目标钉在 `e31e7bbae`；规程上游仍在动，之后按批跟进，不追流水。
 

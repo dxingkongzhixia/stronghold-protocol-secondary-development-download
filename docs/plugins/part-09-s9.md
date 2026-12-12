@@ -64,7 +64,7 @@ writes there, so an operator the manifest has counts as one even when the write 
 `chars[<charId>].skins` or a field the record did not have (`illust`); a new operator is an `assets.add`.
 
 **立绘 and the skins of one operator.** `illust` is the full illustration (立绘), the picture a detail view shows. The
-committed `data/assets.json` of this version carries no `illust` and no `skins` yet, so a plugin that writes one adds that field to the
+committed `data/assets.json` carries `illust` for 217 operators but no `skins` yet, so a plugin that writes a missing field adds it to the
 entry (as any other field of an entry the installation has, it takes `assets.override`). An operator's record may also
 carry several appearances under `skins`, one per key — the key `chars[<charId>].skins` is written under, and it is this
 installation's own skin id where its manifest has one (e.g. `char_003_kalts@boc#6`), else a name the plugin introduces;
@@ -248,7 +248,7 @@ record, 64 characters for a skin key (an entry key takes 128, §9), 1–64 chara
 `group`), 32 override warnings per set, 2 MB copied by references per plugin and 4 MB per set, the lock's limits above; the
 plugin limits of §5 apply too.
 
-**Start from** `plugins/_template/cosmetic/` — two original CC0 files (a checkerboard PNG and a short synthesized OGG) plus installed-art references. Never put files
+**Start from** `plugins/_template/keel-cosmetic/` — two original CC0 files (a checkerboard PNG and a short synthesized OGG) plus installed-art references. Never put files
 of the official game in a plugin.
 
 ### Operator effects (0.3.1)
@@ -288,7 +288,7 @@ roster exclusion. The default-yes vanilla extraction prompt does not grant art c
 before full extraction, and direct full `extract.py` runs require `--plugin-art` (or explicit `--only plugin-art`).
 Registry checks and packing keep `assets.add`/`assets.override` classification against the original `data/assets.json`;
 references use the merged manifest. One broken sprite is logged without skipping later sprites in its bundle.
-This adds no plugin fields and changes no gameplay/content hashes. See [ASSETS.md](../ASSETS.md#official-operator-art-referenced-by-plugins-031)
+This adds no plugin fields and changes no gameplay/content hashes. See [ASSETS.md](../assets/part-05-the-committed-manifest-and-the-served-manifests.md#the-committed-manifest-and-the-served-manifests)
 for paths, scratch-only extraction and limits (no extra skins, illustrations or voices).
 
 A cosmetic plugin, or a content plugin's own assets, can put this inside its `assets` object/file:

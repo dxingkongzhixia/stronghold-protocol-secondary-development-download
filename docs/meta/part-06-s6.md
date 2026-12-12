@@ -14,7 +14,7 @@ Part of [META.md](../META.md)
   `instantCombat` (default) battles run synchronously, so a full match takes milliseconds of wall time.
 * Suites: pool, board, economy, merge, bonds, draft, combat (FakeBattle), finalAssault, connection, meta, waves,
   results, fullmatch (fullmatch*.test.js, parallel files, runner fullmatchRun.js — REAL sim: solo × 4 difficulties, co-op
-  2/3/4 incl. AI, 20 seeds each; `MATCH_SEEDS=n` to change),
+  2/3/4 incl. AI, CI/release 20 seeds each (local `npm test` 6); `MATCH_SEEDS=n` to change),
   fuzz (random valid-shaped intents + connection churn), lobby-integration (real server + sockets), realtime (the real
   server + lobby + Match with RealScheduler and the REAL sim: 2 scripted websocket humans + 2 AI from the room to the
   prep of round 4 — drafts, 机变, buying/placing, combat snapshots `gt`, watching, 联防, throttled m.public), bot (field

@@ -122,7 +122,7 @@ SIM_E2E=1       # 模拟器端到端
 ### 5.1 服务器 / 对局 / 账号
 
 - 入口：`server/index.js`、`server/lobby.js`、`server/match/`。
-- 先搜 [`MATCHMAKING.md`](MATCHMAKING.md) 是否已有决策记录（§0–§49）。
+- 先搜 [`MATCHMAKING.md`](MATCHMAKING.md) 是否已有决策记录（§0–§50）。
 - 测试：`test/lobby.test.js`、`test/match/**`、`test/admin.test.js`。
 - 协议改动：`shared/protocol.js` + `test/ui/protocol-boot.test.js` / 相关 match 测试。
 
@@ -141,7 +141,7 @@ SIM_E2E=1       # 模拟器端到端
 ### 5.3 客户端 / UI / 渲染
 
 - 入口：`public/js/screens/`、`public/js/ui/`、`public/js/render/`。
-- 文案：`t('中文')` + `public/i18n/*.json` 五套语言。
+- 文案：`t('中文')` + `public/i18n/*.json` 的 4 个 JSON 包（en / ja / ko / zh-TW）+ 中文源。
 - 主界面：`docs/UI-HUB.md`；皮肤：`docs/SKINS.md`；3D 棋盘：`docs/design/client.md`。
 - 测试：`test/ui/**`；真实浏览器用 `SP_E2E=1` / `RENDER_E2E=1`。
 
@@ -224,7 +224,7 @@ node tools/plugin.mjs pack <id> --zip
 
 ### 常见问题
 
-- **只改了 store，页面没变**：运行树还是旧文件，镜像过去再刷新。
+- **只改了文件，页面没变**：重启服务器（或等热更新）并强制刷新页面；本检出就是运行树，没有镜像步骤。
 - **改了 `server/**` 但行为没变**：需要重启进程。
 - **`/healthz` build 不变**：进程内缓存，重启才会更新。
 - **数据重建有 diff**：源表/脚本不确定，或手改了生成文件。
@@ -241,7 +241,7 @@ node tools/plugin.mjs pack <id> --zip
 2. GitHub 主仓库
 3. Gitee 镜像（fast-forward，不 forced）
 4. 源码中继（如使用）
-5. 把 store 的跟踪文件镜像到运行树
+5. 无镜像步骤：本检出既是 git 仓库也是运行树
 
 > 凭据不入库。GitHub 用 owner 的 credential helper / `GITHUB_TOKEN`；Gitee 用 `GITEE_USERNAME` / `GITEE_TOKEN`。
 

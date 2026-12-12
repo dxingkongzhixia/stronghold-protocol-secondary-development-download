@@ -114,7 +114,7 @@ hash in their `(cherry picked from commit …)` trailer):
   `assignedBossSide` recomputes the pair from the alive players in seat order (the rule `prepCamera` already uses).
   Opt-in real-server E2E only.
 
-**Nothing official is committed.** The bundles and the extracted files stay out of the tree: `.gitignore` now lists
+**（以下为早期状态，已被 §d 取代：2026-10-14 起提取物入库。）** The bundles and the extracted files stayed out of the tree: `.gitignore` then listed
 `public/assets/local/scene/` explicitly (this fork otherwise tracks `public/assets/**`) and `.cache/` already covers
 `.cache/official-scenes/`. `tools/package.mjs` ships the extracted scenes in the **full** zip when the packaging
 machine extracted them (`SCENE_ART_PREFIX`; the `battlefield scenes` summary line) and never in the lite zip.
@@ -126,7 +126,7 @@ whenever `data/local-assets.json` lists no `scene/<stageId>` — or a load fails
 `public/assets/local/scene/tex/<texture>`; downloaded bundles: `.cache/official-scenes/<version>/`. In this
 environment the scenes **are** extracted and cached (`data/local-assets.json` lists the `scene/...` groups and
 `node tools/doctor.mjs` reports the 3D board usable); both live under git-ignored paths. Because they are
-git-ignored, a `git revert` / `reset --hard` does not delete them; still copy them aside before a re-clone or
+git-ignored **at that time** (since 2026-10-14 they are committed, so a `reset --hard` does drop them); still copy them aside before a re-clone or
 `git clean -x` (runbook below).
 
 **Golden: unchanged.** The scenes are render-only — the 3D board is a client view over the same sim — so `test/golden/*`

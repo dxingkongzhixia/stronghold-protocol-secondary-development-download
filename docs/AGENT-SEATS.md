@@ -203,10 +203,9 @@ system prompt 由四段组成（只发一次，Anthropic 会缓存前缀）：
    模型需要细节时回 `{"lookup":"play/5"}`；也可以按关键词查（`{"lookup":"联防 漏怪"}`）。
 4. **状态字段说明**：每个字段怎么读。
 
-**局面不是只有 id**：`tools/agent/gamedata.mjs` 会把商店/手牌/棋盘里的棋子补上
-`name / tier / position / profession / bonds`（和商店卡片看到的一致），商店还带
-`upgradePrice / refreshPrice / freeRefreshes`，乐队选项带 `name / totalHp / effect`，
-另外附 `teamLp`、玩家 LP 和 `nextEnemies` 预览。敌方/隐藏数据仍然不下发。
+**局面不是只有 id**：`tools/agent/gamedata.mjs` 补棋子的 `name / tier / position / profession / bonds`
+（和商店卡片看到的一致）；`tools/agent/llm.mjs` 的 `promptState` 另组装商店的
+`upgradePrice / refreshPrice / freeRefreshes`、乐队选项、`teamLp`、玩家 LP 和 `nextEnemies` 预览。敌方/隐藏数据仍然不下发。
 
 只有显式要求时才注入全文：
 

@@ -28,7 +28,7 @@ Orientation first: [`AGENTS.md`](../AGENTS.md) / [`AI-AGENT.md`](AI-AGENT.md) (A
 | I am adding or moving a doc — where must I register it? | [`docs/README.md`](README.md) §7.3 |
 | How do I run tests / where does a new test go / can I move golden / what are the CI jobs? | [`docs/TESTING.md`](TESTING.md) |
 | Why is the first load slow / how many requests and bytes / what are the FPS and bot-CPU budgets? | [`docs/PERFORMANCE.md`](PERFORMANCE.md) |
-| A test is red — is it me or a known flake? | [`docs/TESTING.md`](TESTING.md) §5 (known flakes) and §8 (triage) |
+| A test is red — is it me or a known flake? | [`docs/TESTING.md`](TESTING.md) §7 (known flakes) and §9 (triage) |
 | What is the test-system optimization plan / what is left to do? | [`docs/TESTING-PLAN.md`](TESTING-PLAN.md) |
 | I just inherited this — where do I even start? | [`docs/DEVELOPER.md`](DEVELOPER.md) (human) / [`docs/AI-AGENT.md`](AI-AGENT.md) (AI) |
 | Which documents belong to a module, and in what order do I read them? | [`docs/MODULE-INDEX.md`](MODULE-INDEX.md)（模块 → 权威·实现·测试·代码；真人链 / AI 链） |
@@ -113,7 +113,7 @@ Orientation first: [`AGENTS.md`](../AGENTS.md) / [`AI-AGENT.md`](AI-AGENT.md) (A
 | subject | doc / file |
 |---|---|
 | every `data/*.json` field and how it is generated | [`docs/DATA.md`](DATA.md) |
-| the generator (incl. `CUSTOM_CHESS`, the 8 custom operators) | `tools/build-data.mjs` |
+| the generator (incl. `CUSTOM_CHESS`, the 20 shop entries: 8 self-designed + 12 official records) | `tools/build-data.mjs` |
 | add a **custom operator** end-to-end (中文) | [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md) |
 | author a **bond / strategy (band) / bounty enemy / 3D theme** | [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) |
 | draw a **strategy card / avatar** in the community generator's style | [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) §3.4 → `tools/card-avatar.ps1` (web: <https://kurumiwww.github.io/stronghold-protocol-avatar/>) |
@@ -157,7 +157,7 @@ Orientation first: [`AGENTS.md`](../AGENTS.md) / [`AI-AGENT.md`](AI-AGENT.md) (A
 ## 8. Accounts, matchmaking and the community surface (fork-only)
 
 The decision record for all of this is [`docs/MATCHMAKING.md`](MATCHMAKING.md) §0–§50 (the file opens with a 目录). Code:
-`server/auth.js`, `server/db.mjs` (schema v4/v5), `server/matchmaker.js`, `server/community.js`,
+`server/auth.js`, `server/db.mjs` (schema v6), `server/matchmaker.js`, `server/community.js`,
 `server/stats.js`, `server/admin.js`; client `public/js/screens/lobby.js`, `rooms.js`, `stats.js`,
 `public/js/ui/community.js`, `stats.js`, `chat.js`.
 
@@ -171,7 +171,7 @@ The decision record for all of this is [`docs/MATCHMAKING.md`](MATCHMAKING.md) �
 |---|---|
 | asset sources, layout, manifest, licensing | [`docs/ASSETS.md`](ASSETS.md) |
 | browser asset chain: **relay first**, then the CDN mirrors, then this server (Service Worker, or IndexedDB on the plain-HTTP site) | [`docs/ASSETS.md`](ASSETS.md) "Local asset cache & CDN mirror download chain" + "Without a Service Worker" · [`docs/OUR-FEATURES.md`](OUR-FEATURES.md) §10 · [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) §9.2 |
-| the art relay (`123.57.150.185`): what it serves, its nginx config, how to deploy it | [`docs/ASSETS.md`](ASSETS.md) "The relay" · `tools/relay/sp-relay.nginx.conf` · [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) (c) |
+| the art relay (`https://relay.strongholdprotocolcsym.top:56148`): what it serves, its nginx config, how to deploy it | [`docs/ASSETS.md`](ASSETS.md) "The relay" · `tools/relay/sp-relay.nginx.conf` · [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) (c) |
 | battlefield scenes (extracted official bundles, **committed** since 2026-10-14) | [`docs/ASSETS.md`](ASSETS.md) · [`docs/HANDOVER.md`](HANDOVER.md) §8 · [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) §8.3 |
 | languages: UI strings, game texts, server messages, adding a language | [`docs/I18N.md`](I18N.md) |
 | content-pack format | [`docs/PACKS.md`](PACKS.md) |
@@ -198,7 +198,7 @@ The decision record for all of this is [`docs/MATCHMAKING.md`](MATCHMAKING.md) �
 | subject | command / doc |
 |---|---|
 | rebuild `data/*.json` deterministically | `node tools/build-data.mjs --offline` |
-| the whole test suite (run in the store) | `npm test` (not bare `node --test`; that also runs `test/fixtures/**`) |
+| the whole test suite (run in this checkout) | `npm test` (not bare `node --test`; that also runs `test/fixtures/**`) |
 | golden corpus | `node tools/golden.mjs`, `test/golden/README.md` |
 | kit coverage | `node tools/kit-coverage.mjs --missing` |
 | i18n completeness | `node tools/i18n.mjs check en --strict` |

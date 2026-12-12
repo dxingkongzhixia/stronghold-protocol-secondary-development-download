@@ -16,7 +16,7 @@
 | 设备特征类（不嗅探 UA） | `public/js/ui/device.js` → `sp-touch / sp-coarse / sp-hover / sp-no-hover / sp-fs / sp-standalone / sp-reduced-motion / sp-rotatable` | 输入设备变化时实时更新 |
 | 手势 | `devices.css` §1：禁缩放/下拉刷新/长按菜单，棋盘 `touch-action: none` | 商店/列表仍可滚动 |
 | 触摸目标 | `devices.css` §3：小控件套 ≥44 px 的 `::before` 命中区 | 名单覆盖对局内控件 + 通用 `.btn` 等 |
-| 短屏规则 | 85 条 `@media`，含 `max-height: 520px`、`max-width: 760/767px`、`pointer: coarse` | 对局、装备、统计、成就、扫荡、表情有专门规则 |
+| 短屏规则 | 88 条 `@media`，含 `max-height: 520px`、`max-width: 760/767px`、`pointer: coarse` | 对局、装备、统计、成就、扫荡、表情有专门规则 |
 | 画质/分辨率 | `render/app.js`：`devicePixelRatio` 上限按质量档 + `renderScale`，3D 阴影/抗锯齿随档位；**粗指针高画质直接用设备 DPR（3–4）**，自适应降采样在手机上不低于 0.8（干员不再被放大糊） | 低端机可切「低」 |
 | 横屏提示 | `sp-rotatable` + `.rotate-hint`（竖屏时提示旋转） | **当前只支持横屏** |
 | 战斗常亮（Wake Lock） | `public/js/ui/device.js` → `installScreenWakeLock` / `useScreenWakeLock`；`main.js` 的 `App` 在「对局中 + 战斗阶段」持锁 | 切后台自动释放、回前台重新申请；浏览器拒绝时下一次触摸重试；不支持的浏览器静默跳过 |
@@ -28,8 +28,8 @@
 | # | 缺口 | 证据 | 影响 |
 |---|---|---|---|
 | M1 | **自检页仍有未覆盖的断点** | 20 个 CSS 已有 `max-width/max-height/pointer:coarse` 规则；仍为 0 的是 **lobby / room / result / title / game-shop** | 640×360 等小屏布局仍可能挤压/遮挡 |
-| M2 | **`100vh` 与 `dvh/--sp-vh` 混用（已修）** | 现为 `100vh` 0 处、`dvh` / `--sp-vh` 23 处 | 已消除移动端地址栏造成的底部遮挡 |
-| M3 | **固定尺寸集中在少数页面** | 按 `height:` 固定值计：`loadout.css` 7、`stats.css` 4、`game.css` 13；多为 3 位像素/行盒 | 部分页面在 420 px 高时被压/裁切 |
+| M2 | **`100vh` 与 `dvh/--sp-vh` 混用（已修）** | 现为 `100vh` 0 处、`dvh` 22 处 + `--sp-vh` 6 处 | 已消除移动端地址栏造成的底部遮挡 |
+| M3 | **固定尺寸集中在少数页面** | 按 `height:` 固定值计（px/rem/em，不含 min-/max-height）：`loadout.css` 7、`stats.css` 4、`game.css` 13；多为 3 位像素/行盒 | 部分页面在 420 px 高时被压/裁切 |
 | M4 | **只有横屏**，且竖屏只有提示 | `sp-rotatable` = 粗指针且非横屏 → 显示 `.rotate-hint` | 竖屏不可玩；是否支持是产品决定（见 §5） |
 | M5 | **早期只覆盖一个手机视口（已扩）** | `test/mobile/matrix.mjs` 现有 5 个视口：640×360 / 740×360 / 844×390 / 915×412 / 1024×768 | 覆盖小屏与平板 |
 | M6 | **点击区名单靠手工维护** | `devices.css` §3 的 `:where(...)` 清单 | 新控件容易漏；需要一条"可点元素 <44 px"的自动检查 |

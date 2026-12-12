@@ -46,7 +46,7 @@ npm start              # http://localhost:3000
 
 - 文件夹名就是插件 id：`^[a-z0-9][a-z0-9-]{1,31}$`
 - 一个文件夹一个插件
-- 仓库只跟踪 `plugins/README.md`、`plugins/AGENTS.md` 和 `plugins/_template/`；**服务器自己的插件不要提交**
+- 仓库跟踪 `plugins/README.md`、`plugins/AGENTS.md`、`plugins/_template/`，以及示例插件 `plugins/prts-kaltsit/`、`plugins/prts-source-code/`；**服务器自己的插件不要提交**
 
 ### 1.2 从模板开始
 
@@ -59,13 +59,8 @@ node tools/plugin.mjs new script my-script
 node tools/plugin.mjs new ui my-ui
 ```
 
-模板会生成合法的 `plugin.json`、示例文件和 README。`plugin.json` 首行保留：
-
-```json
-"$schema": "../../schemas/plugin.schema.json"
-```
-
-这样 VS Code 能自动补全和标错。
+模板会生成合法的 `plugin.json`（Keel manifest 3）、示例文件和 README。`new` 不写 `$schema`；manifest 3 的 schema 是
+`schemas/keel-manifest.schema.json`，需要编辑器补全时在 VS Code 设置里关联该文件。
 
 ### 1.3 最短循环
 
@@ -110,7 +105,7 @@ node tools/plugin.mjs pack my-plugin --zip  # 生成 lock + zip
 
 要点：
 
-- `manifest` 固定为 `2`；`id` 必须与文件夹名一致（不一致至少是 warning，脚本 / trusted 会拒绝）。
+- `manifest` 固定为 `2`（本节是 **manifest 2 的兼容参考**；`new` 生成的是 manifest 3）；`id` 必须与文件夹名一致（不一致至少是 warning，脚本 / trusted 会拒绝）。
 - `app` 是游戏版本范围；本分支当前 `0.4.0`。
 - `api` 当前支持 `1` 和 `2`；用到 `offers` 等 level 2 能力时必须写 `2`。
 - `class` 决定插件能做什么；`scope` 决定谁能开关：`room`（房主给全房间开）/ `personal`（玩家给自己开）。
@@ -439,7 +434,7 @@ plugins/my-ui/
 
 ### 9.1 语言包
 
-- 语言包是 `class: "lang"` 的个人插件，manifest 2 或旧的 `pack.json` 均可；格式见 [`PACKS.md`](PACKS.md) 与 [`I18N.md`](I18N.md)。
+- 语言包是 manifest 3 的 `lang` 模块（`modules: [{ kind: "lang" }]`），旧的 `packs/<id>/pack.json`（manifest 1）仍可读；格式见 [`PACKS.md`](PACKS.md) 与 [`I18N.md`](I18N.md)。
 - 普通插件需要自己的文案时，优先用 manifest 的 `i18n` 字段，不要为每个插件单独造语言包。
 - UI 文案的通用 msgid 仍应进入 `public/i18n/*.json`；语言包只提供覆盖。
 

@@ -105,7 +105,7 @@ when current state or discoverability moved.
   `https://relay.strongholdprotocolcsym.top:56148` (the 103.205.254.40 box: ssh `-p 57435`, NAT 56148 → 8080,
   Let's Encrypt through DNS-01), the box clients load art from first — then `node tools/push-gitee.mjs -m "what changed"`
   commits what *you* staged → pushes to the **`github` primary** (full history, code + `public/assets`) → the **`gitee`
-  mirror** (**code only**: a 1 GB project limit cannot hold 1.17 GB of art, so the helper pushes a code-snapshot
+  mirror** (**code only**: a 1 GB project limit cannot hold 1.59 GB of art, so the helper pushes a code-snapshot
   history with `public/assets` excluded; `--full-gitee` overrides).
 - Remotes: `github` = primary (code + art), `gitee` = 国内镜像 (code only), `origin` = the **mainline**
   (`sganggs/Stronghold-Protocol`).

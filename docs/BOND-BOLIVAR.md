@@ -3,7 +3,7 @@
 <!-- doc: role=reference status=current -->
 
 > **状态：原型已实现（2026-11-01），未上线。**
-> 跑在 Keel N 系列原生插件 `plugins/bolivar` 上：manifest 3 + `content` + `asset` + `sim`。
+> 原型跑在 owner 本机的 `plugins/bolivar` 上（未随仓库提交；缺失时 `test/content/bolivar.test.js` 跳过）：manifest 3 + `content` + `asset` + `sim`。
 > 生产不加载该插件；`tools/build-data.mjs` 的 `HELD_FACTIONS` 也不再生成 `data/builtin/faction-bolivar.json`
 > 与 `data/builtin/faction-columbia.json`（后者只为谬因存在），10 人名册在 vanilla 表里保持隐藏
 > （不在商店 / 盟约中出现）。等插件完成后再移除 hold。
@@ -221,6 +221,6 @@ node tools/plugin.mjs check bolivar --strict
 node --test test/content/bolivar.test.js
 ```
 
-- `test/content/bolivar.test.js`：4 条用例（内容集 / 3 人 1 猎犬与 +15% / 6 人 2 猎犬、吸血、渴血 /
+- `test/content/bolivar.test.js`：5 条用例（内容集 / 3 人 1 猎犬与 +15% / 6 人 2 猎犬、吸血、渴血 /
   真实战斗 3 人出 1 猎犬）。
 - 名册 10 人，3 人档、6 人档都可达；下一轮做真实房间的 6 人档验证。

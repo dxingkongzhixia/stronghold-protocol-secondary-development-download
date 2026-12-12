@@ -38,7 +38,7 @@
 - 文件：`plugin.keel.json`，或带 `"manifest": 3` 的 `plugin.json`。
 - 必填：`name`、`version`、`app`、`api`、`trust`、`modules`；`manifest` 固定 3；`id` 缺省时用文件夹名（manifest 里的 `id` 优先）。
 - `scope` 可选，默认 `room`。
-- `modules` 至少一个；每个模块声明 `kind`、`entry`/`files`，`permissions` 缺省 `[]`（schema 目前仍把它列为 required，以 reader 行为为准）；可选 `parts`、`assets`、`slots`、`state`、`provides`、`consumes`、`notes`。
+- `modules` 至少一个；每个模块声明 `kind`、`entry`/`files`，`permissions` 缺省 `[]`；可选 `parts`、`assets`、`slots`、`state`、`provides`、`consumes`、`notes`。
 - 读取与校验：`shared/keel/manifest.js`；图与依赖：`shared/keel/graph.js`。
 - manifest 2 旧文件夹不会被加载，返回 `PLUGIN_LEGACY_REMOVED`。
 

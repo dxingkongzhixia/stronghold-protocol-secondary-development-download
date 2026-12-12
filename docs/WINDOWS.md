@@ -55,7 +55,7 @@ LICENSE / NOTICE.md / THIRD-PARTY-NOTICES.md
 
 把整个文件夹拷到目标电脑 —— **什么都不用安装**，双击 `启动游戏.bat` 即可（等于 `app\scripts\launch.mjs --no-setup`：
 素材已经在包里，跳过联网准备，直接起服务器并打开浏览器）。
-卸载＝删除文件夹（不写注册表、不放系统目录）。素材约 330 MB 是硬成本，包因此比较大。
+卸载＝删除文件夹（不写注册表、不放系统目录）。素材约 1.6 GB 是硬成本，包因此比较大。
 
 ## 3. 包里放了什么、没放什么
 
@@ -68,7 +68,7 @@ LICENSE / NOTICE.md / THIRD-PARTY-NOTICES.md
 
 * `public/assets`、`public/fonts`、`public/vendor`；
 * `node_modules` 只含生产依赖 —— `puppeteer-core` 这类 devDependency 是开发测试用的，打进发行包只会白涨体积；
-* `data/local-assets.json`（本机提取过 3D 棋盘贴图时才有）：贴图本体在 `public/assets/local`（约 68 MB，会随
+* `data/local-assets.json`（本机提取过 3D 棋盘贴图时才有）：贴图本体在 `public/assets/local`（约 800 MB，会随
   `public/assets` 进包），但游戏是靠这份 JSON 才知道有哪些贴图可用 —— 只带贴图不带清单，玩家拿到的是 68 MB
   用不上的文件。清单不存在时会提示先跑 `node tools/setup.mjs --local`。
 * `test/` 一律不进包（省体积）。

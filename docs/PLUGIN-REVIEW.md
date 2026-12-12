@@ -148,9 +148,9 @@ plugin.json + entry.sim/meta
 主线 0.3.1 的插件模板通常写 `"app": ">=0.3.0 <0.4.0"`，而本分支是 0.4.0。为兼容主线插件，manifest 兼容检查增加了一层**按 class 限定**的兼容：
 
 - `PLUGIN_COMPAT_APP = '0.3.2'`
-- `PLUGIN_COMPAT_CLASSES = { lang, cosmetic, ui }`
-- 对这三个 class：`app` 范围匹配 0.4.0 **或** 0.3.2 都算兼容
-- `content` / `script` / `trusted`：仍然严格要求匹配 0.4.0，避免 0.3.x 的数据或执行代码未经审查直接进入对局
+- `PLUGIN_COMPAT_CLASSES = { lang, cosmetic, ui, content }`
+- 对这四个 class：`app` 范围匹配 0.4.0 **或** 0.3.2 都算兼容
+- `script` / `trusted`：仍然严格要求匹配 0.4.0，避免 0.3.x 的执行代码未经审查直接进入对局
 
 实际效果：
 

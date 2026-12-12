@@ -23,7 +23,7 @@
 | `asset` | `files` / `assets` | 安装期 / 视觉集 `/vs`、`/p` | `data` | `asset` | `asset.add` / `asset.override` / `asset.theme` | 立绘、Spine、音频、FX、主题、UI 资源 |
 | `sim` | `entry`（ESM） | 浏览器模拟 Worker（`WorkerSimHost`） | `sandbox` | `sim` | `sim.read` / `sim.damage.write` / `sim.heal.write` / `sim.buff.write` / `sim.bond.read` / `sim.bond.write` / `sim.status.write` / `sim.spawn` / `sim.rng` / `sim.fx` / `sim.code` | SES；每 field 一个 Worker；`trust: native` 被拒绝 |
 | `match` | `entry`（ESM） | 服务端 match host child（meta） | `sandbox` | `match` | `match.read` / `match.economy.write` / `match.rng` / `match.code` / `native.execute` | 只加载 `match` / `policy`，不会进页面 |
-| `policy` | `entry`（ESM） | 服务端 match host child（meta） | `sandbox` | `policy` | `policy.observe` / `policy.act` | 默认 50ms 预算 |
+| `policy` | `entry`（ESM） | 服务端 match host child（meta） | `sandbox` | `policy` | `policy.observe` / `policy.act` | 预算 0.2ms/hook、0.05ms/frame、100ms/match |
 | `ui` | `entry`（HTML）+ `slots` | 客户端沙箱 frame | `sandbox` | `ui` | `ui.frame` / `ui.theme` / `ui.native` | `slots` 只能是 `hud.right` / `result.tab` / `stats.tab` / `room.panel` |
 | `lang` | `entry` 或 `files`（JSON） | 加载期语言包 / 文本覆盖 | `data` | `lang` | 无 | 只做 i18n，不跑代码 |
 
@@ -121,7 +121,7 @@ Hook 表（`server/keel/attach.js` + `shared/keel/contracts.js`）：
 | `sim.death` | 单位死亡 | `{ unit, reason, killer, dying, revivedBy }` | 无稳定能力映射 | experimental |
 | `sim.enemySpawn` | 敌人出生 | `{ enemy }` | `sim.read` | experimental |
 | `sim.enemyLeak` | 敌人漏过 | `{ enemy }` | `sim.read` | experimental |
-| `sim.blocked` | 阻挡 | `{ blocker, enemy }` | `sim.read` | experimental |
+| `sim.blocked` | 阻挡 | `{ blocker, enemy }` | `sim.read` | internal（不在 stable/experimental 契约表） |
 
 `api` 表：
 

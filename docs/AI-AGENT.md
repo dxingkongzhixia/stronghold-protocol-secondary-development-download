@@ -157,7 +157,7 @@ node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-path
 ### 5.3 改大厅 / 对局 / 账号 / 通知
 
 - 平台层：`server/lobby.js`、`server/match/`、`server/admin.js`。
-- 决策记录在 [`MATCHMAKING.md`](MATCHMAKING.md)（§0–§49），改动前先搜有没有既有决策。
+- 决策记录在 [`MATCHMAKING.md`](MATCHMAKING.md)（§0–§50），改动前先搜有没有既有决策。
 - 前端：`public/js/screens/`、`public/js/ui/`。
 - 必跑：`test/lobby.test.js`、`test/match/**`、`test/admin.test.js`，以及受影响的 UI 测试。
 
@@ -165,7 +165,7 @@ node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-path
 
 - 组件与屏幕：`public/js/ui/`、`public/js/screens/`；CSS 在 `public/css/`。
 - 渲染：`public/js/render/`；3D 棋盘在 `public/js/render/board3d/`。
-- 文案必须走 `t()`；中英日韩繁五套 `public/i18n/*.json` 保持完整：`node tools/i18n.mjs check en --strict`。
+- 文案必须走 `t()`；4 个 `public/i18n/*.json` 包（en / ja / ko / zh-TW）+ 中文源保持完整：`node tools/i18n.mjs check en --strict`。
 - 若改 Hub / 主界面，看 [`UI-HUB.md`](UI-HUB.md)。
 
 ### 5.5 加 / 改内容数据
@@ -190,7 +190,7 @@ node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-path
 
 ## 6. 测试与门禁
 
-> 完整说明（目录、golden 归因、CI 三个 job、已知不稳定项、失败排查）见 [`TESTING.md`](TESTING.md)；下表是速查。
+> 完整说明（目录、golden 归因、CI 七个 job、已知不稳定项、失败排查）见 [`TESTING.md`](TESTING.md)；下表是速查。
 
 | 层级 | 命令 | 何时必须 |
 |---|---|---|
@@ -205,7 +205,7 @@ node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-path
 | 文档 | 四个 docs 测试 | 碰文档 |
 | 上游参考 | `node tools/check-upstream.mjs` | 需要评估上游时（非门禁） |
 
-已知基线：`test/sim/robustness.test.js` 有性能波动。`npm test` 固定 `--test-concurrency=4`（2026-10-25）：`node --test` 默认按核数并行，16 核机器上几十个 CPU 密集的 match 模拟互相抢核，lobby / 心跳 / 限流类用例会超时（整轮也更慢：10.4 min → 7.8 min，8479 项全过）。单跑某个套件想更稳可以再加 `--test-concurrency=1`。不要为了让套件变绿而放宽断言。
+已知基线：`test/sim/robustness.test.js` 有性能波动。`npm test` 固定 `--test-concurrency=4`（2026-10-25）：`node --test` 默认按核数并行，16 核机器上几十个 CPU 密集的 match 模拟互相抢核，lobby / 心跳 / 限流类用例会超时（整轮也更慢：10.4 min → 7.8 min，9797 项（9721 通过 / 76 跳过））。单跑某个套件想更稳可以再加 `--test-concurrency=1`。不要为了让套件变绿而放宽断言。
 
 ---
 
@@ -226,7 +226,7 @@ node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-path
 | 手机端 / 触屏 / 安全区 / 响应式 | `MOBILE-UI.md`（计划与验收）、`public/css/devices.css` 注释、`test/mobile/*`、`npm run check:mobile` |
 | 部署 / 环境变量 | `DEPLOY.md`、`PROJECT-STATE.md`、`AI-WORKFLOW.md` |
 | 当前版本 / 部署状态 | `PROJECT-STATE.md`、`CHANGELOG.md` |
-| 新文档 / 移动文档 | `docs/README.md` §2/§4 与 §7.3 的登记清单：`QUERY-INDEX.md`、根 `AGENTS.md` §3、`AI-AGENT.md` §7、`HANDOVER-2026-10.md`（归档参考） |
+| 新文档 / 移动文档 | `docs/README.md` §2/§4 与 §7.3 的登记清单：`QUERY-INDEX.md`、根 `AGENTS.md` §3、`AI-AGENT.md` §7、`archive/HANDOVER-2026-10.md`（归档参考） |
 
 **权威顺序**：代码 + 测试 > 规范文档（`PLUGINS` / `DESIGN` / `SIM` / `META` / `DATA` / `PROTOCOL`）> 当前状态 > 历史 > 草案。历史文档不能覆盖当前行为。
 

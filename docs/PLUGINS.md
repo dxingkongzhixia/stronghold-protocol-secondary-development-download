@@ -50,7 +50,7 @@ zip, can be imported as the plugins it can become (§16). Install local zips or 
 | `shared/plugins/ui.js` | the interface-plugin bridge (§14): the postMessage shapes, the rate and storage limits, the public and private subsets, the frame URL |
 | `public/js/ui/uiPlugins.js` | this browser's interface-plugin switches and the host's recommendations (localStorage) |
 | `public/js/ui/pluginFrame.js` | the sandboxed iframes, the slots, the read-only feed |
-| `plugins/_template/ui/` | the interface-plugin template: a damage tally |
+| `plugins/_template/keel-ui/` | the interface-plugin template: a damage tally |
 | `schemas/ui.schema.json` | the plugin→host messages (C7) |
 | `shared/plugins/errors.js` | the error catalogue (§15): every `PLUGIN_*` code with its plain words in Chinese and English, what to do, its document; the coded `issues` every check returns beside its text; the symptom table |
 | `shared/sha256.js` | SHA-256 — `sha256HexAsync` uses the browser's native `crypto.subtle.digest` (off the main thread; the content loader verifies every `/cs/` file with it) and falls back to the plain-JavaScript digest in Node, an insecure context or a browser without SubtleCrypto |
@@ -72,7 +72,7 @@ zip, can be imported as the plugins it can become (§16). Install local zips or 
 | `schemas/plugin.schema.json`, `schemas/overlay.schema.json` | JSON Schema (2020-12) of `plugin.json` and of the asset overlay, for editors and AI agents (§15) |
 | `tools/plugin.mjs` | `list`, `check` (in plain words, `--json`), `pack` (`--zip`), `new`, `test`, `errors`, `surface`, `import-forge`, `install`, `catalog` |
 | `server/plugins/roomSets.js`, `contentSets.js`, `policy.js`, `server/match/host/` | a room's content set, the match host of a content set and the server owner's `plugins/config.json` (§11) |
-| `plugins/README.md`, `plugins/AGENTS.md`, `plugins/_template/` | the folder's readme, the guide for AI agents, the templates (`cosmetic/`, `content/`, `script/`, `ui/`) — the only tracked files of the folder |
+| `plugins/README.md`, `plugins/AGENTS.md`, `plugins/_template/` | the folder's readme, the guide for AI agents, the `keel-*` templates plus the tracked example plugins (`plugins/prts-kaltsit/`, `plugins/prts-source-code/`) |
 
 
 ## 文档地图 / Plugin doc map

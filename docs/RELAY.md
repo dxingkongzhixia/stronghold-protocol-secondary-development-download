@@ -9,7 +9,7 @@
 > 相关：线上地址与部署见 [`PROJECT-STATE.md`](PROJECT-STATE.md) §3；我们的对外名字是「**卫戍协议：盟约**」。
 >
 > ⚠️ **别与「素材中继」混淆**：本文的「中转站 / relay」是**这个外部目录站**；2026-10-14 起我们还有一台**自己的素材中继**
-> `123.57.150.185`（客户端加载美术的第一来源，发布顺序的第一步）——那是另一回事，见 [`docs/ASSETS.md`](ASSETS.md)「The relay」。两份文档同名不同物，务必分清。
+> 旧地址 `123.57.150.185` 已于 2026-10-26 换到 `https://relay.strongholdprotocolcsym.top:56148`（客户端加载美术的第一来源，发布顺序的第一步）——那是另一回事，见 [`docs/ASSETS.md`](ASSETS.md)「The relay」。两份文档同名不同物，务必分清。
 
 > **导航**：外部目录站（非我们部署的一部分）与我们线上服的关系、它的 API、我们如何被收录、改条目所需口令。相关：[`docs/QUERY-INDEX.md`](QUERY-INDEX.md)。
 
@@ -40,7 +40,7 @@
 | `name` | `d星空之下的测试服` |
 | `maxPlayers` | `4` |
 | `schedule` | `全天` |
-| `contact` | `816461825`（我们的反馈群，见 [`PROJECT-STATE.md`](PROJECT-STATE.md) §4） |
+| `contact` | `816461825`（我们的反馈群） |
 | `tags` | `四人同盟` `长期开服` `娱乐局` `自建房` |
 | `note` | `房间可公开，会不定时新增新干员，实验性质` |
 | `probe`（实时） | `online:true · app:0.4.0 · protocol:1 · build:6db2bf9e5aa4 · maxSeats:4`（`seatsReported:false`，见 §6） |

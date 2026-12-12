@@ -25,7 +25,7 @@
 | 服务器 CPU | 战斗在各玩家浏览器里模拟（DESIGN §14），服务器只负责回合、经济和校验：**每个房间每个作战回合约 1 ms CPU**。AI 队友 / 掉线玩家的战场由服务器模拟：作战开始时 3 个 AI 战场在开发机上约 0.2–0.5 s CPU，小主机上可能要几秒（分成 8 ms 小片执行，不会卡住其他房间）。`SP_VERIFY=all` 会复算每个真人战场，CPU 明显增加，小主机建议保持 `off` 或 `sample`。 |
 | 服务器内存 | 空闲约 100 MB，每个进行中的对局再增加几 MB；**插件内容集**另算：每份打过补丁的数据集 ≈16 MB 常驻，`MAX_KEPT` 6 份 + 房间持有的几份（2026-10-27 起；构建器不再留第二份），`npm start` 以 `--max-old-space-size=512` 限制主进程堆。细节见 [`PLUGINS.md`](PLUGINS.md) §11 内存段。 |
 | 网络 | 4 人对局中服务器每回合下行约 0.25 MB（DESIGN §14 实测）。首次进入游戏时浏览器要从主机下载所需的图片 / Spine 模型 / 音频（按需加载，之后走浏览器缓存），公网隧道带宽小时第一次会慢一些。 |
-| 磁盘 | 素材约 520 MB（`public/assets`，不含下一条的本机提取）+ 依赖约 125 MB（`node_modules`；整合包只带运行依赖，约 65 MB）；可选的本地提取约 40 MB（`.venv-extract`）+ 70 MB 贴图（见第 6 节）。完整包解压后约 625 MB。 |
+| 磁盘 | 素材约 1.6 GB（`public/assets`，其中 `local/` 约 290 MB）+ 依赖约 125 MB（`node_modules`；整合包只带运行依赖）；可选的本地提取约 40 MB（`.venv-extract`）+ 贴图（见第 6 节）。完整包解压后以 Releases 标注为准（约 1 GB 级）。 |
 | 玩家设备 | 支持 WebGL 的现代浏览器（Chrome / Edge / Firefox / Safari 最新版），电脑或手机平板（横屏）。老旧设备可在设置里调低画质或访问 `/?board=2d`。 |
 
 服务器**无状态**：房间和对局只存在内存里，没有对局存档，**不需要备份**。重启服务器会结束正在进行的对局（包括断线后本可在 24 小时内回来继续的独立模拟）。
@@ -42,16 +42,16 @@
    ```
    装完**关闭并重新打开**终端，`node -v` 应显示 v22 或更高（winget 的 LTS 目前是 v24.x，同样可用）。没有 winget 时从 <https://nodejs.org/zh-cn/download> 和 <https://git-scm.com/download/win> 下载安装。
 2. 下载，三选一。建议放在一个固定、短、**不在 OneDrive 同步范围内**的目录，例如 `C:\Stronghold-Protocol`：
-   - **完整包（推荐）**：在仓库的 [Releases](https://github.com/dxingkongzhixia/stronghold-protocol-secondary-development-download/releases) 页面下载最新版本的 `Stronghold-Protocol-v<版本>.zip`（约 430 MB，解压后约 625 MB；已含运行依赖、前端库和全部素材，包括官方 3D 棋盘等本地客户端素材），解压后把里面的 `Stronghold-Protocol` 文件夹放到上述位置。不需要 Git，首次启动也不用再下载素材。素材版权归上海鹰角网络 / Yostar，仅限非商业使用，见 [NOTICE.md](../NOTICE.md)。
-   - **精简包**：同一页面的 `Stronghold-Protocol-v<版本>-lite.zip`（约 22 MB）。代码、运行依赖和前端库与完整包相同，但不带素材：美术、Spine 模型、音频、字体、表情和「玩法说明」教程图在首次启动时由 setup 从公开镜像下载（约 460 MB，显示进度，可中断续传；镜像设置见下面的「国内镜像下载」）。官方 3D 棋盘等本地客户端素材需要用本机客户端提取，或从同一版本的完整包复制（第 6 节）。适合下载大文件不方便、或想先下一个小包的情况；放置方式同完整包。
+   - **完整包（推荐）**：在仓库的 [Releases](https://github.com/dxingkongzhixia/stronghold-protocol-secondary-development-download/releases) 页面下载最新版本的 `Stronghold-Protocol-v<版本>.zip`（大小见 Releases 标注；已含运行依赖、前端库和全部素材，包括官方 3D 棋盘等本地客户端素材），解压后把里面的 `Stronghold-Protocol` 文件夹放到上述位置。不需要 Git，首次启动也不用再下载素材。素材版权归上海鹰角网络 / Yostar，仅限非商业使用，见 [NOTICE.md](../NOTICE.md)。
+   - **精简包**：同一页面的 `Stronghold-Protocol-v<版本>-lite.zip`（约 22 MB）。代码、运行依赖和前端库与完整包相同，但不带素材：美术、Spine 模型、音频、字体、表情和「玩法说明」教程图在首次启动时由 setup 从公开镜像下载（大小见 setup 进度，可中断续传；镜像设置见下面的「国内镜像下载」）。官方 3D 棋盘等本地客户端素材需要用本机客户端提取，或从同一版本的完整包复制（第 6 节）。适合下载大文件不方便、或想先下一个小包的情况；放置方式同完整包。
    - **源码**：
      ```powershell
      git clone https://github.com/dxingkongzhixia/stronghold-protocol-secondary-development-download.git C:\Stronghold-Protocol
-     # 国内访问慢时可用 Gitee 镜像（**只有代码**：Gitee 免费项目上限 1 GB，放不下约 1.17 GB 的 public/assets；
+     # 国内访问慢时可用 Gitee 镜像（**只有代码**：Gitee 免费项目上限 1 GB，放不下约 1.59 GB 的 public/assets；
      # 克隆后按需从 GitHub 或 setup 的素材镜像补齐，或直接用上面的 GitHub 源）：
      # git clone https://gitee.com/marseille1/stronghold-protocol-secondary-development-download.git C:\Stronghold-Protocol
      ```
-3. 双击 `C:\Stronghold-Protocol\scripts\start-windows.bat`。首次会：安装依赖（`npm ci`；整合包已含，跳过）→ 复制前端库（整合包已含，跳过）→ 下载约 550 MB 素材（完整包已含，跳过；精简包和源码在这一步下载，显示进度，中断后再次启动会续传）→ 若检测到本机的明日方舟客户端，询问是否提取官方贴图（可跳过）→ 启动服务器并打开浏览器。
+3. 双击 `C:\Stronghold-Protocol\scripts\start-windows.bat`。首次会：安装依赖（`npm ci`；整合包已含，跳过）→ 复制前端库（整合包已含，跳过）→ 下载素材（大小见进度）（完整包已含，跳过；精简包和源码在这一步下载，显示进度，中断后再次启动会续传）→ 若检测到本机的明日方舟客户端，询问是否提取官方贴图（可跳过）→ 启动服务器并打开浏览器。
 4. 窗口里会打印朋友可用的地址，例如 `http://192.168.1.23:3000`。用另一台设备打开它确认能进入。关闭窗口即停止服务器。
 
 等价的手动命令：`npm ci`、`node tools/setup.mjs`、`npm start`。
@@ -152,7 +152,7 @@ powershell -ExecutionPolicy Bypass -File scripts\install-service-windows.ps1 -Re
 
 #### 用整合包安装的：更新包
 
-0.2.1 起，Releases 里每个版本除了完整包和精简包，还有更新包 `Stronghold-Protocol-v<版本>-update.zip`：只含比之前的 0.2.x 版本改动过的文件（程序、数据、运行依赖，以及改动过的素材），通常只有几 MB。它用来升级用 0.2.0 及以后的完整包或精简包装好的文件夹（适用的版本写在 Releases 说明里）；全新安装、0.1.x 和 GitHub「Download ZIP」源码包请用完整包或精简包，`git clone` 的用上面的 `git pull`。
+0.2.1–0.3.x 的旧发布曾有更新包 `Stronghold-Protocol-v<版本>-update.zip`；当前 `tools/package.mjs` 已不再生成 `--update` 包（会报 unknown argument），升级请用完整包/精简包或 `git pull`。旧说明：只含比之前的 0.2.x 版本改动过的文件（程序、数据、运行依赖，以及改动过的素材），通常只有几 MB。它用来升级用 0.2.0 及以后的完整包或精简包装好的文件夹（适用的版本写在 Releases 说明里）；全新安装、0.1.x 和 GitHub「Download ZIP」源码包请用完整包或精简包，`git clone` 的用上面的 `git pull`。
 
 ```powershell
 cd C:\Stronghold-Protocol
@@ -334,7 +334,7 @@ services:
 | 灼热 / 炽焰源石虫的官方模型 | 染成橙色 / 红橙色的普通源石虫 |
 | 40 个召唤物的官方模型（多数自选召唤物，以及凯瑟琳的爬行号·防护单元、凛御银灰的风雪之眼；公开镜像没有） | 召唤物头像（菱形底板） |
 | 部分官方战斗特效贴图（卡尔茨 S2 的 `fx/kalts2` 组，以及本季可见阵容全体 118 名干员各自的 `fx/<charId>` 组，见 `EFFECT_FX_BUNDLES`） | 按官方配色手绘的程序化特效（始终可用，离线、无客户端也能画）；没有特效包 / 特效包为空的干员保持程序化 |
-| **官方战斗特效运行时（0.3.0 起）**：干员的普攻 / 技能 / 天赋 / 浮游单元 / 状态循环按官方 prefab 播放；需要 per-machine 的 `data/local-fx.json`（约 1.2 MB）+ `public/assets/local/fx/**`（约 200 MB，**已随仓库提交**） | 本作程序化 / 本地贴图两层（`public/js/render/fx/**`，始终可用、离线；设置里「官方特效」也只有提取到清单时才显示）—— **缺 `data/local-fx.json` 时不报错、不空白**，只是看不到官方特效 |
+| **官方战斗特效运行时（0.3.0 起）**：干员的普攻 / 技能 / 天赋 / 浮游单元 / 状态循环按官方 prefab 播放；需要 per-machine 的 `data/local-fx.json`（约 1.2 MB）+ `public/assets/local/fx/**`（约 291 MB，**已随仓库提交**） | 本作程序化 / 本地贴图两层（`public/js/render/fx/**`，始终可用、离线；设置里「官方特效」也只有提取到清单时才显示）—— **缺 `data/local-fx.json` 时不报错、不空白**，只是看不到官方特效 |
 
 表情（6 套 × 6 个）和「玩法说明」的 19 页教程图公开镜像也有：`node tools/setup.mjs` 会和其他素材一起下载（约 21 MB），不需要客户端；有本地素材时优先显示本地的。
 
@@ -350,13 +350,13 @@ services:
 
 ## 7. 打包发布（维护者）
 
-Releases 的 zip（完整包、精简包，0.2.1 起还有更新包）由 `tools/package.mjs` 生成，在**源码仓库**里运行（整合包里没有这个工具）：
+Releases 的 zip（完整包、精简包；旧版本曾有更新包）由 `tools/package.mjs` 生成，在**源码仓库**里运行（整合包里没有这个工具）：
 
 ```bash
 npm run package -- --dry-run --list   # 只检查：列出每个文件和大小，不写任何文件（精简包加 --lite）
 npm run package -- --out <目录>        # 完整包 Stronghold-Protocol-v<版本>.zip
 npm run package:lite -- --out <目录>   # 精简包 Stronghold-Protocol-v<版本>-lite.zip
-npm run package -- --update --from <旧版本的完整包>[,<…>] --out <目录>   # 更新包 Stronghold-Protocol-v<版本>-update.zip
+# --update 包已停用：tools/package.mjs 不再接受该参数
 ```
 
 提取了官方战场场景时（0.2.5），完整包会带上 `public/assets/local/scene/`（`--dry-run` 摘要里会打印 `battlefield scenes` 一行）；没提取也能打包，3D 棋盘回退金属地块。要带上 11 个官方场景，先运行 `python3 tools/local-extract/fetch_scenes.py`，再运行 `python3 tools/local-extract/extract.py --only scene`（或 `node tools/setup.mjs --scenes`），然后再 `npm run package`。这些文件自 **2026-10-14** 起已纳入版本库（此前被 git 忽略，绝不提交），所以源码仓库里就有；精简包仍不带场景，`.cache/official-scenes/` 在拒绝名单里。
@@ -375,7 +375,7 @@ npm run package -- --update --from <旧版本的完整包>[,<…>] --out <目录
 2. **证书**：在反代（宝塔 / nginx / caddy）上签证书并启用 HTTPS，HTTP 跳转 HTTPS。
 3. **⚠️ 中继也要 HTTPS**：HTTPS 页面**不允许**明文 `http://` 子资源（mixed content），`http://123.57.150.185` 会被浏览器拦掉、客户端静默回退到免费 CDN。给中继一个**子域名**（如 `relay.strongholdprotocolcsym.top`，备案覆盖主域名）并在中继机上签证书，然后把 [`public/asset-mirrors.json`](../public/asset-mirrors.json) 的第一个源改成 `https://…`（服务器端的 `/asset-index.json` 会跟着它走，见 `server/assetindex.js` `assetSources()`）。
 4. **验证**：HTTPS 下 **Service Worker 才会注册**（本地缓存 / 增量同步那条链），`设置 → 美术资源缓存` 出现；用 `node tools/check-delivery.mjs --live` 核对链条顺序与 `fromCache`。
-5. **备案号常驻页脚**：`public/js/screens/title.js` 的 `.title-beian`（法定义务，`test/ui/title-surfaces.test.js` 钉住，别删）。
+5. **备案号页脚**：i18n 键已存在，但当前标题页**尚未渲染** `.title-beian`；上线前需补上并加测试钉住。
 
 ## Bot rehearsal delegation and training samples
 

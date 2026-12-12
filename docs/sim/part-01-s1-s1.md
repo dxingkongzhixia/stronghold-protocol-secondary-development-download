@@ -429,7 +429,7 @@ recorded for the player whose half contains the goal it reached, with `sourcePla
       leaked: [{ enemyKey, mods, lpr, sourcePlayerId, tag, counted, uniteRuntime?, boss?, spawned }],
       layerGains: {bondId: n}, coins, damageDealt, bossDamage, healingDone, deaths,
       unitsEnd: [{ uid, id, defId, hpPct, sp, skillActive, alive }],   // operators + board summon pieces; sp = skill.spTotal
-      unitStats: [{ id, uid, defId, name, kind, dmg, kills, heal, taken, attacks, elem }] } } }
+      unitStats: [{ id, uid, defId, name, kind, dmg, kills, heal, taken, attacks }] } } }
 ```
 - **Two sets of counters, and they never cross.** `counted` drives the official LP / 完美作战 / `killed` reading (master's,
   untouched): every counted enemy — a runtime split child, a summon, a boss's summon included — is in it, on every field. A

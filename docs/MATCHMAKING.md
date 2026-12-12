@@ -7,7 +7,7 @@
 > `server/index.js`、`server/admin.js`、`shared/protocol.js`、`shared/constants.js`；客户端 `public/js/net.js`、
 > `store.js`、`main.js`、`screens/title.js`、`screens/lobby.js`、`ui/account.js`、`ui/components.js`。
 
-> **导航**：本文件是**我们的全部决策记录**（**§0–§49**，开头有目录）——账号 / 野排匹配 / 公开同盟 / 观战夺舍 AI / 大厅社区 / **8 名自造干员** / 统计数据 / 上游合并 / 素材与规则决策。合并黑名单在 **§22**；自造干员在 **§23–§37**；望的棋子（含 S3 范围 `x-1`）在 **§30**；**干员默认潜能 / 练度**在 **§45**、**满信赖**在 **§46**、**难度层**在 **§47**、**动画对照**在 **§48**、**特效批次收尾**在 **§49**；按 § 号检索即可（`git grep "§NN"`）。相关：[`docs/QUERY-INDEX.md`](QUERY-INDEX.md)、[`docs/OUR-FEATURES.md`](OUR-FEATURES.md)、[`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md)。
+> **导航**：本文件是**我们的全部决策记录**（**§0–§50**，开头有目录）——账号 / 野排匹配 / 公开同盟 / 观战夺舍 AI / 大厅社区 / **8 名自造干员** / 统计数据 / 上游合并 / 素材与规则决策。合并黑名单在 **§22**；自造干员在 **§23–§37**；望的棋子（含 S3 范围 `x-1`）在 **§30**；**干员默认潜能 / 练度**在 **§45**、**满信赖**在 **§46**、**难度层**在 **§47**、**动画对照**在 **§48**、**特效批次收尾**在 **§49**；按 § 号检索即可（`git grep "§NN"`）。相关：[`docs/QUERY-INDEX.md`](QUERY-INDEX.md)、[`docs/OUR-FEATURES.md`](OUR-FEATURES.md)、[`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md)。
 
 ## 目录
 
@@ -87,7 +87,7 @@
 | §13 · §14 · §15 · §16 · §17 · §18 | [part-03-s13-s18.md](matchmaking/part-03-s13-s18.md) |
 | §19 · §20 · §21 · §22 · §23 · §24 | [part-04-s19-s24.md](matchmaking/part-04-s19-s24.md) |
 | §25 · §26 · §27 · §28 · §29 · §30 | [part-05-s25-s30.md](matchmaking/part-05-s25-s30.md) |
-| §31 · §32 · §33 · §34 · §36 · §37 | [part-06-s31-s37.md](matchmaking/part-06-s31-s37.md) |
+| §31 · §32 · §33 · §34 · §35 · §36 · §37 | [part-06-s31-s37.md](matchmaking/part-06-s31-s37.md) |
 | §38 · §39 · §40 · §41 · §42 · §43 | [part-07-s38-s43.md](matchmaking/part-07-s38-s43.md) |
 | §44 · §45 · §46 · §47 · §48 · §49 | [part-08-s44-s49.md](matchmaking/part-08-s44-s49.md) |
 | §50 | [part-09-s50-s50.md](matchmaking/part-09-s50-s50.md) |

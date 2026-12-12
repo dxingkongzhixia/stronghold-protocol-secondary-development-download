@@ -118,8 +118,8 @@ npm start
 | `SP_LLM_API_FORMAT` | `openai` | `openai` 或 `anthropic` |
 | `SP_LLM_MAX_TOKENS` | 16000 | 单次输出上限 |
 | `SP_LLM_TIMEOUT_MS` | 20000 | 单次模型请求超时 |
-| `SP_LLM_RETRIES` | — | 传输重试次数 |
-| `SP_LLM_TEMPERATURE` / `SP_LLM_TOP_P` / `SP_LLM_REASONING` | — | 采样与推理强度（按 provider 支持传入） |
+| `SP_LLM_REASONING_EFFORT` | — | reasoning effort（按 provider 支持传入） |
+| `SP_LLM_RETRY_EFFORT` | — | 重试时使用的 reasoning effort |
 | `SP_LLM_CACHE_SYSTEM` | `1` | 请求 provider 复用 system 前缀（prompt caching） |
 
 完整的变量清单与默认值以 `server/match/externalConfig.js` 与 `tools/ai/llm-agent.mjs` 为准。

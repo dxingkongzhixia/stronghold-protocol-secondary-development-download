@@ -13,7 +13,7 @@ Forge 包不是本分支的运行时插件。`import-forge` 只做一件事：
 ```text
 Forge 包（目录或 zip）
         ↓ 只读、静态解析、不执行
-本分支 manifest 2 插件（content / cosmetic / ui / lang / kits-<id> 脚本）
+Keel manifest 3（并保留 v2 副本；content / cosmetic / ui / lang / kits-<id> 脚本）
 ```
 
 因此：
@@ -342,7 +342,6 @@ SP_E2E=1 CHROME_PATH=<chrome> SP_E2E_BOOT_MS=120000 \
 | `PLUGIN_FORGE_JSON` | 危险键、JSON 超限、未知结构 | 去掉 `__proto__` 等，拆分文件 |
 | `PLUGIN_FORGE_SCRIPT` | 脚本 import 不能映射到 `sp:sdk@1` | 改成 SDK 支持的写法或 `--no-scripts` |
 | `PLUGIN_FORGE_PANEL_SCRIPT` | 面板包裹组件、导入越界、使用未支持接口 | 改成静态只读面板 |
-| `PLUGIN_DSL_UNAVAILABLE` | Forge 声明了 DSL | 当前版本跳过该脚本插件 |
 | 干员没出现 | `as` / 6★ / `operators` 声明不符 | 检查记录和报告 |
 | 技能不对 | 技能 id 不能唯一对应官方 kit | 保留官方 id 或接受 `generic` |
 | 羁绊/驻守丢失 | id 不在本安装 | 用本安装已有 id，或自己在新插件里定义 |

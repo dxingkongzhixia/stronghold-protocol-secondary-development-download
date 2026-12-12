@@ -52,7 +52,7 @@ The loop, in order. Do not skip research; do not skip verification.
 4. **Tests.**
    - Add/extend a focused suite under `test/content|sim|match|ui|render/`. A bug fix gets a regression test that
      fails before and passes after.
-   - Run `node --test` in this checkout (one tree; `docs-paths` / `package` need `.git`, see `docs/DEVELOPMENT.md` §8). Update the count assertions the change moves.
+   - Run `npm test` in this checkout (one tree; `docs-paths` / `package` need `.git`, see `docs/DEVELOPMENT.md` §8). Update the count assertions the change moves.
    - If the golden corpus moves, apply the attribution rule below.
 5. **Docs + record.** Update the affected doc(s) and add a `docs/MATCHMAKING.md` section for anything non-obvious,
    with the decision, the evidence and an honest "保留意见" where a piece is approximated. The documentation map and
@@ -126,7 +126,7 @@ Merge procedure:
    - Self-check after the merge: `grep -rn "bondsCollapsed\|bonds-toggle\|gm__bond-list\|match-bond-strip" public/js server`
      and `grep -rn "recentRooms\|rememberRoom\|最近的同盟" public shared server test` must both be empty.
    - `git log -S bondsCollapsed -- public/js/screens/game.js` shows if upstream re-added it.
-5. Run the full `node --test` in this checkout; only then publish (`node tools/push-gitee.mjs`).
+5. Run the full `npm test` in this checkout; only then publish (`node tools/push-gitee.mjs`).
 6. Record the merge in [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) (a new `## N.` section) **and** in
    `docs/MATCHMAKING.md` (what came in, what conflicts, what we kept).
 
@@ -245,9 +245,8 @@ Production: `http://183.66.27.19:20522` (NAT → internal `:3000`) on a RainYun 
      --exclude=./test/e2e/out --exclude=./data/local-assets.json .
    scp -P 45217 sp-full.tgz root@183.66.27.19:/root/
    ```
-   **`--exclude=./.git` is required on the laptop** (single tree — [`AGENTS.md`](../AGENTS.md) §2): the checkout's
-   `.git` holds the packed art (~700 MB), so without it the bundle is **705 MB instead of ~12 MB**. The desktop's dev
-   tree has no `.git`, which is why the original command omitted it.
+    **`--exclude=./.git` is required** (single tree — [`AGENTS.md`](../AGENTS.md) §2): `.git` is ~1.4 GB (packed art
+    history), so without it the bundle is ~1.4 GB instead of ~12 MB. This checkout is both the repository and the run tree.
 
    **Incremental variant (preferred once the host matches a known commit).** Build the delta from git blobs, not the
    working tree, so the host gets exactly the commit's bytes:

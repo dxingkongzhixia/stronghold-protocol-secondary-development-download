@@ -64,7 +64,7 @@
 ## 1. 一分钟总览
 
 - **是什么**：《明日方舟》季节玩法「卫戍协议：盟约」的非官方同人网页复刻，浏览器即开即玩，单人 / 1–4 人联机合作（空位可加 AI）。
-- **技术栈**：Node.js ≥ 22（ESM，唯一运行时依赖 `ws`）＋ 原生 ES Module 前端（无打包器、无 TypeScript）。前端库全部 vendored 到 `public/vendor/`：PixiJS 7.4.2 + pixi-spine 4.0.6（2D 战场）、three.js（可选 3D 棋盘）、Preact 10 + htm（UI）。共享代码放 `shared/`，服务端与浏览器都 import。
+- **技术栈**：Node.js ≥ 22（ESM，运行时依赖 `ws`、`ses`、`acorn`）＋ 原生 ES Module 前端（无打包器、无 TypeScript）。前端库全部 vendored 到 `public/vendor/`：PixiJS 7.4.2 + pixi-spine 4.0.6（2D 战场）、three.js（可选 3D 棋盘）、Preact 10 + htm（UI）。共享代码放 `shared/`，服务端与浏览器都 import。
 - **核心架构**：**服务端权威 + 客户端战斗模拟**。服务器只管大厅、经济、回合与规则校验；每名玩家的战斗在**自己的浏览器里用同一份确定性模拟器**（`server/sim/` 通过 `/sim/` 静态路径给浏览器）跑，服务器只收 `b.progress` / `b.result` 并（可选）复算。
 - **运行**：
   ```bash
@@ -146,8 +146,8 @@ flowchart TB
 
 | 文件 | 职责 |
 |---|---|
-| `Match.js`（~3000 行） | 对局状态机、计时、回合循环、合作编排、视图广播（公开/私有/战场） |
-| `PlayerState.js`（~1650 行） | 每玩家权威状态（经济/商店/手牌/棋盘/装备/盟约/LP）与全部 prep 指令处理器 |
+| `Match.js` | 对局状态机、计时、回合循环、合作编排、视图广播（公开/私有/战场） |
+| `PlayerState.js` | 每玩家权威状态（经济/商店/手牌/棋盘/装备/盟约/LP）与全部 prep 指令处理器 |
 | `pool.js` | 每位干员的共享复制池、禁用盟约、概率与刷新 |
 | `board.js` | 部署合法性、部署上限、手牌/临时区、合成检测 |
 | `bondsMeta.js` | 盟约成员计数（棋盘/手牌/精锐）、激活层级、持久层数 |
@@ -157,7 +157,7 @@ flowchart TB
 | `unite.js` | 联防：帮打者选择、漏怪聚合、LP 归因 |
 | `finalAssault.js` | R14/R15 配对、合并 LP、共享 Boss 血池、超时扣血 |
 | `results.js` | 结算统计与称号（评语） |
-| `bot.js`（~1800 行） | AI 队友 / 掉线托管：选策略、经济与摆阵规划 |
+| `bot.js` | AI 队友 / 掉线托管：选策略、经济与摆阵规划 |
 | `gamedata.js` | `data/*.json` 的类型化只读视图（默认值、计时、模式） |
 | `fields.js` | 战场运行：`FieldRunner`（服务端推流）、`HeadlessJob`、客户端结果校验 |
 | `scheduler.js` | `RealScheduler` / `VirtualScheduler` 计时抽象（测试用虚拟时间） |
@@ -168,7 +168,7 @@ flowchart TB
 
 | 文件 | 职责 |
 |---|---|
-| `Battle.js`（~2400 行） | 战斗主体：构造、`step()`、`on/off` 钩子总线、全部公共 API（伤害/治疗/状态/召唤/推拉/层数…） |
+| `Battle.js` | 战斗主体：构造、`step()`、`on/off` 钩子总线、全部公共 API（伤害/治疗/状态/召唤/推拉/层数…） |
 | `constants.js` | Tick、速度、力度-重量表、元素/爆发表、上限 |
 | `rng.js` | 种子化 mulberry32 PRNG（唯一随机源） |
 | `grid.js` | 网格、瓦片查询、可通行性、官方 SPFA 流场寻路（按目标+版本缓存） |
@@ -228,15 +228,15 @@ content/
 
 ### 3.7 `data/`（生成数据，见 §4.7）
 
-`chess.json`(1.66MB)、`enemies.json`(0.40MB)、`stages.json`(0.26MB)、`effects.json`(0.25MB)、`items.json`(0.17MB)、`garrisons.json`(0.15MB)、`waves.json`(0.14MB)、`tokens.json`(0.13MB)、`choices.json`(0.12MB)、`bonds.json`(0.08MB)、`config.json`(0.06MB)、`bands.json`(0.04MB)、`factions.json`、`bosses.json`、`emotes.json`、`assets.json`、`tuning.json`。
+`chess.json`(2.11MB)、`enemies.json`(0.39MB)、`stages.json`(0.25MB)、`effects.json`(0.24MB)、`items.json`(0.16MB)、`garrisons.json`(0.15MB)、`waves.json`(0.13MB)、`tokens.json`(0.17MB)、`choices.json`(0.12MB)、`bonds.json`(0.08MB)、`config.json`(0.06MB)、`bands.json`(0.03MB)、`factions.json`、`bosses.json`、`emotes.json`、`assets.json`、`tuning.json`。
 
 ### 3.8 `tools/` `scripts/` `test/`
 
-- **`tools/build-data.mjs`（~3250 行）**：唯一生成 `data/*.json`（除 `emotes.json`/`assets.json`）的脚本。
+- **`tools/build-data.mjs`（5,179 行）**：唯一生成 `data/*.json`（除 `emotes.json`/`assets.json`）的脚本。
 - `tools/build-emotes.mjs`、`tools/fetch-assets.mjs` + `tools/assets/**`（下载/瘦身/索引素材）、`tools/vendor.mjs`。
 - `tools/setup.mjs` / `doctor.mjs`、`scripts/launch.mjs` + 各平台启动脚本、`scripts/install-service-windows.ps1`（Windows 计划任务 + 防火墙）。
 - 平衡/基准/调试：`balance.mjs`、`botbench.mjs`、`matchrun.mjs`、`simrun.mjs`、`kit-coverage.mjs`、`record-battle.mjs`、`crop-board-atlas.mjs`。
-- **`test/`**：`node:test`，根目录 11 个套件 + `content/`(31) + `match/`(65) + `sim/`(49) + `render/`(47) + `ui/`(58) + `e2e/`(3)；浏览器/E2E 用例由环境变量 `SP_E2E` / `SP_REAL_E2E` / `RENDER_E2E` 控制，CI 里关闭。
+- **`test/`**：`node:test`，按 `content/`、`match/`、`sim/`、`render/`、`ui/`、`e2e/` 分层；完整清单见 [`TEST-INVENTORY.md`](TEST-INVENTORY.md)，命令见 [`TESTING.md`](TESTING.md)。浏览器/E2E 用例由环境变量 `SP_E2E` / `SP_REAL_E2E` / `RENDER_E2E` 控制，CI 里关闭。
 
 ---
 
@@ -574,7 +574,7 @@ node tools/kit-coverage.mjs --missing
 
 ---
 
-_整理自本仓库 0.2.0 快照。若你据此改动，请同步更新 `docs/DESIGN.md`/`docs/META.md`，并运行 `node --test`——`docs-consistency` 套件会帮你抓住文档与代码的偏差。_
+_整理自本仓库 0.4.0 快照。若你据此改动，请同步更新 `docs/DESIGN.md`/`docs/META.md`，并运行 `npm test`——`docs-consistency` 套件会帮你抓住文档与代码的偏差。_
 
 
 ## 11. 上游 v0.3.1 / v0.3.2 插件栈追平（2026-10-19）

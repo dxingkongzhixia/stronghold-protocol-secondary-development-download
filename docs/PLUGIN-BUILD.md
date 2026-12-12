@@ -53,7 +53,7 @@ memo 永远 miss——而 miss 只意味着「慢」，不会报错。这就是�
 | `SP_PLUGIN_DEBOUNCE_MS` | 可选的合并窗口。**不设或 0（推荐）：变化即构建、构建完即应用**；设大值 = 每次切换固定等这么久 | **不设** |
 
 `room.setPlugins` 的行为：记录待处理集 → 立刻让子进程构建 → 构建完如果仍是最新选择就应用（同一房间同时只跑
-一个构建；更新的点击会在当前构建结束后按最新集再跑一次）。启动或开局前 `_flushPlugins` 会同步应用待处理集。
+一个构建；更新的点击会在当前构建结束后按最新集再跑一次）。启动或开局前 `_buildPendingPlugins` / `applyPlugins` 会应用待处理集。
 
 ## 4. 踩过的坑（症状 → 真因 → 怎么确认 → 修法）
 
@@ -116,7 +116,7 @@ for (const ids of [[], ["faction-yan"], ["faction-yan","faction-rhodes"]]) {
 ## 6. 改这条链路时必须做的验证
 
 1. **产物字节不变**：同一组插件，改动前后 `contentSetFiles(set)` 的每个 `sha256` 必须一致（`cs` 只在
-   `shared/**` 变化时才会变，因为代码本身进内容标识）。
+   `shared/**` 变化，或**玩法数据**变化时才会变；只改构建链不应改变 `cs`）。
 2. **`npm test` 全绿**，并且新文件已经 `git add`（否则第 4 节第 6 条）。
 3. **本地起一份**，开插件房连开 3–4 个插件：`/admin/api/state` 的 `contentSets` 应看到 `memoHits`/`cacheHits`
    增长、`lastBuildMs` 在几百毫秒内，`ps` 里能看到 `contentBuilderChild`。

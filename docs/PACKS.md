@@ -37,7 +37,7 @@ data/i18n/<code>.json                   (+ its game texts, when present)
 
 The single file is the quickest way for a translator (one file, the format English has always had, and how English
 ships); the folder is the layout every pack type shares — a pack distributed as one folder with its own readme and
-licence. A language can come either way — or as a lang plugin, `plugins/<id>/plugin.json` with `"manifest": 2,
+licence. A language can come either way — or as a manifest-3 lang plugin, `plugins/<id>/plugin.json` with `modules: [{ "kind": "lang" }]`
 "class": "lang"` and the same fields (PLUGINS.md §7); the menu does not tell them apart.
 
 The id of a folder pack is its folder name; the id of a single-file language pack is its language code. Ids are

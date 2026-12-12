@@ -239,7 +239,7 @@ exists) gets no section rather than an empty grid.
 | `public/js/ui/gameLogic/settings.js` | `DEFAULT_SETTINGS`, `sanitizeSettings` | `otherSkins: true` |
 | `public/js/ui/fieldHost.js` | mount, store subscription, `OPTIONAL` | `view.setMe` and `view.setSkins` adopt and follow local identity / public seat choices; unmount removes the subscription |
 | `public/css/screens/loadout.css` | end | `.lo-skins` / `.lo-skin*` tiles, `.lo-skin-preview` |
-| `public/i18n/*.json` | — | the strings above, in every pack (`node tools/i18n.mjs check --all --strict`) |
+| `public/i18n/*.json` | — | the strings above, in the English pack (`node tools/i18n.mjs check en --strict`); ja/ko/zh-TW still have missing msgids |
 
 ## Invariants
 
@@ -248,8 +248,7 @@ exists) gets no section rather than an empty grid.
 - **No `server/sim/` rule.** The sim carries `skin` as opaque data (`Unit.skin` → `unitInfo().skin`); no rule reads it
   (`server/sim/units.js` stores it, `battle/players.js` copies it onto the ally, `snapshot.js` publishes it). The same
   seeded battle run with and without a skin returns the same `Battle.result()` (`test/skins.test.js`), and
-  `test/golden/*.json` is unchanged. `skin` is listed with the sim fields in `docs/design/engine.md` §5.2 and
-  `docs/SIM.md` §2 as display-only.
+  `test/golden/*.json` is unchanged. `skin` is display-only; it is **not** part of the sim `Unit` contract (`docs/design/engine.md` §5.2 / `docs/SIM.md` §2).
 - **No `data/` write.** Nothing in this feature writes a data file; the catalogue is `skins/catalogue.json` and the
   art is served from `skins/sets/` under `/skins/sets/…`. A cosmetic plugin's own files still come from `/p/…`.
 - **No game art in git.** `skins/catalogue.json` (names / groups / paths) is tracked; `skins/sets/` is ignored and
@@ -266,12 +265,11 @@ exists) gets no section rather than an empty grid.
   edit and the `room.skins` payload the sync prepares. The limit has to be honoured there because an over-long map is not
   trimmed entry by entry on the server: `isSkinSelection` refuses the WHOLE message (BAD_MSG), so nothing would be stored
   and the sync would sit in `error` (public/js/ui/loadoutSync.js `installPrefSync`) instead of saving the rest.
-- **A tile never outgrows the panel it sits in.** `.lo-skins` is `repeat(5, minmax(0, 1fr))` (three columns below 900 px,
+- **A tile never outgrows the panel it sits in.** `.lo-skins` is `repeat(5, minmax(0, 1fr))` (`.diy-pick__list` is the one with the 900 px rule,
   where the detail panel is a whole phone width — or a narrow window — and tall enough for the 1:2 box), so a tile is a
   share of the detail panel and its size never moves with how many skins an operator has. The tile draws the appearance's
   1:2 portrait, and on a panel too short for that box it draws the same appearance's 1:1 `avatar` instead —
-  `@media (max-width: 1000px) and (max-height: 520px)` at the end of the picker's block in
-  `public/css/screens/loadout.css`. That query is a phone in landscape: its detail panel is 193–263 px tall (measured
+  `@media (max-height: 560px) and (max-aspect-ratio: 3/2)` in `public/css/screens/loadout-deck.css`. That query is a phone in landscape: its detail panel is 193–263 px tall (measured
   740×360 … 932×430) while the 1:2 tile is 264–379 px there, which made 皮肤 the ONE section of that panel a phone could
   not see whole (潜能与练度 / 技能 / 局内数值 / 模组 are 135–163 px in the same panel). Both images of a tile are in the DOM
   (`public/js/ui/skinPicker.js`, `availableSkins().avatar`) and CSS alone decides, so no resize listener and no re-render;
@@ -335,8 +333,8 @@ model — the room looks like it "ignores the global skin setting", and so does 
 
 ```bash
 node tools/skins.mjs check
-# [skins] catalogue: 3 set(s) [...], 175 operator(s), 277 skin(s) (257 wear-able, 20 art-only)
-# [skins] art: 2358 file(s) under /skins/, 2358 present, 0 missing
+# [skins] catalogue: 3 set(s) [...], 175 operator(s), 349 skin(s) (329 wear-able, 20 art-only)
+# [skins] art: 2616 file(s) under /skins/, 2616 present, 0 missing
 ```
 
 `check` exits 1 and names the first missing files, or reports skins that have a model but **no clip roles**:

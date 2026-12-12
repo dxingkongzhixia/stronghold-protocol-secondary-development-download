@@ -2,9 +2,9 @@
 
 <!-- doc: role=spec status=current -->
 
-给插件作者。这里只描述数据，不执行任何插件代码。编译器是 `server/sim/content/dsl/compile.js` 的 `compileDsl(spec, { bb, chess, def })`，返回的东西和官方 kit 函数返回的 Kit 相同。备战效果走 `server/match/dslMeta.js`。词表的机器可读副本是 `schemas/dsl.schema.json`。设计记录在 DESIGN §32.7。
+给插件作者。这里只描述数据，不执行任何插件代码。编译器是 `server/sim/content/dsl/compile.js` 的 `compileDsl(spec, { bb, chess, def, pluginId })`（`pluginId` 也可由 `def.raw.pluginId` 提供），返回的东西和官方 kit 函数返回的 Kit 相同。备战效果走 `server/match/dslMeta.js`。词表的机器可读副本是 `schemas/dsl.schema.json`。设计记录在 DESIGN §32.7。
 
-原版对局不读这些文件。`kitOf` 何时根据干员数据里的 `dsl` 字段调用编译器，由数据插件那一部分接入；在那之前，测试把编译结果放进 `makeBattle({ kits })`。
+原版对局不读这些文件。`kitOf` 已按干员数据里的 `def.raw.dsl` 调用编译器（`server/sim/content/index.js`）；数据来源仍由数据插件那一层决定。
 
 ## 1. 一份规格长什么样
 
@@ -14,11 +14,11 @@
   "budget": 8000,
   "skill": { "kind": "duration", "mods": { "atkPct": { "bb": "atk" } } },
   "talents": [ { "when": "battleStart", "do": [ { "dp": { "amount": 1, "fx": false } } ] } ],
-  "meta": { "key": "effect:dsl-my-plugin", "on": [ { "when": "income", "if": { "round": 3 }, "do": [ { "funds": { "amount": 15, "setIncome": true } } ] } ] } }
+  "meta": { "key": "effect:my-plugin:income", "on": [ { "when": "income", "if": { "round": 3 }, "do": [ { "funds": { "amount": 15, "setIncome": true } } ] } ] } }
 ```
 
 - `dsl` 只能是 `1`。
-- `pluginId` 是 1–64 位字母、数字、下划线或连字符。不写时按 `dsl` 计预算。
+- `pluginId` 是 1–64 位字母、数字、下划线或连字符。省略时使用宿主插件的 id 与预算槽（没有共享的 `dsl` 槽）。
 - `budget` 可省略。[ASSUMED] 省略时每场战斗、每个插件 8000 次动作。写了就必须是 1 到 10000000 的整数。
 - `skill` 是当前选中的默认技能。`skills` 按技能 id 再给别的技能。持续、技力、初始技力省略时沿用干员数据；弹药省略会被引擎当成 0，所以弹药技能必须写 `ammo`。`kind` 不要省，省了引擎会当成瞬发。
 - 技能回调写在 `on` 里：`start` / `end` / `hit` / `attack` / `tick`。`on.start` 在引擎发出 `skillStart` 之前运行，不要再写一条 `skillStart` 天赋去做同一件事。
@@ -102,7 +102,7 @@
 
 ## 6. 备战
 
-`meta.on` 的每一条：`when` 是 `roundStart`、`income`、`buy`、`sell`、`refresh`、`merge`、`levelUp`、`battleResult` 之一，`do` 里是 `funds`、`layers`、`gainItem`。`meta.key` 必须是 MetaRegistry 的注册键，例如 `band:band_lmlee` 或 `effect:dsl-my-plugin`。
+`meta.on` 的每一条：`when` 是 `roundStart`、`income`、`buy`、`sell`、`refresh`、`merge`、`levelUp`、`battleResult` 之一，`do` 里是 `funds`、`layers`、`gainItem`。`meta.key` 必须是 `effect:<插件 id>:<本地名>`（例如 `effect:my-plugin:income`）；`band:` 等其他注册键不接受。
 
 `funds` 默认调用 `addFunds`。[ASSUMED] `setIncome: true` 改为直接写这次收入事件的 `ev.income`（截成整数，最小是 0），条件不成立时不动原来的数。这是「某一回合的收入等于某个数」的写法，包括写成 0。`layers` 调用 `addLayers`，`gainItem` 调用 `grantItem`。
 

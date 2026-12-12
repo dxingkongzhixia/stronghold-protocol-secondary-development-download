@@ -33,7 +33,7 @@
 |---|---|---|
 | 目标与人数 | 1–4 人合作塔防，守住目标生命；没有 PvP | [`PLAYING.md`](PLAYING.md)、[`design/overview.md`](design/overview.md) |
 | 一局流程 | 确认信息 → 策略轮选 → 休整 / 作战循环 → 结算；险境及以上满足条件进入隐秘核心 | [`META.md`](META.md)、[`design/match.md`](design/match.md) |
-| 回合 | 常规 14 回合；隐藏回合条件见模式配置 | [`META.md`](META.md) §回合、`data/config.json` |
+| 回合 | 常规 14 回合；隐藏回合条件见模式配置 | [`META.md`](META.md) §1、`data/config.json` |
 | 难度 | 标准 / 险境 / 绝境 / 终极；独立模拟与同盟模拟 | [`PLAYING.md`](PLAYING.md)、[`BALANCE.md`](BALANCE.md) |
 | 经济 | 每回合收入、利息 / 资金、商店刷新与升级、冻结 | [`META.md`](META.md)、[`design/match.md`](design/match.md) |
 | 商店 / 调度中心 | 按等级刷新干员；升级、冻结、出售、合并 | [`META.md`](META.md)、[`design/match.md`](design/match.md) |
@@ -41,7 +41,7 @@
 | 策略（band） | 开局轮选；每个策略有初始生命、专属效果、团队 / 个人授予 | [`design/match.md`](design/match.md)、`data/bands.json` |
 | 部署 / 朝向 | 休整期从整备区拖到棋盘；方向轮盘选朝向；高台 / 地面限制 | [`design/geometry-time.md`](design/geometry-time.md)、[`PLAYING.md`](PLAYING.md) |
 | 战斗 | 自动作战；技能按官方策略自动释放；元素损伤 / 爆发；召唤物手动摆放 | [`SIM.md`](SIM.md)、[`design/engine.md`](design/engine.md) |
-| 阻挡 / 位移 | 接触半径阻挡；推开 / 拉拽按力度与重量；近地悬浮 | [`SIM.md`](SIM.md) §阻挡、§位移 |
+| 阻挡 / 位移 | 接触半径阻挡；推开 / 拉拽按力度与重量；近地悬浮 | [`SIM.md`](SIM.md) §2（阻挡）、§3（位移） |
 | 敌人 / Boss | 普通波次、Boss 轮、隐藏 Boss、共享 Boss 血量 | [`META.md`](META.md)、[`design/match.md`](design/match.md) |
 | 结算 / 称号 | 目标生命、击杀、伤害、晋升、资金等称号 | [`META.md`](META.md)、[`PLAYING.md`](PLAYING.md) |
 | 断线 / 重连 | 同盟 10 分钟内、独立 24 小时内可回座 | [`META.md`](META.md)、[`design/network.md`](design/network.md) |
@@ -72,7 +72,7 @@
 
 | 文档 | 内容 |
 |---|---|
-| [`DESIGN.md`](DESIGN.md) | 全局章节索引；§0–§49 的编号永久不变 |
+| [`DESIGN.md`](DESIGN.md) | 全局章节索引；§0–§50 的编号永久不变 |
 | [`design/overview.md`](design/overview.md) | 范围、技术栈、仓库布局、质量门槛 |
 | [`design/geometry-time.md`](design/geometry-time.md) | 坐标、战场、几何、时间模型 |
 | [`design/match.md`](design/match.md) | 对局状态机、玩家状态、盟约、休整期效果、波次、AI、编队 |
@@ -100,7 +100,7 @@
 | [`history/`](history/) | 每个版本改了什么规则、证据与 QA |
 | [`research/00-INDEX.md`](research/00-INDEX.md) | 官方数据研究索引（可读 + JSON） |
 | [`UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) | 主线合并**历史**日志、never-merge 清单（2026-11-07 起主线仅参考） |
-| [`MATCHMAKING.md`](MATCHMAKING.md) | 我们自己的机制决策记录（§0–§49） |
+| [`MATCHMAKING.md`](MATCHMAKING.md) | 我们自己的机制决策记录（§0–§50） |
 | `CHANGELOG.md` | 玩家可见的版本记录 |
 
 ---
@@ -113,7 +113,7 @@
 | 这一局有几个回合、什么时候进 Boss 轮 | [`META.md`](META.md)、[`design/match.md`](design/match.md) |
 | 收入 / 利息 / 升级 / 刷新价格 | [`META.md`](META.md)、`data/config.json` |
 | 某个干员的技能 / 天赋怎么算 | [`SIM.md`](SIM.md)、`server/sim/content/kits/` |
-| 伤害类型、元素、爆发、限伤 | [`SIM.md`](SIM.md) §伤害、`server/sim/damage.js` |
+| 伤害类型、元素、爆发、限伤 | [`SIM.md`](SIM.md) §4、`server/sim/damage.js` |
 | 阻挡、位移、飞行、近地悬浮 | [`SIM.md`](SIM.md)、[`design/geometry-time.md`](design/geometry-time.md) |
 | 盟约层数、上限、激活条件 | [`design/match.md`](design/match.md)、`data/bonds.json` |
 | 某个策略（band）的效果 | `data/bands.json`、对应插件 / 策略文档 |

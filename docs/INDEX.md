@@ -18,7 +18,7 @@
 | [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) | AI workflow — how we change, merge, commit and deploy this fork | ops | current |
 | [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) | ARCHITECTURE.md — a map of the code | reference | current |
 | [`docs/ASSETS.md`](ASSETS.md) | Assets: sources, layout, manifest, credits | reference | current |
-| [`docs/BALANCE.md`](BALANCE.md) | BALANCE.md — difficulty model and measurement (official numbers, no custom tuning) | reference | current |
+| [`docs/BALANCE.md`](BALANCE.md) | BALANCE.md — difficulty model and measurement (official base numbers + our boost layer) | reference | current |
 | [`docs/BOND-BOLIVAR.md`](BOND-BOLIVAR.md) | 玻利瓦尔国家盟约（v0.3 / Keel N 系列） | reference | current |
 | [`docs/BOT-STRATEGIES.md`](BOT-STRATEGIES.md) | Bot 策略（注册表、内置策略、每座位覆盖） | reference | current |
 | [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) | 内容制作手册：盟约 / 策略 / 悬赏敌人 / 干员 | reference | current |

@@ -25,7 +25,7 @@ Hub 的来源是 owner 的特殊 0.3.0 分支（Hub UI `b2bd17af` / Stardust-min
 <script src="/ui-config.js"></script>
 ```
 
-`server/index.js` 直接返回一个 `no-store` 的小脚本：
+`server/http/routes/special.js` 返回一个 `no-store` 的小脚本：
 
 ```js
 window.__SP_UI__ = { "main": "hub" };   // 或 "classic"
@@ -67,7 +67,7 @@ https://<host>/?ui=classic
 | 文件 | 作用 |
 |---|---|
 | `server/uiMode.js` | 读写 `var/ui.json`、校验模式、生成 `/ui-config.js` |
-| `server/index.js` | `/ui-config.js` 路由、`/admin/api/ui` |
+| `server/http/routes/special.js` · `server/http/routes/admin.js` | `/ui-config.js` 路由、`/admin/api/ui` |
 | `server/admin.js` | 后台「界面」页与保存按钮 |
 | `public/js/ui/uiMode.js` | 客户端选择：`?ui=` 预览 + 服务器默认 |
 | `public/js/screens/hub/lobby.js` | Hub 大厅、协议选择页、野排队列条 |

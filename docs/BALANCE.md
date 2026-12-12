@@ -1,4 +1,4 @@
-# BALANCE.md — difficulty model and measurement (official numbers, no custom tuning)
+# BALANCE.md — difficulty model and measurement (official base numbers + our boost layer)
 
 <!-- doc: role=reference status=current -->
 
@@ -6,9 +6,9 @@ Owner: match / balance. Tools: `tools/balance.mjs` (competent-board model — no
 `tools/matchrun.mjs` (bot matches). Tests: `test/match/balance.test.js`, `test/match/waves-official.test.js`,
 `test/match/waves.test.js`, `test/sim/pathing.test.js`.
 
-> **Navigation.** §1 Method · §2 What the numbers were checked against · §3 Measurement per round · §4 The tuning (removed) · §5 Bots · §6 Match follow-ups · §7 Official limits (999 layers, 限伤 300000). See also [`docs/QUERY-INDEX.md`](QUERY-INDEX.md).
+> **Navigation.** §1 Method · §2 What the numbers were checked against · §3 Measurement per round · §4 Legacy tuning (removed) · §5 Bots · §6 Match follow-ups · §7 Official limits (999 layers, 限伤 300000) · §8 Our boost layer. See also [`docs/QUERY-INDEX.md`](QUERY-INDEX.md).
 
-**Every enemy number is the official one; the custom balance layer was removed** (user request: rules, numbers, enemy
+**Enemy and leader base numbers are the official ones; `data/tuning.json` adds our deliberate boost layer (§8)** (user request: rules, numbers, enemy
 kinds / counts and routes must follow the official game; research 08 §6–§7, DESIGN §14 corrections):
 
 * waves = the client's `RandomEnemyGenerater` (research 08 §2): a 15-slot type schedule per match (3 types × 3 slots +
@@ -41,8 +41,8 @@ kinds / counts and routes must follow the official game; research 08 §6–§7, 
   action (research 08 §5);
 * routes = the official 4-direction flow field with crates at cost 1000 (research 08 §3), act1 m02 without crates.
 
-**Removed:** every `enemyHpMul` / `enemyAtkMul` / `enemySpeedMul` / `bossHpMul` of `data/tuning.json` (it now holds only
-the `titles.comment_3` rule) and the `flyPlaceholders` knob. `gamedata.js` ignores those keys if an old file carries them.
+**Removed:** every `enemyHpMul` / `enemyAtkMul` / `enemySpeedMul` / `bossHpMul`; `data/tuning.json` now holds the `boost`
+layer (§8) and the `titles` rules. The `flyPlaceholders` knob is gone too. `gamedata.js` ignores those keys if an old file carries them.
 
 **Measured with the official numbers** (`node tools/balance.mjs --mode all --difficulty ALL --tuning off`, 2026-09-28):
 average capped leaks per board and round R1–R13 (solo 标准 R1–R8) of the competent board of §1.1 —
@@ -126,7 +126,7 @@ the preview being read by a human in 90 s, and losing LP early (fewer rounds to 
 | Faction mixing | was: every round a ground entry + a FLY entry | **official: one entry per round from a 15-slot type schedule** |
 | `MOVE_SCALE` 0.5 | every level's `moveMultiplier` 0.5 (05 §2.2) | kept |
 | **Combat time limit unit** | `maxPlayTime` read as game seconds [ASSUMED] | **wrong — real seconds; fixed** (§2.1) |
-| Boss pool | bloodPoint DATA = the current game data (activity_table act2autochess bossInfoDict; the local cache equals upstream ArknightsGameData master, checked 2026-10-01). PRTS 盟约记录's leader table is the older 11月18日 revision: it matches 常规 and most of 险境, but differs for 铳 险境 (450 000 vs 400 000) and 胄 / 铳 / 萨米 绝境 (1 600 000 / 870 000 / 1 800 000 vs 1 800 000 / 800 000 / 2 000 000), and has no 终极 column or 卢西恩 row; one pool for every field ("所有人将一起对敌方领袖造成伤害"); "敌方领袖的总生命值不变" = the mirrored copies of a pair field share it (notice 5114) | **co-op = bloodPoint whatever the alive count**; × alive / 4 is a config switch (`aliveScaling`, off: 巴哈姆特 12294 "聯機隊友…變少，最後boss血條也會變少" is one community note without a proportion, awaiting the user's recall); solo ×0.25 kept [ASSUMED]; the solo 标准 ×0.6 removed |
+| Boss pool | bloodPoint DATA = the current game data (activity_table act2autochess bossInfoDict; the local cache equals upstream ArknightsGameData master, checked 2026-10-01). PRTS 盟约记录's leader table is the older 11月18日 revision: it matches 常规 and most of 险境, but differs for 铳 险境 (450 000 vs 400 000) and 胄 / 铳 / 萨米 绝境 (1 600 000 / 870 000 / 1 800 000 vs 1 800 000 / 800 000 / 2 000 000), and has no 终极 column or 卢西恩 row; one pool for every field ("所有人将一起对敌方领袖造成伤害"); "敌方领袖的总生命值不变" = the mirrored copies of a pair field share it (notice 5114) | **co-op = bloodPoint × the players alive at the start** (`perPlayer: true`, owner 2026-10-06); the old fixed pool and the `aliveScaling` switch are off; **solo = bloodPoint ×1**; the old solo ×0.25 / 标准 ×0.6 are gone |
 | Leader parts / 胄 drones / same-named debuffs / 坚守 thorns | PRTS 碎铳之簧, “斩胄之剑”, “破胄之锤” "受到伤害时令…受到等量的无来源生命流失"; PRTS 假想敌：胄 "该妖怪死亡时令假想敌：胄受到最大生命值2%的真实伤害" (which max HP: [ASSUMED]); PRTS 作战机制 同名buff默认只表现出一个, 巴哈姆特 12316 "共享型buff會跟對面搶"; 坚守 "伤害来源受到(850+10×L)点法术伤害" | **parts 1:1 (was ½, 剑/锤 only grounded); drone 2 % of the pool (unchanged; the unit-HP reading was tried and reverted); 奥术 / 灵知 坚冰 / 莱恩哈特 & 缄默德克萨斯 RES cut: one instance per target (was one per player / copy); thorns credited to the member (was to nobody)** — 2026-10-01, DESIGN §20.10 |
 | Bonus stacking | was: each bond / strategy / item / 机变 / 特质 "+X%" its own ×(1 + x) (research 02 §2.1) | **official 直接乘算: summed with each other and with skill "+X%"** (PRTS 盟约记录 "…属性加成均为直接乘算", 游戏数据基础 D_t = Σtᵢ); 2026-10-01, DESIGN §20.10 |
 | Solo bounties ×0.7 | 上半 11/18 note = the global solo base | **removed** (already in enemyScale) |

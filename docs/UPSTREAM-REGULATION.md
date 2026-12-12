@@ -10,7 +10,7 @@
 ## 0.0 2026-11-20 进度摘要（先看这里）
 
 - **已完成**：10 张规程战场、规程 roster / 装备 / 商店 / band / bond / 模式数据；18 名新增干员的模型/头像/立绘；
-  官方 prefab 索引 5564 与 172 张贴图；规程 fx 映射；规程 boss（械/冲击之械/量变之械/茧/淤困之茧/鳍/矩兽/后兽/古雕伥/亢角兽）
+  官方 prefab 索引 5516 与 172 张贴图；规程 fx 映射；规程 boss（械/冲击之械/量变之械/茧/淤困之茧/鳍/矩兽/后兽/古雕伥/亢角兽）
   与新增小怪、15 名干员的机制已按 PRTS 逐条核对并修正（2026-11-20，详见
   [`HANDOFF-2026-11-19.md`](archive/HANDOFF-2026-11-19.md) §7）；MAP09 隐匿地块官方 FX；`{showtag_value_N}` 动态数字。
 - **未完成 / 延后**：后兽【返璞】的 `dyjsww_summon` 分支内容；恶尘源石虫的活性源石风暴/污染控制器；冲击之械砸地
@@ -62,18 +62,18 @@ owner 2026-11-15 明确：这不是“尽量兼容”，而是本 fork 的基本
 
 | 项 | 官方 | 数据/代码落点 |
 |---|---|---|
-| 模式 | 入门 `AC-TR-1`、标准 `AC-MP-1`、险境 `AC-MP-2`、绝境 `AC-MP-3`、终极 `AC-MP-4`、极速 `AC-TB-1`、规程等级 `AC-SP-1…20` | `config.modes`（25 条；`mode_single_1..20` 的 difficulty 依次 FUNNY/HARD/ABYSS…，以数据为准） |
+| 模式 | 入门 `AC-TR-1`、标准 `AC-MP-1`、险境 `AC-MP-2`、绝境 `AC-MP-3`、终极 `AC-MP-4`、极速 `AC-TB-1`、规程等级 `AC-SP-1…20` | `config.modes`（26 条；`mode_single_1..20` 的 difficulty 依次 FUNNY/HARD/ABYSS…，以数据为准） |
 | 轮次 | 标准 14 回合；极速 9 回合；第 14 回合最终领袖，第 15 回合隐秘核心（条件触发） | `config.modes[*].rounds / lastRound / bossRound / hiddenRound` |
 | 难度 | 标准 100 %/+8、险境 120 %/+13、绝境 135 %/+19、终极 150 %/+20；认证效率与解锁链 | `config.modes[*].enemyScale / unlockText` |
 | 战场 | 10 张（PRTS #01–#06、#09–#12；数据 `m01..m06,m09..m12`），每张 3 个 sub-level | `stages.json`（12 条含非战场条目）、本地关卡 prefab |
 | 干员 | 6 阶名单；本季 155 个商店棋子（310 条含精锐），其中 37 个有 kit、10 个自选位无 kit | `chess.json` / `kits/ops/*` |
-| 自选 | Ⅴ/Ⅵ 阶各 0–2（至多 4）；联合在开局选；核心盟约被禁则该干员不可选 | `config.diyBringLimits`、`backups.json` |
-| 核心盟约 | 个人模拟把核心盟约分两组，选一组；未选一组的干员离场；联合禁用半数核心 | `config.version.rules.bondDraw: 'regulation'`、`profile.config.bans` |
+| 自选 | Ⅴ/Ⅵ 阶各 0–2（至多 4）；联合在开局选；核心盟约被禁则该干员不可选 | `server/match/match/phases.js` 的 `CUSTOM_CHECK`（≤2/阶）、`backups.json` |
+| 核心盟约 | 个人模拟把核心盟约分两组，选一组；未选一组的干员离场；联合禁用半数核心 | `config.version.family === 'regulation'`、`config.bans` |
 | 盟约 | 26（含 5 组核心 + 通用） | `bonds.json` |
-| 策略 | 61，含**主动策略（指令：点击/拖放、每回合次数/资金/冷却）**与**变换策略** | `bands.json`、`bands/commands.js` |
-| 装备 | 116；独立 5 格装备区（`equipHand`）；容量按 `equipSlotNum`（Ironhide 4/6） | `items.json`、`shared/itemRules.js` |
+| 策略 | 61，含**主动策略（指令：点击/拖放、每回合次数/资金/冷却）**与**变换策略** | `bands.json`、`server/sim/content/bands/{meta,battle,marks}.js` |
+| 装备 | 116；独立 5 格装备区（`equipHand`）；容量按 `equipSlotNum`（Ironhide 4/6） | `items.json`、`shared/plugins/rules.js`、`gamedata.equipSlotsOf` |
 | 机变 | 9 张表（个人 3 选 1；联合 4 人轮流 6 选，各自 16 s，首位 +14 s） | `choices.json`、`tools/versions/tables/*` |
-| 敌人 | 15 个 archetype（SP19、SP20–SP25、SP27–SP29、SP31–SP33）、77 个模型 | `enemies.json`、`data/assets.json`、本地 Spine |
+| 敌人 | 15 个 archetype（SP19–SP33）、77 个模型 | `enemies.json`、`data/assets.json`、本地 Spine |
 | 音乐 | *Kernel Overflow*、*Restore*、*BOSSEns Inexorabile*、*BOSSSystematic Violation* | `audio` 版本音乐（§4 缺口） |
 | 主题 | 终端主题「规程」+ 界面主题包 | `ui_zone_home_theme_act3autochess.ab`、`shared/uiTheme.js` |
 | 隐秘核心 | 规程等级 5+/险境+，通过第 14 回合且满足条件进入；不影响通关判定 | `config.hiddenCore`、`regulation-bosses.js` |
@@ -189,7 +189,7 @@ owner 2026-11-15 明确：这不是“尽量兼容”，而是本 fork 的基本
 - **装备区（2026-11-18，方案 A）**：5 格装备区按官方放在 row 8、cols 4–8 的 `tile_acbag` 上，但改由棋盘渲染：`render/app.js` 的 `setPrep` 接受 `equip`（`m.private.equipHand`）并按 temp 行几何画在 row 8 的 5 个格子上（`temp` 队列的棋子只占装备空出的格子），空槽由 `ui/equipRow.js` 的 `EquipRow` 画虚框；点装备弹 `EquipPicker`（选择干员 → `g.equip`）。`m.private.equipHand` 里的道具同时进入 `placementContext`（按 temp 槽位索引），所以也能像盟约一样直接拖到干员身上装备。道具图标先查 `data/assets.json` 的 `items`，没有则回退本地客户端清单 `item/<iconId>`（`data/local-assets.json`），3 期独有装备才有图。`ui/equipArea.js` 悬浮层已删除；盟约不传 `equip`，temp 行行为不变。服务端数据层（`equipHand`、`area:'equip'`）未改。
 - **场景（2026-11-18，历史记录；2026-11-25 起被下方原生子场景取代）**：当时按「本机没有官方客户端 AB 与 `tools/local-extract/.venv-extract`」处理，所以 10 张 act3 场景改用主线仓库已提交的 `scene.json` / `scene.bin`（9 张的 `lm0.png` 与主线逐字节相同，故保留本仓库的 lossless WebP；m12 的光照图随场景一起替换并按 lossless 重编），`data/local-assets.committed.json` 重新生成。**2026-11-18 复核：这个前提是错的** —— 客户端在 `D:\本地网络游戏中心\B站鹰角启动器\Arknights bilibili\games\Arknights\Arknights_Data\StreamingAssets\AB\Windows`（13,598 个 bundle，`scenes/` 4,975 个文件），`.venv-extract` 也在；`--only scene` 可以全量重抽复核（另见 §4 待办里客户端 AB 不含 gamedata 的说明）。`tools/local-extract/regulation_scenes.py` 里为“棋盘外侧栏”加的逻辑（`SIDE_PEN` / `SIDE_PEN_DX` / `SIDE_PEN_RECT` / `SIDE_PEN_DZ` / `_in_side_pen` / `_overlaps_pen` / `_boss_pen_row` 及其分支）已删除，之后有客户端时可全量重抽复核。
 - **动画**：版本专属干员的 Spine 来自本地客户端 `spine/char/<id>/<face>`，`data/assets.json` 没有它们的 charpack 角色表。`shared/animRoles.js`（原 `tools/assets/anim-roles.mjs`，纯函数，浏览器与工具共用）在骨架解析后按真实 clip 名解析 idle / attack / 每个技能槽 / die，`render/spineRoles.js` 从 EventTimeline 的 `OnAttack` 事件取命中帧；本地模型的技能攻击读 charpack mode 的 `attack.animKey`（`skillAttack.js` 的 `localModel`），空 key 按官方攻击动画器显示普通攻击。
-- **特效**：`node tools/local-extract/extract.py --only fx --fx-units <ids>` 只爬这些单位的 charpack，并把它们引用的特效/投射物/技能合并进已有 fx 索引（不动其它单位）；`fx.py game_data` 现在合并 `data/versions/<slug>/{chess,backups,enemies,tokens}.json` 与各 `.cache/gamedata*/excel`，版本干员的技能和天赋 prefab 才能被找到。40 个 3 期干员的攻击/技能特效因此进入 `public/assets/local/fx/**` 与 `data/local-fx.json`。
+- **特效**：`python tools/local-extract/extract.py --only fx --fx-units <ids>`（Windows：`.venv-extract\Scripts\python.exe`） 只爬这些单位的 charpack，并把它们引用的特效/投射物/技能合并进已有 fx 索引（不动其它单位）；`fx.py game_data` 现在合并 `data/versions/<slug>/{chess,backups,enemies,tokens}.json` 与各 `.cache/gamedata*/excel`，版本干员的技能和天赋 prefab 才能被找到。40 个 3 期干员的攻击/技能特效因此进入 `public/assets/local/fx/**` 与 `data/local-fx.json`。
 - **隔离**：以上全部是版本数据或本地客户端素材的增量；默认盟约的 `data/assets.json`、golden 与 act1/act2 场景保持原样。
 
 ### 规程原生 36×55 多区域地图与场景（2026-11-25）
@@ -217,7 +217,7 @@ owner 2026-11-24 的决定：规程直接采用 wsxy-source 的原生 36×55 多
 - **数据**：16 个文件由 `build-data.mjs --version act3autochess@V3_1_1` 生成（chess / bonds 26 / bands 61 / enemies / stages / waves …）。12-02 的官方数据把 h07_08 / h08_04 的 `enemy_10196_ubba_2` 换成了 `enemy_1111_ucommd_2`（含 `maxHp: 24000` 的波次 override）；本版本用下面的专属原生波次输入保留新 spawn，因此两条模板不再丢敌人。可见非 DIY 干员期望值按版本区分（V3_1_1 = 142）。
 - **原生地图 / 波次**：V3_1_1 的 profile 新增 `native: 'act3-native-v3_1_1'`，`build-data.mjs` 在规程版本下优先读取该目录的 `stages.json` / `waves.json`（未指定时仍是共享的 `act3-native`）。相对于共享的 V3_1 时代输入，2026-12-02 的差异是：4 张模板的 `enemy_10196_ubba_2` → `enemy_1111_ucommd_2`；10 张模板的巡逻路线（`enemy_9017_achunt(_2)` / `enemy_9037_aceel(_2)` / `enemy_2124_dyjsfg`）缩短，其中两处补 `rangeRadius: 0.8` 的 override；50 张模板的 `bgm` 改为官方新值；`m09` / `m12` 的 `weight` 50 → 10。共享 `act3-native` 不改，V3_1 完全隔离。
 - **联网核对（2026-12-03）**：gamedata pin `9a712102` 的 HEAD 日期 / 客户端版本 / 数据版本与 profile 一致；主线 `dev@7adea300b` 的 section、pin 相同；`ver-caledo.js` / `ver-bdhkgt.js` 与主线 **git blob sha 完全相同**；构建规模与主线一致（chess 312 / 可见 284、enemies 342 同 id 集、stages 12、bonds 26、bands 61、backups 3、waves 50）；新干员与既有干员的数值差异方式与现有 V3_1 相同，属于本树的既有口径，不是 V3_1_1 引入。
-- **内容**：新干员 镜匠 `char_4169_caledo`（tier1 本源铁卫）、截云 `char_4078_bdhkgt`（tier2 炮手）、诗怀雅 `char_308_swire`（tier3 教官）与 DIY 6★ 莫菲丝 `char_4152_morphs`；敌人 `enemy_1111_ucommd_2` / `enemy_1401_pogpro_2`。镜匠 / 截云的版本套件移植自上游（`ver-caledo.js` / `ver-bdhkgt.js`）；莫菲丝的 `op-morphs.js` **暂缓**——它依赖本树尚未合并的 0.3.2 结算 API（`isHpLoss` / `reserveTransfer`），所以莫菲丝不进 DIY 池（美术已抽，等 API 合并后再接）。
+- **内容**：新干员 镜匠 `char_4169_caledo`（tier1 本源铁卫）、截云 `char_4078_bdhkgt`（tier2 炮手）、诗怀雅 `char_308_swire`（tier3 教官）与 DIY 6★ 莫菲丝 `char_4152_morphs`；敌人 `enemy_1111_ucommd_2` / `enemy_1401_pogpro_2`。镜匠 / 截云的版本套件移植自上游（`ver-caledo.js` / `ver-bdhkgt.js`）；莫菲丝的 `ver-morphs.js` 已完成并进入 V3_1_1 的 `diy.ownedPool`；美术已抽。
 - **素材**：本地客户端已更新到 `26-11-22` + 热更 `26-11-27`，2.8 的 bundle 变成 hash 后缀名（`char_x.<6hex>.ab`）。`extract.py --only plugin-art --char-art …` 抽了镜匠 / 截云 / 莫菲丝的头像、立绘、Front/Back Spine；`--only spine/enemy` / `--only enemy/icon` 抽了两个新敌人（图标 pack 用 glob 匹配 hash 名）；7 个新技能图标从 `spritepack/skill_icons_*.ab` 按 `skill_icon_` 前缀剥离后写入 `skill/<id>/<id>.png`。`data/local-assets.committed.json` 由 `committed-manifest.mjs` 重生成（802 组），gaps 审计两个版本均为 0。
 - **golden**：`test/golden/act3autochess-v3_1_1/`（roster 102 / bonds 52 / fields 34 / matches 21 / standins 13 / diy 82），已按 12-02 的新 spawn / 路线 / weight 重算。
 - **状态**：数据、golden、套件、素材、i18n 已完成；**尚未上线**（部署会新增一个官方版本入口与大包美术，需 owner 决定）。
@@ -234,8 +234,8 @@ owner 2026-11-24 的决定：规程直接采用 wsxy-source 的原生 36×55 多
 | 假想敌：茧 | 【淤困捕食】初始 15 s / 冷却 25 s；酸雨【悲惨之雨】只属于**隐秘核心**强化版 | 18 s 固定；50% 血就下酸雨（基础版也有） | 15 s 首发、25 s 冷却；酸雨只在 `_2` |
 | 假想敌：鳍 | 【鳍盾】未被阻挡时物理/法术 -40%；被阻挡时转为【鳍刺】，下一次攻击 ×150%；【离子环波】初始/冷却 24 s、半径 1.5、攻击力 125% + 40% 神经 | 减伤 50%、被阻挡并受击才转、环波 12 s ×100% 半径 2 | 按 PRTS 全部修正 |
 | 假想敌：影役 | 周围 1.8 内**干员**阻挡数 -1（不可叠加） | 光环作用在**敌人**身上 | 改为 `allyAura`，干员阻挡 -1 |
-| 假想敌：镜波 | 折射；被击倒时向 1.2 内法抗最低的干员发射弹道，法抗 +10（可叠加、无限持续） | 未实现（只有通用折射） | 新增 `kitAcRefd` |
-| 假想敌：镜眼 | 折射；受到法术伤害时使伤害来源攻速 -50，持续 3 s | 未实现 | 新增 `kitAcRefm` |
+| 假想敌：镜波 | 折射；被击倒时向 1.2 内法抗最低的干员发射弹道，法抗 +10（可叠加、无限持续） | 未实现（只有通用折射） | 新增 `kitAcrefd` |
+| 假想敌：镜眼 | 折射；受到法术伤害时使伤害来源攻速 -50，持续 3 s | 未实现 | 新增 `kitAcrefm` |
 
 仍未对齐（已知、记录在案）：
 
@@ -369,13 +369,13 @@ blackboard 后，先处理了这几类：
   背景层来自主线 `ui/regulationBackdrop.js`；它的开场影片（`ui/regulationFilm.js` + `RegulationStill`）**暂未移植**，
   所以标题页仍用这套图层而不是影片最后一帧。
 - **专属音乐**：`audio.js` 的 `hubLobbyKey(track, version)` —— 玩家自己选的大厅音乐优先，否则用大厅版本的季主题曲
-  （`VERSION_BGM['act3autochess@V3_1'].theme = music_bg_act3autochess`，Kernel Overflow）；音乐包缺失时
+  （`VERSION_BGM['act3autochess@V3_1'].theme = m_sys_act3autochess`，Kernel Overflow）；音乐包缺失时
   `resolveBgm` 回退到提交的 `lobby` 轨，未开音乐包的部署也能播。
 - 样式在 `public/css/screens/hub.css`（`.hub-reg*`、`.ver-chip*`、`.ver-pick*`；字号走 `--ui-unit` 约定）。
 - **开场动画**：`public/js/ui/regulationFilm.js` —— 规程的大厅第一次出现时播客户端的赛季入场
   （`panel_act3autochess_on_entry` + `autochess_entry_season_on` 3.17 s，卡片闪烁用 `autochess_season_on_entry_loop`），
   播完淡出到大厅；每会话一次（`sessionStorage`）。属主线 `ui/regulationFilm.js` 的移植，但**自带一个小播放器**
-  而不是搬主线的 prefab 引擎（`ui/prefab/{layout,anim,player,view}.js` 本 fork 没有）：RectTransform 的
+  并复用本 fork 已有的 prefab 引擎（`public/js/ui/prefab/{layout,anim,player,view}.js`，规程 film 正在使用）：RectTransform 的
   anchors/pivot/sizeDelta/anchoredPosition、Unity AnimationCurve（三次 Hermite，无限斜率按住左键值）、图片用 CSS 背景。
   不支持 layout group / 文本 / 九宫格（这套开场不靠它们）。rAF 驱动，所以**标签页必须在前台**才会播。
 - **内容跟着版本走**：`content.js` 的 `sync()` 在大厅（没有房间时）用 `hubVersion()` 取大厅版本，把该版本的**数据整集**
@@ -452,14 +452,14 @@ blackboard 后，先处理了这几类：
 - [x] **[汇总]** **其余规程内容**：下方 189–195 的具体条目（装备/盟约规则、hidden core、地图/指令/寻宝与 top-3 统计）均已完成；141 个 garrison 与 54 个 band effect 已完成。
 - [x] **26 个官方模式**：`config.modes` 的 26 个模式（入门 / 极速 / 规程等级 1–20 / 四档多人）全部由数据驱动；每模式有完整回合表（模板、boss/hidden 回合、spRounds、enemyScale、stage 池），`test/versions-modes.test.js` 校验全部 26 个并用 4 个代表模式跑到 PREP。大厅把 4 个难度映射到规程等级 1 / 5 / 9 / 15（`officialModeId`）；20 级单独选择器留 P3 UI
 - [x] 核心盟约二选一（个人）**服务端完成**：`g.coreBond`、两组随机核心盟约、落选组进禁用并重建池/自选库存（`Match.coreBondGroups` / `phases.applyCoreBondChoice`，默认盟约无变化；选择器 UI 随 P3）
-- [x] 核心优先禁用（规程）：`GameData.bondsExclude` 按官方多人录像（BV1hmWL6fEmQ，`docs/research/regulation-core-ban-video-…`）——有核心盟约时只看核心，全部核心灰才禁用；无核心时才看附加盟约。初雪（谢拉格灰 + 协防亮）因此离场，多核心留任一、无核心随附加；`pool` / `coreBond` 重建 / 自选库存 / 具名奖励共用。默认盟约保持原「全部盟约联合」判定。测试 `test/versions-corebond.test.js`
+- [x] 核心优先禁用（规程）：`GameData.bondsExclude` 按官方多人录像（BV1hmWL6fEmQ；研究文件未随仓库保留）——有核心盟约时只看核心，全部核心灰才禁用；无核心时才看附加盟约。初雪（谢拉格灰 + 协防亮）因此离场，多核心留任一、无核心随附加；`pool` / `coreBond` 重建 / 自选库存 / 具名奖励共用。默认盟约保持原「全部盟约联合」判定。测试 `test/versions-corebond.test.js`
 - [x] 自选无特质、按阵营分盟约：`shared/diy.js` 的自选记录取槽位身份（`garrisonIds: []`）与干员的派生盟约（`backups.diy.operators[charId].bonds`），非盟约表原样复制；Ⅴ/Ⅵ 各 0–2 由 CUSTOM_CHECK 实现。测试 `test/diy.test.js`（默认数据）与 `test/versions-custom.test.js`（规程）
 - [x] 装备区（服务端）：独立 5 格 `equipHand`（`economy.equipHandSize` = 官方 `constData.maxDeckEquipmentChessCnt`），购买/获得进装备区、从装备区装备、装备区参与合并；默认盟约仍与手牌共用（`equipHandSize` 缺省 0）。测试 `test/versions-equipment.test.js`；UI 随 P3
 - [x] 每干员装备容量：版本构建写入官方 `charChessDataDict[].equipSlotNum`（非 2 时）到 `chess.json equipSlots`，`GameData.equipSlotsOf` 覆盖 `equipPerChess`（Ironhide 4 / 6，其余 2）；装备/替换、invariant、bot 与装备区 UI 均按干员容量；`shared/standIn.js IDENTITY_FIELDS` 携带该字段。测试 `test/versions-equipment.test.js`
 - [x] 招募例外 `recruitTierExempt`：不是 gamedata 字段，而是版本档案标记（`tools/versions/act3autochess-v3_1.mjs` 只写 `chess_char_5_22_a`）。构建给普通/精锐两条记录写 `recruitTierExempt: true`；`effectsMeta.rollChess` 的 `tierExemptChess` 只放行「有标记、隐藏、非精锐、非自选、不在普通库存、未被禁」的那一条，`SharedPool._eligible` 只让它绕过 `maxTier`、保留真实阶级。`equip_destory_first_bond_char`（简易通讯机）已实现，寻呼模块不继承。测试 `test/match/ironhide-items.test.js`、`test/data-versions.test.js`
 - [x] 隐秘核心端到端：规程 solo NORMAL+（⟨等级5⟩+）/ co-op HARD+（⟨险境⟩+），Σ 激活层数 > 350/1200 且 team LP > 1，R14 胜利后进入 R15；未通过不影响通关。测试 `test/versions-hidden-core.test.js`；阈值 350/1200 仍 `[ASSUMED]`
 - [x] 隐秘核心/领袖/联防复核：Hidden Core 350 / 1200、R14、solo NORMAL+ / co-op HARD+ 与上游一致；领袖共享血池（`bossHpScale.perPlayer`）与超时 150 s 后 1 LP/s；联防 `layerGainsEnabled: false`（`fields.js` 拒绝战斗内加层），HP/SP/位置继承与漏怪满血。测试 `test/versions-config-rules.test.js`，行为覆盖 `test/versions-hidden-core.test.js`、`test/versions-boss-top.test.js`、`test/match/finalAssault.test.js`
-- [x] 地图规则：MAP09 双方隐匿地块（`tile_duel_grassland`：双方地面单位获得隐匿、被阻挡显形、解除阻挡立即恢复——官方 `enemyStealthRestoreSec` 0 即「草丛秒数」、离开清除；`special.duelGrass`）；m12 加速地块（`tile_speedup` +25 ASPD / ×1.5 移速）；Boss 受击区（7 个 act3 首领的 `hitArea` 已随数据生成）；茧隐匿索敌与「淤困之茧」捆绑（Net 只选可选中目标、茧捆绑一格并自损 4 %/s）；萨卡兹亡语（子裔寄生者周围击杀召唤大君之赐）与延迟召唤（自助出餐终端按技能 CD 召唤）；莱塔尼亚召唤改为**友方 token**（小节/乐部，可阻挡地面敌人并自损）。测试 `test/versions-map-rules.test.js`、`test/versions-cocoon.test.js`、`test/versions-enemies-official.test.js`、`test/versions-bonds.test.js`
+- [x] 地图规则：MAP09 双方隐匿地块（`tile_duel_grassland`：双方地面单位获得隐匿、被阻挡显形、解除阻挡立即恢复——官方 `enemyStealthRestoreSec` 0 即「草丛秒数」、离开清除；`tiles.v.tileKey: 'tile_duel_grassland'`）；m12 加速地块（`tile_speedup` +25 ASPD / ×1.5 移速）；Boss 受击区（7 个 act3 首领的 `hitArea` 已随数据生成）；茧隐匿索敌与「淤困之茧」捆绑（Net 只选可选中目标、茧捆绑一格并自损 4 %/s）；萨卡兹亡语（子裔寄生者周围击杀召唤大君之赐）与延迟召唤（自助出餐终端按技能 CD 召唤）；莱塔尼亚召唤改为**友方 token**（小节/乐部，可阻挡地面敌人并自损）。测试 `test/versions-map-rules.test.js`、`test/versions-cocoon.test.js`、`test/versions-enemies-official.test.js`、`test/versions-bonds.test.js`
 - [x] 指令（主动策略）：服务端 `g.bandSkill`、客户端点击/拖放与目标选择、每回合次数/资金/冷却显示、追随者们的指令替换（B7）；变换策略仍待核对
 - [x] **领袖战 top-3 伤害统计**：`config.bossDamageStats`（官方 30/60/100 阈值）存在时，`m.public.bossHp.top` 下发共享领袖血池的前三名（玩家、伤害、占最大生命百分比），顶栏领袖胶囊显示；测试 `test/versions-boss-top.test.js`
 - [x] 寻宝人：band 侧「模拟宝藏」（触碰永久消失、存活给钱、所在格无法部署、休整期只读可见、客户端放置预览、身体重叠判定）与机器人使用（`botTreasureTile` 选路线外可部署格，`botPrepEndSteps` 在准备就绪前发 `g.bandSkill`）。测试 `test/versions-treasure.test.js`、`test/content/bands_marks.test.js`、`test/match/bot-treasure.test.js`；装备报告 tab 已由 P3 完成
@@ -471,16 +471,16 @@ blackboard 后，先处理了这几类：
 ### P3 UI / 主题（8–12 人日）
 - [x] 规程等级 1–20 的**服务端选择**：`room.setMode { modeId }` 接受版本自己的模式（`config.modes`，如 `mode_single_7`），同步房间难度与 `content.modeId`；测试 `test/lobby-versions.test.js`
 - [x] ~~房间**等级选择器 UI**（`screens/room.js` VersionLevelPicker，含 极速模拟 + 等级1–20 / 联机四档）~~ —— owner 2026-11-18 明确要求删除（联机四档与难度 tab 重复）：房间栏不再放「选择模拟协议」下拉，协议模式由难度档位映射（服务端 `room.setMode` 保留）。简报**核心盟约二选一 UI**（`screens/briefing.js` CoreBondChoice，`g.coreBond`）保留；测试 `test/lobby-versions.test.js`
-- [x] **装备区 5 格 UI**（`ui/equipArea.js`：`m.private.equipHand` 抽屉、点击装备 → 选有空栏的场上/手牌干员 → `g.equip`）；测试 `test/ui/equip-area.test.js`
+- [x] **装备区 5 格 UI**（`public/js/ui/equipRow.js`：`m.private.equipHand` 抽屉、点击装备 → 选有空栏的场上/手牌干员 → `g.equip`）；测试 `test/ui/equip-area.test.js`
 - [x] **band 技能按钮与目标选择 UI**（`ui/bandSkill.js`：`m.private.bandSkill` 的名称/消耗/剩余次数/冷却，`NO_TARGET` 直发、`COMMON_CHESS`/`SHOP_SLOT` 目标列表、`MAP_TILE` 行列选择 → `g.bandSkill`；服务端视图 `views.js bandSkillView` 走官方阶段链与实时价格）；测试 `test/versions-band-skill-view.test.js`、`test/ui/band-skill.test.js`
 - [x] **指令替换 UI（追随者们）**：休整期显示本次 2 个候选指令（效果名 + 策略名），点选发 `g.bandSkillChoose`；`m.private.bandChoice` 下发候选与已选，策略与被动不变；测试 `test/versions-band-instructions.test.js`
 - [x] **装备报告 tab**：本局信息抽屉新增第三页（仅 `economy.equipHandSize > 0` 的版本），先列装备区，再按场上 → 手牌 → 临时整备区列出每名干员已装备的装备与官方效果文本；`ui/enemyDrawer.js equipmentReport`；测试 `test/ui/equipment-report.test.js`
 - [x] **选择自编（CUSTOM_CHECK）**：版本 `config.timers.enterSteps` 含该步骤时，选队后进入 30 s 的选择界面；玩家从自己的自选编队中带 **5阶/6阶各至多 2 名**（`g.custom`），确认（`g.customReady`）后应用 `setDiy` + 重建自选库存，再进入协议启动；超时按当前选择；默认盟约无此步骤。测试 `test/versions-custom.test.js`、`test/ui/custom.test.js`
-- [x] **规程 HUD**：顶栏的版本标记（`ui/hud.js versionMarkModel`：`规程·序列Ⅰ` + 该房间的准确模式名，如「规程等级7」「绝境模拟」，默认盟约不显示）；加上既有的策略条、指令按钮、装备区抽屉与本局信息页。测试 `test/ui/hud-version.test.js`
+- [x] **规程 HUD**：顶栏的版本标记（`ui/hud.js versionMarkModel`：只返回 `{label}`（「规程·序列Ⅰ」）；模式名是单独的 `DifficultyTag`；默认盟约显示「第二期下半」）；加上既有的策略条、指令按钮、装备区抽屉与本局信息页。测试 `test/ui/hud-version.test.js`
 - [x] **双栏简报**：INFO_CHECK 已是左「敌方情报」+ 右「核心盟约二选一 / 本局信息」两栏（`screens/briefing.js` + `ui/matchInfo.js`）；规程仅追加核心盟约二选一。
 - [x] **领袖战徽章**：最终攻势 / 隐秘核心的领袖徽章与血条在顶栏（`ui/hud.js PhaseCapsule`，领袖图标 + 共享血池），结算页的领袖/隐秘核心勋章与评语在 `screens/result.js`。
 - [x] **官方主题包 + 提取器（已按 owner 要求退役，2026-11-17）**：主题机制仍在（`shared/uiTheme.js` / `public/js/uiTheme.js` / `public/css/ui-theme.css` / `tools/theme-template.mjs --check`），但注册表为空：规程改用**盟约的 mint/green 外观**，不再替换色板或给房间页加主题图。曾登记过的 `act3autochess` 主题图仍留在 `public/assets/local/theme/act3autochess/` 作为未来版本的参考包。测试 `test/ui/ui-theme.test.js`
-- [x] **每版本音乐**：`public/js/audio.js VERSION_BGM` 把规程的 `var/music` 包映射到阶段（主题 Kernel Overflow / 作战 Restore / 领袖 Ens Inexorabile / 隐秘核心 Systematic Violation）；`m.public.version` 选择版本，缺包时按 `resolveBgm` 回落到默认大厅曲。测试 `test/ui/audio-version.test.js`
+- [x] **每版本音乐**：`public/js/audio.js VERSION_BGM` 把规程的 `var/music` 包映射到阶段（主题 `m_sys_act3autochess` / 作战 `m_bat2_act16main`·`m_bat_chernobog` / 领袖 Ens Inexorabile / 隐秘核心 Systematic Violation）；`m.public.version` 选择版本，缺包时按 `resolveBgm` 回落到默认大厅曲。测试 `test/ui/audio-version.test.js`
 - [x] **3D 简报图（静态降级，随主题退役）**：曾用官方入口图 `stage_act_entry_act3autochess.png` 作简报背景、赛季徽记作水印；2026-11-17 起规程统一用盟约简报外观，入口图仍保留在 `public/assets/local/ui/activity/act3autochess/`。不做实时 3D，避免与 §0 的 `board3d` 冲突
 
 ### P4 素材（3–5 人日）
@@ -529,7 +529,7 @@ blackboard 后，先处理了这几类：
 | 盟约/策略/装备 | 26/61/116 与官方文本、层数、触发 | 上游对应测试 + PRTS 对照 |
 | 联机 | 联防、合血、双组领袖、机变轮流 | 4 人 e2e 场景 |
 | 表现 | HUD/简报/商店/主题/音乐对照官方截图/录屏 | 人工抽查清单 |
-| 回归 | 默认盟约版本 golden 不变 | 279 场景全等 |
+| 回归 | 默认盟约版本 golden 不变 | 275 场景全等 |
 
 ## 7. 风险 / 开放问题
 

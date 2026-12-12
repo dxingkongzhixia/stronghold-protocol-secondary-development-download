@@ -2,13 +2,15 @@
 
 <!-- doc: role=reference status=current -->
 
-All files in `data/` except `data/assets.json` and `data/i18n/` are produced by **`node tools/build-data.mjs`** (task F1) from the
+The season tables and `config.json` in `data/` are produced by **`node tools/build-data.mjs`** (task F1) from the
 official zh_CN client data ([Kengxxiao/ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData)) joined
 with `docs/research/*.json`. Do not edit them by hand — change the build script and rebuild.
 `data/i18n/en.json` (the official English texts of these files by record id and field) is written by
 `node tools/build-i18n.mjs` — rerun it after a build that changes a text (docs/I18N.md §2; `test/i18n-data.test.js`
 fails while it is stale).
-`data/assets.json` is written by `tools/fetch-assets.mjs`, which keeps the current file rather than drop entries whose
+Other producers: `data/assets.json` by `tools/fetch-assets.mjs`; `data/i18n/` by `node tools/build-i18n.mjs`;
+`data/emotes.json` by `tools/build-emotes.mjs`; `data/tuning.json` is hand-maintained; `data/local-assets.committed.json`
+by `tools/local-extract/committed-manifest.mjs`. `data/assets.json` keeps the current file rather than drop entries whose
 downloads failed on this machine unless `--allow-shrink` (or `--prune`) is passed (docs/ASSETS.md, DESIGN §21.25).
 
 > **Navigation.** §0 Conventions · §1 `config.json` · §2 `chess.json` · §3 `bonds.json` · §4 `garrisons.json` · §5 `items.json` · §6 `bands.json` · §7 `effects.json` · §8 `choices.json` · §9 `enemies.json` · §10 `factions.json` · §11 `waves.json` · §12 `stages.json` · §13 `bosses.json` · §14 `tokens.json` · §15 Anomalies · §16 Counts · §17 Integrity guarantees · §18 `backups.json` (补位 / 自选).

@@ -35,7 +35,7 @@ English one-liner: the **primary repository** (GitHub) of our independently main
 - **主仓库 / 国内镜像**：**GitHub 仓库**（`dxingkongzhixia/stronghold-protocol-secondary-development-download`）是我们二次开发版的**主仓库与分发入口**；国内访问慢时改用 **Gitee 镜像**（`marseille1/stronghold-protocol-secondary-development-download`）。想直接玩、想部署到自己机器上的博士，从这里克隆或下载即可。
 - **独立项目（主线仅作参考）**：本项目起源于 **主线项目** `sganggs/Stronghold-Protocol`（代码基线、美术与数据来源都在那里，已致谢），但从这里开始**由我们独立演进**。我们维护了：账号 / 野排匹配 / 公开同盟 / 观战与夺舍 AI、启动体验与带宽治理、**8 名自造干员**、Keel 插件系统，以及一批规则修复与决策（见 [四、相对主线的差异](#四相对主线的差异) 与 [`docs/MATCHMAKING.md`](docs/MATCHMAKING.md)）。
 - **不是主线**：主线的介绍、版本与发行包以**主线仓库**为准；本仓库只描述**我们这一版**。**主线不再合并进来**（owner 2026-11-07 决定：主线仅提供参考），我们的实现、测试与文档是唯一真相。
-- **素材随仓库分发**：`public/assets`、`public/fonts`、`public/vendor` 在本仓库里被**跟踪**（约 1.2 GB / 28,000+ 个文件），所以克隆下来**不需要再拉素材**就能运行。这些素材版权归鹰角网络 / Yostar，属社区便利分发，见 [八、致谢与许可](#八致谢与许可)。
+- **素材随仓库分发**：`public/assets`、`public/fonts`、`public/vendor` 在本仓库里被**跟踪**（约 1.59 GB / 34,000+ 个文件），所以克隆下来**不需要再拉素材**就能运行。这些素材版权归鹰角网络 / Yostar，属社区便利分发，见 [八、致谢与许可](#八致谢与许可)。
 
 > [!IMPORTANT]
 > - 本项目是玩家自制的**非官方同人作品**，与上海鹰角网络科技有限公司（Hypergryph）、Yostar 及其关联方**没有任何关系**，未获其授权或认可。
@@ -47,7 +47,7 @@ English one-liner: the **primary repository** (GitHub) of our independently main
 
 这是一个**完整可运行**的项目，不只是补丁：
 
-- **运行时素材**：`public/assets`（约 1.17 GB / 28,000+ 个文件）、`public/fonts`、`public/vendor` —— 已被 git **跟踪**，克隆即得，无需再跑素材下载。
+- **运行时素材**：`public/assets`（约 1.59 GB / 34,000+ 个文件）、`public/fonts`、`public/vendor` —— 已被 git **跟踪**，克隆即得，无需再跑素材下载。
 - **游戏数据**：`data/` —— 由官方数据表**生成**的 `data/*.json`（干员、敌人、地图、装备、盟约、策略、机变、素材清单等），连同生成脚本一起提交，可离线重建。
 - **服务器与客户端**：`server/`（Node HTTP + WebSocket + 大厅 + 对局引擎 + **战斗模拟器**）、`public/`（浏览器客户端，原生 ES 模块）、`shared/`（前后端共用常量与线协议）。
 - **测试与文档**：`test/`（`node:test`，完整一套）、`docs/`（设计、玩法、部署、调研与我们的决策记录）。
@@ -72,7 +72,7 @@ English one-liner: the **primary repository** (GitHub) of our independently main
 ### 前置
 
 - **Node.js 22 或 24（LTS）** —— `package.json` 的 `engines` 要求 `node >= 22`。Windows 可 `winget install OpenJS.NodeJS.LTS`，或到 Node 官网下载。
-- 磁盘：本仓库跟踪了运行时素材，克隆下来约 **600 MB 以上**（另加 `node_modules`）。
+- 磁盘：本仓库跟踪了运行时素材，克隆下来约 **1.6 GB**（另加 `node_modules`）。
 
 ### 从克隆运行
 
@@ -201,7 +201,7 @@ node tools/push-gitee.mjs -m "本次改了什么"   # 提交已暂存的改动�
 | [`docs/TESTING.md`](docs/TESTING.md) | **测试系统**：五层目录、命令、golden 归因规则、CI 三个 job、已知不稳定项与排错 |
 | [`docs/PROJECT-STATE.md`](docs/PROJECT-STATE.md) | 当前状态一页纸：线上、开关、备份、已知问题 |
 | [`docs/PLAYING.md`](docs/PLAYING.md) | 玩法指南：流程、经济、招募与晋升、摆阵、联防、盟约、最终攻势、结算称号 |
-| [`docs/MATCHMAKING.md`](docs/MATCHMAKING.md) | **我们的改动与全部决策记录**：账号 / 野排 / 观战夺舍 / 8 名自造干员（§0–§49；文件开头有目录） |
+| [`docs/MATCHMAKING.md`](docs/MATCHMAKING.md) | **我们的改动与全部决策记录**：账号 / 野排 / 观战夺舍 / 8 名自造干员（§0–§50；文件开头有目录） |
 | [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | 仓库地图与构建 / 测试 / 素材流水线 |
 | [`docs/DEV-GUIDE-ZH.md`](docs/DEV-GUIDE-ZH.md) | 同一张地图的中文版 + 二次开发手册 |
 | [`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md) | 我们怎么研究 / 改动 / 测试 / 发布 / 部署，以及推送约定 |
@@ -249,6 +249,6 @@ node tools/push-gitee.mjs -m "本次改了什么"   # 提交已暂存的改动�
 
 The **primary repository** (GitHub) of our independently maintained secondary-development build of Arknights' seasonal auto-chess tower-defense mode *Stronghold Protocol: Alliance*, played in the browser: solo, or 1–4 player co-op — with a **Gitee mirror for downloads from mainland China**. **This is not the upstream project** — the original source is [`sganggs/Stronghold-Protocol`](https://github.com/sganggs/Stronghold-Protocol), which we credit as the origin; it is now **reference only**. Our additions include account/matchmaking/spectate features, the Keel plugin system, **eight** custom shop operators, and a set of rule decisions recorded in [`docs/MATCHMAKING.md`](docs/MATCHMAKING.md). New here? Start with [`docs/DEVELOPER.md`](docs/DEVELOPER.md) (humans) or [`AGENTS.md`](AGENTS.md) (AI agents).
 
-- **Run:** Node.js 22 or 24; `git clone` this repository (the runtime art under `public/assets`, `public/fonts` and `public/vendor` is tracked, so a clone runs without fetching art), then `npm install` and `node server/index.js` → <http://localhost:3000>. The admin panel is at `/admin?token=…` (token in `var/admin-token.txt`). Tests: `node --test` and `npm run golden`.
-- **Updates:** `node tools/push-gitee.mjs -m "…"` commits what you staged in the git store, pushes it to every configured remote (the **GitHub primary** then the **Gitee mirror**), then mirrors the store back into the working tree (one-way: store → remotes → working tree; it never overwrites the store with the working tree); see [`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md) for the notice-then-deploy convention.
+- **Run:** Node.js 22 or 24; `git clone` this repository (the runtime art under `public/assets`, `public/fonts` and `public/vendor` is tracked, so a clone runs without fetching art), then `npm install` and `node server/index.js` → <http://localhost:3000>. The admin panel is at `/admin?token=…` (token in `var/admin-token.txt`). Tests: `npm test` (never bare `node --test`, which also runs `test/fixtures/**`).
+- **Updates:** `node tools/push-gitee.mjs -m "…"` commits what you staged, pushes it to every configured remote (the **GitHub primary** then the **Gitee mirror**), and stops there — this checkout is both the git repository and the run tree, so there is no mirror step; see [`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md) for the notice-then-deploy convention.
 - **Disclaimer:** not affiliated with or endorsed by Hypergryph or Yostar. All Arknights names, art, audio, text and data are © their respective owners and are **not** covered by this project's GPL licence; they are redistributed here for the community's convenience, by the owner's decision, and must not be used commercially. Content will be removed on request of the rights holders. Code: GPL-3.0-or-later ([LICENSE](LICENSE)).

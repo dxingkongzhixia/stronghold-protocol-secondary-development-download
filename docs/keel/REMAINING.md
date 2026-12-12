@@ -77,7 +77,7 @@ Keel 已经可以用于实际插件开发和房间运行：
 可继续做：
 
 - 公共/团队 registry（当前只有 zip / 管理端 / 市场条目）；
-- 服务器侧“插件版本 lock”与一键回滚；
+- 服务器侧“插件版本 lock”与一键回滚（**已实现**：`server/plugins/lock.js`、`/admin/api/plugins/lock`）；
 - 玩家侧自动更新策略。
 
 ### 2.5 可观测性 / 调试

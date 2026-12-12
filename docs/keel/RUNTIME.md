@@ -174,7 +174,7 @@ runV2Setup({ setup: loaded.setup, plugin: { id, permissions, overrides } });
 - `runV2Setup` / `runV2Setups` 是 **pre-battle**：必须在 `new Battle` 之前调用，因为内容安装器在构造时读 registry；
 - 它 `resetExtensions()` → `setup(sp)` → `sealExtensions()`，并返回注册表；
 - 它不读取/放宽旧的 lock、pin、consent 门禁；
-- 自动接线：`plugin.keel.json` 带 `"compat": { "v2Script": true }` + `legacy.entry`，**默认开启**（`KEEL_V2 !== '0'`）时 `Match` 构造阶段执行 `runV2Setups`；v2 脚本仍走旧加载器的信任门禁；
+- 自动接线：`plugin.keel.json` 带 `"compat": { "v2Script": true }` + `legacy.entry`，**总是执行**：`Match` 构造阶段运行 `runV2Setups`；v2 脚本仍走旧加载器的信任门禁；
 - **registry 是每局独立的**（`v2-script.js` 每次新建）；不是进程全局，不需要靠 match host 隔离。
 
 `test/keel/v2-script.test.js` 用 `_template/script` 验证：kit 注册后 `EXTENSIONS` 和 `kitOf` 都能解析。
