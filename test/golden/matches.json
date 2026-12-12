@@ -1759,7 +1759,7 @@
         {
           "round": 10,
           "h_0": [0,0,12,0,0,5,0,"811c9dc5",0,"deputShip 0/18, kazimierzShip 0/2, sargonShip 0/2, siracusaShip 0/36, skillfulShip 0/4, soloShip 0/27, swiftShip 0/26",11,22,11,93],
-          "ai_0": [1,6,12,0,0,5,8,"7998fac3",99,"deputShip 0/2, raidShip 1/17, sargonShip 1/35, siracusaShip 0/12, skillfulShip 1/6, suntShip 1/2, swiftShip 1/39, visiShip 0/5, yanShip 0/2",10,22,12,90]
+          "ai_0": [1,6,12,0,0,5,8,"7998fac3",99,"deputShip 0/2, raidShip 1/17, sargonShip 1/35, siracusaShip 0/12, skillfulShip 1/6, suntShip 1/2, swiftShip 1/39, visiShip 0/5, yanShip 0/2",11,22,11,90]
         },
         {
           "round": 11,
@@ -1792,7 +1792,7 @@
           "title": {"id":"comment_4","name":"精英云集","picId":"comment_icon_4","text":"晋升精锐次数最多"},
           "trophies": 2,
           "reward": 200,
-          "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":1446070,"gold":102,"itemsEquipped":20,"kills":214,"leaks":40,"lpLost":35,"merges":2,"perfectRounds":6,"refreshes":17},
+          "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":1474919,"gold":102,"itemsEquipped":20,"kills":215,"leaks":39,"lpLost":35,"merges":2,"perfectRounds":6,"refreshes":17},
           "lineup": [],
           "bonds": ["deputShip 0/2","raidShip 0/22","sargonShip 0/40","siracusaShip 0/12","skillfulShip 0/8","suntShip 0/2","swiftShip 0/46","visiShip 0/5","yanShip 0/2"]
         }

@@ -1661,27 +1661,27 @@
         },
         {
           "round": 5,
-          "h_0": [1,18,8,0,0,3,8,"405acf42",31,"deputShip 1/4, siracusaShip 0/2, skillfulShip 1/23, soloShip 1/4",14,20,6,30],
+          "h_0": [1,16,8,0,0,3,8,"405acf42",31,"deputShip 1/4, siracusaShip 0/2, skillfulShip 1/23, soloShip 1/4",12,20,8,30],
           "ai_0": [0,0,8,0,0,2,0,"811c9dc5",0,"docShip 0/2, siracusaShip 0/8",0,20,20,30]
         },
         {
           "round": 6,
-          "h_0": [1,11,9,0,0,3,8,"9e55b27b",59,"deputShip 2/12, siracusaShip 0/2, skillfulShip 1/31, soloShip 1/8, steadShip 1/8",14,21,7,39],
+          "h_0": [1,8,9,0,0,3,8,"9e55b27b",59,"deputShip 2/12, siracusaShip 0/2, skillfulShip 1/31, soloShip 1/8, steadShip 1/8",13,21,8,39],
           "ai_0": [0,0,0,0,0,2,0,"811c9dc5",0,"docShip 0/2, siracusaShip 0/8",null,null,null,30]
         },
         {
           "round": 7,
-          "h_0": [1,11,10,0,0,4,8,"c264946f",98,"deputShip 2/24, siracusaShip 0/2, skillfulShip 1/42, soloShip 1/12, steadShip 1/20",30,30,0,50],
+          "h_0": [1,8,10,0,0,4,8,"c264946f",98,"deputShip 2/24, siracusaShip 0/2, skillfulShip 1/42, soloShip 1/12, steadShip 1/20",30,30,0,50],
           "ai_0": [0,0,0,0,0,2,0,"811c9dc5",0,"docShip 0/2, siracusaShip 0/8",null,null,null,30]
         },
         {
           "round": 8,
-          "h_0": [1,9,11,0,0,4,8,"b9bdbde0",113,"deputShip 2/32, siracusaShip 0/2, skillfulShip 1/53, soloShip 0/12, steadShip 1/28",21,23,2,61],
+          "h_0": [1,6,11,0,0,4,8,"b9bdbde0",113,"deputShip 2/32, siracusaShip 0/2, skillfulShip 1/53, soloShip 0/12, steadShip 1/28",21,23,2,61],
           "ai_0": [0,0,0,0,0,2,0,"811c9dc5",0,"docShip 0/2, siracusaShip 0/8",null,null,null,30]
         },
         {
           "round": 9,
-          "h_0": [0,0,11,0,0,5,0,"811c9dc5",0,"deputShip 0/44, siracusaShip 0/2, skillfulShip 0/64, soloShip 0/16, steadShip 0/28",5,16,11,73],
+          "h_0": [0,0,11,0,0,5,0,"811c9dc5",0,"deputShip 0/44, siracusaShip 0/2, skillfulShip 0/61, soloShip 0/16, steadShip 0/28",5,16,11,73],
           "ai_0": [0,0,0,0,0,2,0,"811c9dc5",0,"docShip 0/2, siracusaShip 0/8",null,null,null,30]
         }
       ],
@@ -1696,9 +1696,9 @@
           "title": {"id":"comment_5","name":"可靠后盾","picId":"comment_icon_2_1","text":"装备配发数量最多"},
           "trophies": 1,
           "reward": 0,
-          "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":723533,"gold":73,"itemsEquipped":8,"kills":107,"leaks":30,"lpLost":29,"merges":1,"perfectRounds":3,"refreshes":4},
+          "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":678363,"gold":73,"itemsEquipped":8,"kills":104,"leaks":33,"lpLost":32,"merges":1,"perfectRounds":3,"refreshes":4},
           "lineup": [],
-          "bonds": ["deputShip 0/44","siracusaShip 0/2","skillfulShip 0/64","soloShip 0/16","steadShip 0/28"]
+          "bonds": ["deputShip 0/44","siracusaShip 0/2","skillfulShip 0/61","soloShip 0/16","steadShip 0/28"]
         },
         "ai_0": {
           "alive": false,

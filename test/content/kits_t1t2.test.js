@@ -1074,11 +1074,13 @@ test('2_13 蒂比: an incoming attack triggers 紧急赶场通知 and is dodged;
   h.step();
   assert.equal(fl.blockedBy, null, 'landed: flyers released');
   done(h);
-  // talent: the first attack after stack_time s without being attacked is dodged, the next one lands
-  const h2 = run({ defs: { enemies: { e: dummy('e', { atk: 400, bat: 1 }) } }, units: [{ chessId: id, row: 9, col: 5, potential: 6 }], enemies: [{ key: 'e', pos: [9, 5] }] });
+  // talent: "部署后开始计时" — wait stack_time s with no damage, then the first attack is dodged, the next lands
+  const h2 = run({ defs: { enemies: { e: dummy('e', { atk: 400, bat: 1 }) } }, units: [{ chessId: id, row: 9, col: 5, potential: 6 }] });
   const u2 = h2.unit(id);
+  h2.run(t.stack_time + 0.5);
+  h2.spawn('e', { pos: [9, 5] });
   h2.run(0.9);
-  assert.equal(u2.stats.taken, 0, 'first attack dodged');
+  assert.equal(u2.stats.taken, 0, 'first attack after the timer is dodged');
   h2.run(1.5);
   assert.ok(u2.stats.taken > 0, 'second attack lands');
   assert.ok(t.stack_time > 0);

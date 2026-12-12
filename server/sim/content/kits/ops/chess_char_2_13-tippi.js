@@ -1,7 +1,7 @@
 // server/sim/content/kits/ops/chess_char_2_13-tippi.js — 蒂比 (char_4191_tippi) kit, tier 2.
 // Conventions of the tier-2 kits: ../shared/tier2.js; kit contract and rules: ../README.md.
 
-import { num, talentBb, up, onHitOn } from '../shared/tier1.js';
+import { num, talentBb, up, onHitOn, skillRec } from '../shared/tier1.js';
 import { onDefaultSkill } from '../shared/tier2.js';
 
 /**
@@ -38,6 +38,8 @@ export default {
   chess_char_2_13_a: (bb, chess, def) => {
     const t = talentBb(chess, 0);
     const s2 = onDefaultSkill(chess);
+    // S1 has its own range and ATK blackboard (2-3, +atk), not the selected S2's y-1 / atk.
+    const s1 = skillRec(chess, 'skchr_tippi_1');
     return {
       trait: { blockFly: false },
       skill: {
@@ -50,8 +52,8 @@ export default {
       },
       skills: {
         skchr_tippi_1: {
-          kind: 'duration', mods: { atkPct: num(bb.atk) }, flags: LIFTOFF_FLAGS,
-          targeting: { rangeGrid: def?.skill?.rangeGrid ?? null },
+          kind: 'duration', mods: { atkPct: num(s1?.bb?.atk) }, flags: LIFTOFF_FLAGS,
+          targeting: { rangeGrid: s1?.rangeGrid ?? null },
           onStart: tippiTakeOff,
           onEnd: tippiLand,
         },
@@ -60,7 +62,8 @@ export default {
         battle.removeBuff(unit, 'trait:skywalker'); // the profession grants blockFly permanently; here only airborne
         const st = num(t.stack_time), p = num(t.prob, 1);
         let last = -Infinity;
-        battle.on('deploy', ({ unit: u }) => { if (u === unit) last = battle.time - st; }, { owner: unit });
+        // PRTS: "部署后开始计时" — the first dodge is available only after `stack_time` s undamaged (not at once).
+        battle.on('deploy', ({ unit: u }) => { if (u === unit) last = battle.time; }, { owner: unit });
         onHitOn(battle, unit, (ctx) => {
           const { dmg } = ctx;
           if (!dmg || dmg.cancel || !up(unit)) return;

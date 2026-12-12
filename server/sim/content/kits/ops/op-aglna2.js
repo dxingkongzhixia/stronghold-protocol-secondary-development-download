@@ -124,8 +124,10 @@ function glide(battle, unit, lev, gb) {
       const along = dx * fc + dy * fr, side = Math.abs(dx * fr - dy * fc);
       if (side > GLIDE_HALF_WIDTH + 1e-9 || along < -GLIDE_HALF_THICK - 1e-9 || along > lead + GLIDE_HALF_THICK + 1e-9) continue;
       hit.add(e);
-      if (e.isFlying) battle.applyStatus(e, 'groundbind', { duration: gb, source: unit });
-      else battle.applyStatus(e, 'levitate', { duration: lev, source: unit });
+      // "对重量大于3的单位持续时间减半" (PRTS): judge the weight when the sweep hits it.
+      const half = (e.weight ?? 0) > 3 ? 0.5 : 1;
+      if (e.isFlying) battle.applyStatus(e, 'groundbind', { duration: gb * half, source: unit });
+      else battle.applyStatus(e, 'levitate', { duration: lev * half, source: unit });
     }
     return lead >= GLIDE_DIST;
   };

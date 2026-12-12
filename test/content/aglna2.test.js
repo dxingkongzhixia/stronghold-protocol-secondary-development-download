@@ -118,6 +118,25 @@ test('all three 巡空者 send the same 0.8 height_offset', () => {
   }
 });
 
+test('S2 halves levitate / groundbind on a target heavier than 3', () => {
+  const h = makeBattle({
+    autoFinish: false, timeLimit: 60,
+    defs: { enemies: { light: enemyRec({ key: 'light', hp: 1e9, atk: 0, speed: 0, mass: 1 }),
+      // 5 before T1's 失重 (-1) at the sweep: still > 3 (a 4 would become 3 and keep the full duration)
+      heavy: enemyRec({ key: 'heavy', hp: 1e9, atk: 0, speed: 0, mass: 5 }) } },
+    units: [{ uid: 1, chessId: AGLNA2, skillIndex: 1, row: 10, col: 4 }],
+  });
+  h.step();
+  const u = h.unit(1);
+  const light = h.spawn('light', { pos: [10, 5] });
+  const heavy = h.spawn('heavy', { pos: [10, 6] });
+  assert.ok(u.skill.activate('test', { free: true }));
+  assert.ok(h.runUntil(() => !!light.s.flags.levitate && !!heavy.s.flags.levitate, 4), 'both are lifted');
+  h.run(5.5);   // rank 4: levitate 10 s; heavy 5 s
+  assert.ok(light.s.flags.levitate, 'weight ≤ 3 keeps the full 10 s');
+  assert.ok(!heavy.s.flags.levitate, 'weight > 3 halves it to 5 s');
+});
+
 test('the snapshot names the 起飞 height (0.8 character space) and sets UF.LIFTOFF only while airborne', () => {
   const h = makeBattle({
     autoFinish: false, timeLimit: 60,
