@@ -43,7 +43,7 @@ Conventions used below:
 - 标题画面：公告 / 关于本服务器 / 添加到桌面（本分支独有，灵感来自另一部署）
 - 1. feedback5 — the full upstream merge (2026-10-07)
 - 2. feedback6 — selective (2026-10-07)
-- 3. 0.3.0 — our own feature release (2026-10-08/09, not upstream)
+- 3. 0.3.0 — our own feature release (feature-complete 2026-10-08/09; released 2026-10-14, not upstream)
 - 4. feedback7 — the R22 batch (2026-10-09/10)
 - 5. Group A — the post-0.3.0 upstream combat fixes (2026-10-09/10)
 - 6. Group C — the R23 stream (2026-10-10)

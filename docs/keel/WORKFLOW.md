@@ -204,7 +204,7 @@ node --test test/ui/native-boss.e2e.test.js
 
 当前基线：
 
-- `npm test`：**8852 / 8814 / 0 / 38 skipped**
+- `npm test`：**9797 / 9721 / 0 / 76 skipped**（2026-12-12）
 - `check:keel`：**185 / 185**（2026-11-07 实测）
 - docs gates：**35 / 35**
 - typecheck：通过

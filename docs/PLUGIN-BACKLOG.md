@@ -4,7 +4,7 @@
 
 > 快照日期：2026-10-23
 > 代码基线：本地 `22e18faae`（0.3.2 UI / 稳定性批次后；生产未同步）
-> 状态：普通插件链路可用；最近一次本机全量 **8857 tests / 8819 pass / 0 fail / 38 skipped**（2026-11-02）；真实浏览器插件 E2E **10 / 10 pass**。
+> 状态：普通插件链路可用；最近一次本机全量 **9797 tests / 9721 pass / 0 fail / 76 skipped**（2026-12-12）；真实浏览器插件 E2E **10 / 10 pass**。
 > 本文件记录**仍未解决**的问题，不把已修项写成待办。
 >
 > **2026-11-02 增量**：已补逐插件 `scanMs`、逐模块 `loadMs`、Worker best-effort 堆（`workerHeap` / `workerMemory`）、只读指标接口 `GET /admin/api/plugins/stats` 与 `/admin` 的「运行指标」；本地版本锁 / 回滚（`plugins/lock.json` + `plugins/_locked/`、`GET|POST /admin/api/plugins/lock`、`/admin` 的「版本锁」）已完成。R-05 的 trusted pin 审批、R-07 / P2-2 的指标持久化与趋势、跨浏览器验证仍未做。
@@ -23,8 +23,8 @@
 
 | ID | 缺口 | 优先级 | 状态 | 下一步 |
 |---|---|---|---|---|
-| R-01 | trusted 容器化实际验证 | P0 | `TODO` | 在目标机器构建镜像，实测非 root / 只读 rootfs / cap_drop / 代理 / consent / match host |
-| R-02 | 脚本 probe 启动预热队列 | P1 | `TODO` | 后台串行预热、限速、进度状态；当前只有磁盘缓存 |
+| R-01 | trusted 容器化实际验证 | P0 | `PARTIAL` | Compose 基线已有（TRUSTED-DEPLOY）；在目标机器构建镜像，实测非 root / 只读 rootfs / cap_drop / 代理 / consent / match host |
+| R-02 | 脚本 probe 启动预热队列 | P1 | `PARTIAL` | 磁盘缓存已完成；后台串行预热、限速、进度状态仍待做 |
 | R-03 | 浏览器失败恢复 / 重连 | P1 | `TODO` | 内容集中断、锁失效、probe 超时、切集重连、多标签页 |
 | R-04 | 完整 `--plugin-art` 抽取 | P1 | `TODO` | 真实客户端长跑、官方干员美术 + VFX + 插件引用整链合并 |
 | R-05 | 运营台安装/卸载/更新/pin | P1 | `PARTIAL` | 安装/卸载/更新 UI、商城回滚和本地版本锁/回滚（`plugins/lock.json` + `_locked`）已做；trusted pin 审批仍待做 |
@@ -211,7 +211,7 @@
 
 ### P1-8 脚本 probe / 首次加载可能让大厅停顿
 
-- 状态：`DONE`
+- 状态：`PARTIAL`
 - 完成：成功 probe 结果持久化到 `var/plugin-probe-cache.json`，重启后命中；`/admin` 显示子进程/内存/磁盘命中、失败、超时和耗时；`SP_PLUGIN_PROBE_CACHE=off` 可关闭。启动后台队列未做（磁盘缓存已覆盖重启预热）。
 - 部分完成：已统计 probe requests / cache hits / child runs / failures / timeouts / 最近和最大耗时，并在 `/admin` 显示；启动预热和队列仍未做。
 - 现状：
@@ -376,7 +376,7 @@
 - 0.3.x `lang` / `cosmetic` / `ui` 自动兼容
 - 真实浏览器插件 E2E：10 / 10（cosmetic 3、UI 1、content 1、sandbox script 2、Forge 1、trusted consent 1、冲突/重新应用 1）
 - 字体 CSP 已允许 `fonts.gstatic.cn`
-- 全量 CI：8198 / 8162 / 0
+- 当时全量 CI：8198 / 8162 / 0（历史快照；当前 9797 / 9721 / 0 / 76）
 
 ---
 

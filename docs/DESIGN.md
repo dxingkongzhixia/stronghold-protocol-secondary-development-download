@@ -50,3 +50,5 @@ normative lines it rewrote).
 | §31 | [history/0.2.6.md](history/0.2.6.md) | Host bandwidth (layers 0 and 1) and community follow-up |
 | §32 | [history/0.3.0.md](history/0.3.0.md) | 0.3.0 |
 | §33 | [design/vfx-format.md](design/vfx-format.md) | Official battle effects (特效): the extracted format |
+
+> **0.4.0** has no new permanent DESIGN section: the plugin / Keel system is specified by [`PLUGINS.md`](PLUGINS.md), [`PLUGIN-API.md`](PLUGIN-API.md), [`PLUGIN-DSL.md`](PLUGIN-DSL.md) and [`keel/`](keel/); the release history is in [`CHANGELOG.md`](../CHANGELOG.md) and [`UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md).

@@ -710,13 +710,14 @@ node tools/plugin.mjs catalog ./catalog.json
 本仓库不放截图（截图里有官方游戏的美术，按规矩不能进 git）。想看真实的截图，在装好美术素材的电脑上运行浏览器测试：
 
 ```bash
-SP_E2E=1 node --test test/ui/studio.e2e.test.js
-SP_E2E=1 node --test test/ui/studio-gameplay.e2e.test.js
-SP_E2E=1 node --test test/ui/plugins-settings.e2e.test.js
+SP_E2E=1 node --test test/ui/plugins.e2e.test.js
+SP_E2E=1 node --test test/ui/ui-plugins.e2e.test.js
+SP_E2E=1 node --test test/ui/plugins-content-script.e2e.test.js
+node --test test/keel/studio-keel.test.js
 ```
 
-截图会出现在 `test/e2e/out/` 里：`studio-start.png`（工作台首页）、`studio-templates.png`（选模板）、`studio-picker.png`（按名字搜索）、
-`studio-preview.png`（拖入图片后的并排预览）、`studio-packed.png`（打包完成）。
+截图会出现在 `test/e2e/out/` 里：`plugins-*.png`、`plugins-board-*.png`（房间 / 个人外观、棋盘皮肤等）。工作台的 UI 回归是
+`test/keel/studio-keel.test.js`，它不写截图；仓库不放任何官方美术截图。
 
 ### Forge 新棋子的附加信息（0.3.1）
 

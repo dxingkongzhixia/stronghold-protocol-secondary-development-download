@@ -348,5 +348,7 @@
 | #944 | `data/items.json` 没有任何 `canFuse` / `fuseWith` / `fuseResult` 记录（组合装备属于规程） |
 | #946 | 依赖 `public/js/ui/prefab/banners.js` 的主题 prefab 系统，属于 Phase 3 |
 
+**2026-12-12 复核**：上表保留当时的分诊；#925 / #939 / #943 / #947 已随版本系统（P1/P2）落地，#932 / #934 / #937 与 #946 也已在后续批次移植；#930 / #931 / #944 仍按行内说明。
+
 **验证**：#938 的 `test/render/unitview.test.js`；#919+#924 的 `test/render/cetsyr-background.test.js`（render 套件 1151 通过）；
 #942 的 `test/render/tiles.test.js` + `test/ui/inspect-range.test.js`（UI 套件 1177 通过）；文档门禁与 eslint 全绿。

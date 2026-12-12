@@ -187,7 +187,7 @@ node tools/keel.mjs surface [--check]
 
 | 检查 | 结果 |
 |---|---|
-| `npm test` | 8852 / 8814 / 0 / 38 skipped（2026-11-01 记录；发布前重跑） |
+| `npm test` | 9797 / 9721 / 0 / 76 skipped（2026-12-12 记录） |
 | `npm run check:keel` | **185 / 185**（2026-11-07 实测） |
 | docs gates | 35 / 35 |
 | `npm run typecheck` | 通过 |
