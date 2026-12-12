@@ -115,7 +115,7 @@ skill `backup.skillIndex` and the module `backup.uniEquipId` the chess names. Th
 `battle.data.getChess(chessId, { standIn: true })` (a PlayerBattleInput entry with `standIn: true` — in a match, the
 player's chess marked 未持有 on the 干员持有 tab, `PlayerState.battleInput`); `def.charId` is the stand-in's,
 `def.standInFor` the replaced operator's charId. The golden `standins` family (tools/golden.mjs) fields every NORMAL
-chess record as its stand-in, so a kit change that alters a battle shows there (test/golden-standins.test.js checks that
+chess record as its stand-in, so a kit change that alters a battle shows there (test/data/golden-standins.test.js checks that
 every active backup skill is cast).
 
 - **File and key**: `ops/standin-<codename>.js`, the code name being the stand-in's charId without `char_<n>_`
@@ -245,8 +245,8 @@ scenarios; no other family moves), and commit it with the kit (`test/golden/READ
 - Golden results: a new or changed kit moves the digests of the scenarios that field its chess. Run
   `npm run golden:update` and commit `test/golden/*.json` in the same change, saying which scenarios moved and why
   (`test/golden/README.md`). A refactor never changes them.
-- Run `node --test test/content/kits_layout.test.js test/golden.test.js <your test file>`, then
-  `GOLDEN_FULL=1 node --test test/golden.test.js` before the pull request.
+- Run `node --test test/content/kits_layout.test.js test/data/golden.test.js <your test file>`, then
+  `GOLDEN_FULL=1 node --test test/data/golden.test.js` before the pull request.
 
 ### How to test a stand-in kit
 

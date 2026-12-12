@@ -390,7 +390,7 @@ export const KIT_CHAR_IDS = Object.freeze({
 });
 
 /**
- * Operators of another official version with no kit in this tree yet (the P2 batches). test/versions-keying.test.js
+ * Operators of another official version with no kit in this tree yet (the P2 batches). test/versions/versions-keying.test.js
  * accepts a chess without a kit only when its charId is listed here, and fails once a listed operator gets one.
  */
 export const PENDING_KIT_CHARS = Object.freeze([

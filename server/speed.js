@@ -9,7 +9,7 @@
 // The rule is deliberately the client's own (public/js/assetMirror.js): six committed portraits fetched IN PARALLEL —
 // a single small file measures round-trip latency, not bandwidth, which is what once made a fixed relay look slow —
 // then the aggregate bytes over the wall clock, compared against the same bars (relay 0.4 MB/s, mirror 0.8 MB/s).
-// test/speed.test.js re-reads that module and fails if these constants drift apart.
+// test/client/speed.test.js re-reads that module and fails if these constants drift apart.
 //
 // Read-only: the probe only GETs third-party URLs. It never touches the lobby, the registry or the database, and the
 // console cannot use it to change anything — the origins come from public/asset-mirrors.json, not from the caller.
