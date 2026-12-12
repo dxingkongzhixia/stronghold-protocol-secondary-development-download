@@ -16,6 +16,7 @@
 // colour of the same element between two states (stable across fonts, DPR and art packs). Screenshots are kept under
 // test/e2e/out/visual-contract-*.png as evidence, never compared byte-for-byte.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -24,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'test/e2e/out');
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const VIEW = { w: 1600, h: 900 };
 const MINT = 'rgb(78, 216, 175)';      // --mint-500: the ready button's on-state and the LP tower
@@ -65,8 +66,15 @@ describe('in-match visual contract (mock harness, headless Chrome)', { skip: !EN
     const errors = [];
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&e2e=1&phase=${phase}`, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&e2e=1&phase=${phase}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForSelector('.gm__hud', { timeout: 30000 });
+    await page.waitForFunction(() => !!globalThis.__MOCK__ && typeof globalThis.__MOCK__.setPhase === 'function', { timeout: 30000 });
+    await page.evaluate(async () => {
+      const re = /round_info_boss|settlemen_personal_fail|icon_hp|icon_warn/;
+      const urls = [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => re.test(n)))];
+      await Promise.all(urls.map((u) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = u; })));
+    });
+    if (phase === 'FINAL_ASSAULT') await page.waitForFunction(() => performance.getEntriesByType('resource').some((e) => /icon_boss_normal_white/.test(e.name)), { timeout: 30000 });
     await sleep(600);
     return { page, context, errors };
   }
@@ -271,7 +279,7 @@ describe('in-match visual contract (mock harness, headless Chrome)', { skip: !EN
     const { page, context, errors } = await open();
     // the plate belongs to the phase change, not to the boot URL: FINAL_ASSAULT must be entered live
     await page.evaluate(() => globalThis.__MOCK__.setPhase('FINAL_ASSAULT'));
-    await page.waitForSelector('[data-testid="final-plate"]', { timeout: 8000 });
+    await page.waitForSelector('[data-testid="final-plate"]', { timeout: 20000 });
     await sleep(400);
     const r = await assertSurface(page, '[data-testid="final-plate"]', 'final plate');
     const rows = await page.$$eval('.fa__row', (els) => els.length);

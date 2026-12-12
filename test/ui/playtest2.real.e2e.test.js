@@ -477,7 +477,7 @@ describe('user playtest #2 item 10 — boss-round prep on the boss field (real s
         assert.equal(await c.page.$('.spov__order'), null);
         assert.equal(await c.page.evaluate(() => globalThis.__SP__.store.get().match.public.deadline), deadline);
       }
-      await host.page.reload({ waitUntil: 'networkidle0' });
+      await host.page.reload({ waitUntil: 'domcontentloaded' });
       await host.page.waitForSelector('.spov[aria-label="教鞭选择"]', { timeout: 20000 });
       assert.deepEqual(await choiceOf(host), hostChoice, 'refresh reuses the ID and cards');
       assert.deepEqual(await choiceOf(guest), guestChoice, 'the teammate keeps its own candidates');

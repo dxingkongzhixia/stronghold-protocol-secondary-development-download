@@ -11,6 +11,7 @@
 //   RENDER_E2E=1 node --test test/render/vfx-funnels.browser.test.js
 // Run browser test files one at a time. Chrome path: $CHROME_PATH or the macOS default.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -21,11 +22,7 @@ import { gpuArgs } from '../../tools/perfbench.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'test/e2e/out');
-const CHROME = process.env.CHROME_PATH || {
-  win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  linux: '/usr/bin/google-chrome',
-}[process.platform];
+const CHROME = chromePath();
 const INDEX = path.join(ROOT, 'public/assets/local/fx/index.json');
 // the full set (the units' floating units are not in the Phase 1a sample)
 const hasFx = existsSync(INDEX) && (() => { try { return !!JSON.parse(readFileSync(INDEX, 'utf8')).units?.char_1038_whitw2; } catch { return false; } })();

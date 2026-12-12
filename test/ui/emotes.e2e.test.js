@@ -7,6 +7,7 @@
 // a bubble fades out after 3 s and a newer one replaces it, the neutral glyph fallback when the art is missing, the
 // bubble sits beside the sender's avatar in the team panel, and zero console errors.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -16,7 +17,7 @@ import { EMOTE_THEMES } from '../../shared/constants.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'test/e2e/out');
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 // The official pictures reach the wheel through a two-link chain (data.js artUrls): the local-client extraction
 // first (tools/local-extract → data/local-assets.json), then the copies tools/fetch-assets.mjs downloads into
@@ -68,7 +69,7 @@ describe('official emotes in the browser', { skip: !ENABLED && 'set SP_E2E=1 (an
         return req.continue();
       });
     }
-    await page.goto(`${base}${url}`, { waitUntil: 'networkidle0' });
+    await page.goto(`${base}${url}`, { waitUntil: 'domcontentloaded' });
     return { page, problems };
   }
 
@@ -90,7 +91,7 @@ describe('official emotes in the browser', { skip: !ENABLED && 'set SP_E2E=1 (an
   test('UI kit: pager per theme, picture-only, swipe / keys / dots, cooldown, remembered theme, 3 s bubble', { skip: !HAS_ART && 'no official emote art (neither the local extraction nor the fetched copies)' }, async () => {
     const { page, problems } = await open('/dev/uikit.html');
     await page.evaluate(() => localStorage.removeItem('sp.pref.emoteTheme'));
-    await page.reload({ waitUntil: 'networkidle0' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#emo-stage .ewheel__panel');
     await page.$eval('#emo-stage', (el) => el.closest('section').scrollIntoView());
     await sleep(500);
@@ -109,7 +110,7 @@ describe('official emotes in the browser', { skip: !ENABLED && 'set SP_E2E=1 (an
     const y = box.y + box.height / 2;
     await page.mouse.move(box.x + box.width * 0.8, y);
     await page.mouse.down();
-    for (let i = 1; i <= 8; i++) { await page.mouse.move(box.x + box.width * (0.8 - i * 0.08), y); await sleep(16); }
+    await page.mouse.move(box.x + box.width * 0.16, y, { steps: 8 });
     await page.mouse.up();
     await sleep(250);
     s = await wheelState(page, '#emo-stage');
@@ -155,7 +156,7 @@ describe('official emotes in the browser', { skip: !ENABLED && 'set SP_E2E=1 (an
     await page.click('#emo-stage .ewheel__btn');
     await sleep(200);
     assert.equal((await wheelState(page, '#emo-stage')).theme, EMOTE_THEMES[4].themeId, 'reopens on the last used theme');
-    await page.reload({ waitUntil: 'networkidle0' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#emo-stage .ewheel__panel');
     assert.equal((await wheelState(page, '#emo-stage')).theme, EMOTE_THEMES[4].themeId, 'remembered across reloads');
 
@@ -173,7 +174,7 @@ describe('official emotes in the browser', { skip: !ENABLED && 'set SP_E2E=1 (an
   test('wheel: one trackpad swipe (momentum included) turns one page, a mouse-wheel notch turns one page', { skip: !HAS_ART && 'no official emote art (neither the local extraction nor the fetched copies)' }, async () => {
     const { page, problems } = await open('/dev/uikit.html');
     await page.evaluate(() => localStorage.removeItem('sp.pref.emoteTheme'));
-    await page.reload({ waitUntil: 'networkidle0' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#emo-stage .ewheel__panel');
     await page.$eval('#emo-stage', (el) => el.scrollIntoView({ block: 'center' }));
     await sleep(300);
@@ -272,7 +273,7 @@ describe('official emotes in the browser', { skip: !ENABLED && 'set SP_E2E=1 (an
     const { page, problems } = await open('/dev/uikit.html');
     await page.setViewport({ width: 1280, height: 720, hasTouch: true, isMobile: false });
     await page.evaluate(() => localStorage.removeItem('sp.pref.emoteTheme'));
-    await page.reload({ waitUntil: 'networkidle0' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#emo-stage .ewheel__panel');
     await page.$eval('#emo-stage', (el) => el.scrollIntoView({ block: 'center' }));
     await sleep(300);
@@ -304,7 +305,7 @@ describe('official emotes in the browser', { skip: !ENABLED && 'set SP_E2E=1 (an
       ignore: [/nope_404\.png/, /\/assets\/(?:~[0-9a-f]{16}\/)?ui\/emoticon\//, /Failed to load resource/],
     });
     await page.evaluate(() => localStorage.removeItem('sp.pref.emoteTheme'));
-    await page.reload({ waitUntil: 'networkidle0' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#emo-stage .ewheel__panel');
     await sleep(400);
     const s = await wheelState(page, '#emo-stage');

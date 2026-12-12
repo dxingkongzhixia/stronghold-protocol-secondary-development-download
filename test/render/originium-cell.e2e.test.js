@@ -7,11 +7,12 @@
 // crust, `DEFAULT_ART_LAYERS.infection`) and the procedural one upstream players without the art see (`MAT_DRAW.infection`).
 // The couplings between the two renderers' sources are in test/render/originium-art.test.js (no browser needed).
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const f3 = (v) => Math.round(v * 1000) / 1000;
 

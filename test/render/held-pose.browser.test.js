@@ -1,9 +1,10 @@
 // PR #434: real pixi-spine's final pose/mixing and shared ring textures, beyond the fake-PIXI unit tests.
 // RENDER_E2E=1 node --test test/render/held-pose.browser.test.js
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const skip = process.env.RENDER_E2E !== '1' || !existsSync(CHROME);
 test('real Spine held death matches forced updates; revival and late font rasterisation remain live', { skip, timeout: 90000 }, async () => {
   const { startServer } = await import('../../server/index.js');

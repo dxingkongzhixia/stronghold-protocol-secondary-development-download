@@ -1,9 +1,10 @@
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const results = JSON.parse(readFileSync(new URL('../fixtures/stats-results.json', import.meta.url)));
 
@@ -23,7 +24,7 @@ describe('settlement return control under enlarged text (#458)', { skip: !ENABLE
       try {
         await page.setViewport({ width, height });
         await page.evaluateOnNewDocument(ts => { localStorage.setItem('sp.pref.settings', JSON.stringify({ textSize: ts })); localStorage.setItem('sp.pref.assetMode', JSON.stringify('stream')); }, textSize);
-        await page.goto(`http://127.0.0.1:${srv.port}/`, { waitUntil: 'networkidle0' });
+        await page.goto(`http://127.0.0.1:${srv.port}/`, { waitUntil: 'domcontentloaded' });
         // the entry film (ui/entryFilm.js) is a full-screen gate over the title; any tap/key skips it
         await page.evaluate(() => document.querySelector('.spa-entry')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
         await page.waitForFunction(() => !document.querySelector('.spa-entry'), { timeout: 5000 }).catch(() => {});

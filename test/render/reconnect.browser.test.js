@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { findChrome } from '../../tools/browser-path.mjs';
 
-const executable = process.env.CHROME_PATH;
+const executable = findChrome();
 const remote = process.env.RECONNECT_URL;
 test('closing and reopening a real match restores its scene and operator models', {
   skip: process.env.RENDER_E2E !== '1' || !executable || !existsSync(executable), timeout: 240000,

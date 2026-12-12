@@ -12,16 +12,12 @@
 // Needs the downloaded assets (public/assets: real Spine models; without them every unit is a diamond and the numbers
 // mean little). Writes <out>/results.json (+ <spec>-<quality>-<cpu>x.cpuprofile / .summary.json with --profile).
 
+import { findChrome } from './browser-path.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DEFAULT_CHROME = {
-  win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  linux: '/usr/bin/google-chrome',
-};
 
 /** GPU flags for headless Chrome per platform (ANGLE backend; Metal exists on macOS only, D3D11 on Windows only). */
 export function gpuArgs(platform = process.platform) {
@@ -112,7 +108,7 @@ async function main() {
   const width = Number(opt('width', 844)), height = Number(opt('height', 390)), dpr = Number(opt('dpr', 2));
   const profileOn = argv.includes('--profile');
   const out = path.resolve(ROOT, opt('out', 'test/e2e/out/perf'));
-  const chrome = process.env.CHROME_PATH || DEFAULT_CHROME[process.platform];
+const chrome = findChrome();
   if (!chrome || !fs.existsSync(chrome)) { console.error(`Chrome not found (${chrome}); set CHROME_PATH`); return 2; }
   if (!fs.existsSync(path.join(ROOT, 'public/assets/spine'))) console.warn('warning: public/assets/spine is missing (npm run setup): units draw as diamonds');
   fs.mkdirSync(out, { recursive: true });

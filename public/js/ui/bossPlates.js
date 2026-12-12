@@ -59,13 +59,14 @@ function preloadHdCrests() {
 }
 
 /** True once the sprites are all in: without them screens/game.js keeps the 0.3.0 banners and result box. */
-export const bossPlateArtReady = () => { preloadHdCrests(); return plateArt === true; };
+export const bossPlateArtReady = () => { preloadBossPlateArt(); preloadHdCrests(); return plateArt === true; };
 
 /** Fetch the sprites when the match screen opens (screens/game.js, once per page). A missing pack never turns ready. */
 export function preloadBossPlateArt() {
   if (plateArt !== null || typeof Image !== 'function') return;
-  plateArt = false;
   const assets = data.get('assets');
+  if (!assets) return; // the manifest may arrive after the screen mounts; retry from bossPlateArtReady()
+  plateArt = false;
   const urls = ART.map((k) => uiUrl(assets, k));
   if (!urls.every(Boolean)) return;
   let left = urls.length;

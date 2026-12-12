@@ -1,9 +1,10 @@
 // Real Pixi/Spine frame regression. Opt in with RENDER_E2E=1 and CHROME_PATH.
+import { chromePath } from '../../tools/browser-path.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const skip = process.env.RENDER_E2E !== '1' || !existsSync(CHROME);
 
 test('finished field idles living Spine models and drains effects; paused feed does neither', { skip, timeout: 90000 }, async () => {

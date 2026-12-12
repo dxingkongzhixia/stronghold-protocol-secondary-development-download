@@ -5,11 +5,12 @@
 // 回合开始 follows; one card for a solo run; with reduced motion it shows without motion; without the art pack the 0.3.0
 // banner stays. The band draft: the 请选择策略 band when the pick becomes mine — none without the art or with reduced motion. Static counterpart: test/ui/protocol-boot.test.js.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,7 +51,7 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
       await page.setRequestInterception(true);
       page.on('request', (r) => (/\/assets\/ui\//.test(r.url()) ? r.abort() : r.continue()));
     }
-    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=${phase}${variant ? `&variant=${variant}` : ''}&e2e=1`, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=${phase}${variant ? `&variant=${variant}` : ''}&e2e=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForSelector(phase === 'BAND_DRAFT' ? '.screen.draft' : '.gm__hud', { timeout: 30000 });
     if (!noart) await page.waitForFunction(() => performance.getEntriesByType('resource').filter((e) => /battleReady\/|settle\/common_logo/.test(e.name)).length >= 6, { timeout: 15000 });
     await sleep(300);

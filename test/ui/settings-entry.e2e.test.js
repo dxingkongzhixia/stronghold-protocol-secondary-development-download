@@ -15,11 +15,12 @@
 // in the lobby top bar), so the row is bug提交 + 完成 (docs/MATCHMAKING.md §36). This file checks that the top bar no
 // longer carries them and that bug提交 opens the player bug-report overlay above the modal.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

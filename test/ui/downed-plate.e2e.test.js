@@ -5,11 +5,12 @@
 // opens the exit dialog; nothing when the whole team falls or without the art pack. Static counterpart:
 // test/ui/downed-plate.test.js.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -45,7 +46,7 @@ describe('协议已失效 (headless Chrome)', { skip: !ENABLED && 'set SP_E2E=1 
       await page.setRequestInterception(true);
       page.on('request', (r) => (/\/assets\/ui\//.test(r.url()) ? r.abort() : r.continue()));
     }
-    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=SETTLE`, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=SETTLE`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForSelector('.gm__hud', { timeout: 30000 });
     if (!noart) await page.waitForFunction(() => performance.getEntriesByType('resource').some((e) => /settlemen_personal_fail/.test(e.name)), { timeout: 15000 });
     await sleep(300);

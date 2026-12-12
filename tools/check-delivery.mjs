@@ -20,10 +20,10 @@
 //   coming from the cache).
 
 import { readFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { realpathSync } from 'node:fs';
+import { findChrome } from './browser-path.mjs';
 import {
   mirrorCandidates, mirrorRouteUrl, mirrorUrl, setMirrorPrefix,
 } from '../public/js/assetMirror.js';
@@ -128,8 +128,8 @@ export async function check({ site = DEFAULT_SITE, probe = true, live = false, f
 /** Two visits in one browser profile: the second must be served by the cache. */
 export async function liveCheck(site = DEFAULT_SITE) {
   const puppeteer = (await import('puppeteer-core')).default;
-  const chrome = process.env.CHROME_PATH
-    || path.join(homedir(), '.cache', 'puppeteer', 'chrome', 'win64-153.0.8010.36', 'chrome-win64', 'chrome.exe');
+  const chrome = findChrome();
+  if (!chrome) throw new Error('No Chrome found: set CHROME_PATH or run npm run setup:chrome');
   const profile = path.join(process.env.TEMP || '/tmp', 'sp-delivery-' + Date.now());
   const browser = await puppeteer.launch({
     executablePath: chrome, headless: true, userDataDir: profile,

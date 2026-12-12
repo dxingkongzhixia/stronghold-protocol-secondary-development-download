@@ -10,11 +10,12 @@
 // comes back, the capsule gone with the last seat, and the roster closing with Esc / 关闭. No console error. The server side
 // (the seat freed at any time, room.closed {kicked}, no frame after it) is test/server/lobby/ and test/match/lobby-integration.test.js.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -40,7 +41,7 @@ describe('the 观战席 capsule of the match top bar', { skip: !ENABLED && 'set 
     const problems = [];
     page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    await page.goto(`${base}/dev/game-mock.html?render=fallback&${query}&e2e=1`, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.goto(`${base}/dev/game-mock.html?render=fallback&${query}&e2e=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForSelector('.gtop', { timeout: 15000 });
     await sleep(400);
     return { page, problems };

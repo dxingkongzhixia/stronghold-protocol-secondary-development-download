@@ -7,13 +7,14 @@
 //
 // Opt-in (starts a browser): SIM_E2E=1 node --test test/sim/rehearsal-worker.browser.test.js   (or RENDER_E2E=1)
 // Browser path: $CHROME_PATH or the macOS default. Run browser test files one at a time.
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { makeMatch } from '../match/harness.js';
 import { simulateRehearsal } from '../match/simClient.js';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const enabled = (process.env.RENDER_E2E === '1' || process.env.SIM_E2E === '1') && existsSync(CHROME);
 const skip = enabled ? false : 'set SIM_E2E=1 or RENDER_E2E=1 (needs Chrome)';
 

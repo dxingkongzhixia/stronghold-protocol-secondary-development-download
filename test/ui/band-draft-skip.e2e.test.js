@@ -1,6 +1,7 @@
 // Real server and normal UI operations only: create/join, ready, skip and confirm.
 // No mocked draft, injected game state, direct network requests or fixed seed.
 // SP_E2E=1 node --test test/ui/band-draft-skip.e2e.test.js
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'test/e2e/out/band-draft-skip');
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const SKIP = '.draft-detail__btns .btn:not(.btn--primary)';
 

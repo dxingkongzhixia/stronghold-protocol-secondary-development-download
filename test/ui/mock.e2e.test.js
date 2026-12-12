@@ -13,6 +13,7 @@
 //    panel closing at the next prep, no Hidden Core medal before R15, equipment dropped on an operator's upper body
 //    (engine), illegal drops toasting their reason, the folded shop's prep camera (public issue #5).
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -22,7 +23,7 @@ import { aimedDrag, groundAnchor, anchorPoint, cameraSettled } from '../e2e/clie
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'test/e2e/out');
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const RENDER = process.env.SP_RENDER === 'fallback' ? 'fallback' : 'engine';
 
@@ -92,7 +93,7 @@ describe('in-match UI (mock harness, headless Chrome)', { skip: !ENABLED && 'set
     const v = { UP: [0, -1], RIGHT: [1, 0], DOWN: [0, 1], LEFT: [-1, 0] }[dir];
     await page.mouse.move(w.x, w.y);
     await page.mouse.down();
-    for (let i = 1; i <= 8; i++) { await page.mouse.move(w.x + (v[0] * w.h * 0.7 * i) / 8 + 1, w.y + (v[1] * w.h * 0.7 * i) / 8 + 1); await sleep(16); }
+    await page.mouse.move(w.x + v[0] * w.h * 0.7 + 1, w.y + v[1] * w.h * 0.7 + 1, { steps: 8 });
     await page.mouse.up();
     await sleep(400);
   };
@@ -425,10 +426,10 @@ describe('in-match UI (mock harness, headless Chrome)', { skip: !ENABLED && 'set
     const home = await groundAnchor(page, here);
     await page.mouse.move(here.x, here.y);
     await page.mouse.down();
-    for (let i = 1; i <= 8; i++) { await page.mouse.move(here.x + i * 12, here.y - i * 6); await sleep(16); } // off the tile…
+    await page.mouse.move(here.x + 96, here.y - 48, { steps: 8 }); // off the tile…
     await cameraSettled(page); // (the deploy fold's zoom, GitHub #602)
     const back = (await anchorPoint(page, home)) || here;
-    for (let i = 1; i <= 8; i++) { await page.mouse.move(here.x + 96 + ((back.x - here.x - 96) * i) / 8, here.y - 48 + ((back.y - here.y + 48) * i) / 8); await sleep(16); } // …and back onto it
+    await page.mouse.move(back.x, back.y, { steps: 8 }); // …and back onto it
     await sleep(100);
     await page.mouse.up();
     await sleep(600);
@@ -759,7 +760,7 @@ describe('in-match UI (mock harness, headless Chrome)', { skip: !ENABLED && 'set
       });
       const m = page.mouse;
       await m.move(plan.from.x, plan.from.y); await m.down();
-      for (let i = 1; i <= 14; i++) { await m.move(plan.from.x + ((plan.to.x - plan.from.x) * i) / 14, plan.from.y + ((plan.to.y - plan.from.y) * i) / 14); await sleep(16); }
+      await m.move(plan.to.x, plan.to.y, { steps: 14 });
       await sleep(120); await m.up();
       await swipeWheel(page, 'RIGHT');
       await page.waitForFunction((uid) => globalThis.__MOCK__.S().priv.board.some((b) => b.uid === uid), { timeout: 4000 }, plan.uid);

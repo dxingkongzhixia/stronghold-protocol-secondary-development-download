@@ -24,6 +24,7 @@ import {
   LOCAL_ART_FALLBACK, LOCAL_ART_COPY_HINT,
 } from './setup.mjs';
 import { checkInstall, MANIFEST_FILE, UPDATE_FILE } from '../server/update.js';
+import { findChrome } from './browser-path.mjs';
 
 // ---------------------------------------------------------------------------------------------------
 // LAN addresses (also used by scripts/launch.mjs)
@@ -223,6 +224,7 @@ async function main() {
   row(node.ok ? (node.recommended ? 'ok' : 'warn') : 'err', 'Node.js', `v${node.version}` + (node.ok ? (node.recommended ? '' : '（推荐 22 / 24 LTS）') : `（需要 ≥ ${MIN_NODE}：https://nodejs.org/zh-cn/download）`));
   const npmV = tool(IS_WIN ? 'npm.cmd' : 'npm', ['--version']);
   row(npmV ? 'ok' : 'warn', 'npm', npmV ? `v${npmV}` : '未找到（安装 Node.js 时会自带）');
+  { const browser = findChrome(); row(browser ? 'ok' : 'skip', '浏览器（可选，E2E）', browser || '未找到；npm run setup:chrome 或 CHROME_PATH'); }
 
   section('安装');
   const deps = checkDeps();

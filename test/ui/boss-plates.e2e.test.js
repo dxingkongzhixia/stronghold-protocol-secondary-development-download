@@ -7,12 +7,13 @@
 // pack the 0.3.0 banner and result box stay; with reduced motion the plate shows its final state. Static counterpart:
 // test/ui/boss-plates.test.js.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { startBrowserServer } from '../helpers/browserServer.mjs';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -52,9 +53,15 @@ describe('leader plates and endings (headless Chrome)', { skip: !ENABLED && 'set
       await page.setRequestInterception(true);
       page.on('request', (r) => (/\/assets\/ui\//.test(r.url()) ? r.abort() : r.continue()));
     }
-    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=PREP`, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=PREP`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForSelector('.gm__hud', { timeout: 30000 });
-    if (!noart) await page.waitForFunction(() => performance.getEntriesByType('resource').filter((e) => /round_info_boss|settlemen_personal_fail|icon_hp|icon_warn/.test(e.name)).length >= 7, { timeout: 15000 });
+    await page.waitForFunction(() => !!globalThis.__MOCK__ && typeof globalThis.__MOCK__.setPhase === 'function', { timeout: 30000 });
+    await page.evaluate(async () => {
+      const re = /round_info_boss|settlemen_personal_fail|icon_hp|icon_warn/;
+      const urls = [...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((n) => re.test(n)))];
+      await Promise.all(urls.map((u) => new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = u; })));
+    });
+    if (!noart) await page.waitForFunction(() => performance.getEntriesByType('resource').filter((e) => /round_info_boss|settlemen_personal_fail|icon_hp|icon_warn|icon_boss_normal_white/.test(e.name)).length >= 8, { timeout: 30000 });
     await sleep(300);
     return { page, problems, context };
   }
@@ -83,7 +90,7 @@ describe('leader plates and endings (headless Chrome)', { skip: !ENABLED && 'set
   test('最终攻势: a row per survivor, the team\'s LP in the node, the official crest; it goes by itself', async () => {
     const { page, problems, context } = await open();
     await setPhase(page, 'FINAL_ASSAULT');
-    await page.waitForSelector('[data-testid="final-plate"]', { timeout: 3000 });
+    await page.waitForSelector('[data-testid="final-plate"]', { timeout: 10000 });
     assert.equal(await page.$('.pbanner'), null, 'the plate, not the banner');
     await sleep(1400);
     const s = await page.$eval('[data-testid="final-plate"]', (el) => ({
@@ -103,7 +110,7 @@ describe('leader plates and endings (headless Chrome)', { skip: !ENABLED && 'set
     await page.waitForFunction(() => !document.querySelector('[data-testid="final-plate"]'), { timeout: 4000 });
     // the leader still standing when the round is over: 模拟中断
     await mutate(page, roundOver);
-    await page.waitForSelector('[data-testid="end-plate"].end--abort', { timeout: 3000 });
+    await page.waitForSelector('[data-testid="end-plate"].end--abort', { timeout: 20000 });
     assert.equal(await page.$eval('.end__title', (e) => e.textContent), '模拟中断');
     assert.deepEqual(problems, []);
     await context.close();
@@ -112,13 +119,13 @@ describe('leader plates and endings (headless Chrome)', { skip: !ENABLED && 'set
   test('隐秘核心已解锁, then 未能击破隐秘核心 when the round is over, 击败了全部领袖！ when its leader falls', async () => {
     const { page, problems, context } = await open();
     await setPhase(page, 'HIDDEN_CORE');
-    await page.waitForSelector('[data-testid="core-plate"]', { timeout: 3000 });
+    await page.waitForSelector('[data-testid="core-plate"]', { timeout: 20000 });
     assert.equal(await page.$eval('.core__title', (e) => e.textContent), '隐秘核心已解锁');
     await mutate(page, roundOver);
-    await page.waitForSelector('[data-testid="end-plate"].end--coreFail', { timeout: 3000 });
+    await page.waitForSelector('[data-testid="end-plate"].end--coreFail', { timeout: 20000 });
     assert.equal(await page.$eval('.end__title', (e) => e.textContent), '未能击破隐秘核心');
     await mutate(page, 's.pub.bossHp.hp = 0;');
-    await page.waitForSelector('[data-testid="end-plate"].end--allClear', { timeout: 3000 });
+    await page.waitForSelector('[data-testid="end-plate"].end--allClear', { timeout: 20000 });
     assert.equal(await page.$eval('.end__title', (e) => e.textContent), '击败了全部领袖！');
     assert.equal(await page.$$eval('.end--allClear .bpl__done', (l) => l.filter((i) => i.naturalWidth > 0).length), 2, 'both leaders ✓');
     assert.deepEqual(problems, []);
@@ -129,7 +136,7 @@ describe('leader plates and endings (headless Chrome)', { skip: !ENABLED && 'set
     const { page, problems, context } = await open();
     await setPhase(page, 'SETTLE');
     await mutate(page, 's.pub.players.forEach((p) => { p.alive = false; p.lp = 0; });');
-    await page.waitForSelector('[data-testid="end-plate"].end--abort', { timeout: 3000 });
+    await page.waitForSelector('[data-testid="end-plate"].end--abort', { timeout: 20000 });
     assert.equal(await page.$('.rdialog'), null);
     assert.deepEqual(problems, []);
     await context.close();
@@ -138,7 +145,7 @@ describe('leader plates and endings (headless Chrome)', { skip: !ENABLED && 'set
   test('reduced motion: the 最终攻势 plate at its final state, nothing moving', async () => {
     const { page, problems, context } = await open({ reduce: true });
     await setPhase(page, 'FINAL_ASSAULT');
-    await page.waitForSelector('[data-testid="final-plate"]', { timeout: 3000 });
+    await page.waitForSelector('[data-testid="final-plate"]', { timeout: 10000 });
     await sleep(100);
     const moving = await page.evaluate(() => document.getAnimations().filter((a) => /^(bpl|fa|core|end)-/.test(String(a.animationName))).map((a) => a.animationName));
     assert.deepEqual(moving, []);

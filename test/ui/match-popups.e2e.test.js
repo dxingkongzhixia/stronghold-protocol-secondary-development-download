@@ -6,11 +6,12 @@
 // 联防 plate; the plate leaves by itself inside 回合开始, and 休整期 has NO phase banner (PR #946: the prep screen is the
 // cue, a banner made it appear twice). Static counterpart: test/ui/match-popups.test.js.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -38,7 +39,7 @@ describe('round / phase plates (headless Chrome)', { skip: !ENABLED && 'set SP_E
     const problems = [];
     page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
-    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=SETTLE${variant ? `&variant=${variant}` : ''}&e2e=1`, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=SETTLE${variant ? `&variant=${variant}` : ''}&e2e=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForSelector('.gm__hud', { timeout: 30000 }); // the match screen is up (its phase effect sees the changes)
     return { page, problems };
   }

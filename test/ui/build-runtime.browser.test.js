@@ -3,6 +3,7 @@
 // Only a throwaway install changes; no game assets or tracked runtime files are modified.
 // Run: SP_E2E=1 node --test test/ui/build-runtime.browser.test.js (CHROME_PATH overrides system Chrome).
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
@@ -13,7 +14,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const enabled = process.env.SP_E2E === '1' && fs.existsSync(CHROME);
 
 const PAGE = `<!doctype html><title>Build runtime regression</title><link rel="icon" href="data:,">

@@ -1,11 +1,12 @@
 // SP_E2E=1 CHROME_PATH=/path/to/chrome node --test test/ui/bench-overflow.e2e.test.js
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { makeMatch } from '../match/harness.js';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 
 describe('expandable bench display', { skip: !ENABLED && 'set SP_E2E=1 and CHROME_PATH to run' }, () => {

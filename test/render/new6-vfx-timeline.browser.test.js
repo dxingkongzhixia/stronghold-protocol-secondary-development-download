@@ -12,6 +12,7 @@
 //   RENDER_E2E=1 node --test test/render/new6-vfx-timeline.browser.test.js
 // Run browser test files one at a time. Chrome path: $CHROME_PATH or the macOS default.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -23,11 +24,7 @@ import { gpuArgs } from '../../tools/perfbench.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.join(ROOT, 'test/e2e/out');
 const IDX = path.join(ROOT, 'public', 'assets', 'local', 'fx', 'index.json');
-const CHROME = process.env.CHROME_PATH || {
-  win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  linux: '/usr/bin/google-chrome',
-}[process.platform];
+const CHROME = chromePath();
 const enabled = process.env.RENDER_E2E === '1' && !!CHROME && existsSync(CHROME) && existsSync(IDX);
 const skip = enabled ? false : 'set RENDER_E2E=1 (needs Chrome and the effects extracted from the local client)';
 

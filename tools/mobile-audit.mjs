@@ -13,10 +13,10 @@
 //   SP_MOBILE_BASE=http://127.0.0.1:3000 node tools/mobile-audit.mjs   # use a running server
 //   CHROME_PATH=... node tools/mobile-audit.mjs  # Chrome / Edge binary (defaults per platform)
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VIEWPORTS, SAFE_AREA } from '../test/mobile/matrix.mjs';
+import { findChrome } from './browser-path.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'test', 'e2e', 'out', 'mobile');
@@ -48,31 +48,6 @@ function argList(name) {
   return out;
 }
 
-function chromePath() {
-  const env = process.env.CHROME_PATH;
-  if (env) return env;
-  const candidates = process.platform === 'win32' ? [
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-  ] : process.platform === 'darwin' ? [
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ] : [
-    '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
-  ];
-  const found = candidates.find((p) => existsSync(p));
-  if (found) return found;
-  // browser-actions/setup-chrome (CI) puts the binary on PATH
-  for (const cmd of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome']) {
-    try {
-      const p = execFileSync(process.platform === 'win32' ? 'where' : 'which', [cmd], { encoding: 'utf8' })
-        .split(/\r?\n/).map((s) => s.trim()).find((s) => s && existsSync(s));
-      if (p) return p;
-    } catch { /* not on PATH */ }
-  }
-  return null;
-}
 
 const pageFilter = argList('page').filter((p) => PAGES.includes(p));
 const viewFilter = argList('viewport');
@@ -90,7 +65,7 @@ if (missing.length) {
   process.exit(2);
 }
 
-const chrome = chromePath();
+const chrome = findChrome();
 if (!chrome) {
   console.error('[mobile-audit] no Chrome/Edge binary found — set CHROME_PATH');
   process.exit(2);

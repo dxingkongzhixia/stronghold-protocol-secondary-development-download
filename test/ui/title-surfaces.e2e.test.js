@@ -7,11 +7,12 @@
 // only when the browser offers an install (beforeinstallprompt) — not merely because the manifest exists. No console /
 // page errors.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 
 describe('the title screen 公告 / 关于本服务器 / 添加到桌面 surfaces', { skip: !ENABLED && 'set SP_E2E=1 (and have Chrome) to run' }, () => {

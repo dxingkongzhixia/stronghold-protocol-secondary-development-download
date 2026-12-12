@@ -2,6 +2,7 @@
 // per player that drives the real UI with real mouse clicks, keys and canvas drags (no net.request shortcuts).
 // Used by test/e2e/coop.e2e.mjs. Not a test file itself (it only exports helpers).
 
+import { findChrome } from '../../tools/browser-path.mjs';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import net from 'node:net';
@@ -10,9 +11,9 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const OUT = path.join(ROOT, 'test/e2e/out');
-export const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+export const CHROME = findChrome();
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const hasChrome = () => existsSync(CHROME);
+export const hasChrome = () => !!CHROME && existsSync(CHROME);
 /** How long the first screen may take on a slow machine (a cold 1 GB asset cache can exceed the old 30 s). */
 export const BOOT_TIMEOUT_MS = Math.max(30000, Number(process.env.SP_E2E_BOOT_MS) || 30000);
 

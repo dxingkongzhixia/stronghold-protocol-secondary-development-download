@@ -10,11 +10,12 @@
 // the numbers are unit-tested in test/ui/device-tip.test.js (deviceInfo / deviceTipAt, against every device of the real
 // stages and a real battle) — this file is about the tap reaching them.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -40,7 +41,7 @@ describe('stage device tip in the browser', { skip: !ENABLED && 'set SP_E2E=1 (a
     await srv?.close();
   });
 
-  async function open(url, { w = 1600, h = 900, waitUntil = 'networkidle0' } = {}) {
+  async function open(url, { w = 1600, h = 900, waitUntil = 'domcontentloaded' } = {}) {
     const page = await browser.newPage();
     await page.setViewport({ width: w, height: h });
     const problems = [];

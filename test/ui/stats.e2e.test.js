@@ -12,6 +12,7 @@
 //    cleared, the server's own rule); a match played to its settlement is recorded once — also after a reload (the
 //    lobby replays m.result).
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
@@ -68,7 +69,7 @@ describe('统计数据 page (real server, headless Chrome)', { skip: !ENABLED &&
     const c = new Client(puppeteer, base, 'stats', { prefix: 'stats', w, h });
     clients.push(c);
     c.browser = await puppeteer.launch({
-      executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true,
+      executablePath: chromePath(), headless: true,
       args: ['--no-sandbox', '--mute-audio', '--force-device-scale-factor=1'],
     });
     const [first] = await c.browser.pages();

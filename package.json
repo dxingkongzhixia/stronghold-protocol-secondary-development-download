@@ -60,7 +60,8 @@
     "push:relay": "node tools/push-assets-relay.mjs",
     "ci": "node tools/ci.mjs",
     "package": "node tools/package.mjs",
-    "package:lite": "node tools/package.mjs --lite"
+    "package:lite": "node tools/package.mjs --lite",
+    "setup:chrome": "node tools/setup-chrome.mjs"
   },
   "engines": {
     "node": ">=22"

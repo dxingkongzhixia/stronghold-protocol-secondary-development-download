@@ -47,34 +47,16 @@
 //   24. test/ui/visual-contract.e2e.test.js    — the visual contract: key surfaces exist, stay in the viewport, and
 //       the ready / selected / disabled / danger states still change what is drawn (mean-colour + geometry probes)
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findChrome } from './browser-path.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/** The Chrome binary: $CHROME_PATH, a platform default, or one `which` finds. '' when none. */
-export function resolveChrome(env = process.env, platform = process.platform) {
-  if (env.CHROME_PATH && existsSync(env.CHROME_PATH)) return env.CHROME_PATH;
-  const candidates = platform === 'win32'
-    ? [
-        'C:/Program Files/Google/Chrome/Application/chrome.exe',
-        'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-        'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-        'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-      ]
-    : platform === 'darwin'
-      ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
-      : ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
-  for (const c of candidates) if (existsSync(c)) return c;
-  for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome']) {
-    const r = spawnSync(platform === 'win32' ? 'where' : 'which', [name], { encoding: 'utf8' });
-    const first = (r.stdout || '').split(/\r?\n/).map((s) => s.trim()).find((s) => s && existsSync(s));
-    if (r.status === 0 && first) return first;
-  }
-  return '';
+/** The Chrome binary: the shared resolver (CHROME_PATH > cache > system > PATH), or '' when none. */
+export function resolveChrome(env = process.env) {
+  return findChrome(env) || '';
 }
-
 /** The smoke run list: the single source of truth for the jobs and for docs/TEST-INVENTORY.md (tools/test-inventory.mjs). */
 export const RUNS = [
   ['test/ui/protocol-boot.e2e.test.js'],

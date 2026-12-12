@@ -5,11 +5,12 @@
 // shows and leaves; none without the art pack or with reduced motion. Solo is cued too (decision 7 of 2026-10-22).
 // Static counterpart: test/ui/turn-popup.test.js.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,7 +51,7 @@ describe('轮到你选 disc (headless Chrome)', { skip: !ENABLED && 'set SP_E2E=
       await page.setRequestInterception(true);
       page.on('request', (r) => (/\/assets\/ui\//.test(r.url()) ? r.abort() : r.continue()));
     }
-    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=SP_DRAFT${variant ? `&variant=${variant}` : ''}`, { waitUntil: 'networkidle0', timeout: 60000 });
+    await page.goto(`${base}/dev/game-mock.html?shot=1&render=fallback&phase=SP_DRAFT${variant ? `&variant=${variant}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForSelector('.spov', { timeout: 30000 });
     if (!noart) await page.waitForFunction(() => performance.getEntriesByType('resource').filter((e) => /effectChoose\//.test(e.name)).length >= 5, { timeout: 15000 });
     await sleep(300);

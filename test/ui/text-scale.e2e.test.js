@@ -11,13 +11,14 @@
 // half is not restored: entering the hub from a cold page needs the title flow, which the mock page does not model — the
 // in-match settings dialog below already proves the readable text grows.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
 import { openMock } from '../helpers/mockPage.mjs';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const PHONE = { width: 844, height: 390 };
 

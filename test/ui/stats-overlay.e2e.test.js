@@ -10,6 +10,7 @@
 // the overlay is the fixed full-screen dialog over a hidden lobby, with the stylesheet linked and the 总览 cards rendering
 // the 4 records (4 games, 2 wins, 50%). Images are aborted: the boot-time art preload is irrelevant here.
 
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -20,7 +21,7 @@ import { openApp } from '../helpers/appBoot.mjs';
 import { buildRecord, STATS_VERSION } from '../../public/js/ui/stats.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const FIX = JSON.parse(readFileSync(path.join(ROOT, 'test/fixtures/stats-results.json'), 'utf8'));
 const BANDS = Object.keys(JSON.parse(readFileSync(path.join(ROOT, 'data/bands.json'), 'utf8')));

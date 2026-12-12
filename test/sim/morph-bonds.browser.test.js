@@ -1,4 +1,5 @@
 // Preparation counts and converted battle memberships through the actual browser simulation loader.
+import { chromePath } from '../../tools/browser-path.mjs';
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { buildBattleSpec } from '../../server/sim/spec.js';
 import { Grid } from '../../server/sim/grid.js';
 import { GEO } from '../../shared/constants.js';
 
-const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = chromePath();
 const enabled = process.env.SIM_E2E === '1' && existsSync(CHROME);
 const raw = getData({ log: { info() {}, warn() {}, error() {} } });
 const gd = new GameData(raw, 'mode_multi_hard');
