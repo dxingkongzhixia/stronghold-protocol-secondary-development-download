@@ -74,6 +74,7 @@
 |---|---|
 | 代码地图 / 协议 / 数据流 | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
 | 仓库地图 / 数据·素材流水线 / 测试运行 | [`DEVELOPMENT.md`](DEVELOPMENT.md) · [`DEV-GUIDE-ZH.md`](DEV-GUIDE-ZH.md)（中文长文） |
+| 工具集（抽取 / 数据来源 / 本地客户端 / provenance） | [`TOOLKIT.md`](TOOLKIT.md) |
 | 战斗引擎（单位 / buff / 伤害 / 技能 / 职业） | [`SIM.md`](SIM.md) |
 | 对局与匹配引擎（回合 / 联防 / 视图） | [`META.md`](META.md) |
 | 性能 / 加载 / 帧率 / 启动 / bot CPU | [`PERFORMANCE.md`](PERFORMANCE.md) |

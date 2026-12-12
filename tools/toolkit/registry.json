@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "client": {
+    "env": "SP_CLIENT_ROOT",
+    "marker": "Arknights_Data",
+    "searchDepth": 5,
+    "defaultRoots": [
+      "D:\\本地网络游戏中心\\B站鹰角启动器\\Arknights bilibili",
+      "D:\\B站鹰角网络\\Arknights bilibili"
+    ],
+    "paths": {
+      "data": "<root>/Arknights_Data",
+      "ab": "<data>/StreamingAssets/AB/Windows",
+      "abAndroid": "<data>/StreamingAssets/AB/Android",
+      "voice": "<data>/StreamingAssets/AB/Windows/audio/sound_beta_2",
+      "bundles": "<data>/PersistentData/Bundles",
+      "persistent": "<data>/PersistentData"
+    }
+  },
+  "sources": [
+    {
+      "id": "gamedata",
+      "name": "Kengxxiao/ArknightsGameData (official zh_CN tables)",
+      "url": "https://raw.githubusercontent.com/Kengxxiao/ArknightsGameData/master/zh_CN/gamedata/",
+      "pinUrl": "https://raw.githubusercontent.com/Kengxxiao/ArknightsGameData/<pin>/zh_CN/gamedata/",
+      "license": "game data (c) Hypergryph / Yostar; repository is a community mirror",
+      "note": "Pinned commits matter: master loses a season's activity_table after it ends (act2autochess disappeared on 2026-11-01)."
+    },
+    {
+      "id": "gh-proxy",
+      "name": "gh-proxy.com (GitHub raw proxy)",
+      "url": "https://gh-proxy.com/https://raw.githubusercontent.com/",
+      "license": "-",
+      "note": "The usual SP_GAMEDATA_BASE prefix when raw.githubusercontent.com is unreachable (CN)."
+    },
+    {
+      "id": "jsdmirror",
+      "name": "cdn.jsdmirror.com (jsDelivr mirror of GitHub)",
+      "url": "https://cdn.jsdmirror.com/gh/",
+      "license": "-",
+      "note": "Plain-file CDN; may return 403 for some large/old commits. Listed in public/asset-mirrors.json."
+    },
+    {
+      "id": "officialCdn",
+      "name": "Arknights official asset CDN",
+      "url": "https://ak.hycdn.cn/assetbundle/official/Windows/assets/",
+      "license": "game assets (c) Hypergryph / Yostar",
+      "note": "Used by tools/local-extract/fetch_scenes.py while a season's scene bundles still ship."
+    },
+    {
+      "id": "relay",
+      "name": "owner's art relay",
+      "url": "https://relay.strongholdprotocolcsym.top:56148",
+      "license": "project mirror of (c) Hypergryph / Yostar assets",
+      "note": "First origin for the browser; push-to-deploy via tools/push-assets-relay.mjs."
+    },
+    {
+      "id": "monsterSiren",
+      "name": "Monster Siren Records (official music API)",
+      "url": "https://monster-siren.hypergryph.com/api/song/",
+      "license": "music (c) Hypergryph / Yostar",
+      "note": "Official WAV sources used when a season BGM is no longer in the client."
+    },
+    {
+      "id": "prts",
+      "name": "PRTS wiki (rules / numbers cross-check)",
+      "url": "https://prts.wiki/",
+      "license": "community wiki; cite, do not bulk-copy",
+      "note": "Research notes under docs/research cite the pages they use."
+    },
+    {
+      "id": "localClient",
+      "name": "locally installed Arknights client",
+      "url": "local",
+      "license": "game assets (c) Hypergryph / Yostar; extraction is host-side and optional",
+      "note": "Art/audio the public dumps lack; detected by `node tools/toolkit.mjs client`."
+    }
+  ],
+  "tools": [
+    {
+      "id": "build-data",
+      "runtime": "node",
+      "script": "tools/build-data.mjs",
+      "summary": "Build data/*.json from the official gamedata cache + docs/research (never hand-edit data/).",
+      "needs": ["cache", "network"],
+      "defaults": {},
+      "outputs": ["data/"],
+      "sources": ["gamedata", "gh-proxy", "jsdmirror"],
+      "example": "node tools/build-data.mjs --offline --out /tmp/x --cache .cache/gamedata"
+    },
+    {
+      "id": "fetch-assets",
+      "runtime": "node",
+      "script": "tools/fetch-assets.mjs",
+      "summary": "Download/index the art, fonts and audio the client needs (public/assets, public/fonts, data/assets.json).",
+      "needs": ["network"],
+      "defaults": {},
+      "outputs": ["public/assets/", "public/fonts/", "data/assets.json"],
+      "sources": ["relay", "jsdmirror", "gh-proxy"],
+      "example": "node tools/fetch-assets.mjs --asset-source=mirror"
+    },
+    {
+      "id": "extract",
+      "runtime": "python",
+      "script": "tools/local-extract/extract.py",
+      "summary": "Extract autochess art (board atlas, UI sprites, emotes, guidebook, projectiles) from a local client.",
+      "needs": ["local-client", "python"],
+      "defaults": { "--game": "{client.ab}" },
+      "outputs": ["public/assets/local/", "data/local-assets.json"],
+      "sources": ["localClient"],
+      "example": "node tools/toolkit.mjs run extract -- --only map/autochess --print-jobs"
+    },
+    {
+      "id": "extract-voice",
+      "runtime": "python",
+      "script": "tools/local-extract/extract-voice.py",
+      "summary": "Fill the manifest's operator voice files from the client's voice bundles.",
+      "needs": ["local-client", "python"],
+      "defaults": { "--voice-dir": "{client.voice}" },
+      "outputs": ["public/assets/audio/voice/", "data/assets.json"],
+      "sources": ["localClient"],
+      "example": "node tools/toolkit.mjs run extract-voice -- --print-jobs"
+    },
+    {
+      "id": "illust",
+      "runtime": "python",
+      "script": "tools/local-extract/illust.py",
+      "summary": "Extract operator full-body illustrations from the client's chararts bundles.",
+      "needs": ["local-client", "python"],
+      "defaults": { "--game": "{client.ab}" },
+      "outputs": ["public/assets/char/illust/"],
+      "sources": ["localClient"],
+      "example": "node tools/toolkit.mjs run illust -- --only char_002_amiya"
+    },
+    {
+      "id": "sfx",
+      "runtime": "python",
+      "script": "tools/local-extract/sfx.py",
+      "summary": "Extract skill/attack sound effects from the client's audio bundles.",
+      "needs": ["local-client", "python"],
+      "defaults": { "--game": "{client.ab}" },
+      "outputs": ["public/assets/audio/sfx/"],
+      "sources": ["localClient"],
+      "example": "node tools/toolkit.mjs run sfx -- --list"
+    },
+    {
+      "id": "music",
+      "runtime": "python",
+      "script": "tools/local-extract/music.py",
+      "summary": "Extract and loudness-normalise the client's music into var/music.",
+      "needs": ["local-client", "python"],
+      "defaults": { "--game": "{client.ab}" },
+      "outputs": ["var/music/"],
+      "sources": ["localClient", "monsterSiren"],
+      "example": "node tools/toolkit.mjs run music -- --list"
+    },
+    {
+      "id": "skins",
+      "runtime": "python",
+      "script": "tools/local-extract/skins.py",
+      "summary": "Build a skins plugin from the client's chararts (pictures, Spine, catalogue).",
+      "needs": ["local-client", "python", "cache"],
+      "defaults": { "--game": "{client.ab}" },
+      "outputs": ["plugins/<id>/"],
+      "sources": ["localClient"],
+      "example": "node tools/toolkit.mjs run skins -- --dry-run"
+    },
+    {
+      "id": "fetch-scenes",
+      "runtime": "python",
+      "script": "tools/local-extract/fetch_scenes.py",
+      "summary": "Download an in-season battlefield scene bundle from the official CDN into .cache/official-scenes.",
+      "needs": ["network", "python"],
+      "defaults": {},
+      "outputs": [".cache/official-scenes/"],
+      "sources": ["officialCdn"],
+      "example": "node tools/toolkit.mjs run fetch-scenes -- --list"
+    },
+    {
+      "id": "plugin-art",
+      "runtime": "node",
+      "script": "tools/local-extract/plugin-art.mjs",
+      "summary": "Collect referenced official operator art for a plugin (see the script header for flags).",
+      "needs": ["local-client"],
+      "defaults": {},
+      "outputs": ["public/assets/local/"],
+      "sources": ["localClient"],
+      "example": "node tools/toolkit.mjs run plugin-art -- --help"
+    }
+  ]
+}

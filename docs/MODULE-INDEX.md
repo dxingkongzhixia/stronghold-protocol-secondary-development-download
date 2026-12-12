@@ -48,6 +48,7 @@ AGENTS.md（硬规则）
 | **性能 / 首屏 / 帧率** | [`PERFORMANCE.md`](PERFORMANCE.md) | [`TESTING.md`](TESTING.md) §3（覆盖率/基准） | `test/perfbench.test.js` · `test/first-paint.test.js` · `test/speed.test.js` | `public/js/main.js` · `public/js/render/` · `server/speed.js` |
 | **文档系统本身** | [`README.md`](README.md) · 本页 | [`QUERY-INDEX.md`](QUERY-INDEX.md) · [`INDEX.md`](INDEX.md)（生成） | `test/docs-links.test.js` · `test/docs-consistency.test.js` · `test/docs-paths.test.js` · `test/docs-mojibake.test.js` · `test/docs-facts.test.js` | `tools/docs-index.mjs` · `tools/test-inventory.mjs` |
 | **上游对照 / 永不合清单** | [`UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0 · [`UPSTREAM-REGULATION.md`](UPSTREAM-REGULATION.md) | [`UPSTREAM-DEV-TRIAGE.md`](UPSTREAM-DEV-TRIAGE.md) · `../upstream-Stronghold-Protocol/`（本地克隆） | `test/versions-never-merge.test.js` · `test/check-upstream.test.js` | `tools/check-upstream.mjs` |
+| **工具链 / 数据来源 / 本地客户端** | [`TOOLKIT.md`](TOOLKIT.md) · [`DATA.md`](DATA.md)（build-data provenance） | [`ASSETS.md`](ASSETS.md) · [`DEVELOPMENT.md`](DEVELOPMENT.md) | `test/toolkit.test.js` · `test/data.test.js` | `tools/toolkit.mjs` · `tools/toolkit/registry.json` · `tools/local-extract/` · `tools/fetch-assets.mjs` · `tools/build-data.mjs` |
 
 ## 4. 维护
 

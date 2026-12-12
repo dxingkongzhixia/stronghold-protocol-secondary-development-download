@@ -49,6 +49,7 @@ byte-for-byte mirror and no junctioned asset directory any more (the old desktop
 | **plugin development entry** | [`docs/PLUGIN-DEV-GUIDE.md`](docs/PLUGIN-DEV-GUIDE.md) |
 | the documentation system / authority | [`docs/README.md`](docs/README.md) |
 | topic → doc → code lookup | [`docs/QUERY-INDEX.md`](docs/QUERY-INDEX.md) · [`docs/MODULE-INDEX.md`](docs/MODULE-INDEX.md)（模块 → 文档链） |
+| extraction / data sources / local client | [`docs/TOOLKIT.md`](docs/TOOLKIT.md)（`node tools/toolkit.mjs …`） |
 | code map | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | current deploy / env / backups | [`docs/PROJECT-STATE.md`](docs/PROJECT-STATE.md) |
 | research → change → merge → push → deploy | [`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md) |

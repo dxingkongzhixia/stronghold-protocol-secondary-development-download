@@ -34,6 +34,7 @@ Orientation first: [`AGENTS.md`](../AGENTS.md) / [`AI-AGENT.md`](AI-AGENT.md) (A
 | Which documents belong to a module, and in what order do I read them? | [`docs/MODULE-INDEX.md`](MODULE-INDEX.md)（模块 → 权威·实现·测试·代码；真人链 / AI 链） |
 | Where are the game rules, and which document wins? | [`docs/RULES.md`](RULES.md) → [`docs/DESIGN.md`](DESIGN.md) |
 | I want to develop a plugin — where do I start? | [`docs/PLUGIN-DEV-GUIDE.md`](PLUGIN-DEV-GUIDE.md) |
+| How do I fetch official data, extract local-client art/audio, or record where it came from? | [`docs/TOOLKIT.md`](TOOLKIT.md)（工具集：来源表、客户端探测、provenance） |
 | What is deployed right now, which switches, which backups, known issues? | [`docs/PROJECT-STATE.md`](PROJECT-STATE.md) |
 | Why does opening a plugin room take a while / spike the CPU? How do the build caches work? | [`docs/PLUGIN-BUILD.md`](PLUGIN-BUILD.md) |
 | A plugin stopped loading after an update (manifest 2 / Keel) | [`docs/PLUGINS.md`](PLUGINS.md) §3, [`docs/PLUGIN-BUILD.md`](PLUGIN-BUILD.md) §4 |
