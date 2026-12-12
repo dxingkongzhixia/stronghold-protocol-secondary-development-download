@@ -1,4 +1,4 @@
-// server/match/StubMatch.js — the platform STUB match, kept for platform tests (test/server/lobby.test.js) and as a
+// server/match/StubMatch.js — the platform STUB match, kept for platform tests (test/server/lobby/) and as a
 // minimal reference implementation of the lobby⇄match interface documented at the top of server/match/Match.js.
 // It is NOT used in production (server/lobby.js imports the real Match from ./Match.js).
 //
