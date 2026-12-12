@@ -1072,4 +1072,3 @@ test('ZIP64 magic inside a stored entry is not ZIP64; a locator before the EOCD 
     { name: '../secret/', data: Buffer.alloc(0) },
   ])), (e) => e.code === 'PLUGIN_FORGE_ZIP' && /path escapes/.test(e.detail));
 });
-

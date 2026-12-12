@@ -1321,4 +1321,3 @@ test('a pack that drops whole gameplay records says so, and a cosmetic aimed onl
     assert.match(skippedKit.markdown, /--no-scripts/);
   } finally { fs.rmSync(parent, { recursive: true, force: true }); }
 });
-
