@@ -101,7 +101,7 @@ reverted):
 >    **中文 / 日本語**，上面「上游的多语言配音」一行不重新打开。
 
 
-The §22 blacklist probes are in [`docs/OUR-FEATURES.md`](OUR-FEATURES.md) §5; they still assume the pre-`requirePool` tree, so treat them as a historical checklist until updated.
+The §22 blacklist probes are in [`docs/OUR-FEATURES.md`](OUR-FEATURES.md) §5; use them after every merge; the `requirePool` probe matches the current tree.
 
 **Machine-readable projection.** `node tools/check-upstream.mjs` fetches the mainline and says whether any new upstream
 commit lands on this surface: it flags every path we **deleted** relative to the mainline, plus `NEVER_MERGE_WATCH` in

@@ -1961,7 +1961,7 @@
   },
   {
     "name": "record.operator.fx",
-    "anchor": "public/js/render/vfx/pluginFormat.js#pluginFxProblems"
+    "anchor": "public/js/render/vfx/pluginFormat.js#operatorFxProblems"
   },
   {
     "name": "overlay.fx.index",

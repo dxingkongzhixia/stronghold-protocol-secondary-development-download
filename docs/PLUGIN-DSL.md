@@ -66,7 +66,7 @@
 - [ASSUMED] `{ "sub": [ ... ] }`、`{ "div": [ ... ] }` 表示减和除。字面量除以 0 在校验阶段就拒绝。运行时除以 0 得到 0，不会得到无穷大。
 - [ASSUMED] `{ "trait": "atk" }` 读特性黑板。`{ "stat": "atk", "of": "self" }` 在动作发生时读单位当前属性，`of` 可以是 `self`、`target`、`source`、`lastSpawn`。`{ "batMod": { "bb": "base_attack_time" } }` 走引擎的攻击间隔换算，并带上技能说明，因为原始的 `base_attack_time` 是秒数而不是百分比。
 
-非有限数当成 0。空的 `min` / `max` 是 0。
+非有限数当成 0；空的 `min` / `max` 数组会被校验拒绝。
 
 ## 4. 动作
 

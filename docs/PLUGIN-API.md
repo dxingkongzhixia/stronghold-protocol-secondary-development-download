@@ -586,7 +586,7 @@ replacement. No route or frozen plugin grammar member is added; the stable surfa
 | `record.file.items` | stable | 0.3.1 | `server/plugins/gameplayRecords.js#GAMEPLAY_RECORDS` |
 | `record.operator.forms.tags` | stable | 0.3.1 | `server/plugins/gameplayRecords.js#expandGameplayRecords` |
 | `record.operator.forms.tokens` | stable | 0.3.1 | `server/plugins/gameplayRecords.js#expandGameplayRecords` |
-| `record.operator.fx` | stable | 0.3.1 | `public/js/render/vfx/pluginFormat.js#pluginFxProblems` |
+| `record.operator.fx` | stable | 0.3.1 | `public/js/render/vfx/pluginFormat.js#operatorFxProblems` |
 | `overlay.fx.index` | stable | 0.3.1 | `public/js/render/vfx/pluginFormat.js#pluginFxProblems` |
 | `overlay.fx.flipbooks` | stable | 0.3.1 | `public/js/render/vfx/pluginFormat.js#pluginFxProblems` |
 | `overlay.fx.bind` | stable | 0.3.1 | `public/js/render/vfx/pluginFormat.js#pluginFxProblems` |

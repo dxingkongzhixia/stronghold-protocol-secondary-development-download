@@ -147,18 +147,18 @@ garrisons, tokens, counts) applies unchanged.
 **Where the code lives.**
 
 - **Data injection** — `tools/build-data.mjs`:
-  - `CUSTOM_CHESS` (the table, ~line 303): one record per operator (`charId`, `baseId`/`goldenId`, `tier`,
+  - `CUSTOM_CHESS` (the table): one record per operator (`charId`, `baseId`/`goldenId`, `tier`,
     `identifier`/`shopLevelSortId`, `defaultSkillIndex`, `defaultUniEquipId`, `bonds`, `normal`/`golden` status,
     `garrison`/`garrisons`, optional `tokenIds`). The golden form's 盟约/属性类 trait is `eliteGarrison` /
     `eliteGarrisons`; it doubles those effect values (not the trigger conditions), so the elite text and blackboard
     agree. Non-bond prep effects (澄闪's purchase price, 凯尔希·思衡托's equipment count) keep the normal value.
     `applyCustomChess` writes the separate `_a` / `_b` garrison records.
-  - `applyCustomChess(act, charTable)` (~line 494) merges each record into `charChessDataDict`,
+  - `applyCustomChess(act, charTable)` merges each record into `charChessDataDict`,
     `charShopChessDatas`, `chessNormalIdLookupDict`, `bondInfoDict.chessIdList` and `garrisonDataDict`, and injects
     the `tokenIds` summon records.
-  - `CUSTOM_BASE_IDS` (~line 491) = the base ids of `CUSTOM_CHESS`.
+  - `CUSTOM_BASE_IDS` = the base ids of `CUSTOM_CHESS`.
 - **The custom-only exception** (the reason `CUSTOM_BASE_IDS` exists): the stand-in validator at the end of the
-  build (`buildBackups`-adjacent, ~line 4050) composes each shop chess into its 补位 stand-in from
+  build (`buildBackups`-adjacent) composes each shop chess into its 补位 stand-in from
   `data/backups.json` and errors when none exists. `if (CUSTOM_BASE_IDS.has(c.baseId)) continue;` **exempts the
   custom chess** — they are always-owned and have no official stand-in character. This is the one place the build
   knows about our operators; keep it.
@@ -349,7 +349,7 @@ runs without it, with documented fallbacks (`docs/DEPLOY.md` §6).
 
 **Where the code lives.**
 
-- `tools/local-extract/extract.py` — the extractor. The `JOBS` table (~line 139) is `(bundle, output subdir,
+- `tools/local-extract/extract.py` — the extractor. The `JOBS` table is `(bundle, output subdir,
   object kinds[, name filter])`: map themes, the autochess UI bundles, the emoticon themes, the guidebook, the
   projectiles, one fx bundle per visible operator, module icons, the board meshes and their prefabs, the gate /
   objective map effects and the shared water textures. Per-operator fx bundles are extracted by `tools/local-extract/fx.py` (`--only fx`); `extract.py` keeps the
@@ -398,7 +398,7 @@ so different machines can end up with different subsets — the committed manife
 
 **External-CAB dependency resolution.** A bundle's `Material`/Spine references can point into **external CABs** (a
 dependency bundle), and some operator art was previously thought unobtainable because it lives there. The current
-mechanism is minimal: `dep_bundles()` (~line 428) loads the `shaders/*.ab` bundles **beside a job that exports
+mechanism is minimal: `dep_bundles()` loads the `shaders/*.ab` bundles **beside a job that exports
 `Material`s** so shader references resolve to a name (nothing is exported from them), and `_pptr_name()` tolerates an **unloaded** external (returns `None` instead of throwing). Anything that genuinely lives
 in an external CAB therefore used to fall back (e.g. the 驭械术师 funnel drone kept the procedural tier, §2).
 

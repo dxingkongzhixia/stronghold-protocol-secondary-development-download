@@ -61,5 +61,5 @@ export function flipbookFrame(b, seconds) {
 
 export function pluginFxSurface() {
   return ['record.operator.fx', 'overlay.fx.index', 'overlay.fx.flipbooks', 'overlay.fx.bind', 'overlay.fx.silentPhases', 'dsl.fx.plugin'].map(name =>
-    ({ name, group: 'effects', stability: 'stable', since: '0.3.1', anchor: 'public/js/render/vfx/pluginFormat.js#pluginFxProblems' }));
+    ({ name, group: 'effects', stability: 'stable', since: '0.3.1', anchor: name === 'record.operator.fx' ? 'public/js/render/vfx/pluginFormat.js#operatorFxProblems' : 'public/js/render/vfx/pluginFormat.js#pluginFxProblems' }));
 }
