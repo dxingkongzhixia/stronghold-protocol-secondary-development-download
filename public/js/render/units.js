@@ -562,6 +562,9 @@ export class UnitView {
     // character-space offset (0.8 → LIFTOFF_HOVER tiles), a def without a height stays grounded (never guess another model)
     this.liftoff = false;
     this.liftoffHover = Number(info.liftoffHeight) > 0 ? Number(info.liftoffHeight) / STANDARD_PREFAB_SCALE : 0;
+    // a pre-cast chant (予愿 S2): the skill bar runs grey for `chantTime` s, then the normal skill bar starts full
+    this.chant = false;
+    this.chantTime = Number(info.chantTime) > 0 ? Number(info.chantTime) : 0;
     this.hover = 0;               // flying: body height above the road / the ground under it
     this.dir = this.isEnemy ? null : unitDir(info);
     // whether the direction is known (UnitInfo / piece `dir`), not just the legacy ±1: battle and scouting views show
@@ -613,6 +616,9 @@ export class UnitView {
     this.glideX = 0; this.glideY = 0;
     this.glideSX = 0; this.glideSY = 0; this.glideTX = 0; this.glideTY = 0;
     this.glideT = 1; this.glideDur = 0.6;
+    // 予愿 S3's model travel: the view moves to a tile at 2 tiles/s while snapshots still carry the old position;
+    // the sim's moveRedeploy changes the tile only on arrival (the target sample then clears this).
+    this.travel = null;
     this.lastAtk = -1;
     this._seededAtk = false;   // the first attack's clock starts at deployment (no real 'atk' yet)
     this._channelKey = null;
@@ -1125,6 +1131,7 @@ export class UnitView {
     this.followSample(s, t);
     this.flying = !!(s.flags & UF.FLYING) || this.info.motion === 'FLY';
     this.liftoff = !!(s.flags & UF.LIFTOFF);
+    this.chant = !!(s.flags & UF.CHANT);
     // enemies keep to the road plane: ground enemies only ever walk low tiles (a rounding step onto a block edge must not
     // pop them up), and a flyer hovers FLY_HOVER above the road whatever tile it crosses — the official lift is one
     // constant over the route (docs/research/12), so a block under it is no step (GitHub #277: a flyer passing over one
@@ -1224,12 +1231,41 @@ export class UnitView {
   }
 
   /**
+   * 予愿 S3's travel: move the view's tile position to (x, y) at the fx's game duration (2 tiles/s) while the sim's
+   * snapshots still carry the old tile. The arrival snapshot (or `endTravel`) clears the travel; a sample that does
+   * not reach it within the fallback window also clears it so a cancelled flight cannot strand the body.
+   */
+  travelTo(x, y, dur, now) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const rate = this.ctx.animRate?.() || 1;
+    const T = Math.max(0.05, (Number(dur) > 0 ? Number(dur) : 0.5) / rate);
+    this.travel = { x0: this.x, y0: this.y, x1: x, y1: y, t: 0, dur: T, done: false,
+      endAt: (Number.isFinite(now) ? now : 0) + T + 1.5 };
+  }
+
+  /** Finish a travel now (a deploy / removal): the body sits on the destination, then the next sample takes over. */
+  endTravel() {
+    if (!this.travel) return;
+    this.x = this.travel.x1; this.y = this.travel.y1;
+    this.travel = null;
+  }
+
+  /**
    * The sampled position: the view's — unless a push / pull slide owns it (slideTo), which only anchors where it eases
    * to on it, from the snapshot that carries the destination on (`at`; before that the sample is still sliding or
    * snapping there). sync() starts with it; a dying view gets nothing else (syncView: the DIE window of the snapshots),
    * so a unit killed on the step of its push still lands where the sim put the body (Grok's review of fb7-render).
    */
   followSample(s, t) {
+    const tr = this.travel;
+    if (tr) {
+      // the flight is drawn between tiles; snapshots still name the old tile until moveRedeploy
+      if ((tr.done && Math.abs(s.x - tr.x1) < 1e-3 && Math.abs(s.y - tr.y1) < 1e-3) || t > tr.endAt) {
+        this.travel = null;
+        this.x = s.x; this.y = s.y;
+      }
+      return;
+    }
     const sl = this.slide;
     if (!sl) { this.x = s.x; this.y = s.y; }
     else if (!(t < sl.at)) { sl.lx = s.x; sl.ly = s.y; sl.live = true; }
@@ -2164,6 +2200,7 @@ export class UnitView {
   /** @param {number} dt real seconds @param {any} cam camera @param {number} t real clock */
   update(dt, cam, t) {
     if (this.destroyed) return;
+    if (!this.alive && this.travel) this.travel = null;   // a knocked-out traveler falls where it is
     this._syncMotes(dt);
     if (this._pendingDeployElapsed != null) this._pendingDeployElapsed += dt * (this.ctx.animRate?.() || 1);
     // a displacement's slide (slideTo): held where it stood until the snapshot with the destination is shown, then
@@ -2241,6 +2278,14 @@ export class UnitView {
       this.glideX = this.glideSX + (this.glideTX - this.glideSX) * k;
       this.glideY = this.glideSY + (this.glideTY - this.glideSY) * k;
       if (this.glideT >= 1) { this.glideX = this.glideTX; this.glideY = this.glideTY; }
+    }
+    if (this.travel && !this.travel.done) {
+      const tr = this.travel;
+      tr.t = Math.min(1, tr.t + dt / Math.max(0.01, tr.dur));
+      const k = tr.t * tr.t * (3 - 2 * tr.t);
+      this.x = tr.x0 + (tr.x1 - tr.x0) * k;
+      this.y = tr.y0 + (tr.y1 - tr.y0) * k;
+      if (tr.t >= 1) { this.x = tr.x1; this.y = tr.y1; tr.done = true; }
     }
     const p = cam.project(this.x + this.glideX, this.y + this.glideY, this.z + this.hover + this.lift, this.screen);
     this.placed = true;
@@ -2504,13 +2549,20 @@ export class UnitView {
     let ready = false;
     let sy = 0;
     if (showSp) {
-      const active = !!(this.flags & UF.SKILL);
-      const k = ammo ? ammo[0] / ammo[1] : clamp(this.sp / this.spMax, 0, 1);
-      ready = !active && k >= 0.999;
+      // 予愿 S2: a grey chant bar runs `chantTime` s (PRTS 备注 "吟唱期间不属于技能期间"), then the orange skill bar
+      // starts full over the remaining duration. `sp` is the runtime timeLeft; `spMax` is the whole chant + skill.
+      const chanting = !!this.chant && this.chantTime > 0;
+      const active = !chanting && !!(this.flags & UF.SKILL);
+      const activeMax = this.chantTime > 0 && this.spMax > this.chantTime ? this.spMax - this.chantTime : this.spMax;
+      const k = ammo ? ammo[0] / ammo[1]
+        : chanting ? clamp((this.sp - activeMax) / this.chantTime, 0, 1)
+          : this.chantTime > 0 && (this.flags & UF.SKILL) ? clamp(this.sp / activeMax, 0, 1)
+            : clamp(this.sp / this.spMax, 0, 1);
+      ready = !active && !chanting && k >= 0.999;
       sy = cy + bh / 2 + spH / 2 + 1.5;
       this.spBg.position.set(x0 - 1, sy); this.spBg.width = bw + 2; this.spBg.height = spH + 2;
       this.spFill.position.set(x0, sy); this.spFill.width = bw * k; this.spFill.height = spH;
-      this.spFill.tint = ammo ? COLORS.ammo : active ? COLORS.spActive : ready ? COLORS.spReady : COLORS.sp;
+      this.spFill.tint = ammo ? COLORS.ammo : chanting ? COLORS.spChant : active ? COLORS.spActive : ready ? COLORS.spReady : COLORS.sp;
       this._spY = sy;
     }
     this._updateAmmoCuts(showSp && !!ammo, ammo, x0, sy, bw, spH);

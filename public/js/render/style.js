@@ -79,6 +79,8 @@ export const COLORS = Object.freeze({
   sp: 0x6fd3ff,
   spReady: 0xffe066,
   spActive: 0xffb347,
+  // a skill's pre-cast chant (the bar runs grey before the skill proper starts)
+  spChant: 0x9aa5a0,
   // the ammo bar's yellow cells (b.snap `ammo`) and 伺夜's 狼影 pips (b.snap `wolves`)
   ammo: 0xffd04a,
   wolf: 0xe8f0ff,

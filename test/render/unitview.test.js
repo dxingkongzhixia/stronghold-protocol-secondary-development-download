@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { installFakePixi, fakeViewCtx } from './fakepixi.js';
 import { presetCamera } from '../../public/js/render/projection.js';
 import { UF, ANIM } from '../../shared/constants.js';
+import { COLORS } from '../../public/js/render/style.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ASSETS = JSON.parse(readFileSync(path.join(ROOT, 'data/assets.json'), 'utf8'));
@@ -486,6 +487,45 @@ describe('S2 glide moves the drawn model forward without moving the tile', () =>
     for (let i = 0; i < 90; i++) { v.sync(sample(0), t); v.update(1 / 60, cam(), t); t += 1 / 60; }
     assert.ok(v.glideX < 0.01, 'the body eases back when the skill ends');
     assert.ok(Math.abs(v.screen.x - cam().project(5, 12, 0).x) < 1e-6, 'back on the tile');
+  });
+});
+
+// 予愿 S2's pre-cast chant: the skill bar runs grey for `chantTime` s, then the orange skill bar starts full over the
+// remaining duration (the snapshot sends UF.CHANT + UnitInfo.chantTime; the sim's sp/spMax stay timeLeft/duration).
+describe('a pre-cast chant drives a grey skill bar, then the normal skill bar', () => {
+  test('2.5 s grey drain, then the orange bar starts full over the remaining 22 s', async () => {
+    const v = view({ defId: 'char_1015_aglna2', skillIndex: 1, chantTime: 2.5 });
+    const sample = (flags, sp, spMax) => ({ x: 5, y: 12, hp: 100, maxHp: 1000, sp, spMax, flags, anim: 1, vx: 0 });
+    let t = 0;
+    const step = (flags, sp, spMax) => { v.sync(sample(flags, sp, spMax), t); v.update(1 / 60, cam(), t); t += 1 / 60; };
+    for (let i = 0; i < 30; i++) step(UF.SKILL | UF.CHANT, 24.5, 24.5);
+    assert.equal(v.spFill.tint, COLORS.spChant, 'grey while chanting');
+    assert.ok(Math.abs(v.spFill.width / (v.spBg.width - 2) - 1) < 0.02, 'the grey bar starts full');
+    for (let i = 0; i < 90; i++) step(UF.SKILL | UF.CHANT, 23.5, 24.5);
+    assert.ok(Math.abs(v.spFill.width / (v.spBg.width - 2) - 0.6) < 0.03, '≈ 1.5 / 2.5 left');
+    for (let i = 0; i < 30; i++) step(UF.SKILL, 22, 24.5);
+    assert.equal(v.spFill.tint, COLORS.spActive, 'orange after the chant');
+    assert.ok(Math.abs(v.spFill.width / (v.spBg.width - 2) - 1) < 0.02, 'the skill bar starts full');
+    for (let i = 0; i < 90; i++) step(UF.SKILL, 11, 24.5);
+    assert.ok(Math.abs(v.spFill.width / (v.spBg.width - 2) - 0.5) < 0.03, 'half of the 22 s left');
+  });
+});
+
+// 予愿 S3: the model travels to the target at 2 tiles/s while the sim's snapshots still carry the old tile; the
+// arrival snapshot (moveRedeploy) clears the travel without a jump.
+describe('S3 model travel to the target tile', () => {
+  test('old snapshots are ignored during the flight; the arrival snapshot clears it', () => {
+    const v = view({ defId: 'char_1015_aglna2', skillIndex: 2 });
+    const sample = (x, y) => ({ x, y, hp: 100, maxHp: 1000, sp: 0, spMax: 0, flags: UF.SKILL, anim: 1, vx: 0 });
+    v.travelTo(9, 12, 0.5, 0);
+    let t = 0;
+    for (let i = 0; i < 60; i++) { v.sync(sample(5, 12), t); v.update(1 / 60, cam(), t); t += 1 / 60; }
+    assert.ok(Math.abs(v.x - 9) < 1e-6 && v.y === 12, 'the drawn body reached the target');
+    assert.ok(v.travel && v.travel.done, 'holding there until the arrival snapshot');
+    assert.ok(Math.abs(v.screen.x - cam().project(9, 12, 0).x) < 1e-6, 'the screen position is the target');
+    v.sync(sample(9, 12), t);
+    assert.equal(v.travel, null, 'the arrival sample clears the travel');
+    assert.equal(v.x, 9);
   });
 });
 

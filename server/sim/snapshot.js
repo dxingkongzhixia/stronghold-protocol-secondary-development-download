@@ -3,7 +3,7 @@
 // b.snap  = { fieldId, t, units: [[id, x, y, hp, maxHp, sp, spMax, flags, anim]], dp, killed, total, resolved }
 //   (hp of a countdown summon — unit.countdown, content/tokens.js startCountdown — is maxHp × the share of its life left)
 // UnitInfo = { id, kind, side, ownerId, defId, name, tier, golden, spine, avatar, x, y, facing, dir, maxHp, motion?, boss?, uid?,
-//   form?, skillIndex?, ammoSkill?, moduleId?, items?, standInFor?, diy?, liftoffHeight? }  (ammoSkill = an ally whose skill is an ammo
+//   form?, skillIndex?, ammoSkill?, moduleId?, items?, standInFor?, diy?, liftoffHeight?, chantTime? }  (ammoSkill = an ally whose skill is an ammo
 //   magazine: the HP bar shows its rounds as cells, b.snap `ammo`; standInFor = the replaced operator's charId of a 补位
 //   stand-in; diy = a 自选 piece's pick { charId, skillIndex, uniEquipId } — defId is its slot, spine / avatar the operator's;
 //   form = the unit's current model form — an enemy's, content/enemies/helpers.js setForm:
@@ -12,6 +12,7 @@
 //   dir = 'UP'|'RIGHT'|'DOWN'|'LEFT' (allies: the deploy direction, sim/dir.js); facing = its horizontal sign (±1).
 //   items = an ally operator's equipped item ids (absent without any).
 //   liftoffHeight = the official 起飞 height_offset in character space (0.8 for 巡空者; render/units.js turns it into tiles).
+//   chantTime = the selected skill's pre-cast chant (予愿 S2 2.5 s; the HUD draws a grey bar before the skill bar).
 // flags bits & anim codes come from shared/constants.js (UF / ANIM); an enemy's stealth bit = its 隐匿 is on (not while it
 // is blocked or revealed, nor in the seconds after a block before it hides again — targeting.js enemyStealthed), an
 // ally's = 隐匿 / 迷彩 whatever it blocks.
@@ -38,6 +39,13 @@ function liftoffHeightOf(u) {
   const raw = Number(d.traitBb?.height_offset ?? d.raw?.trait?.bb?.height_offset
     ?? d.skill?.bb?.['attack@height_offset'] ?? d.skill?.bb?.height_offset ?? anySkill);
   return Number.isFinite(raw) && raw > 0 ? raw : undefined;
+}
+
+/** The selected skill's pre-cast chant length (予愿 S2's `chant_duration`), or undefined. Display only. */
+function chantTimeOf(u) {
+  if (u.side !== 'ally') return undefined;
+  const n = Number(u.def?.skill?.bb?.chant_duration);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
 /** Static per-unit info sent on spawn / in m.field. */
@@ -72,6 +80,8 @@ export function unitInfo(u) {
     // 巡空者 / any 起飞 unit: the official `height_offset` (character space, normally 0.8 for 起飞; an enemy FLY
     // uses CharacterAnimator's flat 0.35 instead). The renderer turns it into tiles (0.8 / 0.27). Display only.
     liftoffHeight: liftoffHeightOf(u),
+    // a pre-cast chant of the selected skill (予愿安洁莉娜 S2: 2.5 s); the HUD draws it as a grey bar before the skill bar
+    chantTime: chantTimeOf(u),
     boss: u.isBoss ? true : undefined,
     // the unit's current model form (an enemy's content/enemies/helpers.js setForm, a 傀儡师's 替身 — render/units.js FORMS): a
     // view built mid-battle (fieldMeta — a watched teammate's field, 联防 observers, a reconnect) starts on that clip set
@@ -123,6 +133,8 @@ export function flagsOf(u) {
   // 起飞 (an ally's skywalker / watchman flight): the renderer lifts the model by UnitInfo.liftoffHeight; the unit's
   // 行动方式 stays ground (PRTS 行动方式), so this is separate from FLYING.
   if (u.side === 'ally' && f.liftoff) bits |= UF.LIFTOFF;
+  // a pre-cast chant (予愿 S2): the HUD greys its skill bar for `chantTime` before the skill bar starts
+  if (u.side === 'ally' && f.chant) bits |= UF.CHANT;
   return bits;
 }
 

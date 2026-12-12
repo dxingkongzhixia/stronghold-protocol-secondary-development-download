@@ -236,7 +236,7 @@ export default {
             const sweep = () => { if (skillOn(unit, S2) && up(unit)) glide(battle, unit, num(b2.buff_duration_levitate), num(b2.buff_duration_ground_bound)); };
             if (chant > 0) {
               // PRTS 备注: the 2.5 s chant is 0 block (不是技能期间) — she must not hold a flyer before the glide starts.
-              battle.addBuff(unit, { key: CHANT_KEY, duration: chant, flags: { disarm: true, invulnerable: true, noBlock: true }, tags: ['skill'] });
+              battle.addBuff(unit, { key: CHANT_KEY, duration: chant, flags: { disarm: true, invulnerable: true, noBlock: true, chant: true }, tags: ['skill'] });
               battle.after(chant, sweep, { owner: unit });
             } else sweep();
           },
@@ -265,7 +265,13 @@ export default {
             // back to her deployment tile by a 【移动】 (备注 "技能结束时若位于初始位置则降落；否则执行一次以初始位置为目标的返回移动")
             if (reason !== 'death' && st && !atHome(unit) && unit.alive && unit.deployed) {
               const from = { x: unit.x, y: unit.y };
-              if (battle.moveRedeploy(unit, st.r0, st.c0)) battle.fx('blink', { x: unit.x, y: unit.y, id: unit.id, fx: from.x, fy: from.y });
+              const dist = hypot(unit.tileR - st.r0, unit.tileC - st.c0);
+              if (battle.moveRedeploy(unit, st.r0, st.c0)) {
+                // the return is a 移动 at 2 tiles/s too: the body travels from where it stands, while the snapshots
+                // already carry the home tile (the arrival sample clears the display travel)
+                battle.fx('travel', { x: from.x, y: from.y, id: unit.id, tx: st.c0, ty: st.r0, t: dist / MOVE_SPEED });
+                battle.fx('blink', { x: unit.x, y: unit.y, id: unit.id, fx: from.x, fy: from.y });
+              }
             }
             st = null;
             s3Targeting.rangeGrid = g39x4;
@@ -371,6 +377,8 @@ export default {
           st.flight = tgt;
           battle.releaseBlocked(unit);
           battle.addBuff(unit, { key: MOVE_KEY, duration: dur + 1, flags: { disarm: true, invulnerable: true, noHeal: true, noBlock: true }, tags: ['skill'] });
+          // display-only: the model travels to the target at 2 tiles/s; the tile changes only on arrival (moveRedeploy)
+          battle.fx('travel', { x: unit.x, y: unit.y, id: unit.id, tx: tgt.c, ty: tgt.r, t: dur });
           battle.fx('dash', { x: unit.x, y: unit.y, id: unit.id, tx: tgt.c, ty: tgt.r, t: dur });
           battle.after(dur, () => {
             battle.removeBuff(unit, MOVE_KEY);

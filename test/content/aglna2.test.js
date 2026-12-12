@@ -28,11 +28,18 @@ test('S3 flies to an unblocked flyer in her original 3-9, blocks it, leaves the 
   assert.ok(h.runUntil(() => u.tileR === 10 && u.tileC === 8, 5), 'flies to the flyer’s tile');
   assert.equal(e.blockedBy?.id, u.id, 'blocks the flyer there');
   assert.ok(u.hasBuff('aglna2:s3'), 'the side-wing display buff follows the skill');
+  const tr = h.eventsOf('fx').find((x) => x[1] === 'travel');
+  assert.ok(tr, 'a display-only travel event carries the body to the flyer tile');
+  assert.deepEqual([tr[4].tx, tr[4].ty], [8, 10]);
+  assert.ok(tr[4].t > 0, 'over the 2 tiles/s flight');
   const marker = h.b.allyUnits.find((a) => a.defId === MARKER);
   assert.ok(marker && marker.tileR === 10 && marker.tileC === 4, '一会儿见！ stays on her deployment tile');
 
   u.skill.end('test');
   assert.ok(h.runUntil(() => u.tileR === 10 && u.tileC === 4, 3), 'moves back home at the end');
+  const back = h.eventsOf('fx').filter((x) => x[1] === 'travel').at(-1);
+  assert.deepEqual([back[4].tx, back[4].ty], [4, 10], 'the return is a display travel to the deployment tile');
+  assert.ok(back[4].t > 0);
   assert.ok(!u.hasBuff('aglna2:s3'), 'the display buff ends with the skill');
   assert.equal(marker.alive, false, 'the marker leaves (retreated from the field)');
 });
@@ -94,13 +101,16 @@ test('S2’s 2.5 s chant has 0 block and does not sweep; the glide starts after 
   u.skill.gainSp(999, 'init');
   assert.ok(h.runUntil(() => u.skill.active, 3));
   assert.ok(Math.abs(u.skill.duration - 24.5) < 1e-9, `chant + 22 s = ${u.skill.duration}`);
+  assert.equal(unitInfo(u).chantTime, 2.5);
   h.run(1.5);
   assert.ok(u.findBuff('aglna2:chant'), 'still chanting');
+  assert.ok(flagsOf(u) & UF.CHANT, 'the snapshot marks the grey chant bar');
   assert.equal(u.blocking.length, 0, '0 block during the chant');
   assert.equal(air.blockedBy, null, 'the flyer is not held yet');
   assert.ok(!air.s.flags.groundbind && !ground.s.flags.levitate, 'no sweep during the chant');
   h.run(1.5);
   assert.equal(u.findBuff('aglna2:chant'), null, 'the chant ended');
+  assert.equal(flagsOf(u) & UF.CHANT, 0, 'the grey bar ends with the chant');
   assert.ok(h.runUntil(() => !!air.s.flags.groundbind, 1), 'the glide grounds the flyer');
   assert.ok(h.runUntil(() => !!ground.s.flags.levitate, 1), 'and levitates the ground enemy');
   const g = h.eventsOf('fx').find((e) => e[1] === 'glide');

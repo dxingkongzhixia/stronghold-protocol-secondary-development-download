@@ -94,6 +94,8 @@ export const FX_KINDS = Object.freeze({
   bgm: { a: 'none', c: 0xffffff },
   // 予愿安洁莉娜 S2's model-only forward glide (render/app.js handles the body offset; no procedural effect)
   glide: { a: 'none', c: 0xffffff },
+  // 予愿 S3's model travel to a flyer (render/app.js slides the body; the tile changes on arrival)
+  travel: { a: 'none', c: 0xffffff },
   // A buff/ability audio signal (`b.fx('buffAudio', { signal })`, TD-6): the audio layer plays the client's
   // `battle.ON_BUFF_*` bank; there is no visual.
   buffAudio: { a: 'none', c: 0xffffff },

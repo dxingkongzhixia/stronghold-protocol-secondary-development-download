@@ -3048,7 +3048,7 @@
       "hooks": [1,27,6702,496,496,3881,3881,0,39,172,14,12,61,11371,32,26,153,133,1,39,0,0,0],
       "events": {"atk":899,"deploy":24,"die":39,"dmg":3881,"engage":12,"fx":268,"leak":133,"rate":156,"skill":26,"spawn":168,"status":443},
       "fx": {"dash":3,"drone":189,"droneLock":45,"drones":5,"explode":14,"glide":3,"takeoff":9},
-      "snaps": "f576ca81 86c43d10 5ef58c3c 2af509be 1cc24d20 0963ebc1 646b9565 b4954cc7 00a725c8 e25dce9b 11b61b20 c7cfdcf9 5d5625fe 3ede7646 98d7449e ea5423ef 4e022b58 9a09a377 2bf06161 d707f622 b1603cb4 33d078c0 4d591b6c"
+      "snaps": "5e359b5d 787718ce df7dd52e 656dc8c8 5c9cf146 d820385f e71f8943 58ed1fe5 1541cac2 19df4251 8d598696 f20d532f 86b394d0 7ddcde28 0bbd050c e72d0a1d ab71ebe6 5aff26a1 e9e8acff f4aeba20 5edae132 8a7d8e42 bb60589e"
     },
     "diy-075": {
       "about": "6_diy1_a=aglna2/S1 6_diy2_a=aglna2/S2 6_diy3_a=aglna2/S3 6_diy4_b=aglna2/S1 6_diy5_b=aglna2/S2 6_diy6_b=aglna2/S3 5_diy1_a=kalts2/S1 5_diy2_a=kalts2/S2 5_diy3_a=kalts2/S3 5_diy4_b=kalts2/S1 5_diy5_b=kalts2/S2 5_diy6_b=kalts2/S3",
