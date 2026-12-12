@@ -2,7 +2,7 @@
 // hook dispatch. It is deliberately host-agnostic: `createFakeHost` is the test host, a Stronghold/AUE adapter can
 // implement the same SIM_HOST_METHODS.
 //
-// M1 does NOT wire itself into a live match. `keel run` and the tests drive it; `KEEL=1` integration is M1.5.
+// M1 does NOT wire itself into a live match. `keel run` and the tests drive it; the live-match integration has landed (server/keel/attach.js).
 
 import { createBudget } from './budget.js';
 import { createCommandBus } from './commands.js';

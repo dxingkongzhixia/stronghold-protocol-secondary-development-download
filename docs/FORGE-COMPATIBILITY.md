@@ -149,8 +149,8 @@ node tools/plugin.mjs import-forge <dir-or-zip> --out plugins/<id>
 ## 9. 当前测试覆盖
 
 - `test/plugins/forgeImport.test.js`：目录/ZIP、路径穿越、符号链接、记录映射、脚本映射、面板、报告和失败回滚。
-- `test/plugins/forgeRecords.test.js`：记录级映射和字段丢弃。
-- `test/plugins/forgeKits.test.js`：`kits/<id>.js` 的解析与 SDK 改写。
+- `test/plugins/forge-records.test.js`：记录级映射和字段丢弃。
+- `test/plugins/forgeImport.test.js`：`kits/<id>.js` 的解析与 SDK 改写。
 - 真实浏览器 E2E：`test/ui/plugins-content-script.e2e.test.js` 覆盖 content 插件和 sandbox 脚本依赖链路。
 
 ## 10. 不承诺的能力

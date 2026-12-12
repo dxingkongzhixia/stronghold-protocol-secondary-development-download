@@ -24,8 +24,7 @@
 //                    Bot playerIds start with 'ai_'. Seat indexes may have gaps (e.g. seats 0 and 2).
 //                    `loadout` (DESIGN §16, optional): the human's operator loadout, already checked by the lobby
 //                    (shared/protocol.js checkLoadout); PlayerState re-checks it against opts.data and ignores it for bots.
-//                    `ops` (0.2.2, optional): the human's per-operator 潜能 / 练度 (checkLoadoutOps; missing = 潜能 6, 精英2
-//                    Lv.60 — the owner's decision of 2026-10-08), re-checked and changed like the loadout (INFO_CHECK);
+//                    `ops` (0.2.2, optional): the human's per-operator 潜能 / 练度 (checkLoadoutOps; missing = 潜能 1, 未精英化 — shared/potential.js; the old 潜能 6 / 精英2 Lv.60 note was wrong), re-checked and changed like the loadout (INFO_CHECK);
 //                    bots fight with the defaults.
 //                    `notOwned` (0.2.0 补位, optional): the base chess ids the human marked as not owned (干员持有) — fixed
 //                    for the match; those chess fight as their stand-ins (PlayerState setNotOwned; bots own everything).
@@ -353,7 +352,7 @@ export class Match {
     this.keel = opts.keel ?? null;
     /** A content set's script registry (old loader path); null = vanilla or the Keel v2 registry below. */
     this.extensions = opts.extensions ?? null;
-    /** v2 setup(sp) registrations, when KEEL=1 and the descriptor carries v2 plugins (KEEL_V2=0 opts out). */
+    /** v2 setup(sp) registrations, when the descriptor carries v2 plugins (KEEL_V2=0 opts out). */
     this.keelV2 = null;
     this.keelV2Error = null;
     if (this.keel && keelEnabled() && process.env.KEEL_V2 !== '0') {

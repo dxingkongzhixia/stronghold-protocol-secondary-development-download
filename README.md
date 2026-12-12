@@ -171,13 +171,12 @@ npm run golden        # 黄金结果：固定种子的整套战斗与人机对�
 我们的工作流是「**git 仓库存档（唯一真相）→ 推 GitHub 主仓库 + Gitee 镜像 → 回镜像工作树**」：
 
 ```bash
-node tools/push-assets-relay.mjs              # ① 先把资源部署到中转机（123.57.150.185，客户端第一来源；推即部署）
-node tools/push-gitee.mjs -m "本次改了什么"   # 提交已暂存的改动、推送 git 仓库到所有已配置的远程（GitHub 主仓库 → Gitee 镜像），再回镜像工作树
+node tools/push-assets-relay.mjs              # ① 先把资源部署到中转机（103.205.254.40，客户端第一来源；推即部署）
+node tools/push-gitee.mjs -m "本次改了什么"   # 提交已暂存的改动，推送 GitHub 主仓库，再推 Gitee 代码快照
 ```
 
-- git 仓库（`_merge-scratch`，桌面分支 `prts-plugin`、笔记本单树 `master`）是**唯一真相**；工作项目没有 `.git`，是它的镜像。脚本**只单向** store → 远程（GitHub 主仓库 / Gitee 镜像）→ 工作树，**绝不用工作树覆盖 git 仓库**（工作树过期时不会回退仓库里更新的提交）。
-- 该脚本按 `git ls-files` 只处理被跟踪的文件（`.gitignore` 生效），把仓库提交的内容镜像回工作树；工作树独有的文件不会被删除。
-- 若确实要反向同步（工作树 → 仓库），用显式开关 `--from-dev`（默认关闭）。
+- **本检出就是唯一真相**（本地分支 `prts-plugin`，跟踪 `github/master`；笔记本是 `master`）。没有第二棵树、没有镜像步骤。
+- **GitHub 为准**（owner 2026-12-11）；`gitee` 只是代码快照（1 GB 上限，不含 `public/assets`），不反向同步。
 - 运行时素材（`public/assets` / `public/fonts` / `public/vendor`）**连同源码一起提交**，所以克隆即得。
 - 凭据**从不写进仓库**：GitHub 用**主人自己的**凭据（`gh auth login` / 凭据管理器已登录，或当次 `GITHUB_TOKEN`），Gitee 用登录名 + 私人令牌（`--interactive` 一次性登录，或当次环境变量 `GIT_USERNAME` / `GIT_PASSWORD`）——脚本一律在仓库外的临时文件里使用。
 

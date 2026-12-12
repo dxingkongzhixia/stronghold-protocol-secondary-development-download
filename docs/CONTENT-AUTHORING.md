@@ -130,7 +130,7 @@
 3. **处理器**：在 `server/sim/content/bonds/core.js` 或 `addon.js`（战斗侧 `install` / 备战侧 `registerMeta`）按 `bbStr.key` 接一个；
    需要 `support` 的成员判定就用 `support/index.js`。
 4. **名单**：`config.json modes[*].activeBondIds`（以及该模式的 `inactiveBondIds`，若该模式禁用）。
-5. **测试**：`test/content/bonds.test.js`、`test/ui/gameLogic.test.js`（成员/调和/禁用），行为变化跑 `npm run golden:update`。
+5. **测试**：`test/match/bonds.test.js`、`test/ui/gameLogic.test.js`（成员/调和/禁用），行为变化跑 `npm run golden:update`。
 6. **资料库**：无需改动——`codexModel.js` 直接从 `bonds.json` 派生。
 
 > 自造盟约的完整草案（成员名单、机制、构建 / 运行时改动、分期与风险）见

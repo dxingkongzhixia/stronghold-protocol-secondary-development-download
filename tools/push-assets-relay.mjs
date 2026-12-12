@@ -11,7 +11,7 @@
 // Usage: node tools/push-assets-relay.mjs [--dry-run] [--branch <b>] [--host <h>] [--key <path>] [--url <git-url>]
 //   --dry-run     report what would be pushed (git push --dry-run)
 //   --branch      branch to deploy on the relay (default master; SP_RELAY_BRANCH)
-//   --host        relay host (default 123.57.150.185; SP_RELAY_HOST)
+//   --host        relay host (default 103.205.254.40; SP_RELAY_HOST)
 //   --key         ssh private key (default ~/.ssh/sp-deploy; SP_RELAY_KEY; `-` for the agent/ssh config)
 //   --url         full git URL of the relay's bare repo (default root@<host>:/srv/sp.git; SP_RELAY_URL)
 //

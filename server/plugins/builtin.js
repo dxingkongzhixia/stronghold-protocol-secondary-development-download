@@ -3,7 +3,7 @@
 // manifest's localized name/description fields, exactly like a plugin.json — not UI msgids; the panel shows the current
 // language's entry, and the server never calls t(). docs/I18N.md.)
 //
-// The 16 self-made shop operators are not part of the vanilla game: the generated data keeps their records with
+// The 20 self-made shop operators are not part of the vanilla game: the generated data keeps their records with
 // `visible: false` and without bond membership (`tools/build-data.mjs` splitCustomShop). Each faction ships a built-in
 // plugin here — no `plugins/` folder, no install, no files of its own — whose data patch restores that faction's
 // operators when the room's host switches it on. Off (the default: `plugins/config.json` `default: []`) they only exist

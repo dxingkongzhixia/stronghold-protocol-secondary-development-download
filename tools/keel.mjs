@@ -581,8 +581,8 @@ function commandExit() {
     if (mixed.length) console.log(`\nmixed folders keep the Keel descriptor; the leftover plugin.json can be removed after review: ${mixed.map((r) => r.id).join(', ')}`);
     if (blockers.length) {
       console.log(`\n${blockers.length} blocker(s): migrate them first (node tools/keel.mjs import <id> --write, then check --strict).`);
-      console.log('These folders are not loaded until migrated; see docs/keel/EXIT.md.');
-    } else console.log('\nno blocker: every plugin folder is Keel (the manifest-2 loader is gone; see docs/keel/EXIT.md).');
+      console.log('These folders are not loaded until migrated; see docs/keel/HISTORY.md.');
+    } else console.log('\nno blocker: every plugin folder is Keel (the manifest-2 loader is gone; see docs/keel/HISTORY.md).');
   }
   process.exitCode = blockers.length ? 1 : 0;
   return out;

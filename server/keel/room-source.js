@@ -4,7 +4,7 @@
 // produces). Manifest-2 folders without that file are skipped: their old loader remains the source of truth.
 //
 // This is the "room level module source" half of M1.5: it does not choose which rooms use it. The lobby/test that
-// constructs the Match decides, and `newBattle` attaches only when `KEEL=1` and the descriptor is present.
+// constructs the Match decides, and `newBattle` attaches when the Keel descriptor is present (`KEEL=1` is no longer a switch).
 
 import fs from 'node:fs';
 import path from 'node:path';

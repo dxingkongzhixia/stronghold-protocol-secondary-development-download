@@ -47,7 +47,7 @@ Unknown options or a missing option value are errors (exit code 2); `--refresh` 
 
 - 0. Conventions used by every file
 - 1. `config.json` — modes, economy and all global tunables
-- 2. `chess.json` — `{ [chessId]: Chess }` (298 = 149 normal + 149 golden)
+- 2. `chess.json` — `{ [chessId]: Chess }` (306 = 153 normal + 153 golden)
 - 3. `bonds.json` — `{ [bondId]: Bond }` (23 bonds, 8 core)
 - 4. `garrisons.json` — `{ [garrisonId]: Garrison }` (265; 45 distinct `effectKey`s)
 - 5. `items.json` — `{ [itemChessId]: Item }` (115 = 56 EQUIP × 2 + 3 MAGIC)
@@ -171,11 +171,11 @@ Top level: `{ season, seasonName, modes, economy, lpCapPerRound, bossOvertimeAft
 
 ---
 
-## 2. `chess.json` — `{ [chessId]: Chess }` (298 = 149 normal + 149 golden)
+## 2. `chess.json` — `{ [chessId]: Chess }` (306 = 153 normal + 153 golden)
 
 112 are `visible` (non-hidden, non-DIY) normal chess: per tier 16/17/19/22/19/19. 17 are `isHidden` (retired
 上半 entries or effect-only such as `chess_char_1_15_a` 盟约·辅助干员 from band Pith); 4 are DIY (甄选) slots; the
-remaining 16 normal records are `visible:false` without `isHidden`/`isDiy` (the fork's extra roster — Bolivar / new
+remaining 20 normal records are `visible:false` without `isHidden`/`isDiy` (the fork's extra roster — Bolivar / new
 6★ / custom operators; `build-data.mjs splitCustomShop` can clear `visible` after the annotation pass).
 
 | Field | Example | Meaning |
@@ -641,9 +641,9 @@ Glyph legend (`rows`):
 
 ## 16. Counts (current build)
 
-`chess 298 (149 normal + 149 golden; 112 visible; 283 selectable skills over the visible chess, 200 module choices over 138 goldens; 74 PRESET / 71 NORMAL / 4 DIY base chess)`, `bonds 23`, `garrisons 265 (45 effect keys)`, `items 115`, `bands 40`, `effects 361`,
-`enemies 249`, `factions 67 entries`, `waves 38`, `stages 13 (8 active)`, `bosses 10`, `tokens 26`, `choice events 109`,
-`bounty cards 129`, `tactic cards 43`, `backups: 93 units (17 stand-ins, 67 owned-6★ picks + 9 officialPool; 271 forms), 38 自选 summons, 4 DIY slots, 15 / 9 prototype picks (tier 5 / 6), 67 owned-6★ picks (5 collab operators excluded)`, potential (§2.3): `288 chess records, 233 forms / variants with potDown; 502 + 375 + 67 chained talent entries (chess, backups, tokens)`.
+`chess 306 (153 normal + 153 golden; 112 visible; 283 selectable skills over the visible chess, 200 module choices over 138 goldens; 74 PRESET / 71 NORMAL / 4 DIY base chess)`, `bonds 23`, `garrisons 265 (45 effect keys)`, `items 115`, `bands 40`, `effects 361`,
+`enemies 249`, `factions 67 entries`, `waves 38`, `stages 13 (8 active)`, `bosses 10`, `tokens 27`, `choice events 109`,
+`bounty cards 129`, `tactic cards 43`, `backups: 94 units (17 stand-ins, 67 owned-6★ picks + 9 officialPool; 274 forms), 38 自选 summons, 4 DIY slots, 15 / 9 prototype picks (tier 5 / 6), 67 owned-6★ picks (5 collab operators excluded)`, potential (§2.3): `288 chess records, 233 forms / variants with potDown; 502 + 375 + 67 chained talent entries (chess, backups, tokens)`.
 
 ## 17. Integrity guarantees (checked by the builder and `test/data.test.js`)
 

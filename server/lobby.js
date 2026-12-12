@@ -76,7 +76,7 @@
 //     and refuses it afterwards (WRONG_PHASE: the match's loadout is locked, the stored one applies to the next match).
 //     ▸ Its `ops` (0.2.2: the per-operator 潜能 / 练度, shared/protocol.js checkLoadoutOps — an operator of the 干员调配
 //     roster or the 自选 owned pool, strict like the entries) travel with it: session.ops / seat.ops / seats[].ops and
-//     match.setLoadout(playerId, loadout, ops); a message without `ops` sets none (every operator 潜能 6, 精英2 Lv.60).
+//     match.setLoadout(playerId, loadout, ops); a message without `ops` sets none (every operator 潜能 1, 未精英化).
 //   * Operator ownership (干员持有, 0.2.0 补位, owner's decision 2026-10-05): room.ownership { notOwned } — the base chess
 //     ids the player marked as not owned — is checked leniently (shared/protocol.js checkNotOwned: anything that is not
 //     a droppable NORMAL chess is dropped, never the whole list; only a malformed list is BAD_MSG) and stored on the
@@ -148,7 +148,7 @@
 //     checked against the room's own data (and its 自选 list). When the worker stops (a crash, the watchdog), the match
 //     ends with summary.reason 'plugin-crash' | 'plugin-hang' | 'plugin-start' and the room is back in its lobby.
 //   * Spectator seats (community report #26, owner's decision 2026-10-04 — a remake feature, the official room has none):
-//     room.spectate { code } takes one of a co-op room's MAX_SPECTATORS (2) spectator seats, in its lobby or while its
+//     room.spectate { code } takes one of a co-op room's MAX_SPECTATORS (10) spectator seats, in its lobby or while its
 //     match runs (▸ solo rooms: ROOM_FULL). A spectator is not a player: never in `seats`, never counted for the 1–4 players
 //     or the start gate, never host, never keeps a room alive (a room whose last human leaves closes with room.closed
 //     {empty} for its spectators). It receives room.state (`spectators: [{ playerId, name, connected }]`) and every match
@@ -455,7 +455,7 @@ export class Lobby {
     this.vanilla = content && isContentHash(content.cs) ? Object.freeze({ cs: content.cs, vanilla: true, plugins: Object.freeze([]) }) : null;
     /** the server's room sets — visual and content (header "The room's plugins", "Gameplay plugins"), or null */
     this.plugins = plugins;
-    /** opt-in Keel descriptors by plugin id (Map) or null; only read when KEEL=1. */
+    /** opt-in Keel descriptors by plugin id (Map) or null; only read when a Keel descriptor is present. */
     this.keelPlugins = keel;
     /** the match hosts (header "Gameplay plugins"), or null */
     this.hosts = hosts;
@@ -878,7 +878,7 @@ export class Lobby {
     if (room.modded) seat.content = null;
     // a spectator is only a watcher: it gets the same grace / reconnect as a player, but its seat is freed by that
     // grace even while the match runs — holding it for the whole registry window (10 min) would lock one of the
-    // MAX_SPECTATORS (2) seats and shut later watchers out (the reported "进不了房间").
+    // MAX_SPECTATORS (10) seats and shut later watchers out (the reported "进不了房间").
     if (player && room.match) this.callMatch(room, 'onDisconnect', session.playerId);
     // arm the lobby grace for every drop: a spectator's seat frees mid-match, and a human's frees when the whole party
     // is abandoned (no connected human left) — a live party and a solo run keep their seats (startGrace's guard).

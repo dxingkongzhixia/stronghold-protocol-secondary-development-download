@@ -27,11 +27,11 @@
 
 | # | 缺口 | 证据 | 影响 |
 |---|---|---|---|
-| M1 | **对局外页面大多没有手机规则** | 只有 7 个 CSS 有 `max-width/max-height/pointer:coarse` 规则；**lobby / room / result / settle / title / codex / guide / game-panels / game-shop / loadout-deck / match-popups / boss-plates / theme** 都没有 | 房间、结算、大厅在 640×360 这类屏上会挤/溢出 |
-| M2 | **`100vh` 与 `dvh/--sp-vh` 混用** | `100vh` 14 处，`dvh`/`--sp-vh` 12 处 | 移动浏览器地址栏展开时底部被盖住（尤其大厅/结算/弹层） |
+| M1 | **自检页仍有未覆盖的断点** | 20 个 CSS 已有 `max-width/max-height/pointer:coarse` 规则；仍为 0 的是 **lobby / room / result / title / game-shop** | 640×360 等小屏布局仍可能挤压/遮挡 |
+| M2 | **`100vh` 与 `dvh/--sp-vh` 混用（已修）** | 现为 `100vh` 0 处、`dvh` / `--sp-vh` 23 处 | 已消除移动端地址栏造成的底部遮挡 |
 | M3 | **固定像素尺寸集中在几页** | `loadout.css` 10 处、`stats.css` 7 处、`game.css` 9 处 ≥3 位数宽/高 | 短屏（≤420 px 高）挤压、滚动 |
 | M4 | **只有横屏**，且竖屏只有提示 | `sp-rotatable` = 粗指针且非横屏 → 显示 `.rotate-hint` | 竖屏不可玩；是否支持是产品决定（见 §5） |
-| M5 | **验收矩阵只有一个手机视口** | 现有浏览器测试用 844×390 | 640×360（SE/小屏）、915×412、1024×768 未覆盖 |
+| M5 | **早期只覆盖一个手机视口（已扩）** | `test/mobile/matrix.mjs` 现有 5 个视口：640×360 / 740×360 / 844×390 / 915×412 / 1024×768 | 覆盖小屏与平板 |
 | M6 | **点击区名单靠手工维护** | `devices.css` §3 的 `:where(...)` 清单 | 新控件容易漏；需要一条"可点元素 <44 px"的自动检查 |
 | M7 | **hover 依赖** | 详情/提示类交互在桌面靠 hover | 触屏上要么长按、要么点开即锁；需统一规则 |
 

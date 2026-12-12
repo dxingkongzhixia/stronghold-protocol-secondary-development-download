@@ -3784,7 +3784,7 @@ const effectiveBuildable = (t) => (DEPLOY_REFUSED_TILES.has(t.tileKey) ? 'NONE' 
  * and platforms hidden and starts with none (research 08 §3.3: level file + the PRTS 下半 screenshot); hidden devices
  * are switched on by effects (auto_chess_change_map) only.
  */
-function deviceActiveAtStart(stageId, d) { // eslint-disable-line no-unused-vars
+function deviceActiveAtStart(stageId, d) {
   return !d.hidden;
 }
 
@@ -4993,7 +4993,7 @@ function validateAll(f) {
   if (Object.keys(bonds).length !== bondsExpected) err(`expected ${bondsExpected} bonds, got ${Object.keys(bonds).length}`);
   const bandsExpected = VERSION ? 61 : 40;
   if (Object.keys(bands).length !== bandsExpected) err(`expected ${bandsExpected} bands, got ${Object.keys(bands).length}`);
-  // 112: the 9 custom shop operators (CUSTOM_CHESS) are hidden in the vanilla data — a built-in 阵营加强 plugin offers
+  // 112: the 20 custom shop operators (CUSTOM_CHESS) hidden in the vanilla data are hidden in the vanilla data — a built-in 阵营加强 plugin offers
   // them per room (splitCustomShop); their records stay in chess.json so the official 自选 picks keep working
   const visibleExpected = VERSION ? (VERSION.id === 'act3autochess@V3_1_1' ? 142 : 141) : 112;
   if (visible.length !== visibleExpected) err(`expected ${visibleExpected} visible non-DIY chess, got ${visible.length}`);

@@ -12,7 +12,7 @@
 - **已完成**：10 张规程战场、规程 roster / 装备 / 商店 / band / bond / 模式数据；18 名新增干员的模型/头像/立绘；
   官方 prefab 索引 5564 与 172 张贴图；规程 fx 映射；规程 boss（械/冲击之械/量变之械/茧/淤困之茧/鳍/矩兽/后兽/古雕伥/亢角兽）
   与新增小怪、15 名干员的机制已按 PRTS 逐条核对并修正（2026-11-20，详见
-  [`HANDOFF-2026-11-19.md`](HANDOFF-2026-11-19.md) §7）；MAP09 隐匿地块官方 FX；`{showtag_value_N}` 动态数字。
+  [`HANDOFF-2026-11-19.md`](archive/HANDOFF-2026-11-19.md) §7）；MAP09 隐匿地块官方 FX；`{showtag_value_N}` 动态数字。
 - **未完成 / 延后**：后兽【返璞】的 `dyjsww_summon` 分支内容；恶尘源石虫的活性源石风暴/污染控制器；冲击之械砸地
   官方 FX 绑定；械 `WithArmor` formMode；`fx.py` 重抽合并 5564；`变约` 指令体系（本树指令模型不同）；主题包的完整
   官方 prefab HUD 布局（目前只做颜色/图片别名/语音/Spine 兼容）与 12 个语音触发接线。详见 handoff §1–§6、§7.6。
@@ -180,7 +180,7 @@ owner 2026-11-15 明确：这不是“尽量兼容”，而是本 fork 的基本
 | P6 | 保留 fork 特性（自定义干员、VFX、插件内容集、admin、i18n 等） | ✅ `test/versions-never-merge.test.js` 锁定 |
 | 部署 | 生产部署 | ✅ 2026-11-16 23:45，build `6e06ed134215`，`SP_VERSIONS=all`（默认盟约 / 规程可选） |
 
-以下各节以 `[ ]` 标出的条目即上表对应的未做项；`[x]` 为已完成。本轮会话的完整交接（环境、命令、已提交项、坑）见 [`HANDOFF-2026-11-16.md`](HANDOFF-2026-11-16.md)。
+以下各节以 `[ ]` 标出的条目即上表对应的未做项；`[x]` 为已完成。本轮会话的完整交接（环境、命令、已提交项、坑）见 [`HANDOFF-2026-11-16.md`](archive/HANDOFF-2026-11-16.md)。
 
 ### 规程的敌人预览栏 / 版本干员攻击（2026-11-17）
 
@@ -380,7 +380,7 @@ blackboard 后，先处理了这几类：
   不支持 layout group / 文本 / 九宫格（这套开场不靠它们）。rAF 驱动，所以**标签页必须在前台**才会播。
 - **内容跟着版本走**：`content.js` 的 `sync()` 在大厅（没有房间时）用 `hubVersion()` 取大厅版本，把该版本的**数据整集**
   铺到 `data`（`loadVersionSet` + `data.setContent`，服务端 `welcome.versions[].cs`），所以干员调配 / S.W.E.E.P. 报告 /
-  图鉴读到的就是规程的名册与数值（规程 310 条 chess，含冻河等版本干员；默认盟约 298 条）。房间里仍以**房间版本**为准；
+  图鉴读到的就是规程的名册与数值（规程 310 条 chess，含冻河等版本干员；默认盟约 306 条）。房间里仍以**房间版本**为准；
   插件预览集（`ui.previewCs`）在大厅优先于版本集，和以前一样。
 
 
@@ -425,7 +425,7 @@ blackboard 后，先处理了这几类：
 
 ### P1 规程数据（3–5 人日）
 - [x] **pin 缓存**：`.cache/gamedata@6f63c14e/`（9 张 excel 表 + 61 个 level 文件，PowerShell 从 `raw.githubusercontent.com/.../6f63c14e/` 取；Node 的 TLS 在本机被中间证书挡住，构建器下载不可用）。第 9 张是 `char_patch_table.json`：模板干员（阿米娅·医疗）的 character 记录不在 `character_table` 里
-- [x] **`--version` 骨架**：`tools/build-data.mjs --version act3autochess@V3_1` 从注册表取 season / 输出目录，按 `activity.AUTOCHESS.act3autochess.V3_1` 定位 section、`autoChessData` 取共享表；默认构建 `--offline` 仍逐字节不变（298 chess / 23 bonds / 361 effects，exit 0）
+- [x] **`--version` 骨架**：`tools/build-data.mjs --version act3autochess@V3_1` 从注册表取 season / 输出目录，按 `activity.AUTOCHESS.act3autochess.V3_1` 定位 section、`autoChessData` 取共享表；默认构建 `--offline` 仍逐字节不变（当时的 298 chess / 23 bonds / 361 effects，exit 0）
 - [x] **版本专有表**：`tools/versions/tables/act3autochess-v3_1.mjs`（bountyDrafts / shopDraft / tacticDraft，145 行，按 15 场联合录屏实测）已接入；`stock` 按上游规则在版本构建中留空（无按名库存覆盖）；版本构建的总额度上限 7 MB
 - [x] **构建干净通过**：15 文件 / **6.46 MiB**，写入 `data/versions/act3autochess-v3_1/`；`test/data-versions.test.js`（pin 缓存缺失时跳过）验证「重建逐字节相同」与计数
 - [x] **`layout: 'regulation'`**：移植 `tools/versions/layouts.mjs`，10 张 stage 由 5×9/6×21/13×21 三段 piece 拼回 **19×21**（`composeRegulationStage`）；round 模板走 `placeRegulationTemplate`

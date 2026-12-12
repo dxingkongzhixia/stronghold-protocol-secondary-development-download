@@ -177,6 +177,6 @@ that ship. `test/package.test.js` checks both layouts and that a local pack stay
 while the server runs, the file allowlist, the manifest and app ranges, the `machineTranslated` mark from the manifest
 to the 设置 note, the fallback chain, placeholders, plurals,
 the per-text game-text fallback, the client loader and menu, the tools, build-i18n `--lang` / `--dict`),
-`test/package.test.js`, `test/ui/i18n.e2e.test.js`
+`test/package.test.js`, `test/i18n-packs.test.js`
 (`SP_E2E=1`: a pack file and a pack folder dropped in while the server runs show in the menu and switch; the shipped
 packs with their UI strings and the 设置 note of a machine-translated one).

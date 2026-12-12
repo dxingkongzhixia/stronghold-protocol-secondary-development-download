@@ -76,7 +76,7 @@ export function versionOfData(data) {
  * The official mode a room mode plays at a difficulty on a data set (config.modes): its `mode_<type>_<difficulty>` when
  * the config has it with the room mode's type, else the first mode of that type and difficulty in sortId order — 规程's
  * solo ladder (险境 → 规程等级5); a config mode id passes through. null when the config has none. The lobby keeps such a
- * room's mode itself (server/lobby.js ladderMode); tools and benches name a difficulty or a mode id.
+ * room's mode itself (server/lobby.js versionModeOf); tools and benches name a difficulty or a mode id.
  * @param {{ modes?: Record<string, { type?: string, difficulty?: string, sortId?: number }> } | null | undefined} config
  * @param {'solo' | 'coop'} roomMode
  * @param {string} difficultyOrId

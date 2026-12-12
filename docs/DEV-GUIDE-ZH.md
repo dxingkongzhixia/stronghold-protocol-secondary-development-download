@@ -615,7 +615,7 @@ _整理自本仓库 0.2.0 快照。若你据此改动，请同步更新 `docs/DE
 ### 11.3 相关测试
 
 ```powershell
-node --test test/plugins test/studio test/schemas
+node --test test/plugins test/studio
 node --test test/test-mode.test.js
 node --test test/skins.test.js test/lobby-skins.test.js test/ui/skin-picker.test.js test/render/skin-presentation.test.js
 node --test test/ui/plugin-offers.test.js test/ui/fieldHost-skins.test.js

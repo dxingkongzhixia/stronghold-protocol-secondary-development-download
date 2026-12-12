@@ -1,14 +1,9 @@
 #!/usr/bin/env node
-// tools/push-gitee.mjs — publish the git store to its remotes, then re-mirror the dev tree (docs/AI-WORKFLOW.md §c).
+// tools/push-gitee.mjs — publish this checkout to its remotes (docs/AI-WORKFLOW.md §c).
 //
-// DIRECTION — this is the whole point: STORE → REMOTES → DEV TREE, never the reverse.
-//   * The git store `_merge-scratch` (branch `ours`) is the SINGLE SOURCE OF TRUTH: it owns the history and the
-//     committed files. The working project (`Stronghold-Protocol`) has NO `.git` and is a MIRROR of the store.
-//   * The helper NEVER copies dev-tree content over store content. If the dev tree differs from the store it WARNS
-//     and then RESTORES the dev tree from the store — it does not silently commit the dev-tree state.
-//   * `--from-dev` is the explicit, opt-in escape hatch that keeps the old reverse sync (dev tree → store). It is
-//     OFF by default on purpose: running it when the store has advanced reverts the store's newer commits, which is
-//     exactly the hazard that bit earlier tasks.
+// This repository is ONE TREE: the checkout is both the git repository and the run tree, so this helper commits what
+// you staged, pushes `HEAD` to the GitHub primary and then the Gitee code-only snapshot (fast-forward, never forced),
+// and stops there — there is no mirror step. `--from-dev` is kept only as a no-op compatibility flag for older notes.
 //
 // Remotes (convention): `github` is the PRIMARY repository, `gitee` is the 国内下载镜像 (mirror). A normal run pushes
 // the store's HEAD to EVERY configured remote, primary first, then mirrors the store back into the dev tree. Use

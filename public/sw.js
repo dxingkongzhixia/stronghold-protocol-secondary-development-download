@@ -3,7 +3,7 @@
 //
 // Cache-first for the art (/assets/, /fonts/ — never /vendor/, whose URLs are not content-hashed). On a MISS it fetches from, in order: the player's own machine
 // (localBase, when the page found one), then the server's /asset-index.json `sources` — the owner's own relay first,
-// then the CDN mirrors (gh-proxy then jsDelivr) — each with an 8 s timeout and a byte-size check against the index, and
+// then the plain-file CDN mirrors (jsdmirror / bring.cool / jsdelivr.b-cdn, gh-proxy last) — each with an 8 s timeout and a byte-size check against the index, and
 // only then the game server (which is rate-limited server-side, SP_ASSET_RATE_KBPS). This is what makes the server the
 // true LAST RESORT — on-demand art (spine, audio, …) is offloaded too, not just the boot pre-cache. The page owns the
 // policy (js/assetCache.js registers it, decides what to pre-cache and clears it).

@@ -123,7 +123,7 @@ bonds.{get,list,addLayers} / spawn(spec) / rng(stream) / fx(kind, at, data) / ti
 | `bonds.get/list` | `battle.getPlayer(pid).bonds`（只读副本） |
 | `bonds.addLayers` | `battle.addLayers(pid, bondId, n, 'keel')`（999 上限、`layerGains` 开关） |
 | `status.apply/remove` | `battle.applyStatus` / `removeBuff`（任意 key；未知 key 走同名 flag） |
-| `spawn(spec)` | `battle.spawnEnemy`（只支持敌人；token/device 尚未支持） |
+| `spawn(spec)` | `battle.spawnEnemy`; `kind:'token'` / `kind:'device'` are supported too (`server/keel/stronghold-host.js`) |
 | `rng(stream)` | `deriveSeed(battle.seed, "keel:<stream>")` + `server/sim/rng.js` |
 | `fx(kind, at, data)` | `battle.fx` |
 | `frame` | `round(battle.time * 30)` |

@@ -44,7 +44,7 @@
 
 | ID | 域 | 扩展点 | 可读 | 可写 | 能力 | 预算 | 稳定性 |
 |---|---|---|---|---|---|---|---|
-| P1 | policy | `policy.decide` | 观察 + 合法动作 | 返回一个动作 | `policy.observe` | `budgetMs`（默认 50ms） | stable |
+| P1 | policy | `policy.decide` | 观察 + 合法动作 | 返回一个动作 | `policy.observe` | `budgetMs`（文档值；runtime 实际只强制 0.2/0.05/100 ms） | stable |
 | P2 | policy | `policy.onDraft` | 选秀/商店 | 返回选择 | `policy.act` | 50ms | stable |
 
 ## 5. UI（2）

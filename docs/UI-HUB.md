@@ -128,7 +128,7 @@ https://<host>/?ui=classic
 ## 6. 注意
 
 - Hub CSS 依赖 `--ui-unit` / `--utility-text`（在 `hub.css` 的 `:root` 中定义，未定义时有 fallback）。不要把这两个变量删掉。
-- `hub.css` 在 `index.html` 中始终加载（约 58 KB，gzip 后很小），这样切到 Hub 时首屏不会闪无样式；经典界面不受 `.hub-*` 选择器影响。
+- `hub.css` 在 `index.html` 中始终加载（约 107 KB，gzip 后很小），这样切到 Hub 时首屏不会闪无样式；经典界面不受 `.hub-*` 选择器影响。
 - 主题 / 自定义背景是**每个浏览器**的偏好，存在本机 IndexedDB / localStorage，不跟账号走，也不上传。
 - 剧情背景保存 `theme: 'story'` 和选中的 `story` 文件（本机偏好）；点「剧情背景」打开选择页，按图片原名（`storyImages.js` 的 `name`）展示 54 张，选中后返回。缩略图用 `IntersectionObserver` + 懒加载，打开选择页只取首屏附近十几张，滚动再取；54 张图是静态资源，**没有登记进 `data/assets.json`**，所以启动预载和美术预载都不会碰它们。
 - 主界面音乐同理：`settings.lobbyMusic` 只在本机，进房间 / 作战时不生效。Hub 的 `lobby` 路由才换成 `lobby:<id>`；标题页与房间大厅仍是模式默认曲（`public/js/audio.js` installAudio 的路由同步）。清单缺少所选 id 时 `resolveBgm` 回退到 `bgm.lobby`，不会静音。
