@@ -198,7 +198,6 @@
   "test/content/standin_sharp2.test.js": 97,
   "test/content/strongest-status-overlap.test.js": 51,
   "test/content/summon_loadout_conflicts.test.js": 84,
-  "test/content/tokens_devices.test.js": 378,
   "test/content/tokens_summons.test.js": 164,
   "test/content/vulpis-first-hit.test.js": 84,
   "test/content/xi-post-reborn.test.js": 65,
@@ -942,6 +941,9 @@
   "test/client/client-static/identity.test.js": 1791,
   "test/client/client-static/data.test.js": 1791,
   "test/client/client-static/screen.test.js": 1791,
-  "test/client/client-static/compat.test.js": 1791
+  "test/client/client-static/compat.test.js": 1791,
+  "test/content/tokens_devices/tokens.test.js": 126,
+  "test/content/tokens_devices/devices.test.js": 126,
+  "test/content/tokens_devices/verification.test.js": 126
  }
 }
