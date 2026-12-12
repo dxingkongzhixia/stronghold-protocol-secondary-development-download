@@ -1,5 +1,5 @@
 // public/dev/frame-stats.js — the frame figures of the battle perf page (battle-perf.js), free of the DOM so the Node
-// tests can import them (test/perfbench.test.js).
+// tests can import them (test/tools/perfbench.test.js).
 
 /** `v` rounded to `d` decimals; null for NaN / ±Infinity (a figure the report shows as missing, not as 0). */
 export const round = (v, d = 1) => (Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);

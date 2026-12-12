@@ -88,12 +88,12 @@ node tools/check-upstream.mjs           # reference radar: new upstream work (no
 npx eslint . && npm run typecheck && npm run check:imports
 ```
 
-- **One tree:** run every suite in this checkout. `test/docs-paths.test.js` and `test/package.test.js` shell out to
+- **One tree:** run every suite in this checkout. `test/docs/docs-paths.test.js` and `test/tools/package.test.js` shell out to
   `git ls-files`, so they need the repository (this directory), not a copy without `.git`.
 - **Mobile (P0):** `npm run check:mobile` drives `public/dev/mobile-audit.html` over the 640×360 … 1024×768 matrix
   (Chrome via `CHROME_PATH`; screenshots in `test/e2e/out/mobile/`) — see [`docs/MOBILE-UI.md`](docs/MOBILE-UI.md) §7.
 - Browser / E2E suites are opt-in: `SP_E2E=1`, `SP_REAL_E2E=1`, `RENDER_E2E=1`, `SIM_E2E=1`.
-- **Docs gates**: `node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-paths.test.js test/docs-mojibake.test.js`.
+- **Docs gates**: `node --test test/docs/docs-links.test.js test/docs/docs-consistency.test.js test/docs/docs-paths.test.js test/docs/docs-mojibake.test.js`.
 
 **Docs are part of the change.** When behavior, status or commands change, update the owning reference doc
 (see the matrix in [`docs/AI-AGENT.md`](docs/AI-AGENT.md) §7), plus `docs/PROJECT-STATE.md` / `docs/QUERY-INDEX.md`
