@@ -219,7 +219,7 @@ public/assets/ ─────────▶ public/js/render/, public/js/audio
 | battle visuals | `public/js/render/vfx/**` (the official effects runtime), `public/js/render/fx/kinds.js`, `public/js/render/units.js`, `public/js/render/spine.js` | `test/render/` |
 | a UI text | `t('…')` in the code, the English in `public/i18n/en.json` | I18N.md |
 | a language | `public/i18n/<code>.json` (`node tools/i18n.mjs template <code>`), no code | I18N.md "Adding a language", PACKS.md |
-| HTTP, headers, static routes | `server/http/` | `test/versions/version.test.js`, `test/client/client-static.test.js` |
+| HTTP, headers, static routes | `server/http/` | `test/versions/version.test.js`, `test/client/client-static/` |
 
 Before changing a rule, read the DESIGN section that owns it (module headers cite their sections; the table in
 DESIGN.md names the file that holds each) and the official source; a rule no source settles is marked `[ASSUMED]`

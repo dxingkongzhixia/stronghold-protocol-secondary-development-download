@@ -30,7 +30,6 @@
   "test/tools/ci.test.js": 78,
   "test/client/client-identity-handshake.test.js": 100,
   "test/client/client-identity-session.test.js": 2361,
-  "test/client/client-static.test.js": 12535,
   "test/server/community.test.js": 1684,
   "test/content/atk-scale-before-def.test.js": 40,
   "test/content/bands.test.js": 217,
@@ -936,6 +935,13 @@
   "test/server/lobby/replay.test.js": 4392,
   "test/server/lobby/limits.test.js": 4392,
   "test/server/lobby/heartbeat.test.js": 4392,
-  "test/server/lobby/units.test.js": 4392
+  "test/server/lobby/units.test.js": 4392,
+  "test/client/client-static/static-checks.test.js": 1791,
+  "test/client/client-static/store.test.js": 1791,
+  "test/client/client-static/net.test.js": 1791,
+  "test/client/client-static/identity.test.js": 1791,
+  "test/client/client-static/data.test.js": 1791,
+  "test/client/client-static/screen.test.js": 1791,
+  "test/client/client-static/compat.test.js": 1791
  }
 }

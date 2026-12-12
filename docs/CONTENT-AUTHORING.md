@@ -297,7 +297,7 @@ node tools/keel.mjs check prts-kaltsit --strict
 
 ## 6. 我们踩过的坑（gotchas）
 
-- **过期的 `index.html`**：每次新增 `public/css/**` 样式表都要在 `public/index.html` 里加 `<link>`（`test/client/client-static.test.js`
+- **过期的 `index.html`**：每次新增 `public/css/**` 样式表都要在 `public/index.html` 里加 `<link>`（`test/client/client-static/`
   会断言「public/css 下每个样式表都被 index.html 引用」——`devices.css` 必须最后）。就算线上发的是旧 `index.html`，
   覆盖层也要在打开时用 `ensureStylesheet(href)` 自带补链（`ui/ensureStylesheet.js`；`stats.css` 事故的原型：工具条挤在
   左上角、背后的界面没被盖住）。资料库已按这套做（`codex.css` + `ensureStylesheet(CX_CSS)`）。
