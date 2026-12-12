@@ -26,10 +26,7 @@ import { audio } from '../audio.js';
 import { sentText } from '../ui/lang.js';
 import { reducedMotion } from '../ui/device.js';
 import { recordId, selfRowOf, loadStats, isModdedRecord } from '../ui/stats.js';
-// This fork has no gameplay plugins (UPSTREAM-MERGES §0 / §12 B3): nothing can mark a match unofficial.
-// The official flow still renders the hooks (UnofficialMark) so a later port only flips them back.
-const UnofficialMark = () => null;
-const isModdedRoom = () => false;
+import { isModdedRoom, UnofficialMark } from '../ui/pluginTag.js';
 import { ResultView, resultBonds } from './result.js';
 import { DIFFICULTY_NAMES, DIFFICULTY_COLORS } from '../../../shared/constants.js';
 import { t } from '../../../shared/i18n.js';

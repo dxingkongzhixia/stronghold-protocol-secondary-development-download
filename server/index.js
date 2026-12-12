@@ -48,6 +48,7 @@ import { createHash } from 'node:crypto';
 import { openDb } from './db.mjs';
 import { AuthService } from './auth.js';
 import { CommunityService, bugReportsExport, bugReportsToCsv, sniffImageType } from './community.js';
+import { startMaintenance } from './maintenance.js';
 import { StatsService } from './stats.js';
 import { TrainingStore } from './training/store.js';
 import { setTrainingSink } from './training/record.js';
@@ -232,6 +233,8 @@ const speedProbe = admin ? createSpeedProbe({ root: ROOT }) : null;
   if (community && !opts.community) {
     try { community.importChangelogMarkdown(readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')); } catch (e) { log.warn('[community] changelog seed skipped', e?.message); }
   }
+  // Housekeeping (sessions / orphan uploads): once at boot, then daily; unref'd, stopped by close().
+  const stopMaintenance = startMaintenance({ auth, community, log });
   // Match statistics (server/stats.js, docs/MATCHMAKING.md §40): every finished match, per owner (account or guest),
   // on the same DB — schema v5 (server/db.mjs). Null without a DB (guests-only, file-free tests): stats.* is disabled.
   const stats = db ? (opts.stats || new StatsService({ db })) : null;
@@ -588,6 +591,7 @@ const speedProbe = admin ? createSpeedProbe({ root: ROOT }) : null;
   async function close() {
     if (closing) return closing;
     closing = (async () => {
+      try { stopMaintenance(); } catch (e) { log.error('[shutdown] maintenance', e); }
       try { lobby.shutdown('shutdown'); } catch (e) { log.error('[shutdown] lobby', e); }
       try { hosts.close(); } catch (e) { log.error('[shutdown] match hosts', e); }
   try { versionHosts?.close(); } catch (e) { log.error('[shutdown] version hosts', e); }

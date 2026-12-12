@@ -75,7 +75,7 @@
 // as before).
 //
 // createBattleRunner(deps) builds an instance with injectable net / store / clock / frame scheduler / sim loader
-// (test/match/runner.test.js and test/match/runner-pending.test.js drive it under Node).
+// (test/match/runner.test.js drives it under Node).
 
 import { net as appNet } from '../net.js';
 import { store as appStore } from '../store.js';
@@ -1039,7 +1039,6 @@ export function createBattleRunner(deps) {
     // a battle still being prepared too: its preparation finds itself gone and stops (prepare)
     for (const e of pending.values()) { rememberCombat(e); try { e.host?.stop?.(); } catch { /* ignore */ } }
     pending.clear();
-    entries.clear();
     if (!keepMetrics) combatHistory.clear();
     // Keep finished battles whose b.result is still undelivered (the socket lost it): redeliver() must be able to
     // resend them when the session is back — the module's own contract (deliver()/redeliver()).

@@ -385,6 +385,22 @@ test('a b.result lost with the socket is sent again when the session resumes and
     assert.equal(results(r2).length, 3);
     r2.runner.dispose();
 
+    // clear() (a new round's prep, the match ended) keeps an undelivered result so redeliver() can still send it
+    const r4 = rig();
+    scriptResults(r4, ['lost']);
+    r4.net.emit('b.start', start);
+    await r4.settle();
+    r4.net.emit('b.end', { battleId: start.battleId, fieldId: start.fieldId, reason: 'forced' });
+    await r4.settle();
+    const e4 = r4.runner._entries.get(start.battleId);
+    assert.equal(e4.delivery, 'undelivered');
+    r4.runner.clear();
+    assert.equal(r4.runner._entries.get(start.battleId), e4, 'kept across clear()');
+    r4.net.emit('status', { status: 'online' });
+    await r4.settle();
+    assert.equal(results(r4).length, 2, 'redelivered after clear()');
+    r4.runner.dispose();
+
     // the server answered with a refusal (stale battle, match over): never sent again
     const r3 = rig();
     scriptResults(r3, ['refused']);

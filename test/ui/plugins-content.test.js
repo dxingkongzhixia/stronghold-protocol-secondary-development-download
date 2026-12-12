@@ -382,3 +382,12 @@ describe('statistics and the room\'s facts with gameplay plugins', () => {
     assert.deepEqual([roomFacts(vanilla, 'h').contentReady, roomFacts(vanilla, 'h').canStart, roomFacts(vanilla, 'g').myContent], [true, true, 'ready']);
   });
 });
+
+test('the result screen uses the real modded test and mark (no always-false shadow)', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  const src = fs.readFileSync(path.join(root, 'public/js/screens/settle.js'), 'utf8');
+  assert.match(src, /import \{[^}]*isModdedRoom[^}]*\} from '\.\.\/ui\/pluginTag\.js'/,
+    'settle.js imports the real isModdedRoom (public/js/ui/pluginTag.js)');
+  assert.doesNotMatch(src, /const isModdedRoom = \(\) => false/, 'no local always-false shadow');
+  assert.doesNotMatch(src, /const UnofficialMark = \(\) => null/, 'no local no-op mark');
+});
