@@ -77,7 +77,7 @@ CI 只守前三层 + smoke（§8）；素材与 native 是本地/夜间通道，
 | 文档守卫 | `node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-paths.test.js test/docs-mojibake.test.js test/docs-facts.test.js` |
 | 生成型文档 | `npm run docs:index`（`INDEX` + `TEST-INVENTORY`）；`npm run docs:check` 校验 |
 | 手机矩阵 | `npm run check:mobile` |
-| Lint / 类型 / 导入 | `npm run lint`（0 error，warning 预算 **203**，只降不升）· `npm run typecheck` · `npm run check:imports` |
+| Lint / 类型 / 导入 | `npm run lint`（0 error，warning 预算 **180**，只降不升）· `npm run typecheck` · `npm run check:imports` |
 | 复杂度预算 | `npm run complexity`（报告）· `npm run complexity:check`（超过 300 逻辑行的新函数/变大 → 红；存量见 `tools/complexity-budget.json`） |
 | 数据重建 | `node tools/build-data.mjs --offline`（必须零 diff） |
 | 上游侦察 | `node tools/check-upstream.mjs` |
@@ -206,7 +206,7 @@ CI 只守前三层 + smoke（§8）；素材与 native 是本地/夜间通道，
 |---|---|---|
 | `test`（ubuntu + windows） | `node tools/ci-shards.mjs --run <n>`（4 片，不含 golden 语料）+ 服务器冒烟 | `CI=1`、`SP_E2E=0`、`RENDER_E2E=0`、`MATCH_SEEDS=20` |
 | `golden` | `npm run test:golden` + `npm run golden` + 规程语料 | 完整语料；漏重算在这里红 |
-| `tooling` | `npm run lint`（预算 203）+ `npm run complexity:check`（函数 300 行预算）+ `check:imports` + `typecheck` | 不跑游戏 |
+| `tooling` | `npm run lint`（预算 180）+ `npm run complexity:check`（函数 300 行预算）+ `check:imports` + `typecheck` | 不跑游戏 |
 | `node 24 (guards)` | CI 布线 + 文档/打包门禁 | 轻量通道 |
 | `mobile-audit` | `npm run check:mobile` | 截图作 artifact |
 | `browser-smoke-pre` | `npm run test:browser:smoke -- --group pre` | 预游戏 + 大厅 + 本局信息 + 统计 7 组，并行 job；截图 artifact |

@@ -37,7 +37,7 @@ test(`benchmark: 70-enemy wave (h05) + 10 operators < ${MS_PER_TICK} ms/tick ave
     if (b.enemies.length > maxAlive) maxAlive = b.enemies.length;
   }
   const avg = (performance.now() - t0) / n;
-  // eslint-disable-next-line no-console
+
   console.log(`bench wave: ${n} ticks, total ${b.total} enemies, peak ${maxAlive} alive, avg ${(avg * 1000).toFixed(1)} µs/tick, reason ${b.reason}`);
   assert.ok(b.total >= 60);
   assert.ok(avg < MS_PER_TICK, `avg ${avg} ms/tick`);
@@ -55,7 +55,7 @@ test(`benchmark: worst case — 70 enemies alive at once + 10 operators < ${MS_P
   const t0 = performance.now();
   while (!b.finished && b.time < 40) { b.step(); n++; if (n % 3 === 0) { b.snapshot(); b.drainEvents(); } }
   const avg = (performance.now() - t0) / n;
-  // eslint-disable-next-line no-console
+
   console.log(`bench worst: ${n} ticks, ${b.enemies.length} alive at end, avg ${(avg * 1000).toFixed(1)} µs/tick`);
   assert.ok(avg < MS_PER_TICK, `avg ${avg} ms/tick`);
 });

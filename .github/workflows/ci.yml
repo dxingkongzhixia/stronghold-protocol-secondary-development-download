@@ -91,7 +91,7 @@ jobs:
       - name: Install (npm ci → postinstall copies public/vendor)
         run: npm ci --no-audit --no-fund
 
-      - name: Lint (warning budget 203)
+      - name: Lint (warning budget 180)
         run: npm run lint
 
       - name: Complexity budget (function size)

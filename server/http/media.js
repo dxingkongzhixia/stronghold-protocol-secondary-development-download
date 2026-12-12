@@ -44,7 +44,7 @@ export async function serveMedia(req, res, rest, query, publicDir, gzipCache, lo
     if (!absPath.startsWith(root + path.sep)) continue;
     let stat;
     try {
-      // eslint-disable-next-line no-await-in-loop
+
       stat = await fsp.stat(absPath);
     } catch { continue; }
     if (!stat.isFile()) continue;
@@ -52,7 +52,7 @@ export async function serveMedia(req, res, rest, query, publicDir, gzipCache, lo
     // Cache policy is that of the public path the client would otherwise have asked for (`/assets/audio/…`, 1 day),
     // or that of its content-hashed form.
     const rel = ['assets', 'audio', ...segments.slice(0, -1), stem + ext].join('/');
-    // eslint-disable-next-line no-await-in-loop
+
     await serveFile(req, res, absPath, stat, 'public', ['assets', 'audio', ...segments], query, gzipCache, log, hashedFileOpts(assetIndex, rel, stat, urlHash), limiter);
     return;
   }

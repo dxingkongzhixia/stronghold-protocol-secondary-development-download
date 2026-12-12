@@ -8,7 +8,8 @@
 //   <!-- doc: role=spec status=current -->
 //
 // `docs/INDEX.md` is generated from those markers (and the title), so the inventory cannot drift. `design/`,
-// `history/` and `research/` are excluded: they have their own indexes (docs/DESIGN.md, docs/README.md) and
+// `history/`, `research/` and the split section directories (`sim/`, `matchmaking/`, `upstream-merges/`) are excluded:
+// they have their own indexes (docs/DESIGN.md, the parent document, docs/README.md) and
 // docs/history/*.md is the DESIGN revision corpus with a strict heading format.
 //
 //   node tools/docs-index.mjs                regenerate docs/INDEX.md
@@ -22,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const INDEX = 'docs/INDEX.md';
-const SKIP_DIRS = ['docs/design', 'docs/history', 'docs/research', 'docs/img'];
+const SKIP_DIRS = ['docs/design', 'docs/history', 'docs/research', 'docs/img', 'docs/sim', 'docs/matchmaking', 'docs/upstream-merges'];
 const SKIP_FILES = new Set([INDEX]);
 export const ROLES = new Set(['entry', 'rules', 'spec', 'engine', 'data', 'ops', 'guide', 'reference', 'decision', 'plan', 'history', 'archive']);
 export const STATUSES = new Set(['current', 'reference', 'plan', 'history', 'archive']);

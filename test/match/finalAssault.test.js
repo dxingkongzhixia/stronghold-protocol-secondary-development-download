@@ -84,7 +84,7 @@ test('boss pool = bloodPoint[difficulty] × the players alive at the fight\'s st
   // DESIGN §25.13.4: the owner's decision of 2026-10-06 adopts PR #209 by @qingjingshenghuo (bloodPoint is one player's
   // share) and replaces the fixed pool of 「保持固定血量」 — config bossHpScale (perPlayer false, solo 0.25) restores it.
   // Research numbers (data/tuning.json left out).
-  const { tuning, ...RAW } = DATA; // eslint-disable-line no-unused-vars
+  const { tuning, ...RAW } = DATA;
   const gd = new GameData(RAW, 'mode_multi_hard');
   for (const n of [1, 2, 3, 4]) assert.equal(bossPoolHp(gd, 'boss_1', n), 1800000 * n, `${n} alive`);
   assert.equal(bossPoolHp(gd, 'boss_1'), 1800000 * 4, 'no count given: a full team');

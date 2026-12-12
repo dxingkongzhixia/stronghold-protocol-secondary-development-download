@@ -190,7 +190,13 @@ test('美梦无尽时: 3-21, four 卡尔顿 immediately, target splash, and 90 %
   DONE(h);
 });
 
-test('the official FX / token model entries are on disk', () => {
+const LOCAL_FX = `${ROOT}data/local-fx.json`;
+const LOCAL_ASSETS = `${ROOT}data/local-assets.json`;
+const FX_INDEX = `${ROOT}public/assets/local/fx/index.json`;
+const hasLocalFx = existsSync(LOCAL_FX) && existsSync(LOCAL_ASSETS) && existsSync(FX_INDEX);
+test('the official FX / token model entries are on disk', {
+  skip: !hasLocalFx && 'per-machine local extraction is not installed (data/local-fx.json, data/local-assets.json, public/assets/local/fx)',
+}, () => {
   const fx = JSON.parse(readFileSync(`${ROOT}public/assets/local/fx/index.json`, 'utf8'));
   assert.deepEqual([S1, S2, S3].filter((id) => fx.skills[id]), [S1, S2, S3]);
   assert.ok(fx.units[MOR] && fx.units[GHOST]);

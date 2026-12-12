@@ -192,13 +192,13 @@ export async function copyFiles(relPaths, dst, root = ROOT) {
     const to = path.join(dst, rel);
     let st;
     try {
-      // eslint-disable-next-line no-await-in-loop
+
       st = await fsp.stat(from);
     } catch { continue; }
     if (!st.isFile()) continue;
-    // eslint-disable-next-line no-await-in-loop
+
     await fsp.mkdir(path.dirname(to), { recursive: true });
-    // eslint-disable-next-line no-await-in-loop
+
     await fsp.copyFile(from, to);
     files++; bytes += st.size;
   }
@@ -221,16 +221,16 @@ export async function copyDir(src, dst) {
       const to = path.join(out, e.name);
       if (e.isSymbolicLink()) continue;
       if (e.isDirectory()) {
-        // eslint-disable-next-line no-await-in-loop
+
         await walk(from, to);
         continue;
       }
       if (!e.isFile()) continue;
-      // eslint-disable-next-line no-await-in-loop
+
       await fsp.copyFile(from, to);
       files++;
       try {
-        // eslint-disable-next-line no-await-in-loop
+
         bytes += (await fsp.stat(to)).size;
       } catch { /* ignore */ }
     }
@@ -514,7 +514,7 @@ async function main() {
   console.log(`  · 复制素材与前端库（${ASSET_DIRS.join('、')}）…`);
   let assetFiles = 0; let assetBytes = 0;
   for (const d of ASSET_DIRS) {
-    // eslint-disable-next-line no-await-in-loop
+
     const s = await copyDir(path.join(ROOT, d), path.join(appDir, d));
     assetFiles += s.files; assetBytes += s.bytes;
   }

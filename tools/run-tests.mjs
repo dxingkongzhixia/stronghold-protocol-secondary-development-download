@@ -25,9 +25,10 @@ const args = [
 ];
 const env = withGolden ? process.env : { ...process.env, SP_SKIP_GOLDEN: '1' };
 console.log(`[test] concurrency ${concurrency}${withGolden ? ' (incl. golden)' : ' (golden: npm run test:golden)'}`);
-// The runtime skip count, against the 2026-11-23 baseline: informational only (docs/TESTING-PLAN.md WS3). A skip that
-// grows is a decision to make in review, not a reason to fail a green suite.
-const SKIP_BASELINE = 90;
+// The runtime skip count, against the 2026-12-11 baseline: informational only (docs/TESTING-PLAN.md WS3). A skip that
+// grows is a decision to make in review, not a reason to fail a green suite. 93 = the 11-23 baseline + two pre-existing
+// environment skips + test/content/op_morphs.test.js's local-FX gate (data/local-fx.json is per-machine).
+const SKIP_BASELINE = 93;
 const child = spawn(process.execPath, args, { cwd: ROOT, env, stdio: ['inherit', 'pipe', 'inherit'] });
 let tail = '';
 child.stdout.on('data', (chunk) => {

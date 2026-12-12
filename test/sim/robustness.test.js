@@ -685,7 +685,7 @@ test('chaos fuzz: content abusing every helper from every hook never breaks inva
     stats.reasons[b.reason ?? 'running'] = (stats.reasons[b.reason ?? 'running'] ?? 0) + 1;
     stats.contentErrors += b.errorCount;
   }
-  // eslint-disable-next-line no-console
+
   console.log(`chaos: ${N} battles, ${stats.simSeconds.toFixed(0)} s simulated, ${JSON.stringify(stats.reasons)}, ${stats.contentErrors} content errors`);
   assert.ok(stats.simSeconds >= N * 10, 'battles ran long enough to matter');
 });
@@ -763,7 +763,7 @@ test(`performance: heavy 2-player boss field (18 ops, ~130 enemies alive) averag
     assert.equal(b.errors.length, 0);
   }
   const best = Math.min(...runs.map((x) => x.avg));
-  // eslint-disable-next-line no-console
+
   console.log(`bench boss field: ${runs[0].n} ticks, peak ${runs[0].peak} alive, ${runs[0].allies} allies, avg ${runs.map((x) => (x.avg * 1000).toFixed(1)).join(' / ')} µs/tick (best ${(best * 1000).toFixed(1)}; bar ${BOSS_FIELD_MS_PER_TICK} ms${process.env.CI ? ', CI' : ''})`);
   assert.equal(new Set(runs.map((x) => `${x.n}/${x.peak}`)).size, 1, 'the runs are the same battle');
   assert.ok(best < BOSS_FIELD_MS_PER_TICK, `best ${best} ms/tick of ${runs.map((x) => x.avg.toFixed(3)).join(', ')}`);

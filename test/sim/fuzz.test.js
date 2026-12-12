@@ -127,6 +127,6 @@ test('fuzz: 200 random battles on real data run to completion with invariants', 
     }
     JSON.stringify(r);
   }
-  // eslint-disable-next-line no-console
+
   console.log(`fuzz: ${JSON.stringify(stats.kinds)} cleared=${stats.cleared} timeout=${stats.timeout} forced=${stats.forced} avg ${(stats.ms / stats.ticks * 1000).toFixed(1)} µs/tick`);
 });

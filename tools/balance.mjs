@@ -99,7 +99,7 @@ const isDealer = (c) => !!c && !isHealer(c) && c.attackKind !== 'none';
 
 /** Data view without data/tuning.json (title rules only; kept for the --tuning flag and the tests). */
 export function withoutTuning(data) {
-  const { tuning, ...rest } = data; // eslint-disable-line no-unused-vars
+  const { tuning, ...rest } = data;
   return Object.freeze(rest);
 }
 

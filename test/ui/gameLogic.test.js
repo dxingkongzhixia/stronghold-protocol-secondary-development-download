@@ -349,7 +349,7 @@ describe('placement mirror (canPlace)', () => {
     assert.ok(d.melee.has('9,3') && d.ranged.has('9,3'));
     assert.ok(!d.melee.has('10,4') && d.ranged.has('10,4'), 'high ground: ranged only');
     assert.ok(!d.ranged.has('9,2'), 'objective not deployable');
-    const { deployTiles, ...noDt } = STAGE; // eslint-disable-line no-unused-vars
+    const { deployTiles, ...noDt } = STAGE;
     const d2 = deploySets(noDt);
     assert.deepEqual([...d2.melee].sort(), [...d.melee].sort());
     assert.deepEqual([...d2.ranged].sort(), [...d.ranged].sort());

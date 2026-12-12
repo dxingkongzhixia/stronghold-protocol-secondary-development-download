@@ -1168,7 +1168,7 @@ export function loadGolden(family) {
 /** The digests of a stored golden document (its per-scenario `about` / `fast` notes removed): id → digest. */
 export function storedDigests(doc) {
   const out = {};
-  for (const [id, d] of Object.entries((doc && doc.scenarios) || {})) { const { about, fast, ...rest } = d; out[id] = rest; } // eslint-disable-line no-unused-vars
+  for (const [id, d] of Object.entries((doc && doc.scenarios) || {})) { const { about, fast, ...rest } = d; out[id] = rest; }
   return out;
 }
 

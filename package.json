@@ -48,7 +48,7 @@
     "setup": "node tools/setup.mjs",
     "doctor": "node tools/doctor.mjs",
     "launch": "node scripts/launch.mjs",
-    "lint": "eslint . --max-warnings 203",
+    "lint": "eslint . --max-warnings 180",
     "typecheck": "tsc --noEmit --checkJs -p jsconfig.json",
     "check:imports": "node tools/check-imports.mjs",
     "check:trusted": "node tools/trusted-container-check.mjs",

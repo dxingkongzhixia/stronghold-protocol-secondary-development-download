@@ -178,7 +178,7 @@ test('tacticDraftCards: a draw over one card fills every place; dead-bond cards 
   const debuffs = { ...DATA, choices: { ...DATA.choices, cards: { ...DATA.choices.cards, tactic: TACTIC.filter((c) => c.kind === 'enemyDebuff') } } };
   assert.equal(tacticDraftCards(new GameData(debuffs, 'mode_multi_hard'), createRng(2), 6, { round: 11 }).length, 6);
   // no tacticDraft (older data): every card, uniform, with replacement, at R11 too
-  const { tacticDraft, ...rest } = DATA.choices; // eslint-disable-line no-unused-vars
+  const { tacticDraft, ...rest } = DATA.choices;
   const plain = new GameData({ ...DATA, choices: rest }, 'mode_multi_hard');
   const kinds = new Set();
   for (let s = 1; s <= 200; s++) for (const c of tacticDraftCards(plain, createRng(s), 6, { round: 11 })) kinds.add(c.tacticKind);

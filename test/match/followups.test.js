@@ -230,7 +230,7 @@ test('坚若磐石 (目标生命值损失最少): least LP lost among the player
   const perfect = assignTitles(gd, [fake(0, 0), fake(1, 5, true, { gold: 9 })], false);
   assert.equal(perfect.get('p0').id, 'comment_3');
   // without the tuning override the config rule applies
-  const { tuning, ...raw } = DATA; // eslint-disable-line no-unused-vars
+  const { tuning, ...raw } = DATA;
   const plain = new GameData(raw, 'mode_multi_hard');
   assert.equal(plain.titles.find((t) => t.id === 'comment_3').stat, 'lpRemaining');
 });
