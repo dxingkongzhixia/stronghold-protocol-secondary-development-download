@@ -4,12 +4,12 @@
   "title": "plugin.json — Keel manifest 3",
   "description": "The native Keel manifest. Manifest 2 remains readable through shared/keel/adapt.js; this schema describes only manifest 3. docs/keel/MANIFEST-V3.md is the prose reference.",
   "type": "object",
-  "required": ["manifest", "id", "name", "version", "app", "api", "trust", "modules"],
+  "required": ["manifest", "name", "version", "app", "api", "trust", "modules"],
   "additionalProperties": true,
   "properties": {
     "$schema": { "type": "string" },
     "manifest": { "const": 3 },
-    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,31}$" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,31}$", "description": "Optional: the loader falls back to the folder name (shared/keel/manifest.js)." },
     "name": {
       "anyOf": [
         { "type": "string", "minLength": 1, "maxLength": 10000 },
@@ -52,7 +52,7 @@
       "maxItems": 64,
       "items": {
         "type": "object",
-        "required": ["kind", "permissions"],
+        "required": ["kind"],
         "additionalProperties": true,
         "properties": {
           "kind": { "enum": ["content", "sim", "match", "policy", "ui", "asset", "lang"] },
@@ -65,6 +65,7 @@
           },
           "permissions": {
             "type": "array",
+            "description": "Optional: the module defaults to no permissions ([]).",
             "uniqueItems": true,
             "items": { "type": "string", "minLength": 1, "maxLength": 64 }
           },
