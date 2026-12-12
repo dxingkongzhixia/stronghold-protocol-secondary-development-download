@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const INDEX = 'docs/INDEX.md';
-const SKIP_DIRS = ['docs/design', 'docs/history', 'docs/research', 'docs/img', 'docs/sim', 'docs/matchmaking', 'docs/upstream-merges'];
+const SKIP_DIRS = ['docs/design', 'docs/history', 'docs/research', 'docs/img', 'docs/sim', 'docs/matchmaking', 'docs/upstream-merges', 'docs/plugins'];
 const SKIP_FILES = new Set([INDEX]);
 export const ROLES = new Set(['entry', 'rules', 'spec', 'engine', 'data', 'ops', 'guide', 'reference', 'decision', 'plan', 'history', 'archive']);
 export const STATUSES = new Set(['current', 'reference', 'plan', 'history', 'archive']);
