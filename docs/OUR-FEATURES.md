@@ -712,7 +712,7 @@ upstream commit was *not* taken and why) are in [`docs/UPSTREAM-MERGES.md`](UPST
 ## 10. Local asset cache (`public/sw.js` + `public/js/assetCache.js`)
 
 **我们独有 / 合并时不得丢失.** A returning player can keep the art on their own device so the public box is not asked
-for ~104 MB on every cold load — the fork's answer to the VPS uplink being the bottleneck. Upstream has no such cache
+for ~139 MiB on every cold load — the fork's answer to the VPS uplink being the bottleneck. Upstream has no such cache
 (and deliberately ships no service worker — see §9).
 
 - **Server**: `GET /asset-index.json` (`server/assetindex.js`, route in `server/http/static.js`) → `{ version, app,

@@ -35,7 +35,7 @@ function Toggle({ label, micro, value, onChange }) {
   </div>`;
 }
 
-/** The boot-art image set the pre-cache fetches (the default, ~104 MB): mirrors main.js preloadArt. */
+/** The boot-art image set the pre-cache fetches (the default, ~139 MiB): mirrors main.js preloadArt. */
 async function bootArtUrls() {
   let manifest = data.get('assets');
   if (!manifest) { try { await data.load('assets'); } catch { /* ignore */ } manifest = data.get('assets'); }

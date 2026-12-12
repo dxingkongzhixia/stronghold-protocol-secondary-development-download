@@ -2,11 +2,12 @@
 //
 // Warm the browser's HTTP cache for the SMALL image set the lobby / shop / team / loadout UI draws, so entering a
 // screen does not pop images in. Heavy art (Spine models, operator portraits, audio, the 3D board) still loads on
-// demand: preloading every image in the manifest is ~155 MB (portraits alone ~30 MB, UI ~39 MB), which on the server's
-// uplink would make first entry wait a minute. Scopes:
-//   'icons' (default) — operator avatars + enemy / token / item / skill / band / bond / prof icons (~26 MB, ~10 s at 20 Mbps)
-//   'ui'              — the above + UI sprites (~+39 MB)
-//   'all'             — the above + operator portraits (~+30 MB)
+// demand: preloading every image in the manifest is 2,521 images / 138.9 MiB (`all`; operator portraits are 48.8 MiB
+// of it, UI sprites 39.2 MiB), which on the server's uplink would make first entry wait a minute. Scopes (measured
+// 2026-12-12, docs/PERFORMANCE.md §1.3):
+//   'icons' (default) — operator avatars + enemy / token / item / skill / band / bond / prof icons (1,494 / 50.9 MiB)
+//   'ui'              — the above + UI sprites (2,096 / 90.1 MiB)
+//   'all'             — the above + operator portraits (2,521 / 138.9 MiB)
 //
 // Pure at import time (no DOM): `collectArtUrls` is unit-testable in Node; only `preloadImages` touches `Image`.
 

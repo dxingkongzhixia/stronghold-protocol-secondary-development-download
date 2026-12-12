@@ -357,7 +357,7 @@ mapping, which the bundles do not give as a single sprite — **recorded as a pl
 
 ### 9.2 Browser asset delivery: the local cache first, then the relay → CDN mirrors → this server
 
-The server's uplink is small (~2.3 MB/s) but a cold load pulls ~104 MB of art, so delivery is layered. **The rule is:
+The server's uplink is small (~2.3 MB/s) but a cold load pulls ~139 MiB of art, so delivery is layered. **The rule is:
 the local cache answers first; only a miss walks a source chain.** The owning document is
 [docs/ASSETS.md](ASSETS.md) "Local asset cache & CDN mirror download chain" + "Without a Service Worker" + "The relay"
 (fork-only — [docs/OUR-FEATURES.md](OUR-FEATURES.md) §10, decisions: [docs/MATCHMAKING.md](MATCHMAKING.md) §42 and §43):

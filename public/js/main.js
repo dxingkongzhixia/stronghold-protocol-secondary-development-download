@@ -652,7 +652,7 @@ async function acquireBootSlot() {
 /**
  * Background art preload (docs/ASSETS.md): warm the HTTP cache for the image set the UI draws, so entering a screen does
  * not pop images in. Runs **after the title is rendered**, never blocks it; skippable and capped so a slow link is never
- * stuck. Scope 'all' = every manifest image (~104 MB) — a cache warmer, not a gate.
+ * stuck. Scope 'all' = every manifest image (~139 MiB) — a cache warmer, not a gate.
  */
 /**
  * Pick the CDN mirror **once**, as early as possible (js/assetMirror.js). The order is the whole point: the art

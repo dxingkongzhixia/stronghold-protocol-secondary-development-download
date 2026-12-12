@@ -666,7 +666,7 @@ The 2026-09-27 verification pass also checked:
 
 ## Local asset cache & CDN mirror download chain
 
-**Why.** The box's uplink is ~2.3 MB/s and a cold load pulls ~104 MB of art, so the owner asked (2026-10-13) to move
+**Why.** The box's uplink is ~2.3 MB/s and a cold load pulls ~139 MiB of art, so the owner asked (2026-10-13) to move
 that traffic off the server: (1) a returning player keeps the art locally and re-downloads **nothing**; (2) a first load
 comes from a **CDN mirror**, not the box; (3) the box is only the **last resort**, and is **rate-limited** so live
 matches keep their bandwidth. This is a **fork-only** feature — the merge-critical file list is in
@@ -753,7 +753,7 @@ cleared by the player or the browser.
 **How the field test was run (2026-10-13).** Served the dev tree on `127.0.0.1:3100`; chose 缓存到本地; the cache filled
 to **2461 files / 138 MB**, revision matching the server; then **stopped the server** and fetched a cached asset — it
 still returned **200 / 56,617 B from the local cache**. The default pre-cache is the boot **image** set
-(`collectArtUrls(manifest, 'all')`, ~104 MB); the full index is ~935 MB (2026-11-07) and stays **on-demand** (or 立即缓存).
+(`collectArtUrls(manifest, 'all')`, ~139 MiB); the full index is ~935 MB (2026-11-07) and stays **on-demand** (or 立即缓存).
 
 **Testing.** `test/asset-index.test.js` (collection / version / disk pass / mtime cache), `test/ui/asset-cache.test.js`
 (`syncPlan`, `cacheIsCurrent`, `candidatesFor`, `fetchArtFile` fallback + size check), `test/asset-rate-limit.test.js`

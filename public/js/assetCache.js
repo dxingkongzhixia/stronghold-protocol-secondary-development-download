@@ -1,7 +1,7 @@
 // public/js/assetCache.js — the page-side policy of the local asset cache (public/sw.js is the worker).
 // docs/OUR-FEATURES.md "local asset cache".
 //
-// Why: a cold load preloads ~104 MB of art, and the box's uplink is small, so every new/returning-in-a-new-tab player
+// Why: a cold load preloads ~139 MiB of art, and the box's uplink is small, so every new/returning-in-a-new-tab player
 // hammers it. With the cache on, the worker serves the art from Cache Storage and the page only pre-fetches what is
 // MISSING or CHANGED, judged against GET /asset-index.json (per-file sizes + a content `revision`), and only when the
 // revision differs from the one it last stored — an equal revision skips everything.

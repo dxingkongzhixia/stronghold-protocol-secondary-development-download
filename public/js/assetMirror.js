@@ -1,6 +1,6 @@
 // public/js/assetMirror.js — the CDN-mirror prefix for the art manifests (docs/OUR-FEATURES.md §4).
 //
-// Why: the box's uplink is small and a cold load preloads ~135 MB of art (`collectArtUrls(manifest, 'all')`). This
+// Why: the box's uplink is small and a cold load preloads ~139 MiB of art (`collectArtUrls(manifest, 'all')`). This
 // module picks the origin those URLs are rewritten to (a path prefix, so a Spine atlas and its pages, or a scene and its
 // bundle, stay together — a `blob:` URL would break them) and keeps the rest of the chain behind it. Since 2026-10-15
 // the choice is by **measured throughput**, not by "who answers first": the owner's relay is kept while it clears
