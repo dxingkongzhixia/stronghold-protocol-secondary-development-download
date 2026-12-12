@@ -51,9 +51,10 @@ import { RETRY_DELAYS_MS } from '../public/js/data.js';
 import { DATA, makeMatch } from './match/harness.js';
 import { KIT_FILES } from '../server/sim/content/kits/index.js';
 import { designText } from './helpers/designDocs.js';
+import { docText } from './helpers/docText.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const doc = (p) => readFileSync(join(ROOT, p), 'utf8');
+const doc = (p) => docText(ROOT, p);
 /** server/sim/Battle.js with its method modules (server/sim/battle/*.js) as one text. */
 const battleText = () => [doc('server/sim/Battle.js'), ...readdirSync(join(ROOT, 'server/sim/battle')).sort().map((f) => doc(`server/sim/battle/${f}`))].join('\n');
 // the Match class: the façade (constructor) and its method modules (server/match/match/)

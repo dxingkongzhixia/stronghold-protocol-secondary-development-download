@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { BOND_LAYER_CAP, BOSS_HIT_LIMIT, layerGainRoom } from '../../shared/constants.js';
 import { makeBattle, chessRec, enemyRec } from '../helpers/battleHarness.js';
 import { gainLayers } from '../../server/sim/content/support/index.js';
+import { docText } from '../helpers/docText.js';
 import { SharedBossPool } from '../../server/match/finalAssault.js';
 import { LocalBossPool, buildBattleSpec, createBattleFromSpec, resultDigest } from '../../server/sim/spec.js';
 import { GameData } from '../../server/match/gamedata.js';
@@ -440,7 +441,7 @@ test('限伤 keeps the sim deterministic: a boss field whose hits cross the line
 
 test('docs: research 11 is indexed; SIM / META / DATA / PLAYING / BALANCE state the 999 cap and the 300000 cancel', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
-  const doc = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  const doc = (p) => docText(new URL('../../', import.meta.url), p);
   const R11 = doc('docs/research/11-limits-official.md');
   assert.match(R11, /^# 11 · Official limits/);
   assert.match(R11, /MAX_GARRISON_STACK/);

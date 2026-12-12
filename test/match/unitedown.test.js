@@ -12,6 +12,7 @@ import { PHASE } from '../../shared/constants.js';
 import { Battle } from '../../server/sim/Battle.js';
 import { createBattleFromSpec } from '../../server/sim/spec.js';
 import { DataSource } from '../../server/sim/simdata.js';
+import { docText } from '../helpers/docText.js';
 import { DOWN_STATE, FORCED_EXIT } from '../../server/sim/constants.js';
 import { FakeBattle } from './fakeBattle.js';
 import { DATA, makeMatch, give, chessOfTier, legalTileFor, checkInvariants } from './harness.js';
@@ -108,8 +109,8 @@ for (const clientCombat of [true, false]) {
 }
 
 test('the docs describe the rule (docs/META.md §4, docs/SIM.md §1.1 / §9, docs/PLAYING.md §5)', async () => {
-  const { readFileSync, readdirSync } = await import('node:fs');
-  const read = (f) => readFileSync(new URL(`../../docs/${f}`, import.meta.url), 'utf8');
+  const { readdirSync } = await import('node:fs');
+  const read = (f) => docText(new URL('../../', import.meta.url), `docs/${f}`);
   const SIM = read('SIM.md') + '\n' + readdirSync(new URL('../../docs/sim/', import.meta.url)).filter((f) => f.endsWith('.md')).sort()
     .map((f) => read(`sim/${f}`)).join('\n');
   const META = read('META.md'), PLAYING = read('PLAYING.md');

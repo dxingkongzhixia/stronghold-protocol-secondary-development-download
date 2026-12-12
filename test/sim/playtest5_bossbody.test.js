@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
 import { bodyKeys, bodyDist, bodyInKeys, bodyOnTile, bodyTileReach, hitRect, normHitArea } from '../../server/sim/body.js';
 import { COLS } from '../../server/sim/constants.js';
+import { docText } from '../helpers/docText.js';
 
 const E = JSON.parse(fs.readFileSync(new URL('../../data/enemies.json', import.meta.url), 'utf8'));
 const tiles = (keys) => keys.map((k) => [Math.floor(k / COLS), k % COLS]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -222,7 +223,7 @@ test('docs: SIM.md / DATA.md describe the hit areas and the block radius (user p
   const SIM = fs.readFileSync(new URL('../../docs/SIM.md', import.meta.url), 'utf8')
     + fs.readdirSync(new URL('../../docs/sim/', import.meta.url)).filter((f) => f.endsWith('.md')).sort()
       .map((f) => fs.readFileSync(new URL(`../../docs/sim/${f}`, import.meta.url), 'utf8')).join('\n');
-  const DATA_MD = fs.readFileSync(new URL('../../docs/DATA.md', import.meta.url), 'utf8');
+  const DATA_MD = docText(new URL('../../', import.meta.url), 'docs/DATA.md');
   assert.match(SIM, /body\.js/);
   assert.match(SIM, /受击判定区域为长4\.95、宽2\.95的长方形，向上偏移1\.0/);
   assert.match(SIM, /BLOCK_RADIUS`: ground 0\.7071/);

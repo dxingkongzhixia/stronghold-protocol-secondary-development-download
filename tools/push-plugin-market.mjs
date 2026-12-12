@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Publish active marketplace zips and cached installed-plugin zips to the asset relay.
-// The relay serves /srv/sp/public at http://103.205.254.40; after this, set
-// var/plugin-market/mirrors.json to ["http://103.205.254.40/plugin-market/"].
+// The relay serves /srv/sp/public at https://relay.strongholdprotocolcsym.top:56148; after this, set
+// var/plugin-market/mirrors.json to ["https://relay.strongholdprotocolcsym.top:56148/plugin-market/"].
 //
 // Usage: node tools/push-plugin-market.mjs [--root var/plugin-market] [--host 103.205.254.40] [--port 57435]
 //        [--key ~/.ssh/sp-deploy] [--remote /srv/sp/public/plugin-market] [--dry-run]

@@ -188,7 +188,7 @@ GET /market/api/download/<ordinary|forge>/<id>
 
 ```json
 [
-  "http://123.57.150.185/plugin-market/"
+  "https://relay.strongholdprotocolcsym.top:56148/plugin-market/"
 ]
 ```
 
@@ -208,8 +208,8 @@ node tools/push-plugin-market.mjs --root var/plugin-market --key ~/.ssh/sp-deplo
 它会上传 active 商城 zip 和 `installed/` 缓存；之后 relay 地址可直接用：
 
 ```text
-http://123.57.150.185/plugin-market/ordinary/<id>-<version>.zip
-http://123.57.150.185/plugin-market/installed/<id>-<version>-<bytes>.zip
+https://relay.strongholdprotocolcsym.top:56148/plugin-market/ordinary/<id>-<version>.zip
+https://relay.strongholdprotocolcsym.top:56148/plugin-market/installed/<id>-<version>-<bytes>.zip
 ```
 
 镜像文件不由服务器自动同步；审核通过后需要 owner 跑一次上面的发布命令。`sources` 字段仍保留给兼容客户端，但当前商城 UI 使用 `mirror` + 服务端兜底。

@@ -8,10 +8,10 @@
 //      23 of 800 co-op picks (seeds 1–200) were one of them; the other modes keep exactly the earlier picks.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PHASE } from '../../shared/constants.js';
 import { GameData } from '../../server/match/gamedata.js';
+import { docText } from '../helpers/docText.js';
 import { computeBonds, bondList, bondSnapshot, bondsWithGains, HARMONY_BOND } from '../../server/match/bondsMeta.js';
 import { botPickBand } from '../../server/match/bot.js';
 import { tileKey } from '../../server/match/board.js';
@@ -268,7 +268,7 @@ describe('§21.26 found on the way — the client-result layer bound reads the l
 });
 
 test('§21.26 docs: DESIGN (the subsection and the normative lines), META, PLAYING and the CHANGELOG say what the code does', () => {
-  const doc = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+  const doc = (p) => docText(new URL('../../', import.meta.url), p);
   const DESIGN = designText(fileURLToPath(new URL('../../', import.meta.url)));   // the index + docs/design/ + docs/history/
   const at = DESIGN.indexOf('### 21.26 Gaps found while triaging GitHub issues #1 / #8 (v0.1.1)');
   assert.ok(at > 0, 'the subsection');
