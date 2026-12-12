@@ -44,7 +44,7 @@
 | **找文件 / 找话题** | [`QUERY-INDEX.md`](QUERY-INDEX.md) | 「问题 → 文档 → 代码文件」 |
 | **按模块找文档链** | [`MODULE-INDEX.md`](MODULE-INDEX.md) | 模块 → 权威 / 实现 / 测试 / 代码；真人链与 AI 链分别给出 |
 | **动手前的规则** | [`RULES.md`](RULES.md) → [`DESIGN.md`](DESIGN.md) | 规范优先于历史文档 |
-| **测试与门禁** | [`TESTING.md`](TESTING.md) | golden 归因、CI 三个 job、已知不稳定项 |
+| **测试与门禁** | [`TESTING.md`](TESTING.md) | golden 归因、CI 七个 job、已知不稳定项 |
 | **不能丢 / 不能并** | [`OUR-FEATURES.md`](OUR-FEATURES.md) · [`UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0 | fork 独有机制 + 永不合并清单 |
 | **（历史）合并上游** | [`UPSTREAM-DEV-TRIAGE.md`](UPSTREAM-DEV-TRIAGE.md) → [`UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) | 2026-11-07 起主线仅参考；台账保留为灵感清单，新工作以本分支需求为准 |
 | **发布 / 上线** | [`AI-WORKFLOW.md`](AI-WORKFLOW.md) §(d) | 通知 → 备份 → 上传 → 重启 → 验证；须 owner 点头 |

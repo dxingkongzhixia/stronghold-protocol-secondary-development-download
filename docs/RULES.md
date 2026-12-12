@@ -72,7 +72,7 @@
 
 | 文档 | 内容 |
 |---|---|
-| [`DESIGN.md`](DESIGN.md) | 全局章节索引；§0–§50 的编号永久不变 |
+| [`DESIGN.md`](DESIGN.md) | 全局章节索引；§0–§33 的编号永久不变 |
 | [`design/overview.md`](design/overview.md) | 范围、技术栈、仓库布局、质量门槛 |
 | [`design/geometry-time.md`](design/geometry-time.md) | 坐标、战场、几何、时间模型 |
 | [`design/match.md`](design/match.md) | 对局状态机、玩家状态、盟约、休整期效果、波次、AI、编队 |

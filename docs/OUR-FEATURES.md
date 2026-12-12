@@ -52,7 +52,7 @@ Read this together with:
 > **2026-11-01 — 玻利瓦尔 held (not live).** The Bolívar bond plugin (`plugins/bolivar`) is unfinished, so neither it
 > nor its built-in boosts may be offered: `tools/build-data.mjs` `HELD_FACTIONS` stops generating
 > `data/builtin/faction-bolivar.json` **and** `faction-columbia.json` (the Columbia boost existed only for 谬因, a
-> member of this roster whose nation is Columbia), `server/plugins/builtin.js` lists neither faction, and the ten roster
+> member of this roster whose nation is Columbia), `server/plugins/builtin.js` lists neither faction, and the eight custom roster
 > operators stay `visible: false` in the vanilla tables (no shop / bond entry). Their art and data records may ship;
 > remove the ids from `HELD_FACTIONS`, re-add the `BUILTIN_FACTIONS` rows and regenerate the data when the plugin is done.
 >
@@ -180,7 +180,7 @@ example is 阿斯卡纶 (§23).
 
 **Tests that pin it.**
 
-- `test/data.test.js` — the roster counts (`chess: 280 records, 119 visible non-DIY`, `visible.length`, per-tier
+- `test/data.test.js` — the roster counts (`chess: 306 records, 112 visible non-DIY`, `visible.length`, per-tier
   counts, DIY/diy interplay).
 - `test/content/chess_kalts2.test.js` — the 凯尔希·思衡托 custom chess, including "not a 自选 pick".
 - `test/content/feedback-wang.test.js` — 望's 棋子 mechanic.
@@ -243,7 +243,7 @@ because a ground field on them just litters the board. An operator whose usable 
 pictures, or whose kit emits only denied kinds, is absent. It writes
 `public/js/render/fx/official.js`; `--check` fails when the committed file is stale, `--print` prints the table.
 An operator may be pinned by hand in `tools/local-extract/fx-official-overrides.json` (the pin is filtered the same way;
-the file is created on demand — it does not ship). Our `CUSTOM_CHESS` operators are skipped before the pin lookup
+the file ships empty and is edited in place). Our `CUSTOM_CHESS` operators are skipped before the pin lookup
 (`identifier ≥ 900`), so a pin cannot put one back. Because the table is data, a registered operator supersedes the
 procedural archetype **without editing any kit or kind**. Only the kinds a kit actually emits are listed (an operator
 with no attributable skill fx is absent).
@@ -256,10 +256,10 @@ as visibly wrong (wrong texture, wrong anchor/scale). A later design **hand-auth
 operators (`render/fx/hits.js` `FX_HITS`, keyed by `charId`, anchored at the impact / body, read from their `_*_hit_*`
 prefab). The owner dropped it (2026-10-16): our operators now behave exactly like the roster. `render/fx/projectiles.js`
 `_impact` (ranged) and `render/fx/numbers.js` `damage` (melee) draw the **procedural** hit for everyone and never consult
-the manifest; with the official battle effects on, the official hit is drawn instead (`render/vfx/wiring.js` `noSpark`).
+the manifest; with the official battle effects on, the official hit is drawn instead (`public/js/render/app.js` `NO_SPARK`, returned by `wiring.damage()`).
 The `hit` kind, `fxOfficialHit` and `OFFICIAL_HIT_KINDS` stay gone.
 
-**Our custom operators use the official battle effects too (owner, 2026-10-16).** The 8 `CUSTOM_CHESS` operators
+**Our custom operators use the official battle effects too (owner, 2026-10-16).** The 8 visible `CUSTOM_CHESS` operators (of 20 records)
 (阿斯卡纶, 结城理, 予愿安洁莉娜, 澄闪, 娜仁图亚, 凯尔希·思衡托, 克莱门莎, 望) are official characters whose extracted prefabs
 exist, so the official layer (`render/vfx/**`) draws their attacks and skills like any other operator's (verified
 per-operator, `docs/UPSTREAM-MERGES.md` §4). They are deliberately **absent** from the fork's per-operator local tiers:
@@ -352,8 +352,8 @@ runs without it, with documented fallbacks (`docs/DEPLOY.md` §6).
 - `tools/local-extract/extract.py` — the extractor. The `JOBS` table (~line 139) is `(bundle, output subdir,
   object kinds[, name filter])`: map themes, the autochess UI bundles, the emoticon themes, the guidebook, the
   projectiles, one fx bundle per visible operator, module icons, the board meshes and their prefabs, the gate /
-  objective map effects and the shared water textures. `EFFECT_FX_BUNDLES` (~line 103/135) is the custom operators
-  plus `roster_fx_bundles()` (every visible chess read from `data/chess.json`; `FX_BUNDLES` env overrides).
+  objective map effects and the shared water textures. Per-operator fx bundles are extracted by `tools/local-extract/fx.py` (`--only fx`); `extract.py` keeps the
+  map / UI / projectile jobs.
   `ENEMY_SPINES`, `TOKEN_SPINES`, `MESH_BUNDLES`, `DERIVED`, `WEBP` are the other tables.
 - `tools/local-extract/committed-manifest.mjs` — the bridge from the committed art to
   `data/local-assets.committed.json` (§2).
@@ -362,8 +362,7 @@ runs without it, with documented fallbacks (`docs/DEPLOY.md` §6).
 - `tools/setup.mjs` — end-user entry point (creates `.venv-extract`, offers local extraction).
 
 **The Python environment.** Extraction needs UnityPy, so the interpreter must be new enough: the project venv is
-**Python 3.14** (`.venv-extract` at the repo root, `requirements.txt` = `UnityPy>=1.25`, `lz4>=4`,
-`Pillow>=10`). **Python 3.8 is too old for the UnityPy build we use** — do not point the tooling at an old
+**Python 3.14** (`.venv-extract` at the repo root, `tools/local-extract/requirements.txt` = UnityPy, lz4, Pillow, imageio-ffmpeg). **Python 3.8 is too old for the UnityPy build we use** — do not point the tooling at an old
 system interpreter. Invoke the venv explicitly:
 
 ```powershell
@@ -400,8 +399,7 @@ so different machines can end up with different subsets — the committed manife
 **External-CAB dependency resolution.** A bundle's `Material`/Spine references can point into **external CABs** (a
 dependency bundle), and some operator art was previously thought unobtainable because it lives there. The current
 mechanism is minimal: `dep_bundles()` (~line 428) loads the `shaders/*.ab` bundles **beside a job that exports
-`Material`s** so shader references resolve to a name (nothing is exported from them), and `_pptr_name()`
-(~line 362) tolerates an **unloaded** external (returns `None` instead of throwing). Anything that genuinely lives
+`Material`s** so shader references resolve to a name (nothing is exported from them), and `_pptr_name()` tolerates an **unloaded** external (returns `None` instead of throwing). Anything that genuinely lives
 in an external CAB therefore used to fall back (e.g. the 驭械术师 funnel drone kept the procedural tier, §2).
 
 > ⚠️ **In flight / not yet documented here.** A concurrent task is implementing **external-CAB dependency
@@ -414,13 +412,12 @@ in an external CAB therefore used to fall back (e.g. the 驭械术师 funnel dro
 
 **Tests that pin it.**
 
-- `test/local-extract.test.js` — the job table (`--print-jobs`: map/material jobs, the per-operator `fx/<stem>`
-  jobs, the token/enemy Spine jobs), the `--only` merge, the helpers (`dep_bundles`, `material_info`,
+- `test/local-extract.test.js` — the job table (`--print-jobs`: map/material jobs, the token/enemy Spine jobs (per-operator fx moved to `fx.py`)), the `--only` merge, the helpers (`dep_bundles`, `material_info`,
   `prefab_node`, `merge_alpha`, `pick_spine_node`, `atlas_pages`), and `build-fx-official.mjs --check`.
 - `test/local-token-models.test.js` — the token-model manifest side.
 
 **Merge self-check.** `tools/local-extract/extract.py`, `committed-manifest.mjs`, `extract-voice.py`,
-`data/local-assets.committed.json` and the `EFFECT_FX_BUNDLES_CUSTOM` list must survive.
+`fx.py`, `data/local-assets.committed.json` and the committed manifest must survive.
 
 ---
 
@@ -471,7 +468,7 @@ survive with the three sources intact.
 |---|---|---|
 | **Merge blacklist** | §22 | The upstream **#149 盟约收起** (foldable bond bar) and our own removed **最近的同盟** (recent-alliance chips) **must never come back**. |
 | **干员默认 潜能 / 练度** | §45, `UPSTREAM-MERGES.md` §0 | The DEFAULT is **潜能 1 / 未精英化** (the official baseline for an operator the player does not own — owner, 2026-10-15) — a merge must **not** restore a 满潜 / 满练度 default. Self-check: `POTENTIAL_DEFAULT === POTENTIAL_MIN`, `CULTIVATE_DEFAULT === 0`, and `loadoutRecord` composes a default loadout (only 潜能 6 skips it). |
-| **Free `<获得时>` / strategy grants are never item-stock-gated** | §39.2, `UPSTREAM-MERGES.md` §0 | 缪尔赛思's `<获得时>` and 变形者集群's R5/10/15 变形同构体 are free grants: our `acquireItem` has no `itemPool` check (upstream `6bfc08270c` drops `requirePool` → GitHub #488). |
+| **Free `<获得时>` / strategy grants are never item-stock-gated** | §39.2, `UPSTREAM-MERGES.md` §0 | 缪尔赛思's `<获得时>` and 变形者集群's R5/10/15 变形同构体 are free grants: our `acquireItem` accepts `requirePool` and gates only in test mode; `effectsMeta.grantItem` forwards `requirePool` (`false` for grants) — upstream `6bfc08270c` dropped it → GitHub #488. |
 | **Funnel-hits model** | §31, §35.2 | 澄闪's 浮游单元 all lock the **same** enemy and each deals her **full** ATK (not split); the `'bolt'`→`'drone'` projectile fix lives in `professions.js`. |
 | **望's pieces** | §30, §35.8 | 棋子 placement / linkage: auto-placement only on orthogonally adjacent tiles so pieces link, latch on deploy, S3 ammo accounting, 跟子 priority. |
 | **Kalts2 traits / behaviour** | §34, §35.1, §35.7, §35.9 | 整备能力 `pool_equip_all`, default skill S2, 守望者 heals (single-target) **and** attacks, S2 red/green feedback kinds. |
@@ -488,10 +485,10 @@ survive with the three sources intact.
 # #149 盟约收起 must not return:
 grep -rn "bondsCollapsed\|bonds-toggle\|gm__bond-list\|match-bond-strip" public/js server
 # our removed 最近的同盟 must not return:
-grep -rn "recentRooms\|rememberRoom\|最近的同盟" public shared server test
-# #488: a free <获得时> / strategy grant must not be item-stock-gated — `acquireItem` itself has no pool check
-# (the pool still filters what the SHOP / reward offers can generate: that is allowed):
-node -e "const s=require('fs').readFileSync('server/match/player/acquire.js','utf8');const i=s.indexOf('acquireItem(');const j=s.indexOf('\n  }',i);process.exit(/itemPool|canGain|requirePool/.test(s.slice(i,j))?1:0)"
+grep -rn "recentRooms\|rememberRoom\|最近的同盟" public shared server
+# #488: a free <获得时> / strategy grant must not be item-stock-gated — `acquireItem` takes `requirePool`
+# and `effectsMeta.grantItem` forwards it; the test-only gate may call `canGain`:
+node -e "const fs=require('fs');const a=fs.readFileSync('server/match/player/acquire.js','utf8');const e=fs.readFileSync('server/match/effectsMeta.js','utf8');process.exit(/requirePool/.test(a)&&/requirePool/.test(e)?0:1)"
 # #628: the title-screen full-asset download / asset-pack import must not return:
 grep -rn --exclude=check-upstream.mjs "assetPack\|assetDownload\|下载完整素材\|导入素材包" public/js public/i18n server tools
 ```
@@ -510,7 +507,7 @@ it. The merge procedure and the blacklist are in `docs/AI-WORKFLOW.md` (b).
 **What it is.** This checkout is the **single source of truth** (local branch `prts-plugin`, tracking `github/master`;
 the laptop uses `master`): the history and the committed files. `tools/push-gitee.mjs` commits what is staged, pushes
 `HEAD` to the **GitHub primary** and then a **code-only snapshot** to the **Gitee 国内下载镜像** (its free project
-limit is 1 GB and the art is 1.17 GB, so `public/assets` stays on GitHub and the relay).
+limit is 1 GB and the art is 1.59 GB, so `public/assets` stays on GitHub and the relay).
 
 **GitHub is authoritative** (owner, 2026-12-11). `gitee` is never a sync source and its snapshot history is not
 merged back. `public/assets`, `public/fonts` and `public/vendor` are ordinary tracked directories; `.cache/` and
@@ -547,7 +544,7 @@ node tools/push-gitee.mjs -m "docs: ..." --only docs/OUR-FEATURES.md --only docs
 
 `--only <path>` (repeatable, comma-separated allowed) restricts the staging and the mirror; it is already
 supported by `tools/push-gitee.mjs`. `--dry-run` reports only (nothing written anywhere), `--no-push` skips the
-push (commit + mirror stay local), and `--from-dev` is the opt-in reverse sync described above.
+push (commit + mirror stay local), and `--from-dev` is a legacy no-op compatibility flag (single tree).
 
 **The deploy order (hard order — never reorder).** The full procedure is
 [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) (d); the essentials:
@@ -579,12 +576,12 @@ need the repository (this checkout, with `.git`); a copy without `.git` fails ex
 | Asset sources | `tools/fetch-assets.mjs`; `tools/assets/{network,sources}.mjs` |
 | Decisions | the §22 blacklist; the traits/rules in §5 (see `docs/MATCHMAKING.md` §22–§37) |
 | Publishing | `tools/push-gitee.mjs`; the notice-first deploy order |
-| Statistics page (record v2 + the official template) | `shared/stats.js` (`STATS_VERSION = 2`, `creditedKills`, `maxima`, peak-bond retention), `public/js/screens/stats.js` + `ui/stats.js`, `public/assets/ui/statistics/` (37 files), `data/assets.json` (`ui['statistics/*']`), `tools/fetch-stats-assets.mjs`; see `docs/UPSTREAM-MERGES.md` §13.9 |
+| Statistics page (record v2 + the official template) | `shared/stats.js` (`STATS_VERSION = 2`, `creditedKills`, `maxima`, peak-bond retention), `public/js/screens/stats.js` + `ui/stats.js`, `public/assets/ui/statistics/` (37 files), `public/assets/ui/statistics/` (37 files; `data/assets.json` does not register them yet), `tools/fetch-stats-assets.mjs`; see `docs/UPSTREAM-MERGES.md` §13.9 |
 | Field-silence watchdog (client combat) | `server/match/match/clientCombat.js` (`_armFieldWatch` / `_checkFieldSilence`, `FIELD_WATCH_MS`), `server/match/fields.js` (`FIELD_SILENCE_MS`), the `phase/round/fields` rows of `server/admin.js`; see `docs/META.md` §1.3b — a merge of upstream's client-combat code must keep the 12 s takeover |
 | 分血救援 (revive) | `shared/constants.js` `REVIVE`; `server/match/player/round.js` `down`/`revive`; `server/match/match/{settle,intents}.js`; the `downed/revive*` view fields; `test/match/revive.test.js` (see `docs/MATCHMAKING.md` §50) |
 | Content-set build cost | `shared/plugins/dataUtils.js` (`sameJson`, `copier`); the copy-on-write expanders `shared/plugins/{patch,records}.js` + `server/plugins/gameplayRecords.js`; the base caches / `potDownSites` memo in `server/plugins/contentSet.js`; `server/plugins/contentBuilderChild.js` + `prebuild` in `contentSets.js`; the `deepFreeze` memo in `server/data.js`; the immediate-apply path of `server/lobby.js` `setPlugins` (see `docs/PLUGINS.md` §11) |
 
-Honour the blacklist, run the full `node --test` in the store, and only then mirror back to the working project.
+Honour the blacklist, run the full `npm test` in this checkout, and only then publish.
 If a merge would force a choice between our behaviour and upstream's beyond the blacklist, **stop and ask
 `d星空之下`**.
 
@@ -602,7 +599,7 @@ as files under `var/bug-uploads/`; the database holds paths + metadata only, and
 
 | Area | Files that must survive the merge |
 |---|---|
-| Lobby community | `server/community.js`; `server/db.mjs` (schema v3 / v4); `server/lobby.js` `bugReport` + `broadcastNotice` → `recordNotice`; `server/index.js` `/community/api/*` + `/admin/api/bug/*`; `server/admin.js` (`buildPublicSnapshot` `seats` / `full` / `freeSeats`, the 「玩家反馈」panel + export); `public/js/ui/community.js`; `public/js/screens/rooms.js`; `public/js/screens/lobby.js` (顶栏入口 + `consumeRoomsReturn`); `public/js/store.js` (`ui.roomsReturn` / `setRoomsReturn` / `consumeRoomsReturn`); `public/css/screens/lobby.css` (`.rooms-*`); `test/community.test.js`; `test/ui/rooms.test.js`; `test/ui/room-origin.test.js` |
+| Lobby community | `server/community.js`; `server/db.mjs` (current schema v6); `server/lobby.js` `bugReport` + `broadcastNotice` → `recordNotice`; `server/index.js` `/community/api/*` + `/admin/api/bug/*`; `server/admin.js` (`buildPublicSnapshot` `seats` / `full` / `freeSeats`, the 「玩家反馈」panel + export); `public/js/ui/community.js`; `public/js/screens/rooms.js`; `public/js/screens/lobby.js` (顶栏入口 + `consumeRoomsReturn`); `public/js/store.js` (`ui.roomsReturn` / `setRoomsReturn` / `consumeRoomsReturn`); `public/css/screens/lobby.css` (`.rooms-*`); `test/community.test.js`; `test/ui/rooms.test.js`; `test/ui/room-origin.test.js` |
 | Room text chat (等待室 + 局内, 临时气泡) | `shared/constants.js` (`CHAT_MAX` / `CHAT_RATE_WINDOW_MS` / `CHAT_RATE_LIMIT` / `CHAT_BUBBLE_MS`, `ERR.BAD_CHAT`); `shared/protocol.js` (`room.chat` C2S, `m.chat` S2C); `server/lobby.js` (`chat()`); `server/http/config.js` (`chatRate*` options); `public/js/ui/chat.js` (`chatMessage` / `activeChatBubbles` / `ChatBubble` / `ChatComposer` / `ChatDock`); `public/js/screens/room.js` (seat + spectator bubbles, `.room-chat` composer); `public/js/screens/game.js` (`ChatDock`, spec-dock bubbles); `public/js/ui/teamPanel.js` (row bubble); `public/js/main.js` (`m.chat`); `public/js/store.js` (`chat` events); `public/css/screens/room.css` (`.room-chat` / `.seat__chat` / `.cbubble`); `public/css/screens/game.css` (`.gm-chat` / `.team__chat`); `test/lobby-chat.test.js`; `test/ui/chat.test.js` |
 
 ## 8. Post-0.3.0 surface from the feedback7 merge (R22 / R23)
@@ -619,7 +616,7 @@ wins). **The selected dub is authoritative per line and the other is its fallbac
 CN line and falls back to the JP one when the CN tree lacks it, 日本語 plays the JP line and falls back to the CN twin.
 Files: `audio.voiceJp` wiring in `shared/` / `public/js/audio*` and the asset plan; the full zip
 ships both dubs via one switch (`tools/package.mjs` `FULL_ZIP_JP_VOICE`), the lite zip stays art-free. This is our
-packaging — upstream's `ddf8c39e` was `SKIP`ped. See [`docs/ASSETS.md`](ASSETS.md) "Voice".
+packaging — upstream's `ddf8c39e` was `SKIP`ped. See [`docs/assets/part-02-what-is-downloaded.md`](assets/part-02-what-is-downloaded.md) and [`part-08`](assets/part-08-owner-2026-10-06.md).
 
 **The match statistics (server-backed).** The record schema + pure logic live in `shared/stats.js` (strict
 normalization, bounded storage, the "left right away does not count" rule, replay dedupe), re-exported by
@@ -664,7 +661,7 @@ accepts `room.removeSpectator` mid-match); the 设置 entry in the lobby / room 
 准备就绪 folding the shop (`gameLogic` `readyShopFold`); the device-tooltip card (阻隔工事 / 双眼皮 / 射击台 /
 源石流发生装置); the EMPTY new shop slot after a 调度中心 upgrade (`EmptyCard`, `scard--sold` inert); the
 top-bar capsule's `resolved` count (killed + leaked among the round's scheduled enemies, with
-`inTotal` / `killedInTotal` / `leakedInTotal` on the snapshot / result / `m.public progress`).
+the capsule's `resolved` is derived from the internal `inTotal` / `killedInTotal` / `leakedInTotal` counters).
 
 **Data.** `data/enemies.json` must stay reproducible: `node tools/build-data.mjs --offline` then `git status` is
 empty (rebuilt in `2cab8b6b` / `f26a4837` after the 克莱门莎 cache merge left a one-line drift).
@@ -672,8 +669,8 @@ empty (rebuilt in `2cab8b6b` / `f26a4837` after the 克莱门莎 cache merge lef
 | Area | Files that must survive the merge |
 |---|---|
 | Voice dubs: **JP + CN only** | the owner's decision of 2026-10-16: upstream 0.3.0's English / Korean / own-language dubs (`audio.voiceEn` / `audio.voiceKr` / `audio.voiceNative`, `8eb7f701` / `d93d6d30`) are **not merged** — 设置 → 语音语言 keeps 中文 / 日本語 only (see [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0) |
-| Japanese voice | the `audio.voiceJp` wiring (`shared/` + `public/js/`), the 设置 → 语音语言 switch, `tools/package.mjs` (`FULL_ZIP_JP_VOICE`); [`docs/ASSETS.md`](ASSETS.md) "Voice" |
-| Match statistics (server-backed) | `shared/stats.js`; `shared/constants.js` (`STATS_*`); `public/js/ui/stats.js` + `public/js/ui/statsSync.js`; `public/js/screens/stats.js`; `public/css/screens/stats.css`; the title / lobby / room entries; the 在线玩家 overlay row → `openPlayerStats` (`public/js/screens/lobby.js`); `server/stats.js`; `server/db.mjs` (schema v5 `match_stats`); `server/lobby.js` (`stats.*`); `server/index.js` (StatsService wiring); `docs/MATCHMAKING.md` §40; `test/ui/stats.test.js` + `test/ui/statsSync.test.js` + `test/server-stats.test.js` |
+| Japanese voice | the `audio.voiceJp` wiring (`shared/` + `public/js/`), the 设置 → 语音语言 switch, `tools/package.mjs` (`FULL_ZIP_JP_VOICE`); [`docs/assets/part-02-what-is-downloaded.md`](assets/part-02-what-is-downloaded.md) |
+| Match statistics (server-backed) | `shared/stats.js`; `shared/constants.js` (`STATS_*`); `public/js/ui/stats.js` + `public/js/ui/statsSync.js`; `public/js/screens/stats.js`; `public/css/screens/stats.css`; the title / lobby / room entries; the 在线玩家 overlay row → `openOnlineStats` (`public/js/screens/online.js`) → `openPlayerStats` (`public/js/screens/stats.js`); `server/stats.js`; `server/db.mjs` (schema v5 `match_stats`); `server/lobby.js` (`stats.*`); `server/index.js` (StatsService wiring); `docs/MATCHMAKING.md` §40; `test/ui/stats.test.js` + `test/ui/statsSync.test.js` + `test/server-stats.test.js` |
 | Drag snap | `public/js/render/drag.js` (`dragStandTile` / `DRAG_HOLD_TILES`); `test/docs-consistency.test.js` (the pointer-tile UX) |
 | 失衡 / slide | `server/sim/battle/displacement.js`; `public/js/render/units.js`; `public/js/render/interp.js`; `test/sim/unbalance.test.js`; `test/sim/displace-fx.test.js`; `test/render/unitview.test.js` |
 | R23 timing | the whole-frame attack-interval / SP constants (`server/sim/constants.js`, `shared/`) and the `gameLogic` display constants |
@@ -716,7 +713,7 @@ for ~139 MiB on every cold load — the fork's answer to the VPS uplink being th
 (and deliberately ships no service worker — see §9).
 
 - **Server**: `GET /asset-index.json` (`server/assetindex.js`, route in `server/http/static.js`) → `{ version, app,
-  revision, count, bytes, files }`, where `revision` is a hash of the `{ url: size }` map; `no-cache` (it must track
+  revision, count, bytes, files }`, where `revision` is a hash of the `{ url: size }` map; `no-store` (it must track
   the server's current art). Asset / font responses carry `Access-Control-Allow-Origin: *` (`server/http/files.js`)
   so a player's own machine can serve them.
 - **Worker + policy**: `public/sw.js` (cache-first for `/assets|/fonts`; `/vendor/` is left to the server's `no-cache`

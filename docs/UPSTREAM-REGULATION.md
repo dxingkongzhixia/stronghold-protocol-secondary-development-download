@@ -14,7 +14,7 @@
   与新增小怪、15 名干员的机制已按 PRTS 逐条核对并修正（2026-11-20，详见
   [`HANDOFF-2026-11-19.md`](archive/HANDOFF-2026-11-19.md) §7）；MAP09 隐匿地块官方 FX；`{showtag_value_N}` 动态数字。
 - **未完成 / 延后**：后兽【返璞】的 `dyjsww_summon` 分支内容；恶尘源石虫的活性源石风暴/污染控制器；冲击之械砸地
-  官方 FX 绑定；械 `WithArmor` formMode；`fx.py` 重抽合并 5564；`变约` 指令体系（本树指令模型不同）；主题包的完整
+  官方 FX 绑定；械 `WithArmor` formMode；`fx.py` 重抽合并 5516；`变约` 指令体系（本树指令模型不同）；主题包的完整
   官方 prefab HUD 布局（目前只做颜色/图片别名/语音/Spine 兼容）与 12 个语音触发接线。详见 handoff §1–§6、§7.6。
 - **上游参考**：`sganggs/Stronghold-Protocol` tip `55f528e9f`（2026-11-15，0.4.0 发布 + CI）；本树 commit 历史与上游
   分叉，`tools/check-upstream.mjs` 的「1579 commits」是自 0.2.6 起的累计差，不是本次待办。
@@ -322,7 +322,7 @@ blackboard 后，先处理了这几类：
   其余 10 名逐条对照官方黑框与 kit 数值/机制，一致：瑰盐 T0/S2、星源 T0/S1/S2、安哲拉 T0/S1/S2（含 `lowestDef` 索敌）、凯瑟琳 T0/S1/S2（装置 6%/s 在 `tokens.js`）、盟约·辅助 T0/S1、风丸 T0/S1/S2、至简 T0/S1/S2、青枳 T0/S1/S2、焰尾 T0/S1/S2/S3、阿米娅 T0/S1/S2。
 
 - 规程 golden 已归因后重算：默认 golden 只有 `diy` 变（冻河 S3 的目标范围）；规程为 `roster` / `bonds` / `fields` / `matches`。
-- [x] 官方 prefab 列表（2026-11-18）：本机 `public/assets/local/fx/index.json` 已与上游官方索引合并（本树 5111 + 主线 453 = **5564** 个 prefab，与 `fx/prefabs/` 文件一一对应）；`data/local-fx.json`（gitignore，本机）由合并后的索引重建（11011 项：5564 prefab / 3950 贴图 / 1495 网格），`test/local-extract-fx.test.js` 34/34。主线索引里 `enemy_9027_acfnca` 的 `HitPoint` 在脚底（y=-0.78），当时去掉了该点；2026-11-18 已查清并补回（见下方待办同名条目）。
+- [x] 官方 prefab 列表（2026-11-18）：本机 `public/assets/local/fx/index.json` 已与上游官方索引合并（本树 5111 + 主线 405 = **5516** 个 prefab，与 `fx/prefabs/` 文件一一对应）；`data/local-fx.json`（gitignore，本机）由合并后的索引重建（11011 项：5516 prefab / 3950 贴图 / 1495 网格），`test/local-extract-fx.test.js` 34/34。主线索引里 `enemy_9027_acfnca` 的 `HitPoint` 在脚底（y=-0.78），当时去掉了该点；2026-11-18 已查清并补回（见下方待办同名条目）。
 - [x] **官方特效映射表**（2026-11-18）：新增 `public/js/render/vfx/regulation-fx.js`，与 `render/vfx/skills.js` 的 `FX_BINDINGS` / `FX_COVER` / `ENEMY_FX_BINDINGS` 合并。覆盖 械 / 冲击之械 / 后兽 / 茧 / 鳍 / 链术师 / 轰击者 / 15 名新增干员：
   - `REGULATION_FX_ROSTER`：这 8 类敌人（含 `_2`）在官方索引里实际使用的 prefab 键（普通攻击 / 技能 / 天赋 / 投射物），由 `test/render/vfx-regulation.test.js` 对着提交的 `fx/index.json` 钉住；
   - `REGULATION_FX_BINDINGS`：后兽的 `phase[form2]` 计时器切形态不是 `castSlot`，绑到官方切换片段 `enemy_dyjsww_die_01`；
@@ -407,7 +407,7 @@ blackboard 后，先处理了这几类：
 - [x] **寒檀 S2 冰锥下落时间**（2026-11-18 查清，客户端 `battle/prefabs/[uc]skills.ab`）：官方 S2 的冰锥是投射物 `projectile_chr_sntlla_s2`（`AttachToTarget`，`_delayAfterReached` 1、`_delayTime` **0.6**、`_forceReachedWhenTimeup` 1、`_lifeTime` 1；`EffectBehaviour` 的 `_effectsWhenReached` 是 `sntlla_skill_02_start_01`（8 s 冰场）、`_effectsWhenHit` 是 `sntlla_attack_hit_02`），所以从攻击到落下/命中是 **0.6 s**，不是原来的 0.3 s 视觉值。`chess_char_5_21-sntlla.js` 的 `ICICLE_DELAY` 已改 0.6（`kits_t5` 51/51）。命中时点后移，golden 归因后重算：**只回退这一处 → 两套语料全等**；重算后默认 `roster` 2 / `bonds` 2 / `fields` 5、规程 `roster` 2 / `bonds` 2 / `fields` 4 / `matches` 3（共 20 个场景，`matches` / `standins` / `diy` 其余不动）。
 - [ ] **冲击之械的砸地与 falldown 官方特效**：prefab `enemy_acfnca_skill_02_start_01` / `enemy_acfnca_move_01` 在索引里，但 `kitArmor` 的砸地/落地是直接结算伤害，没有 `castSlot`/`fx` 事件；需要给 kit 加事件并接 `ENEMY_FX_BINDINGS`。
 - [ ] **械的 `WithArmor` 形态**：`talents.js formModes` 对该单位返回空，客户端不会切 mode；攻击行与 Default 相同，视觉差异小，但严格说没对齐。
-- [ ] **`tools/local-extract/fx.py` 重抽**：提交的索引是合并后的 5564 个 prefab（本树 5111 + 主线 453），当前提取器只产出 5111；以后重抽会把 453 个上游 prefab 丢掉，需要改提取器或固化合并步骤。2026-11-18 顺带查出并补齐了两处机器侧清单不一致（都在 `public/assets/local/fx/`，提取器产物、不是 `data/` 生成物）：`textures.json` 只有 3778 项而 `tex/` 下有 3950 个文件（合并进来的 172 项贴图没登记，含 3 项本次新抽的），按文件补登记后 3950；本机 `data/local-fx.json`（gitignore）原先停在合并前的 5111，已按索引重建为 11011 项（5564 prefab / 3950 贴图 / 1495 网格）。
+- [ ] **`tools/local-extract/fx.py` 重抽**：提交的索引是合并后的 5516 个 prefab（本树 5111 + 主线 405），当前提取器只产出 5111；以后重抽会把 405 个上游 prefab 丢掉，需要改提取器或固化合并步骤。2026-11-18 顺带查出并补齐了两处机器侧清单不一致（都在 `public/assets/local/fx/`，提取器产物、不是 `data/` 生成物）：`textures.json` 只有 3778 项而 `tex/` 下有 3950 个文件（合并进来的 172 项贴图没登记，含 3 项本次新抽的），按文件补登记后 3950；本机 `data/local-fx.json`（gitignore）原先停在合并前的 5111，已按索引重建为 11011 项（5516 prefab / 3950 贴图 / 1495 网格）。
 - [ ] **push**：本地 `master` 尚未推到 `origin` / `gitee`（需要凭据与明确授权）。
 - [ ] **清理**：主线 `localhost:3001` 服务仍在跑；之前拷进 `D:\DOTK\Stronghold-Protocol\public\dev\` 的对比文件未删；本机 `data/local-fx.json` 按设计不入库（换机器需重新生成）。
 

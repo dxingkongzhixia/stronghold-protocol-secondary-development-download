@@ -58,7 +58,7 @@
 
 #### 国内镜像下载
 
-> **源码克隆**：本仓库的**主仓库在 GitHub**（`https://github.com/dxingkongzhixia/stronghold-protocol-secondary-development-download.git`，代码 + 素材），**Gitee 提供国内代码镜像**（`https://gitee.com/marseille1/stronghold-protocol-secondary-development-download.git`，**不含素材**：Gitee 免费项目上限 1 GB，而 `public/assets` 约 1.17 GB）。下面说的是**素材**的国内镜像（`gh-proxy.com`），与代码仓库是两回事。
+> **源码克隆**：本仓库的**主仓库在 GitHub**（`https://github.com/dxingkongzhixia/stronghold-protocol-secondary-development-download.git`，代码 + 素材），**Gitee 提供国内代码镜像**（`https://gitee.com/marseille1/stronghold-protocol-secondary-development-download.git`，**不含素材**：Gitee 免费项目上限 1 GB，而 `public/assets` 约 1.59 GB）。下面说的是**素材**的国内镜像（`gh-proxy.com`），与代码仓库是两回事。
 
 Setup 默认使用「GitHub 原始源 → jsDelivr」，不查询公网 IP，也不请求 gh-proxy.com。GitHub 下载失败时会提示如何手动开启镜像；仅添加提示，不自动切换到第三方代理。
 

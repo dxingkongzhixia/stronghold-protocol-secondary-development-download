@@ -3,7 +3,7 @@
 <!-- doc: role=rules status=current -->
 
 > **Reading order:** start with [`RULES.md`](RULES.md) for the rules entry and authority order. This file is the
-> **permanent section registry** (§0–§49) and points to the current rules in [`design/`](design/) and the per-release
+> **permanent section registry** (§0–§33) and points to the current rules in [`design/`](design/) and the per-release
 > evidence in [`history/`](history/). Section numbers never change.
 
 This index + the current rules in [`design/`](design/) are the **normative source** for every implementer. Research lives in `docs/research/` (start with `00-INDEX.md`; where a research file's body and its "Addendum (critic)" disagree, the addendum wins). When this document and research disagree, **this document wins**; when this document is silent, follow research; when both are silent, choose the simplest faithful behaviour and write it down in the module's header comment.
@@ -12,7 +12,7 @@ Language: player-facing text is **Simplified Chinese** by default, with an Engli
 
 Versions: the first public release was **0.1.0** (2026-10-02, the state of §0–§20.15); the releases after it add the player feedback and GitHub reports — 0.1.1 §21, 0.1.2 §22, 0.1.3 §23, 0.1.4 §24 — and **0.2.0** (2026-10-07; `CHANGELOG.md`) the maintainability refactor, two languages, 补位, 自选编队 and their fidelity work — §25. The 0.2.x lines (0.2.1 §26 … 0.2.6 §31) and **0.3.0** (§32) follow the same pattern, and **§33** holds the official battle-effect format that work introduced; the release the code is running is `shared/constants.js APP_VERSION` (`package.json` agrees) and `CHANGELOG.md` is the player-facing list. The labels v1 / v2 / v2.1–v2.5.2 in §0, §14–§20 and in the BALANCE / SIM comparisons name the design generations and the private playtest builds that came before it; they are kept as history.
 
-Official battlefield scenes (0.2.5; see [`docs/ASSETS.md`](ASSETS.md) and [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md)) are **optional local art**: the client renders a stage's extracted official scene (`public/js/render/board3d/load.js` `loadScenePack`, `scene.js` `setScenePack`) and keeps the procedural metal tiles when a scene is absent. The repository never stores the official scene files; they are a local extraction step (`tools/setup.mjs --scenes`).
+Official battlefield scenes (0.2.5; see [`docs/ASSETS.md`](ASSETS.md) and [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md)) are **optional local art**: the client renders a stage's extracted official scene (`public/js/render/board3d/load.js` `loadScenePack`, `scene.js` `setScenePack`) and keeps the procedural metal tiles when a scene is absent. The extracted scene packs have been committed under `public/assets/local/scene/` since 2026-10-14 (the original bundles are not stored); `tools/setup.mjs --scenes` refreshes them.
 
 > **How to use this index.** Section numbers are global and permanent. Find the file that holds a section in the table below; the current rule lives in `docs/design/`, the per-release evidence in `docs/history/`. Any `DESIGN §N` cited in code, tests or docs is checked against these headings (`test/docs-paths.test.js`). See also [`docs/QUERY-INDEX.md`](QUERY-INDEX.md) (topic → file).
 
