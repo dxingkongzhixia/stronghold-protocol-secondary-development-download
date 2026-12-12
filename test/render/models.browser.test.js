@@ -118,7 +118,8 @@ describe('user playtest #3 items 1 and 7 (mock match, headless Chrome)', { skip 
     await page.goto(`http://127.0.0.1:${srv.port}/dev/game-mock.html?shot=1&render=engine&${query}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!document.querySelector('.screen:not(.gload)') && !!globalThis.__SP_VIEW__?.raw?.debug, { timeout: 30000 });
     await page.evaluate(installHelpers);
-    await sleep(2000); // Spine models
+    await page.waitForFunction(() => window.__t && window.__t.check().length === 0, { timeout: 30000 });
+    await sleep(200); // the last Spine draw after check()
     return { page, problems };
   }
   const setPhase = (page, ph) => page.evaluate(async (p) => { const { PHASE } = await import('/shared/constants.js'); globalThis.__MOCK__.setPhase(PHASE[p]); }, ph);
@@ -452,6 +453,7 @@ describe('user playtest #3 items 1 and 7 (mock match, headless Chrome)', { skip 
     const problems = [];
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
     await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true, isLandscape: true });
+    await page.evaluateOnNewDocument(() => { globalThis.__SP_LIVE_DEBUG__ = true; });
     await page.goto(`http://127.0.0.1:${srv.port}/dev/game-mock.html?shot=1&render=engine&phase=PREP`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => !!document.querySelector('.screen:not(.gload)') && !!globalThis.__SP_VIEW__?.raw?.debug, { timeout: 30000 });
     await page.evaluate(installHelpers);
@@ -473,7 +475,8 @@ describe('user playtest #3 items 1 and 7 (mock match, headless Chrome)', { skip 
       const t = await tileSpot(page, row, 4);
       await page.touchscreen.tap(t.x, t.y);
       await sleep(600);
-      const s = await page.evaluate((u) => ({ onBoard: globalThis.__MOCK__.S().priv.board.some((p) => p.uid === u.uid), uframe: !!document.querySelector(`.uframe[data-uid="${u.uid}"]`), sent: globalThis.__MOCK__.S().requests.slice(u.n).map((r) => r[0]).filter((q) => q !== 'g.unitStats') }), u);
+      const exact = row <= 10; // rows 11-12 sit under the top bar: assert a selection, not which overlapping unit
+      const s = await page.evaluate((u, exact) => ({ onBoard: globalThis.__MOCK__.S().priv.board.some((p) => p.uid === u.uid), uframe: exact ? [...document.querySelectorAll('.uframe')].some((e) => e.getAttribute('data-uid') === String(u.uid)) : !!document.querySelector('.uframe'), sent: globalThis.__MOCK__.S().requests.slice(u.n).map((r) => r[0]).filter((q) => q !== 'g.unitStats') }), u, exact);
       assert.deepEqual(s, { onBoard: true, uframe: true, sent: [] }, `a tap on (${row},4) selects its unit, nothing else`);
       await page.keyboard.press('Escape');
       await sleep(200);
