@@ -8,7 +8,7 @@
 // disk, so the manifest is the same with or without the extraction. The client (assets.js spineEntry) draws the model
 // when data/local-assets.json lists every one of its files; without it (or when it fails to load) the diamond stays.
 // Tokens whose prefab draws nothing (乌尔比安's 从不混淆的方向, 酒神's 迷狂牢笼, …) are not in the list (extract.py).
-// The extractor side (job table, prefab walk, alpha merge): test/local-extract.test.js.
+// The extractor side (job table, prefab walk, alpha merge): test/tools/local-extract.test.js.
 
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';

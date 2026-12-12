@@ -129,7 +129,7 @@ node tools/keel.mjs exit
 ```bash
 npm test
 npm run check:keel
-node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-paths.test.js test/docs-mojibake.test.js
+node --test test/docs/docs-links.test.js test/docs/docs-consistency.test.js test/docs/docs-paths.test.js test/docs/docs-mojibake.test.js
 npx eslint .
 npm run typecheck
 ```

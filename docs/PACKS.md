@@ -169,14 +169,14 @@ node tools/i18n.mjs check <code> | --all    a language pack's strings: coverage,
 
 `tools/package.mjs` ships the committed packs (`public/i18n/`, `data/i18n/`, `packs/` — tracked files only: a pack
 installed on this machine and not committed stays out) and writes `packs/index.json` into the stage from the packs
-that ship. `test/package.test.js` checks both layouts and that a local pack stays out.
+that ship. `test/tools/package.test.js` checks both layouts and that a local pack stays out.
 
 ## Tests
 
-`test/i18n-packs.test.js` (discovery of both layouts, broken / planned / duplicate packs, a pack dropped in or removed
+`test/tools/i18n-packs.test.js` (discovery of both layouts, broken / planned / duplicate packs, a pack dropped in or removed
 while the server runs, the file allowlist, the manifest and app ranges, the `machineTranslated` mark from the manifest
 to the 设置 note, the fallback chain, placeholders, plurals,
 the per-text game-text fallback, the client loader and menu, the tools, build-i18n `--lang` / `--dict`),
-`test/package.test.js`, `test/i18n-packs.test.js`
+`test/tools/package.test.js`, `test/tools/i18n-packs.test.js`
 (`SP_E2E=1`: a pack file and a pack folder dropped in while the server runs show in the menu and switch; the shipped
 packs with their UI strings and the 设置 note of a machine-translated one).

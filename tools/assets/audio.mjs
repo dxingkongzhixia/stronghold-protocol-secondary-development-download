@@ -446,7 +446,7 @@ export const VOICE_BATTLE_SLOTS = Object.freeze(['start', 'faceEnemy', 'select',
 
 /**
  * Slots no battle plays: the lines the official client uses in its own 养成 / 编队 UI (干员报到 gacha, 编入队伍 squad,
- * 任命队长 squadFirst). `test/docs-consistency.test.js` proves the client never asks for one, so planning them only
+ * 任命队长 squadFirst). `test/docs/docs-consistency.test.js` proves the client never asks for one, so planning them only
  * makes every `npm run assets` download 360 files (19.3 MB, CN dub) that no player will ever hear — they are left out
  * unless `--voice-all` is passed. 部署 `place` and 选中干员 `select` deliberately stay in: the official client groups
  * them with the prep lines, but the client does play them (the deploy events; a tap on an operator).

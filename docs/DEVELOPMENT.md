@@ -258,7 +258,7 @@ regression net: any change that moves a stored number must be **explained**, not
 - Never raise an engine guard to make golden go green. A triggered re-entrancy guard (`hookDepth:*`) is a content
   bug — fix the content (SIM.md's re-entrancy rules; §35.6 is the precedent).
 
-> **Repository required**: `test/docs-paths.test.js` and `test/package.test.js` shell out to `git ls-files`, so run
+> **Repository required**: `test/docs/docs-paths.test.js` and `test/tools/package.test.js` shell out to `git ls-files`, so run
 > the suite in this checkout (one tree, `.git` at the root). A copy without `.git` fails exactly those two — see
 > `docs/MATCHMAKING.md` §33.6.
 
@@ -389,7 +389,7 @@ the local cache answers first; only a miss walks a source chain.** The owning do
 
 The background `preloadArt` (main.js) runs **after the title is rendered** and is capped at 20 s; the first-visit
 chooser and the 设置 row are `public/js/ui/assetMode.js`. Tests: `test/ui/asset-cache.test.js`,
-`test/asset-index.test.js`, `test/asset-rate-limit.test.js`, `test/asset-mirror.test.js`, `test/asset-idb.test.js`,
+`test/tools/asset-index.test.js`, `test/tools/asset-rate-limit.test.js`, `test/tools/asset-mirror.test.js`, `test/tools/asset-idb.test.js`,
 `test/ui/preload.test.js`. Config: `public/asset-mirrors.json` (the origins — the ONLY place they live; the console's 来源配置 view edits it live), `SP_ASSET_RELAY` (override the full origin), `SP_ASSET_REF=''` (turn the origins off), `SP_ASSET_RATE_KBPS` (fallback pace).
 
 ---
@@ -553,7 +553,7 @@ the 8 custom operators, the 3D board/scene stack and the 0.4.0 version) stayed o
 | 7 UI PRs | #695 / #696 / #698 / #699 / #703 / #704 / #705 | `public/js/ui/{matchPopups,protocolBoot,turnPopup,bossPlates,downedPlate}.js`, `public/js/screens/{lobby,sweep,settle,game}.js` | already merged before the plugin stack; this branch keeps them green |
 | VFX remainder | `e7bad52b`, `094ca50a`, `2b461767`, `06e49fa7`, `f37dc893` | `public/js/render/vfx/{effect,geom,wiring,skillfx,skills,yuwall}.js`, `public/js/render/{spine,units,skillAttack,manifold}.js` | `test/render/{vfx-orient,vfx-areas,vfx-psys,vfx-reported031,skill-attack-mode}.test.js` |
 | Stats | P1c `withModded` | `public/js/screens/stats.js` | overview switch; test results and modded matches excluded by default |
-| Setup / local extraction | 0.3.1 plugin art + 0.3.2 `#728` | `tools/setup.mjs`, `tools/local-extract/{operators.py,plugin-art.mjs,extract.py}`, `server/plugins/artReferences.js`, `server/http/assetViews.js` | `test/setup-plugin-art.test.js`, `test/render/plugin-official-art.test.js`, `test/local-extract-operators.test.js`, `test/setup-assets.test.js` |
+| Setup / local extraction | 0.3.1 plugin art + 0.3.2 `#728` | `tools/setup.mjs`, `tools/local-extract/{operators.py,plugin-art.mjs,extract.py}`, `server/plugins/artReferences.js`, `server/http/assetViews.js` | `test/tools/setup-plugin-art.test.js`, `test/render/plugin-official-art.test.js`, `test/tools/local-extract-operators.test.js`, `test/tools/setup-assets.test.js` |
 | `#670` | `043d7959` | `test/assets-env-proxy.test.js` | exact two first-hop forms, local-only relay |
 | Admin plugin/content operations console (fork) | fork improvement, 2026-10-19; marketplace management 2026-10-20; runtime metrics 2026-11-02 | `server/admin.js` (`buildPluginSnapshot`, `buildPluginStats`, plugin subnav/drawer, light theme), `server/index.js` (`/admin/api/market`, `/admin/api/market/import`, `/admin/api/plugins/install`, `/admin/api/plugins/uninstall`, `/admin/api/plugins/stats`, `/admin/api/plugins/lock`, `/admin/api/plugins/ai`), `server/market.js` (`edit`, `editInstalled`, `move`, `reorder`, `publishInstalled`, `related`), `server/plugins/lock.js` (`lockPlugins`, `rollbackPlugin`, `versionLockView`) | `test/admin.test.js`, `test/market.test.js`, `test/plugins/lock.test.js`: installed plugins, install/uninstall, policy, room `cs`/`vs`, script/trusted, consent, marketplace metadata/import/order/related, the reserved AI surface, the runtime metrics snapshot and version lock/rollback |
 | Marketplace lifecycle (fork) | 2026-10-20 | `server/market.js` (`pendingUpdate`, `history`, `rollback`, `needsReview`, dependency checks, Ed25519 signature registry, cached installed zips), `server/index.js` (`sendZip` Range/stream, upload throttle, admin import), `tools/push-plugin-market.mjs` | `test/market.test.js`: active version stays live while an update is pending, approve/rollback, app/API edits require review, related ids must exist, required dependencies block approval, signed zips verify, installed zip cache/Range |
@@ -578,7 +578,7 @@ node --test test/test-mode.test.js
 node --test test/skins.test.js test/lobby-skins.test.js test/ui/skin-picker.test.js test/render/skin-presentation.test.js
 node --test test/ui/plugin-offers.test.js test/ui/fieldHost-skins.test.js
 node --test test/render/vfx-orient.test.js test/render/vfx-areas.test.js test/render/vfx-reported031.test.js
-node --test test/setup-plugin-art.test.js test/render/plugin-official-art.test.js test/local-extract-operators.test.js
+node --test test/tools/setup-plugin-art.test.js test/render/plugin-official-art.test.js test/tools/local-extract-operators.test.js
 npm run ci
 ```
 

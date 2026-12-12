@@ -3,7 +3,7 @@
 // undici (the global fetch) refuses a fixed list of ports ("bad port": 1–1023, 6000, 6665–6669, 10080 …). A test
 // server bound with `port: 0` can land on one of them (a machine whose dynamic range starts at 1024, or a static
 // 6000-range reservation), and the request then fails with a TypeError that has nothing to do with the code under
-// test — the observed `test/i18n-packs.test.js` flake. node:http has no such list; this helper exposes just enough of
+// test — the observed `test/tools/i18n-packs.test.js` flake. node:http has no such list; this helper exposes just enough of
 // the Response shape the tests use.
 import http from 'node:http';
 import https from 'node:https';

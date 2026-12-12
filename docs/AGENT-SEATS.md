@@ -99,7 +99,7 @@
 | `SP_AGENT_SEATS=on` | 全局开关（默认 **off**）；`on/1/true/yes` 开启。`startServer({ agentSeats })` 优先于环境 |
 | `/healthz` → `agents` | `{ enabled, seated, invites, claims, handbacks }`；不包含 token / 哈希 / playerId |
 | `/admin` → 「AI 席位」 | 当前在座席位、待兑换邀请、到期时间、是否在对局中；顶部显示接管/交还计数与开关状态 |
-| 发布包 | agent 席位是**生产路径，随发布包保留**；只有开发专用的出网外部 AI 仍在 `llmRelease` 排除列表里（`test/package.test.js` 守护） |
+| 发布包 | agent 席位是**生产路径，随发布包保留**；只有开发专用的出网外部 AI 仍在 `llmRelease` 排除列表里（`test/tools/package.test.js` 守护） |
 | 关闭开关 | `room.agentInvite` 与 `agent.claim` 都返回 `BAD_TARGET`，其他玩法不变 |
 | `SP_CLIENTS_ONLY=1` | 允许，但 agent 的战斗必须由同房真人浏览器（`b.start background`）执行；没有可执行者时按该模式原有规则结束对局（`no-executor`）。agent 自己不会被选为执行者 |
 | 战斗执行 | agent 不运行战斗模拟；其战场由服务器按现有规则交给另一浏览器 / 服务端接管，因此不会把 `b.start` 当成必须由 agent 完成的职责 |
@@ -139,7 +139,7 @@
 9. 日志包含 `agent … claimed seat N` / `handed back to the AI (reason)`，**不包含**明文 token。
 10. **主人教练**：只有邀请者能给自己的 agent 发指令；其他玩家/观战者拒绝；agent 离线时存最后 5 条，重连补发。
 10. 开关默认关闭；`/healthz.agents` 报告开关、在座、邀请与计数。
-11. `test/package.test.js`：agent 席位代码不会被 `llmRelease` 排除，`tools/agent` 不进玩家包。
+11. `test/tools/package.test.js`：agent 席位代码不会被 `llmRelease` 排除，`tools/agent` 不进玩家包。
 12. `test/agent-llm.test.js`：OpenAI / Anthropic 两种 wire format、JSON 解析、动作白名单、规则**索引**（id/摘要、
     `play/5` 精确命中、体积上限）、可选全文 §1–§7、角色/沟通/打法/底层 bot/主人教练 briefing、`room.chat` /
     `g.emote`、`recentChat` / `ownerDirectives`、棋子名称/阶级/站位/盟约与乐队元数据。

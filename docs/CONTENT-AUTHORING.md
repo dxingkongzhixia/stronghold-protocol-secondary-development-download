@@ -275,7 +275,7 @@ node tools/keel.mjs check prts-kaltsit --strict
 ## 5. 验证清单（每次加内容都跑一遍）
 
 1. **数据重建逐字节复现**：`node tools/build-data.mjs --offline` 后 `git status data/` 必须干净（或只含预期的改动）；
-   `test/data.test.js` / `test/build-data-refresh.test.js` 绿。
+   `test/data.test.js` / `test/tools/build-data-refresh.test.js` 绿。
 2. **计数**：`tools/build-data.mjs validateAll` 的 `expected N visible …` 与一批写死断言（清单见
    [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md) §5）同步。
 3. **kit coverage**：`node tools/kit-coverage.mjs --missing` 为空（新干员）。
@@ -283,7 +283,7 @@ node tools/keel.mjs check prts-kaltsit --strict
    游戏文本走 `data/i18n/`（`tools/build-i18n.mjs --check`）。
 5. **golden 归属**：行为变化 `npm run golden:update` 并审 diff；纯重构摘要必须不变（`test/golden.test.js`）。
 6. **linter / 全量测试**：`npx eslint .` 干净、`node --test` 全绿（基线见 `README.md` 「测试」一节，README 里写的
-   「约 N 项」必须跟上套件规模——`test/docs-consistency.test.js` 会校验）。
+   「约 N 项」必须跟上套件规模——`test/docs/docs-consistency.test.js` 会校验）。
 7. **资料库**：`node --test test/ui/codex.test.js` 绿（纯映射 + 分页 wiring + 四包文案）。
 8. **实战效果**（改了 `server/sim/content/kits/**`，尤其是技能的触发 / 范围 / 波次）：开管理员页 → 侧栏「沙盒」，
    或直接 `http://localhost:3000/admin/sandbox?token=<var/admin-token.txt>`。它用**客户端同一份 `/sim`** 跑一场真战斗

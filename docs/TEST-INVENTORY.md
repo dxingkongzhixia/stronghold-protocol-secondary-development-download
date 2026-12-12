@@ -1,7 +1,7 @@
 # 测试清单（自动生成）
 
 <!-- doc: role=reference status=reference -->
-> `node tools/test-inventory.mjs` 生成；**不要手改**。`test/docs-facts.test.js` 与 `npm run docs:check` 会检查本页
+> `node tools/test-inventory.mjs` 生成；**不要手改**。`test/docs/docs-facts.test.js` 与 `npm run docs:check` 会检查本页
 > 是否过期（新增/拆分/改名一个测试文件后重新生成即可）。计数来自源码里的 `test(` / `it(`，是清单不是断言数量。
 
 | 层 | 文件 | 用例（静态计数） |

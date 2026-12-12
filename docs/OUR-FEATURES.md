@@ -312,7 +312,7 @@ Re-run it after changing the committed art.
   being **absent** from the table and from every kind's `local` spec (their shared kinds stay procedural, no fetch), and
   that the `fx/*` groups are committed on disk.
 - `test/render/fx-kalts2.test.js` — the kalts2 S2 archetypes / colours / radii (no local art).
-- `test/local-extract.test.js` — `node tools/build-fx-official.mjs --check` is up to date.
+- `test/tools/local-extract.test.js` — `node tools/build-fx-official.mjs --check` is up to date.
 - `test/render/token-wang-stone.test.js` — 望's 棋子 burst kind.
 
 **Merge self-check.** `public/js/render/fx/{kinds,localart,simfx,rings,system,official}.js` and
@@ -394,7 +394,7 @@ so different machines can end up with different subsets — the committed manife
 
 **How to extend.** Add a `(bundle, subdir, kinds[, keep])` row to `JOBS` (or an entry to the relevant table), run
 `--print-jobs` to check, extract, then re-run `committed-manifest.mjs` and (if it feeds fx) `build-fx-official.mjs`.
-`test/local-extract.test.js` pins the job table shape and the `--check` of the generated table.
+`test/tools/local-extract.test.js` pins the job table shape and the `--check` of the generated table.
 
 **External-CAB dependency resolution.** A bundle's `Material`/Spine references can point into **external CABs** (a
 dependency bundle), and some operator art was previously thought unobtainable because it lives there. The current
@@ -412,7 +412,7 @@ in an external CAB therefore used to fall back (e.g. the 驭械术师 funnel dro
 
 **Tests that pin it.**
 
-- `test/local-extract.test.js` — the job table (`--print-jobs`: map/material jobs, the token/enemy Spine jobs (per-operator fx moved to `fx.py`)), the `--only` merge, the helpers (`dep_bundles`, `material_info`,
+- `test/tools/local-extract.test.js` — the job table (`--print-jobs`: map/material jobs, the token/enemy Spine jobs (per-operator fx moved to `fx.py`)), the `--only` merge, the helpers (`dep_bundles`, `material_info`,
   `prefab_node`, `merge_alpha`, `pick_spine_node`, `atlas_pages`), and `build-fx-official.mjs --check`.
 - `test/local-token-models.test.js` — the token-model manifest side.
 
@@ -450,7 +450,7 @@ fallback table.
 `validateSource` / `selectDownloadSource` in `tools/assets/network.mjs`, then document it in `docs/ASSETS.md` and
 this table. Keep `direct` as the default and keep the mirror opt-in.
 
-**Tests that pin it.** `test/fetch-assets-shrink.test.js` (the shrink guard and source handling),
+**Tests that pin it.** `test/tools/fetch-assets-shrink.test.js` (the shrink guard and source handling),
 `test/assets.test.js` / `test/assets-diy.test.js` (manifest/plan), and `node tools/doctor.mjs`.
 
 **Merge self-check.** `tools/fetch-assets.mjs`, `tools/assets/network.mjs` and `tools/assets/sources.mjs` must
@@ -560,7 +560,7 @@ push (commit + mirror stay local), and `--from-dev` is a legacy no-op compatibil
 `SP_VERIFY` / the admin token / firewall are all stop-and-ask items (`docs/AI-WORKFLOW.md` (e)). Pure static
 changes still get a notice first.
 
-**Tests that pin it.** `test/docs-paths.test.js` and `test/package.test.js` shell out to `git ls-files`, so they
+**Tests that pin it.** `test/docs/docs-paths.test.js` and `test/tools/package.test.js` shell out to `git ls-files`, so they
 need the repository (this checkout, with `.git`); a copy without `.git` fails exactly those two
 (`docs/DEVELOPMENT.md` §8). `test/version.test.js` pins the single version source and the notice files.
 
@@ -644,7 +644,7 @@ the Hub's left rail and the classic lobby's left column; the footer's 统计数�
 **The drag-snap rule (R23-DRAGSNAP).** `public/js/render/drag.js` (`dragStandTile`, `DRAG_HOLD_TILES`): a dragged
 operator stands on the tile under the pointer while it is a legal target (a board tile or a bench slot) and is held
 under the pointer elsewhere; the pick / highlight / tileHover / wheel / drop all stay the pointer's tile. The
-pointer tile also drives the unit-tap UX pinned in `test/docs-consistency.test.js`.
+pointer tile also drives the unit-tap UX pinned in `test/docs/docs-consistency.test.js`.
 
 **失衡 (UNBALANCE) + the push/pull slide (R22-UNBAL / R22-RENDER).** The engine holds a pushed / pulled enemy for
 the push's 位移时间 or the pull's force window (no walking / normal attack; a static body gets the 0.1 s floor);
@@ -671,7 +671,7 @@ empty (rebuilt in `2cab8b6b` / `f26a4837` after the 克莱门莎 cache merge lef
 | Voice dubs: **JP + CN only** | the owner's decision of 2026-10-16: upstream 0.3.0's English / Korean / own-language dubs (`audio.voiceEn` / `audio.voiceKr` / `audio.voiceNative`, `8eb7f701` / `d93d6d30`) are **not merged** — 设置 → 语音语言 keeps 中文 / 日本語 only (see [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0) |
 | Japanese voice | the `audio.voiceJp` wiring (`shared/` + `public/js/`), the 设置 → 语音语言 switch, `tools/package.mjs` (`FULL_ZIP_JP_VOICE`); [`docs/assets/part-02-what-is-downloaded.md`](assets/part-02-what-is-downloaded.md) |
 | Match statistics (server-backed) | `shared/stats.js`; `shared/constants.js` (`STATS_*`); `public/js/ui/stats.js` + `public/js/ui/statsSync.js`; `public/js/screens/stats.js`; `public/css/screens/stats.css`; the title / lobby / room entries; the 在线玩家 overlay row → `openOnlineStats` (`public/js/screens/online.js`) → `openPlayerStats` (`public/js/screens/stats.js`); `server/stats.js`; `server/db.mjs` (schema v5 `match_stats`); `server/lobby.js` (`stats.*`); `server/index.js` (StatsService wiring); `docs/MATCHMAKING.md` §40; `test/ui/stats.test.js` + `test/ui/statsSync.test.js` + `test/server-stats.test.js` |
-| Drag snap | `public/js/render/drag.js` (`dragStandTile` / `DRAG_HOLD_TILES`); `test/docs-consistency.test.js` (the pointer-tile UX) |
+| Drag snap | `public/js/render/drag.js` (`dragStandTile` / `DRAG_HOLD_TILES`); `test/docs/docs-consistency.test.js` (the pointer-tile UX) |
 | 失衡 / slide | `server/sim/battle/displacement.js`; `public/js/render/units.js`; `public/js/render/interp.js`; `test/sim/unbalance.test.js`; `test/sim/displace-fx.test.js`; `test/render/unitview.test.js` |
 | R23 timing | the whole-frame attack-interval / SP constants (`server/sim/constants.js`, `shared/`) and the `gameLogic` display constants |
 | Interface | `ui/combatHud.js` (观战席 + capsule); `ui/settings.js` (`SettingsButton`); `gameLogic` `readyShopFold`; the device-tooltip card; the empty-shop-slot `EmptyCard`; the capsule `resolved` fields |
@@ -763,7 +763,7 @@ for ~139 MiB on every cold load — the fork's answer to the VPS uplink being th
 
 | Area | Files that must survive a merge |
 |---|---|
-| Asset index (server) | `server/assetindex.js`; `server/http/static.js` (`/asset-index.json`); `server/http/files.js` (asset CORS); `test/asset-index.test.js` |
+| Asset index (server) | `server/assetindex.js`; `server/http/static.js` (`/asset-index.json`); `server/http/files.js` (asset CORS); `test/tools/asset-index.test.js` |
 | Local cache (client) | `public/sw.js`; `public/js/assetCache.js`; `public/js/assetSource.js`; `public/js/ui/assetMode.js`; `public/js/main.js` (the preloadArt branch); `public/js/ui/settings.js` (the row); `public/css/screens/game.css` (`.asset-*` / `.set-asset`); `public/i18n/en.json` (the strings); `test/ui/asset-cache.test.js`; `test/ui/title-surfaces.test.js` (allows `public/sw.js`) |
 ## 11. OUR difficulty layer (`data/tuning.json` `boost`)
 

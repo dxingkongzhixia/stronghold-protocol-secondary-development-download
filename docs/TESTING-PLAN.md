@@ -13,7 +13,7 @@
 |---|---|---|
 | PR 墙钟上限 | **8 分钟** | 已拍板 |
 | 全图像素 diff | **不做**（只做计算样式 / 均值色 / 几何） | 已拍板 |
-| skip | **只降不升**（带原因的 44 条由 `test/skip-budget.test.js` 守） | 已落地 |
+| skip | **只降不升**（带原因的 44 条由 `test/tools/skip-budget.test.js` 守） | 已落地 |
 | 覆盖率 | **只采趋势，不设门槛** | 已落地（命令） |
 | studio / native | **暂不投入** | 已拍板 |
 | golden | 变动必须归因，代码与语料分两个提交 | 仓库铁律 |
@@ -43,7 +43,7 @@
 
 | # | 任务 | 做法 | 验收 | 估算 |
 |---|---|---|---|---|
-| 1.1 | smoke 拆 2 个并行 job | `browser-smoke-pre` + `browser-smoke-match`；`tools/browser-smoke.mjs --group pre\|match` | 两 job 各 ≤4 分钟；`test/ci.test.js` 仍绿 | 3 h |
+| 1.1 | smoke 拆 2 个并行 job | `browser-smoke-pre` + `browser-smoke-match`；`tools/browser-smoke.mjs --group pre\|match` | 两 job 各 ≤4 分钟；`test/tools/ci.test.js` 仍绿 | 3 h |
 | 1.2 | 分诊 35 个未归属 e2e | 30 分钟法则：修 / 删 / 裁，逐条记录重加条件 | 每个文件有结论；CI 套件 → 30+ | 2–3 天 |
 | 1.3 | 素材 e2e 夜间 job | `schedule` 每周跑 `test:e2e:assets`（standin / spectator / teammate-loadout / leftovers / watch-bonds） | 连续两周绿；失败有 artifact | 4 h |
 | 1.4 | 补回被删行为 | `text-scale`（等商店栏修复）、`inspect-range`（等产品确认）、`capsule-motion` / emote 气泡（先修 harness） | 每块要么有测试，要么有书面「不做」结论 | 1–2 天 |
@@ -112,7 +112,7 @@
 
 | 风险 | 对冲 |
 |---|---|
-| 拆 job 后配置漂移 | `test/ci.test.js` 强制 workflow ↔ 本地 runner 步骤一致 |
+| 拆 job 后配置漂移 | `test/tools/ci.test.js` 强制 workflow ↔ 本地 runner 步骤一致 |
 | 删测试造成覆盖真空 | 每次删除写重加条件；夜间 job 兜联机流程 |
 | 助手迁移 churn | 只对新增强制，存量随碰随改 |
 | 夜间 job 被忽略 | 失败自动开 issue，周报数字进 `TESTING.md` |

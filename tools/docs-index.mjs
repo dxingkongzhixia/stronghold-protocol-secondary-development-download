@@ -110,7 +110,7 @@ export function renderIndex() {
     '# 文档索引（自动生成）',
     '',
     '> `node tools/docs-index.mjs` 生成；**不要手改**。每篇维护中的文档在标题下带 `<!-- doc: role=… status=… -->`，',
-    '> 由 `test/docs-facts.test.js` 检查（缺失/失效/过期都会红）。`design/`、`history/`、`research/` 不在此表',
+    '> 由 `test/docs/docs-facts.test.js` 检查（缺失/失效/过期都会红）。`design/`、`history/`、`research/` 不在此表',
     '> （设计版本与调研各自有索引）。',
     '',
     '| 文档 | 标题 | role | status |',

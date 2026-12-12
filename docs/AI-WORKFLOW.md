@@ -70,7 +70,7 @@ Checklist by task type:
 | Enemies / Boss | `tools/build-data.mjs` + `content/{enemies,bosses}.js` (exactly one of KITS/BOSS_KITS/STATS_ONLY) |
 | UI / render | client files + `test/ui|render/`; run the relevant `RENDER_E2E=1` suite |
 | Battle fx | a **procedural** archetype first (`FX_KINDS`, `render/fx/kinds.js`), then an optional `local` layer spec (`render/fx/localart.js`) or the generated `FX_OFFICIAL` roster table if official art is extractable; pin both tiers in `test/render/fx-local.test.js` (docs/ASSETS.md "Battle effects"). Our `CUSTOM_CHESS` operators are excluded from both local tiers — they use the official battle effects and fall back to the procedural archetype |
-| Docs only | `test/docs-consistency.test.js` / `docs-paths.test.js`; no golden change |
+| Docs only | `test/docs/docs-consistency.test.js` / `docs-paths.test.js`; no golden change |
 
 **Battle fx rule (owner, 2026-10-08):** every fx kind has two tiers — the procedural drawing (mandatory, always
 available, the guaranteed fallback) and an optional local-client art tier drawn only when the client has it listed

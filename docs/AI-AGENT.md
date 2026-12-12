@@ -130,10 +130,10 @@ node tools/plugin.mjs test <id>
 node tools/plugin.mjs pack <id> --zip
 
 # 文档门禁
-node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-paths.test.js test/docs-mojibake.test.js
+node --test test/docs/docs-links.test.js test/docs/docs-consistency.test.js test/docs/docs-paths.test.js test/docs/docs-mojibake.test.js
 ```
 
-**浏览器 / E2E 默认关闭**：`SP_E2E=1`、`SP_REAL_E2E=1`、`RENDER_E2E=1`、`SIM_E2E=1`。`test/docs-paths.test.js` 与 `test/package.test.js` 依赖 `git ls-files`，必须在带 `.git` 的本检出里跑。
+**浏览器 / E2E 默认关闭**：`SP_E2E=1`、`SP_REAL_E2E=1`、`RENDER_E2E=1`、`SIM_E2E=1`。`test/docs/docs-paths.test.js` 与 `test/tools/package.test.js` 依赖 `git ls-files`，必须在带 `.git` 的本检出里跑。
 
 ---
 

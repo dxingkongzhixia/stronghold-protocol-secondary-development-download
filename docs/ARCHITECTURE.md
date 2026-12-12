@@ -192,7 +192,7 @@ public/assets/ ─────────▶ public/js/render/, public/js/audio
 - **Import boundaries** (`tools/check-imports.mjs`, `npm run check:imports`): `server/sim/` is served to browsers, so it
   may not import the match, the lobby, the server entry, the net layer (`ws`, `node:http` …), `public/` or any Node
   builtin; `server/match/` may not import `public/` or the net layer. The one listed exception is
-  `server/sim/nodeData.js`, the Node-only data loader the browser never loads, and `test/check-imports.test.js` pins
+  `server/sim/nodeData.js`, the Node-only data loader the browser never loads, and `test/tools/check-imports.test.js` pins
   that list. The kit layout test (`test/content/kits_layout.test.js`) also refuses Node-only imports, clocks and
   `Math.random` in kits.
 - **Lint and types.** `npm run lint` is a correctness-only ESLint (`eslint.config.js`: warnings are allowed, errors

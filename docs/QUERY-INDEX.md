@@ -9,10 +9,10 @@ Orientation first: [`AGENTS.md`](../AGENTS.md) / [`AI-AGENT.md`](AI-AGENT.md) (A
 [`DEVELOPER.md`](DEVELOPER.md) (human) → [`docs/README.md`](README.md) (documentation system) →
 [`docs/RULES.md`](RULES.md) (rules) → [`docs/PROJECT-STATE.md`](PROJECT-STATE.md) (where are we now).
 
-> **Pinned vs free docs.** `test/docs-consistency.test.js` pins exact wording in `DESIGN` / `design/` /
+> **Pinned vs free docs.** `test/docs/docs-consistency.test.js` pins exact wording in `DESIGN` / `design/` /
 > `history/` / `SIM.md` / `META.md` / `DATA.md` / `README.md` / `DEPLOY.md` / `PLAYING.md`;
-> `test/docs-paths.test.js` checks every path and link in `ARCHITECTURE.md` and `CONTRIBUTING.md`;
-> `test/docs-mojibake.test.js` checks encoding for every `.md`. Reorganise freely only in the
+> `test/docs/docs-paths.test.js` checks every path and link in `ARCHITECTURE.md` and `CONTRIBUTING.md`;
+> `test/docs/docs-mojibake.test.js` checks encoding for every `.md`. Reorganise freely only in the
 > **free** docs (`AI-AGENT`, `DEVELOPER`, `RULES`, `PLUGIN-DEV-GUIDE`, `HANDOVER`, `PROJECT-STATE`,
 > `MATCHMAKING`, `OUR-FEATURES`, `UPSTREAM-MERGES`, `AI-WORKFLOW`, `TESTING`, `MOBILE-UI`,
 > `BOT-STRATEGIES`, `EXTERNAL-AI`, `AI-STRATEGY`, `PLUGIN-BUILD`, `keel/*`, this file, `AGENTS.md`).

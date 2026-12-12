@@ -6,7 +6,7 @@ The season tables and `config.json` in `data/` are produced by **`node tools/bui
 official zh_CN client data ([Kengxxiao/ArknightsGameData](https://github.com/Kengxxiao/ArknightsGameData)) joined
 with `docs/research/*.json`. Do not edit them by hand — change the build script and rebuild.
 `data/i18n/en.json` (the official English texts of these files by record id and field) is written by
-`node tools/build-i18n.mjs` — rerun it after a build that changes a text (docs/I18N.md §2; `test/i18n-data.test.js`
+`node tools/build-i18n.mjs` — rerun it after a build that changes a text (docs/I18N.md §2; `test/tools/i18n-data.test.js`
 fails while it is stale).
 Other producers: `data/assets.json` by `tools/fetch-assets.mjs`; `data/i18n/` by `node tools/build-i18n.mjs`;
 `data/emotes.json` by `tools/build-emotes.mjs`; `data/tuning.json` is hand-maintained; `data/local-assets.committed.json`

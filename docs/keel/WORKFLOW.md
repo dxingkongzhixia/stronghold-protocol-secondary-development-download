@@ -168,7 +168,7 @@ node tools/keel.mjs exit
 | 房间/比赛 | `test/keel/e2e*.test.js`、`test/match/*.test.js` | 房间、回合、field、委托、结算 |
 | 作者链路 | `test/keel/cli*.test.js`、`studio-keel.test.js`、`tooling.test.js`、`templates.test.js` | CLI、studio、pack |
 | 真实浏览器 | `test/ui/native-room.e2e.test.js`、`native-boss.e2e.test.js`、`native-room-fallback.e2e.test.js`、`native-room-bench.e2e.test.js` | Worker、确认、房主迁移、无人类 boss |
-| 文档/发布 | `test/docs-*.test.js`、`test/package.test.js` | 链接、路径、mojibake、发布清单 |
+| 文档/发布 | `test/docs-*.test.js`、`test/tools/package.test.js` | 链接、路径、mojibake、发布清单 |
 
 ### 3.2 常用命令
 

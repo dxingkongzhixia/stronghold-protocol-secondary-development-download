@@ -121,7 +121,7 @@ node tools/toolkit.mjs run enemy-prefab-anim -- --only enemy_1305_mhslim
 - `id` 唯一；`script` 必须存在；`runtime` 只能是 `node` / `python`
 - `defaults` 只在用户没传该 flag 时补；`{client.ab}` / `{root}` 会被展开
 - 新来源先加到 `sources[]`，再在工具的 `sources` 里引用
-- 改完跑 `node --test test/toolkit.test.js`
+- 改完跑 `node --test test/tools/toolkit.test.js`
 
 ## 5. Provenance（来源台账）
 

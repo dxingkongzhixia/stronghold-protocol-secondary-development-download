@@ -173,7 +173,7 @@ types, the enum constants with their values; method bodies are native code and n
 A run can be staged away from the live folders: `--out <dir>/public/assets/local --manifest
 <dir>/data/local-assets.json` writes the files under `<dir>/public/assets/local/fx/` and the file list next to that
 manifest, `<dir>/data/local-fx.json` (the URLs in it stay `/assets/local/fx/…`: copying both into place promotes the
-set, and `SP_FX_ROOT=<dir> node --test test/local-extract-fx.test.js` checks it where it is).
+set, and `SP_FX_ROOT=<dir> node --test test/tools/local-extract-fx.test.js` checks it where it is).
 
 A plain `extract.py` run (no `--only`) does not run fx. The run reads `data/chess.json`, `data/backups.json`,
 `data/enemies.json` and `data/tokens.json` for the unit list (and the enemies' talent keys), the official
@@ -1130,7 +1130,7 @@ copy) and 1,201 meshes: 12,023 files, 186 MB — descriptors 118 MB (17 MB gzipp
 35 MB + 15 MB half-size, meshes 11.5 MB, `index.json` 5.4 MB (0.3 MB gzipped), `textures.json` 0.85 MB; the file list
 `data/local-fx.json` has 8,759 entries, 1.2 MB (0.1 MB gzipped). The run takes 172 s: the bundles' prefab lists 0.5 s
 (cached; a first run reads the ~600 effect bundles once), units, skills and buff templates 47 s, the prefabs 124 s
-(757 s of CPU). No prefab fails, and the consistency test (`test/local-extract-fx.test.js`) passes on the output: every
+(757 s of CPU). No prefab fails, and the consistency test (`test/tools/local-extract-fx.test.js`) passes on the output: every
 key the index names — attack rows, slots, hooks, skill uses — has a descriptor, every listed file exists.
 
 Skills: 497 of the 529 have effect roles (§33.12; 0 keys left unclassified, 11 effects placed by name); 22 more name no

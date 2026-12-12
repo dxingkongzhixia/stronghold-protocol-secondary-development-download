@@ -11,11 +11,11 @@
 //
 // The assignment is the same everywhere and every time: no clock, no network, no randomness — sort the files by weight
 // (measured milliseconds, `defaultMs` for a file nobody timed), then give each file to the shard that is lightest so
-// far, ties to the lowest shard number. A CI job names its own files through this file, and test/ci-shards.test.js
+// far, ties to the lowest shard number. A CI job names its own files through this file, and test/tools/ci-shards.test.js
 // checks the same split without a runner.
 //
 // A new test file needs no measurement: it is weighed with `defaultMs` and lands in the lightest shard. A file that has
-// grown a lot should be re-measured (`--write --timings`), which test/ci-shards.test.js flags as the shards drift past
+// grown a lot should be re-measured (`--write --timings`), which test/tools/ci-shards.test.js flags as the shards drift past
 // MAX_IMBALANCE.
 
 import { spawn } from 'node:child_process';

@@ -181,4 +181,4 @@ Part of [MATCHMAKING.md](../MATCHMAKING.md)
 - **界面**：侧栏「诊断 → 来源配置」。每行一个来源：地址可编辑、可勾「全路由」（= 也能提供 /media · /scene · /clip）、可上移 / 下移 / 删除；另有「+ 添加来源」「保存」「还原上一版」。**顺序即链路顺序**，页面脚注写明这条规则与两个阈值。
 - **校验与可逆**：`GET/POST /admin/api/origins`（令牌门禁）。保存前逐项校验（必须 http(s)、不得重复、全路由必须也在来源列表里；留空的行忽略），并把**上一版**留成 `var/asset-mirrors.backup.json`，一键还原。写入走「临时文件 + rename」，客户端不会读到写了一半的配置。
 - **立即生效、无需重启**：`/asset-index.json` 的缓存键已包含这个配置文件的 mtime（`server/assetindex.js createAssetIndex`），保存后**下一次请求**即是新配置，客户端下次加载可见。2026-10-15 实测：改 `sources` → `curl /asset-index.json` 立刻反映；点「还原」后文件 md5 与 git 完全一致。
-- **测试**：`test/mirrors.test.js`（读取永不抛错、校验规则、原子写入与备份、还原、随仓库发布的那份配置合法且中继仍排第一）、`test/asset-index.test.js`（改为断言「配置即列表、无硬编码、`SP_ASSET_REF=''` 关闭」）、`test/admin.test.js`（来源配置视图 + `/admin/api/origins` 需令牌）。
+- **测试**：`test/tools/mirrors.test.js`（读取永不抛错、校验规则、原子写入与备份、还原、随仓库发布的那份配置合法且中继仍排第一）、`test/tools/asset-index.test.js`（改为断言「配置即列表、无硬编码、`SP_ASSET_REF=''` 关闭」）、`test/admin.test.js`（来源配置视图 + `/admin/api/origins` 需令牌）。

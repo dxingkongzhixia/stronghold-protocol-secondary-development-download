@@ -1,7 +1,7 @@
 // Group keys and the fx catalog fields this version's extractor writes.
 // Source of truth: tools/local-extract/extract.py expected_local_groups() and fx.py,
 // printed by `python3 tools/local-extract/extract.py --print-jobs` (no game client).
-// test/setup-local-freshness.test.js fails when this copy drifts.
+// test/tools/setup-local-freshness.test.js fails when this copy drifts.
 // UPSTREAM-MERGES §13.10
 //
 // [ASSUMED] A full extract (no --only) writes exactly these local-assets group keys. A client

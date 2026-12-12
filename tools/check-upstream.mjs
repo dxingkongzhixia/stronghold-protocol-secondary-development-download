@@ -10,7 +10,7 @@
 // The never-merge surface is §0 of docs/UPSTREAM-MERGES.md. Two parts of it are computed rather than listed: every
 // path we DELETED relative to the baseline (the kits/tests of the excluded operators), and NEVER_MERGE_WATCH below —
 // the machine-readable projection of the rows that live *inside* a file we still keep. §0 stays the authority: when
-// you add a row there, add its upstream path here (test/check-upstream.test.js keeps the shape honest).
+// you add a row there, add its upstream path here (test/tools/check-upstream.test.js keeps the shape honest).
 //
 // Usage: node tools/check-upstream.mjs [--json] [--no-fetch] [--no-merge-tree] [--upstream <url|ref>] [--strict]
 //   --json          print the model as JSON instead of the report

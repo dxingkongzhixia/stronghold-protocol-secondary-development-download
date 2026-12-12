@@ -19,7 +19,7 @@
 | 只改实现、行为不变 | 测试**不许动**；动了就是行为变了，回到上一行 |
 | 数据/文案/UI 结构变了 | 同一次改动更新对应断言；**不要**为了变绿而放宽断言或跳过 |
 | 功能删除 | 同一提交删除它的测试；不允许留下永久 skip |
-| 临时跳过 | `{ skip: '<原因>（issue #N）' }`——原因与工单号必须写出来，且要有恢复条件；带原因的 skip 受 `test/skip-budget.test.js` 的 44 条预算约束（只降不升） |
+| 临时跳过 | `{ skip: '<原因>（issue #N）' }`——原因与工单号必须写出来，且要有恢复条件；带原因的 skip 受 `test/tools/skip-budget.test.js` 的 44 条预算约束（只降不升） |
 | 移动 golden | 先归因（§6），代码与 golden 分两个提交 |
 | 新增/拆分/改名测试文件 | 跑 `npm run test:inventory` 重新生成清单（否则 `npm test` 会红） |
 | 函数变大 | 单函数**自有逻辑行**（扣除嵌套函数、注释和空行）超过 **300** 视为超预算：不得新增、不得变大；`npm run complexity:check` 对照 `tools/complexity-budget.json`，存量大函数只许缩小 |
@@ -31,7 +31,7 @@
 `data-testid` 时，同一次改动更新用例；新增交互入口时优先给它一个 testid。
 
 **动态来源**：`docs/INDEX.md`（文档 front-matter）与 `docs/TEST-INVENTORY.md`（测试清单）都是生成的；
-`docs:check` / `npm test` 会拒绝过期版本。命令、工具路径、版本号由 `test/docs-facts.test.js` 对照真实文件校验。
+`docs:check` / `npm test` 会拒绝过期版本。命令、工具路径、版本号由 `test/docs/docs-facts.test.js` 对照真实文件校验。
 
 ## 1. 分层
 
@@ -43,7 +43,7 @@
 | **浏览器 smoke** | `npm run test:browser:smoke` | mock 页面：协议启动、快捷键、设置入口、异形屏适配、标题/安装、一局交互 | 碰 `public/**` / `server/http` |
 | **素材 e2e** | `npm run test:e2e:assets` | 真服务器 + 素材：standin / spectator / teammate-loadout / leftovers / watch-bonds | 碰联机/观战/配装 |
 | **native room** | `SP_NATIVE_E2E=1 npm run test:e2e:assets -- --native` | 多浏览器原生房间（3–8 分钟/文件） | 碰 native 房间 / 委托 |
-| **文档守卫** | `node --test test/docs-*.test.js` + `npm run docs:check` | 链接、编码、路径、措辞、front-matter、索引、测试清单 | 碰任意 `docs/` |
+| **文档守卫** | `node --test test/docs/*.test.js` + `npm run docs:check` | 链接、编码、路径、措辞、front-matter、索引、测试清单 | 碰任意 `docs/` |
 
 CI 只守前三层 + smoke（§8）；素材与 native 是本地/夜间通道，不阻塞发布。
 
@@ -55,8 +55,8 @@ CI 只守前三层 + smoke（§8）；素材与 native 是本地/夜间通道，
 | `server/match/**`、bot、经济 | `test:fast` + `test/match/*` + golden（对局族） |
 | `public/js/**`、`public/css/**`、`public/dev/**` | `test:fast` + `npm run test:browser:smoke`；深水区 `test:e2e:assets` |
 | `server/http/**`、CSP、静态资源 | `test:fast` + `npm run test:browser:smoke` + 相关 `test/plugins/csp.test.js` |
-| `docs/**` | `npm run docs:check` + `node --test test/docs-*.test.js` |
-| CI / 工具 / 打包 | `node --test test/ci.test.js test/package*.test.js` + `npm run test:inventory` |
+| `docs/**` | `npm run docs:check` + `node --test test/docs/*.test.js` |
+| CI / 工具 / 打包 | `node --test test/tools/ci.test.js test/tools/package*.test.js` + `npm run test:inventory` |
 | 任意提交前 | `npm test`（本地 6 seeds；发布前 `MATCH_SEEDS=20 npm test`） |
 
 ## 3. 命令
@@ -74,7 +74,7 @@ CI 只守前三层 + smoke（§8）；素材与 native 是本地/夜间通道，
 | 浏览器 smoke | `npm run test:browser:smoke`（29 组，两组并行后各 ≤5 分钟，**不需要素材**）· 分组：`-- --group pre\|match` |
 | 素材 e2e | `npm run test:e2e:assets`（需 `public/assets` + Chrome；`-- --native` 加三条 native） |
 | 挂起监视 | `npm run test:guard -- -- node --test --test-force-exit <file>`（整轮超时硬停 + 进程表，exit 3） |
-| 文档守卫 | `node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-paths.test.js test/docs-mojibake.test.js test/docs-facts.test.js` |
+| 文档守卫 | `node --test test/docs/docs-links.test.js test/docs/docs-consistency.test.js test/docs/docs-paths.test.js test/docs/docs-mojibake.test.js test/docs/docs-facts.test.js` |
 | 生成型文档 | `npm run docs:index`（`INDEX` + `TEST-INVENTORY`）；`npm run docs:check` 校验 |
 | 手机矩阵 | `npm run check:mobile` |
 | Lint / 类型 / 导入 | `npm run lint`（0 error，warning 预算 **180**，只降不升）· `npm run typecheck` · `npm run check:imports` |
@@ -163,7 +163,7 @@ CI 只守前三层 + smoke（§8）；素材与 native 是本地/夜间通道，
 
 重加条件：气泡类 → mock 每 ≤1.5 s 重发或延长 TTL；美术类 → 先强制本地供图（上一行）；行为类 → 产品确认后按新契约重写。
 
-**skip 预算**：`test/skip-budget.test.js` 统计**带原因的** skip 标记（`skip: '…'` / `t.skip(`，不含
+**skip 预算**：`test/tools/skip-budget.test.js` 统计**带原因的** skip 标记（`skip: '…'` / `t.skip(`，不含
 `skip: !ENABLED` 这类环境门），2026-11-23 为 **44**，只降不升；加一条 skip 必须同时删一条或下调预算。
 
 **第二轮分诊（2026-11-23，32 个未归属）**：`match-info` / `round30-tools` 进 smoke；其余登记在

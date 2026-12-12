@@ -263,7 +263,7 @@ content/
   3. 新发的 S2C 帧登记到 `S2C`；
   4. 客户端 `ui/gameActions.js` 的 `actions.*` 加发送（自校验），`net.on(t, …)` 接收；
   5. 补协议测试（参考 `test/match/*`、`test/ui/*`）；
-  6. 更新 `docs/DESIGN.md`/`docs/META.md`（`test/docs-consistency.test.js` 会核对）。
+  6. 更新 `docs/DESIGN.md`/`docs/META.md`（`test/docs/docs-consistency.test.js` 会核对）。
 
 ### 4.3 对局状态机（`Match.phase`，`shared/constants.js PHASE`）
 
@@ -327,7 +327,7 @@ LOBBY → INFO_CHECK → BAND_DRAFT → BATTLE_CHECK
 4. **可选本机源**：`public/js/assetSource.js` 探测本机 `127.0.0.1:3000` 上 `revision` 相同的服务，把 SW 指过去，线上盒子完全不被访问。
 
 首访弹窗与设置行在 `public/js/ui/assetMode.js`；`preloadArt`（`public/js/main.js`）在标题页渲染**之后**于后台运行（不再阻塞首屏，20 s 上限），`cache` 模式走 SW 并**跳过 `bootgate`**。存储键：`sp.pref.assetMode`（`stream`/`cache`）、`sp.assetCache.revision`/`sizes`、`sp.pref.assetLocalSource`。默认预缓存**界面美术**（~139 MiB），全量索引 ~828 MB 按需或点「立即缓存」。**版本变化是增量的（只下缺失/变动，不重下全量）；SW 未命中时也按 本机源 → 镜像 → 服务器 取（连按需资源也优先走镜像）；「网页加载」标「不推荐」。**
-**测试**：`test/ui/asset-cache.test.js`（diff / 候选链 / 回退）、`test/asset-index.test.js`（索引/版本）、`test/asset-rate-limit.test.js`（令牌桶）。
+**测试**：`test/ui/asset-cache.test.js`（diff / 候选链 / 回退）、`test/tools/asset-index.test.js`（索引/版本）、`test/tools/asset-rate-limit.test.js`（令牌桶）。
 **注意**：**Gitee / GitLab raw 无 CORS、Gitee Releases 对盗链 403** —— 都不能当浏览器下载源；Gitee 只作代码镜像与人工下载。
 
 ---
@@ -514,7 +514,7 @@ node tools/simrun.mjs --mode mode_multi_normal --round 5 --lineup "角峰@9,4 �
 node tools/kit-coverage.mjs --missing
 ```
 
-`test/docs-consistency.test.js` 会核对“文档声称的规则”和“代码行为”是否一致——改规则/改文档时它经常是最先发现遗漏的地方。
+`test/docs/docs-consistency.test.js` 会核对“文档声称的规则”和“代码行为”是否一致——改规则/改文档时它经常是最先发现遗漏的地方。
 
 ---
 
@@ -595,7 +595,7 @@ _整理自本仓库 0.4.0 快照。若你据此改动，请同步更新 `docs/DE
 | 7 个 UI PR | #695 / #696 / #698 / #699 / #703 / #704 / #705 | `public/js/ui/{matchPopups,protocolBoot,turnPopup,bossPlates,downedPlate}.js`、`public/js/screens/{lobby,sweep,settle,game}.js` | 插件栈之前已并入，本轮保持绿色 |
 | VFX 剩余项 | `e7bad52b`、`094ca50a`、`2b461767`、`06e49fa7`、`f37dc893` | `public/js/render/vfx/{effect,geom,wiring,skillfx,skills,yuwall}.js`、`public/js/render/{spine,units,skillAttack,manifold}.js` | `test/render/{vfx-orient,vfx-areas,vfx-psys,vfx-reported031,skill-attack-mode}.test.js` |
 | 统计 | P1c `withModded` | `public/js/screens/stats.js` | 总览「含插件对局」开关；测试 / 非官方对局默认不计 |
-| setup / 本地抽取 | 0.3.1 插件美术 + 0.3.2 `#728` | `tools/setup.mjs`、`tools/local-extract/{operators.py,plugin-art.mjs,extract.py}`、`server/plugins/artReferences.js`、`server/http/assetViews.js` | `test/setup-plugin-art.test.js`、`test/render/plugin-official-art.test.js`、`test/local-extract-operators.test.js`、`test/setup-assets.test.js` |
+| setup / 本地抽取 | 0.3.1 插件美术 + 0.3.2 `#728` | `tools/setup.mjs`、`tools/local-extract/{operators.py,plugin-art.mjs,extract.py}`、`server/plugins/artReferences.js`、`server/http/assetViews.js` | `test/tools/setup-plugin-art.test.js`、`test/render/plugin-official-art.test.js`、`test/tools/local-extract-operators.test.js`、`test/tools/setup-assets.test.js` |
 | `#670` | `043d7959` | `test/assets-env-proxy.test.js` | 首跳精确两种形式，代理只连本机 |
 | 运营台插件/内容管理（本分支改进） | 本分支 2026-10-19；商城管理 2026-10-20；运行指标 2026-11-02 | `server/admin.js`（`buildPluginSnapshot`、`buildPluginStats`、二级导航、抽屉、浅色模式）、`server/index.js`（`/admin/api/market`、`/admin/api/market/import`、`/admin/api/plugins/install`、`/admin/api/plugins/uninstall`、`/admin/api/plugins/stats`、`/admin/api/plugins/lock`、`/admin/api/plugins/ai`）、`server/market.js`（`edit`、`editInstalled`、`move`、`reorder`、`publishInstalled`、`related`）、`server/plugins/lock.js`（`lockPlugins`、`rollbackPlugin`、`versionLockView`） | `test/admin.test.js`、`test/market.test.js`、`test/plugins/lock.test.js`：已安装插件、安装/卸载、策略、房间 `cs`/`vs`、脚本/信任、consent、商城元数据/导入/排序/关联、AI 预留接口、运行指标快照与版本锁/回滚 |
 | 商城生命周期（本分支改进） | 本分支 2026-10-20 | `server/market.js`（`pendingUpdate` / `history` / `rollback` / `needsReview`、依赖检查、Ed25519 签名 registry、本机 zip 缓存）、`server/index.js`（`sendZip` Range 流式、上传限流、后台导入）、`tools/push-plugin-market.mjs` | `test/market.test.js`：active 版本在待审更新期间继续服务、通过后切换/回滚、修改 `app`/`API` 触发重新审核、关联 id 必须存在、必需依赖阻止通过、签名验证、本机 zip 缓存与 Range |
@@ -620,7 +620,7 @@ node --test test/test-mode.test.js
 node --test test/skins.test.js test/lobby-skins.test.js test/ui/skin-picker.test.js test/render/skin-presentation.test.js
 node --test test/ui/plugin-offers.test.js test/ui/fieldHost-skins.test.js
 node --test test/render/vfx-orient.test.js test/render/vfx-areas.test.js test/render/vfx-reported031.test.js
-node --test test/setup-plugin-art.test.js test/render/plugin-official-art.test.js test/local-extract-operators.test.js
+node --test test/tools/setup-plugin-art.test.js test/render/plugin-official-art.test.js test/tools/local-extract-operators.test.js
 npm run ci
 ```
 

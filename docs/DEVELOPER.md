@@ -68,7 +68,7 @@ RENDER_E2E=1    # 需要本机 Chrome
 SIM_E2E=1       # 模拟器端到端
 ```
 
-> 所有测试都在本检出里跑；`test/docs-paths.test.js` 与 `test/package.test.js` 依赖 `git ls-files`，在无 `.git` 的副本里会假失败。
+> 所有测试都在本检出里跑；`test/docs/docs-paths.test.js` 与 `test/tools/package.test.js` 依赖 `git ls-files`，在无 `.git` 的副本里会假失败。
 
 ---
 

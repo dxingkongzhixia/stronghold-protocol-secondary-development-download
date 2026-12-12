@@ -149,7 +149,7 @@
    npm test
    node tools/build-data.mjs --offline   # 若碰数据
    node tools/golden.mjs                 # 若碰玩法 / 数值
-   node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-paths.test.js test/docs-mojibake.test.js
+   node --test test/docs/docs-links.test.js test/docs/docs-consistency.test.js test/docs/docs-paths.test.js test/docs/docs-mojibake.test.js
    ```
 
 ### Golden 纪律

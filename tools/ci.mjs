@@ -23,7 +23,7 @@
 // yourself; replacing node_modules is not a check). The OS × Node matrix is whatever this machine has.
 // Every child is `process.execPath` with a script path (eslint and tsc from node_modules/<pkg>/package.json `bin`),
 // never npm or a shell, so the run does not depend on PATH or on the shell npm uses for scripts.
-// test/ci.test.js keeps this list and ci.yml in step: a ci.yml step this file does not know fails it.
+// test/tools/ci.test.js keeps this list and ci.yml in step: a ci.yml step this file does not know fails it.
 
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -33,10 +33,10 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/** The env of ci.yml's job `test` (test/ci.test.js compares it with the workflow). */
+/** The env of ci.yml's job `test` (test/tools/ci.test.js compares it with the workflow). */
 export const CI_TEST_ENV = { CI: '1', SP_E2E: '0', SP_REAL_E2E: '0', RENDER_E2E: '0', MATCH_SEEDS: '20', NO_COLOR: '1' };
 
-/** The paths the smoke step requests (the curl URLs of ci.yml's smoke step; test/ci.test.js compares them). */
+/** The paths the smoke step requests (the curl URLs of ci.yml's smoke step; test/tools/ci.test.js compares them). */
 export const SMOKE_PATHS = ['/healthz', '/', '/vendor/pixi.min.js'];
 
 /** ci.yml steps that only make sense on a GitHub runner, by `uses:` action or by step name. */
@@ -51,7 +51,7 @@ export const SKIPPED_CI_STEPS = [
 
 /**
  * The local steps (runStep runs them). `ci` names the ci.yml job and step it mirrors; `npm` the package.json script
- * ci.yml runs there, and `describe` is that script's command (test/ci.test.js checks both).
+ * ci.yml runs there, and `describe` is that script's command (test/tools/ci.test.js checks both).
  * @typedef {{ id: string, ci: { job: string, name: string }, npm?: string, describe: string }} Step
  * @type {Step[]}
  */
@@ -74,7 +74,7 @@ export const STEPS = [
 
 // ---------------------------------------------------------------------------------------------------------------------
 // ci.yml, read just far enough: jobs, each job's env (flat KEY: value) and steps (name, uses, run, shell; the names
-// of any other step keys in `other`, so test/ci.test.js can refuse per-step config this script does not mirror).
+// of any other step keys in `other`, so test/tools/ci.test.js can refuse per-step config this script does not mirror).
 
 const unquote = (s) => {
   const v = s.trim();

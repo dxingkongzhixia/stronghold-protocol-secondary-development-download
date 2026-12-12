@@ -40,7 +40,7 @@ Part of [ASSETS.md](../ASSETS.md)
     drift; the audit and its remaining gaps are research 15 §7.
   - Only the role resolution changes (a resolver rule, a fix entry)? `node tools/refresh-anim-roles.mjs --write`
     re-derives every manifest role **offline** from each entry's own committed `animations` (the skeleton's clip names
-    and durations — all `resolveRoles` reads), leaving the URL plan and every other field untouched. `test/asset-anim-roles.test.js`
+    and durations — all `resolveRoles` reads), leaving the URL plan and every other field untouched. `test/tools/asset-anim-roles.test.js`
     asserts the committed roles already match the resolver + the fix tables.
   - An enemy **attack** role change also moves `data/enemies.json` `attackAnim` (the sim's stand length / strike
     frame): `node tools/refresh-attack-anim.mjs --write` re-derives that field offline from `data/assets.json` with

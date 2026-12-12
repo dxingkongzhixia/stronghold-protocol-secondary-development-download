@@ -93,8 +93,8 @@ to **2461 files / 138 MB**, revision matching the server; then **stopped the ser
 still returned **200 / 56,617 B from the local cache**. The default pre-cache is the boot **image** set
 (`collectArtUrls(manifest, 'all')`, ~139 MiB); the full index is ~1.3 GB (2026-12-12) and stays **on-demand** (or 立即缓存).
 
-**Testing.** `test/asset-index.test.js` (collection / version / disk pass / mtime cache), `test/ui/asset-cache.test.js`
-(`syncPlan`, `cacheIsCurrent`, `candidatesFor`, `fetchArtFile` fallback + size check), `test/asset-rate-limit.test.js`
+**Testing.** `test/tools/asset-index.test.js` (collection / version / disk pass / mtime cache), `test/ui/asset-cache.test.js`
+(`syncPlan`, `cacheIsCurrent`, `candidatesFor`, `fetchArtFile` fallback + size check), `test/tools/asset-rate-limit.test.js`
 (the token bucket), `test/ui/title-surfaces.test.js` (allows `public/sw.js`).
 
 ### Without a Service Worker (plain-HTTP origins, 2026-10-14; the filed site moved to HTTPS on 2026-10-27)
@@ -264,8 +264,8 @@ git-ignored ("the repository stores no official files"), but the CDN mirrors ser
 74.8 MB of scene bundles 404ed there and every 3D board fell back to this box. `test/scene-assets.test.js` asserts the
 directory is **not** ignored any more.
 
-**Testing (this fork's additions).** `test/asset-mirror.test.js` (the mirror rules, the `?h=` mapping, the deep
-rewrite), `test/asset-idb.test.js` (the store's Node-safe surface), `test/short-routes.test.js` (the `/scene/` and
+**Testing (this fork's additions).** `test/tools/asset-mirror.test.js` (the mirror rules, the `?h=` mapping, the deep
+rewrite), `test/tools/asset-idb.test.js` (the store's Node-safe surface), `test/short-routes.test.js` (the `/scene/` and
 `/clip/` mappings + live requests against the routes).
 
 **Why not Gitee / GitLab.** Their **raw** endpoints send **no `Access-Control-Allow-Origin`**, so a browser `fetch` is

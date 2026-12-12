@@ -265,20 +265,20 @@
 4. [`../AGENTS.md`](../AGENTS.md) §3 的速查表（如果是代理需要主动找到的）；
 5. [`AI-AGENT.md`](AI-AGENT.md) §7 的同步矩阵（如果它成为某类改动的必改项）；
 6. 若涉及历史细节：[`HANDOVER-2026-10.md`](archive/HANDOVER-2026-10.md)（归档；不再维护）；
-7. 运行 `npm run docs:check` 与 `node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-paths.test.js test/docs-mojibake.test.js`。
+7. 运行 `npm run docs:check` 与 `node --test test/docs/docs-links.test.js test/docs/docs-consistency.test.js test/docs/docs-paths.test.js test/docs/docs-mojibake.test.js`。
 
 ### 7.4 文档门禁
 
 | 测试 | 管什么 |
 |---|---|
-| `test/docs-links.test.js` | 每个 `.md` 的每个相对链接都必须存在 |
-| `test/docs-consistency.test.js` | 钉住的文档（`DESIGN` / `design/` / `history/` / `SIM` / `META` / `DATA` / 根 `README` / `DEPLOY` / `PLAYING`）的措辞与代码一致 |
-| `test/docs-paths.test.js` | 8 个入口文档里的路径（`ARCHITECTURE` / `CONTRIBUTING` / `QUERY-INDEX` / `PROJECT-STATE` / `TESTING` / `DEVELOPER` / `AI-AGENT` / `MODULE-INDEX`） |
-| `test/docs-mojibake.test.js` | 每个 `.md` 的编码 |
-| `test/docs-facts.test.js` | 命令 / 工具路径 / 版本一致 / 无孤儿 / `test/fast.list` / front-matter 与 `INDEX.md` 同步 / `TEST-INVENTORY.md` 与代码同步 |
+| `test/docs/docs-links.test.js` | 每个 `.md` 的每个相对链接都必须存在 |
+| `test/docs/docs-consistency.test.js` | 钉住的文档（`DESIGN` / `design/` / `history/` / `SIM` / `META` / `DATA` / 根 `README` / `DEPLOY` / `PLAYING`）的措辞与代码一致 |
+| `test/docs/docs-paths.test.js` | 8 个入口文档里的路径（`ARCHITECTURE` / `CONTRIBUTING` / `QUERY-INDEX` / `PROJECT-STATE` / `TESTING` / `DEVELOPER` / `AI-AGENT` / `MODULE-INDEX`） |
+| `test/docs/docs-mojibake.test.js` | 每个 `.md` 的编码 |
+| `test/docs/docs-facts.test.js` | 命令 / 工具路径 / 版本一致 / 无孤儿 / `test/fast.list` / front-matter 与 `INDEX.md` 同步 / `TEST-INVENTORY.md` 与代码同步 |
 
 ```bash
-node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-paths.test.js test/docs-mojibake.test.js
+node --test test/docs/docs-links.test.js test/docs/docs-consistency.test.js test/docs/docs-paths.test.js test/docs/docs-mojibake.test.js
 ```
 
 不要用 PowerShell 的 `Set-Content -Encoding utf8` 写中文 JSON / Markdown：它会加 BOM 或改变编码；用 UTF-8 无 BOM 写入。
