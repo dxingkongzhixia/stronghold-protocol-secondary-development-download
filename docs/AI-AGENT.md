@@ -159,7 +159,7 @@ node --test test/docs/docs-links.test.js test/docs/docs-consistency.test.js test
 - 平台层：`server/lobby.js`、`server/match/`、`server/admin.js`。
 - 决策记录在 [`MATCHMAKING.md`](MATCHMAKING.md)（§0–§50），改动前先搜有没有既有决策。
 - 前端：`public/js/screens/`、`public/js/ui/`。
-- 必跑：`test/server/lobby.test.js`、`test/match/**`、`test/server/admin.test.js`，以及受影响的 UI 测试。
+- 必跑：`test/server/lobby/`、`test/match/**`、`test/server/admin.test.js`，以及受影响的 UI 测试。
 
 ### 5.4 改 UI / 渲染
 

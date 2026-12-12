@@ -286,7 +286,6 @@
   "test/server/lobby-room-destroy.test.js": 894,
   "test/server/lobby-skins.test.js": 196,
   "test/server/lobby-versions.test.js": 1154,
-  "test/server/lobby.test.js": 35132,
   "test/tools/local-extract-fx.test.js": 22619,
   "test/tools/local-extract-operators.test.js": 2698,
   "test/tools/local-extract-scenes.test.js": 1024,
@@ -929,6 +928,14 @@
   "test/versions/versions-treasure.test.js": 2,
   "test/versions/versions.test.js": 406,
   "test/tools/windows-bundle.test.js": 33,
-  "test/server/ws-compression.test.js": 539
+  "test/server/ws-compression.test.js": 539,
+  "test/server/lobby/static-http.test.js": 4392,
+  "test/server/lobby/websocket.test.js": 4392,
+  "test/server/lobby/timers.test.js": 4392,
+  "test/server/lobby/solo.test.js": 4392,
+  "test/server/lobby/replay.test.js": 4392,
+  "test/server/lobby/limits.test.js": 4392,
+  "test/server/lobby/heartbeat.test.js": 4392,
+  "test/server/lobby/units.test.js": 4392
  }
 }

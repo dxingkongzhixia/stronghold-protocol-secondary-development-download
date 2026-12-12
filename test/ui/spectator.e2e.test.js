@@ -4,7 +4,7 @@
 // no ready toggle, no emote wheel and reads 观战中 (never "你已被淘汰"), is shown the first player's board in 休整期 by
 // itself and the first field in battle, never holds an m.private, sends nothing but g.watch (plus its own room.spectate /
 // room.loadout), gets its seat back after a reload, and 离开观战 returns it to the lobby.
-// Server side: test/server/lobby.test.js, test/match/spectator.test.js, test/match/lobby-integration.test.js.
+// Server side: test/server/lobby/, test/match/spectator.test.js, test/match/lobby-integration.test.js.
 //
 //   SP_E2E=1 node --test test/ui/spectator.e2e.test.js
 //

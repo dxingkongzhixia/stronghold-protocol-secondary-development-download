@@ -123,7 +123,7 @@ SIM_E2E=1       # 模拟器端到端
 
 - 入口：`server/index.js`、`server/lobby.js`、`server/match/`。
 - 先搜 [`MATCHMAKING.md`](MATCHMAKING.md) 是否已有决策记录（§0–§50）。
-- 测试：`test/server/lobby.test.js`、`test/match/**`、`test/server/admin.test.js`。
+- 测试：`test/server/lobby/`、`test/match/**`、`test/server/admin.test.js`。
 - 协议改动：`shared/protocol.js` + `test/ui/protocol-boot.test.js` / 相关 match 测试。
 
 ### 5.2 战斗 / 技能 / 数值

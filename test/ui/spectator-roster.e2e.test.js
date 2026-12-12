@@ -8,7 +8,7 @@
 // every row: room.removeSpectator). Asserted: no capsule without spectators (and none in the default mock), the count and
 // the rows, the ✕ only for the host, the request the ✕ sends, the roster and the count following the room.state that
 // comes back, the capsule gone with the last seat, and the roster closing with Esc / 关闭. No console error. The server side
-// (the seat freed at any time, room.closed {kicked}, no frame after it) is test/server/lobby.test.js and test/match/lobby-integration.test.js.
+// (the seat freed at any time, room.closed {kicked}, no frame after it) is test/server/lobby/ and test/match/lobby-integration.test.js.
 
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
