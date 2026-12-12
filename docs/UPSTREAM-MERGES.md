@@ -52,10 +52,16 @@ Conventions used below:
 - 9. 0.2.5 official battlefield scenes on the 3D board (2026-10-12)
 - 10. 0.2.5 — the 驭械术师 funnel/drone hit fixes (upstream `e0f37718` / `a451ddcf`, ported) (2026-10-12)
 - 11. v0.2.6 — the **whole-branch** merge (2026-10-14)
-- 12. How to add the next batch to this log
-- 12.1 v0.3.0 分批并入计划（2026-10-16 起，进行中）
+- 12. v0.3.0 分批并入计划
 - 官方特效：待修清单（2026-10-16 夜，owner 报障 → 交下一会话）
 - 13. v0.3.0 / v0.3.1 续并准备（2026-10-17）
+- 14. 0.3.2 战斗修正批 A（2026-10-27）
+- 15. 魔王的「微尘」光环（#576，2026-10-27）
+- 16. dev 2026-11-04 A 批：缇缇封护 / 起手朝向 / 同 id 道具 / 移动清损伤（2026-11-04）
+- 17. dev 2026-11-04 B 批：终局卖备战席换伤害道具（上游 B4 `bfd2a9209`，2026-11-04）
+- 18. 上游新干员的设计借鉴（2026-11-04，自研实现）
+- 19. 2026-11-23 — round 84 移植评估与分批计划（owner 决策：按功能对齐）
+- 附录：How to add the next batch to this log
 
 ## 0. 永不合并 — the never-merge list
 
@@ -196,7 +202,20 @@ mainline ships neither (its statistics page is the local, browser-only PR #323).
 | §1 · §2 · §3 | [part-01-s1-s3.md](upstream-merges/part-01-s1-s3.md) |
 | §4 · §5 · §6 | [part-02-s4-s6.md](upstream-merges/part-02-s4-s6.md) |
 | §7 · §8 · §9 | [part-03-s7-s9.md](upstream-merges/part-03-s7-s9.md) |
-| §10 · §11 · §12 | [part-04-s10-s12.md](upstream-merges/part-04-s10-s12.md) |
-| §12 · §14 · §15 | [part-05-s12-s15.md](upstream-merges/part-05-s12-s15.md) |
-| §13 · §19 · §16 | [part-06-s13-s16.md](upstream-merges/part-06-s13-s16.md) |
-| §17 · §18 | [part-07-s17-s18.md](upstream-merges/part-07-s17-s18.md) |
+| §10 · §11 | [part-04-s10-s11.md](upstream-merges/part-04-s10-s11.md) |
+| §12 · §13 · §14 · §15 | [part-05-s12-s15.md](upstream-merges/part-05-s12-s15.md) |
+| §16 · §17 · §18 · §19 | [part-06-s16-s19.md](upstream-merges/part-06-s16-s19.md) |
+
+## How to add the next batch to this log
+
+1. Fetch upstream; write the ordered commit list (`git log --oneline <base>..<head>`) to a scratch note (the
+   `_merge-attrib/all-fb7.txt` pattern).
+2. Triage each commit into an area; mark `OK` / `OKg` / `SKIP` and the skip reason (already-ours / our file
+   differs / doc-only / owner-excluded). Record it (`apply-log.txt` pattern).
+3. Cherry-pick the `OK` set onto `ours`, **preserving the author and subject**, adapting to the fork.
+4. Golden: attribute first, then regenerate in a dedicated commit (never hand-edit; never loosen a guard).
+5. Update this file (a new `## N.` section), [`docs/MATCHMAKING.md`](MATCHMAKING.md) for any non-obvious rule, and
+   [`CHANGELOG.md`](../CHANGELOG.md) for the release.
+6. Full `node --test` in the store, then publish with the one-way helper (`node tools/push-gitee.mjs`) and mirror
+   the working project. See [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) (b)/(c).
+---
