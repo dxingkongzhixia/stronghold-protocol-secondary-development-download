@@ -2759,7 +2759,7 @@
       "hooks": [1,25,6147,312,312,1179,1157,170,107,107,39,39,0,31537,66,57,105,0,1,107,0,0,22],
       "events": {"atk":385,"deploy":22,"die":107,"dmg":1157,"engage":6,"fx":1698,"heal":5,"rate":26,"skill":78,"spawn":120,"status":178},
       "fx": {"aoe":15,"blink":9,"chen3Wave":600,"dash":13,"dodge":22,"lightning":634,"phase":1,"pulse":20,"shield":170,"slash":214},
-      "snaps": "16f272d9 d97a8d72 cb6337ab 1cb4bd0d ee98d5d6 ea3cf997 3de96779 b8e0649b 71d4fc96 4ea29afd 29ee68fc 91b4180a f5fd1eb3 1a1ec1f7 7fa3716e 3a6d0a98 fd3205ab e7df109c ec18e9cf 904122ef 4abac6ff"
+      "snaps": "bbf55c1b 4fe0750d 3ea8ec12 5ac405e8 3b2e9b2f 980cb22d d6e0b2b8 d4e3e580 bd37f44c c844a802 ed96ef1a 49ffc4bf ea8c3822 7c0d2f59 894013dd d28d2fb0 74bc7075 b895f2c5 2cda5e27 26f16818 137fc36f"
     },
     "diy-066": {
       "about": "5_diy1_b=leizi2/S1/002_leizi2 5_diy2_b=leizi2/S2/002_leizi2 5_diy1_b=leizi2/S3/002_leizi2 6_diy1_a=leizi2/S1 6_diy2_a=leizi2/S2 6_diy1_a=leizi2/S3 6_diy2_b=leizi2/S1 6_diy1_b=leizi2/S2 6_diy2_b=leizi2/S3 6_diy1_b=leizi2/S1/002_leizi2 6_diy2_b=leizi2/S2/002_leizi2 6_diy1_b=leizi2/S3/002_leizi2",
@@ -2800,7 +2800,7 @@
       "hooks": [1,18,6103,295,295,3638,3638,0,99,110,84,80,0,47078,490,92,105,11,1,99,0,0,0],
       "events": {"atk":549,"deploy":16,"die":99,"dmg":3638,"engage":8,"fx":1906,"leak":11,"rate":146,"skill":164,"spawn":119,"status":558},
       "fx": {"aoe":63,"lightning":1776,"phase":1,"pulse":66},
-      "snaps": "12ec46d9 0c0ebfed 5c6bb693 0fcb6449 7337febf a68d644a 789f91fc 0e6e203d d9cf3824 f23bc40e b64d5efe e73c09ac 53b85ffe e9a9e4ea 75a7d9eb 554f015b 38ac1709 e8d00cd1 d99e4304 857b5f3f f24eac5f"
+      "snaps": "7310a5e6 0a8c68a4 a40ad675 ea8f55bb cfe430ae 9859b92b c124d2ad 9bc96afc e299ca9b d1b42911 d5b60c1f e8fbdd63 9ae9a279 784c8ea9 d6cbfbe7 f1b476f1 292bbe62 19ca0a18 91180f59 cabd05d3 e7b49c48"
     },
     "diy-067": {
       "about": "5_diy1_a=vvana/S1 5_diy2_a=vvana/S2 5_diy1_a=vvana/S3 5_diy2_b=vvana/S1 5_diy1_b=vvana/S2 5_diy2_b=vvana/S3 5_diy1_b=vvana/S1/002_vvana 5_diy2_b=vvana/S2/002_vvana 5_diy1_b=vvana/S3/002_vvana 5_diy2_b=vvana/S1/003_vvana 5_diy1_b=vvana/S2/003_vvana 5_diy2_b=vvana/S3/003_vvana",

@@ -448,6 +448,47 @@ describe('flying units hover FLY_HOVER above the ground, whatever their model', 
 // it before its FLY_HOVER. The official lift is one constant over the route (docs/research/12: Vector3(0, 0.35, 0) added
 // while flying), so an enemy flyer hovers from the road (z 0) whatever tile it crosses; its shadow lies on the tile top
 // under it. Ground enemies keep to the road as before, and an operator on high ground keeps standing on the block.
+// 巡空者 / 守望者 起飞: the official `height_offset` is 0.8 in the client's character space (character_table trait
+// blackboard for 予愿安洁莉娜; `attack@height_offset` on 云迹 / 蒂比's skills), so the model rides 0.8 / 0.27 ≈ 2.96
+// tiles up while UF.LIFTOFF is on — taller than an enemy flyer's flat 0.35 → FLY_HOVER. It is display-only: the tile,
+// block mode and targeting stay on the ground (PRTS 行动方式 "起飞后单位的行动方式依旧是地面").
+describe('a 起飞 operator lifts by the official height_offset and lands', () => {
+  const sample = (flags) => ({ x: 5, y: 12, hp: 100, maxHp: 1000, sp: 0, spMax: 0, flags, anim: 1, vx: 0 });
+
+  test('UF.LIFTOFF lifts by height_offset / 0.27 (0.8 → ~2.96 tiles), higher than FLY_HOVER; clearing it lands', async () => {
+    const { LIFTOFF_HOVER, FLY_HOVER, STANDARD_PREFAB_SCALE } = await import('../../public/js/render/units.js');
+    assert.ok(Math.abs(LIFTOFF_HOVER - 0.8 / STANDARD_PREFAB_SCALE) < 1e-9);
+    assert.ok(LIFTOFF_HOVER > FLY_HOVER + 1, `${LIFTOFF_HOVER.toFixed(2)} vs FLY_HOVER ${FLY_HOVER}`);
+    const v = view({ defId: 'char_1015_aglna2', liftoffHeight: 0.8 });
+    let t = 0;
+    for (let i = 0; i < 180; i++) { v.sync(sample(UF.LIFTOFF), t); v.update(1 / 60, cam(), t); t += 1 / 60; }
+    assert.ok(Math.abs(v.hover - LIFTOFF_HOVER) < 1e-3, `hover ${v.hover.toFixed(3)} → ${LIFTOFF_HOVER.toFixed(3)}`);
+    const body = cam().project(5, 12, v.hover).y;
+    assert.ok(Math.abs(v.screen.y - body) < 1e-6, 'the body (and its bar) rides the lift');
+    for (let i = 0; i < 120; i++) { v.sync(sample(0), t); v.update(1 / 60, cam(), t); t += 1 / 60; }
+    assert.equal(v.hover, 0, 'landing returns the feet to the tile');
+  });
+});
+
+// 予愿安洁莉娜 S2: the official note says the MODEL moves forward while the tile and its centre do not. The sim emits
+// a display-only `glide` fx and the view offsets the drawn body / HUD; the tile, shadow, range and block point stay.
+describe('S2 glide moves the drawn model forward without moving the tile', () => {
+  const sample = (flags) => ({ x: 5, y: 12, hp: 100, maxHp: 1000, sp: 0, spMax: 0, flags, anim: 1, vx: 0 });
+  test('glideTo(4, 0) moves the body 4 tiles and clearing UF.SKILL eases it back', async () => {
+    const v = view({ defId: 'char_1015_aglna2', skillIndex: 1 });
+    let t = 0;
+    for (let i = 0; i < 30; i++) { v.sync(sample(UF.SKILL), t); v.update(1 / 60, cam(), t); t += 1 / 60; }
+    v.glideTo(4, 0, 0.5);
+    for (let i = 0; i < 90; i++) { v.sync(sample(UF.SKILL), t); v.update(1 / 60, cam(), t); t += 1 / 60; }
+    assert.ok(v.glideX > 3.9, `body offset ${v.glideX.toFixed(3)} tiles`);
+    assert.equal(v.x, 5, 'the tile (centre) never moves');
+    assert.ok(Math.abs(v.screen.x - cam().project(9, 12, 0).x) < 1e-6, 'the drawn body is 4 tiles forward');
+    for (let i = 0; i < 90; i++) { v.sync(sample(0), t); v.update(1 / 60, cam(), t); t += 1 / 60; }
+    assert.ok(v.glideX < 0.01, 'the body eases back when the skill ends');
+    assert.ok(Math.abs(v.screen.x - cam().project(5, 12, 0).x) < 1e-6, 'back on the tile');
+  });
+});
+
 describe('an enemy flyer crossing a raised tile keeps its height (GitHub #277)', () => {
   const RAISED = { row: 12, col: 6, h: 0.42 };   // one high-ground block ('h', TILE_H.wall) on the flyer's row
   const heightAt = (r, c) => (r === RAISED.row && c === RAISED.col ? RAISED.h : 0);

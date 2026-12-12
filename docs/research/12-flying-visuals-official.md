@@ -346,3 +346,21 @@ explains every other per-model difference (§3.1): **the code never repositions 
   (render/projection.js) drives the Pixi units over both the 2D atlas board and the three.js board, so both boards show
   the same lift.
 - The sim is untouched (fly height is drawing only), so no golden result moves. A hard refresh applies the client change.
+
+## 4. 起飞 (巡空者 / 守望者): the official `height_offset` is 0.8 [DATA]
+
+The client's 起飞 is a different state from `motion: FLY`, and its height comes from the skill / trait blackboard rather
+than the `CharacterAnimator` fly constant:
+
+- **`[DATA]`** `character_table.json` gives 予愿安洁莉娜 (`char_1015_aglna2`) a trait candidate blackboard
+  `{ "key": "height_offset", "value": 0.8 }`; `skill_table.json` gives 云迹 (`skchr_ctrail_1` / `_2`) and 蒂比
+  (`skchr_tippi_1` / `_2`) the key `attack@height_offset` = **0.8**. All three skywalkers therefore use one value.
+- **Conversion**: 0.8 is in the same character space as the flyer constant, so the tile lift is `0.8 / 0.27 ≈ 2.96`
+  tiles — deliberately higher than a flyer's `0.35 / 0.27 ≈ 1.3`. This matches the on-screen impression that a
+  skywalker flies above the lane, not just above its tile.
+- **Implementation** (2026-12-13): `server/sim/snapshot.js` sends `UnitInfo.liftoffHeight` from `def.traitBb` /
+  `def.raw.trait.bb` / the selected skill's `attack@height_offset`, and sets `UF.LIFTOFF` while the sim's `liftoff`
+  flag is on. `render/units.js` turns it into `height_offset / STANDARD_PREFAB_SCALE` and eases the model up while the
+  bit is set, down when it clears. The tile, block mode (0.8944 air radius only while airborne), targeting and the
+  golden battle state stay on the ground; only the drawing moves. Tests: `test/content/aglna2.test.js` (snapshot) and
+  `test/render/unitview.test.js` (`describe('a 起飞 operator lifts by the official height_offset and lands')`).

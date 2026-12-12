@@ -222,6 +222,18 @@ const RAISED_Z = 0.12;
  */
 export const FLY_HOVER = 1.3;
 /**
+ * The standard battle-prefab scale of the client's character space (research 12): a `height_offset` read from the
+ * official skill / trait blackboard becomes `height_offset / 0.27` tiles.
+ */
+export const STANDARD_PREFAB_SCALE = 0.27;
+/**
+ * 起飞 (巡空者 / 守望者) lifts the model by the official `height_offset` from the unit's skill / trait blackboard
+ * (0.8 for 云迹 / 蒂比 / 予愿安洁莉娜; character space, so 0.8 / 0.27 ≈ 2.96 tiles). This is taller than an enemy
+ * flyer's flat CharacterAnimator constant (0.35 → FLY_HOVER) and is display-only: the unit's tile, blocking and
+ * targeting stay on the ground (PRTS 行动方式 "起飞后单位的行动方式依旧是地面").
+ */
+export const LIFTOFF_HOVER = 0.8 / STANDARD_PREFAB_SCALE;
+/**
  * A push / pull slide (推拉, PR #380 by @xcdoge). The sim displaces at once — server/sim/battle/displacement.js walks its
  * 0.1-tile steps inside one call — and then holds the enemy in its 失衡 (UNBALANCE) state (PR #392's idea): a push for the
  * 位移时间 of its 受力等级 (PRTS 游戏数据基础 推力-位移近似对应表: 0.2 … 35/30 game s), a pull for its force window (推与拉:
@@ -546,6 +558,10 @@ export class UnitView {
     /** @type {number|null} */
     this.shadowZTarget = null;
     this.flying = info.motion === 'FLY';
+    // 起飞 (巡空者 / 守望者): the snapshot's UF.LIFTOFF decides when; UnitInfo.liftoffHeight is the official
+    // character-space offset (0.8 → LIFTOFF_HOVER tiles), a def without a height stays grounded (never guess another model)
+    this.liftoff = false;
+    this.liftoffHover = Number(info.liftoffHeight) > 0 ? Number(info.liftoffHeight) / STANDARD_PREFAB_SCALE : 0;
     this.hover = 0;               // flying: body height above the road / the ground under it
     this.dir = this.isEnemy ? null : unitDir(info);
     // whether the direction is known (UnitInfo / piece `dir`), not just the legacy ±1: battle and scouting views show
@@ -592,6 +608,11 @@ export class UnitView {
     this.flash = 0;
     this.bob = Math.random() * Math.PI * 2;
     this.hovered = false; this.dimmed = false; this.lift = 0;
+    // 予愿安洁莉娜 S2's model-only glide (PRTS 备注: the model moves forward, the tile / centre do not). World-space
+    // offset added to the drawn body only; the shadow, range, block point and projectiles stay on (x, y).
+    this.glideX = 0; this.glideY = 0;
+    this.glideSX = 0; this.glideSY = 0; this.glideTX = 0; this.glideTY = 0;
+    this.glideT = 1; this.glideDur = 0.6;
     this.lastAtk = -1;
     this._seededAtk = false;   // the first attack's clock starts at deployment (no real 'atk' yet)
     this._channelKey = null;
@@ -1103,6 +1124,7 @@ export class UnitView {
     this.elFill = this.el ? s.elFill || 0 : 0; this.elUntil = this.el ? s.elUntil || 0 : 0; this.elDur = this.el ? s.elDur || 0 : 0;
     this.followSample(s, t);
     this.flying = !!(s.flags & UF.FLYING) || this.info.motion === 'FLY';
+    this.liftoff = !!(s.flags & UF.LIFTOFF);
     // enemies keep to the road plane: ground enemies only ever walk low tiles (a rounding step onto a block edge must not
     // pop them up), and a flyer hovers FLY_HOVER above the road whatever tile it crosses — the official lift is one
     // constant over the route (docs/research/12), so a block under it is no step (GitHub #277: a flyer passing over one
@@ -1186,6 +1208,20 @@ export class UnitView {
   }
 
   setWorld(x, y, z = 0) { this.x = x; this.y = y; this.z = z; }
+
+  /**
+   * 予愿安洁莉娜 S2's glide: offset the drawn model by (dx, dy) world tiles over `dur` game seconds, without changing
+   * the view's tile (x, y). Held while the skill runs, eased back when it ends (`update`). Only the body and its HUD
+   * move; the shadow, range highlight, block point and effects stay on the tile.
+   */
+  glideTo(dx, dy, dur) {
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+    this.glideSX = this.glideX; this.glideSY = this.glideY;
+    this.glideTX = dx; this.glideTY = dy;
+    const rate = this.ctx.animRate?.() || 1;
+    this.glideDur = Math.max(0.05, (Number(dur) > 0 ? Number(dur) : 0.7) / rate);
+    this.glideT = 0;
+  }
 
   /**
    * The sampled position: the view's — unless a push / pull slide owns it (slideTo), which only anchors where it eases
@@ -2190,9 +2226,23 @@ export class UnitView {
     }
     // a flyer keeps its lift through the Die clip and drops only as it fades out: the client removes the fly offset in
     // CharacterAnimator.OnFinish, when the finish state ends; a knocked-down flyer lies on the ground
-    const hoverTo = this.flying && (this.alive || (this.dying > DIE_FADE_TAIL && !this.down)) ? FLY_HOVER : 0;
+    const lifted = this.flying || this.liftoff;
+    const hoverTo = lifted && (this.alive || (this.dying > DIE_FADE_TAIL && !this.down))
+      ? (this.flying ? FLY_HOVER : this.liftoffHover) : 0;
     if (this.hover !== hoverTo) this.hover = Math.abs(hoverTo - this.hover) < 1e-3 ? hoverTo : this.hover + (hoverTo - this.hover) * Math.min(1, dt * 6);
-    const p = cam.project(this.x, this.y, this.z + this.hover + this.lift, this.screen);
+    // S2's model-only glide: hold the offset while the skill runs, ease back afterwards. The tile (x, y) never moves.
+    if (!(this.flags & UF.SKILL) && (this.glideTX !== 0 || this.glideTY !== 0)) {
+      this.glideSX = this.glideX; this.glideSY = this.glideY;
+      this.glideTX = 0; this.glideTY = 0; this.glideT = 0;
+    }
+    if (this.glideT < 1 && (this.glideX !== this.glideTX || this.glideY !== this.glideTY)) {
+      this.glideT = Math.min(1, this.glideT + dt / Math.max(0.01, this.glideDur));
+      const k = this.glideT * this.glideT * (3 - 2 * this.glideT);
+      this.glideX = this.glideSX + (this.glideTX - this.glideSX) * k;
+      this.glideY = this.glideSY + (this.glideTY - this.glideSY) * k;
+      if (this.glideT >= 1) { this.glideX = this.glideTX; this.glideY = this.glideTY; }
+    }
+    const p = cam.project(this.x + this.glideX, this.y + this.glideY, this.z + this.hover + this.lift, this.screen);
     this.placed = true;
     const s = p.s;
     // fades

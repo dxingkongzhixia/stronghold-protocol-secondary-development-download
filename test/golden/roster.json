@@ -243,7 +243,7 @@
       "hooks": [1,20,3300,442,442,1530,1555,1490,28,49,18,18,0,11082,35,35,36,21,1,29,0,3,0],
       "events": {"atk":529,"bounty":1,"deploy":17,"die":28,"dmg":1477,"engage":11,"fx":73,"heal":101,"leak":21,"rate":106,"skill":36,"spawn":52,"status":176},
       "fx": {"aoe":4,"burst":3,"camouflage":2,"counter":2,"dodge":3,"dollEnd":1,"drone":47,"explode":1,"liberate":1,"overload":1,"phase":1,"shield":2,"shieldBreak":1,"substitute":1,"summon":1,"takeoff":1,"telegraph":1},
-      "snaps": "0780689d 3cac4dcf f68b04a1 5e2b53d6 d2ae14ab 2ae54326 c0dbc501 6e9c7bad 996bccd1 98949633 c5bbf786"
+      "snaps": "0780689d 6bb11051 666c9f02 5dadaba6 c30eeefb 6a133296 c069d4f1 21d5fb1d 7fa000c1 e2c540c3 a7065ff6"
     },
     "roster-005": {
       "about": "pass 0 band 3: chess_char_2_07_b chess_char_2_08_b chess_char_2_09_b chess_char_2_11_b chess_char_2_12_b chess_char_2_19_a chess_char_2_01_b chess_char_2_02_b chess_char_2_04_b chess_char_2_05_b chess_char_2_06_b chess_char_2_10_b token_10000_silent_healrb",
@@ -372,7 +372,7 @@
       "hooks": [1,29,4200,407,407,749,736,1450,75,92,23,23,0,20818,66,38,78,2,1,75,1,0,5],
       "events": {"atk":421,"bounty":5,"cast":2,"deploy":29,"die":90,"dmg":736,"engage":8,"fx":87,"heal":14,"layer":1,"leak":2,"rate":9,"skill":48,"spawn":107,"status":55},
       "fx": {"aoe":2,"appear":2,"buff":1,"coin":20,"disappear":2,"dodge":10,"explode":17,"garrison":1,"official":1,"phase":2,"shieldBreak":2,"summon":17,"takeoff":3,"zone":7},
-      "snaps": "dd42bdce 8405eea3 9c1c2e26 3d40e161 a91cda35 15ac9c80 be06eecd d6442a08 2b13f2bc 78af1a38 4a5687fa 505a8461 67253df4 0cf1227b"
+      "snaps": "dd42bdce 2f8ae61b 9b2c9151 688ad8e6 7de8ad75 1ae601dd d810df66 97cb2ff4 740ecad0 89d78b74 b59b3446 afce306d 5cdad288 08d0be0f"
     },
     "roster-007": {
       "about": "pass 0 band 3: chess_char_3_12_a chess_char_3_16_a chess_char_3_18_a chess_char_3_08_a chess_char_3_09_a chess_char_3_10_a chess_char_3_11_a chess_char_3_13_a chess_char_3_14_a chess_char_3_17_a chess_char_3_19_a chess_char_3_20_a token_10028_vigil_wolf",
@@ -1510,7 +1510,7 @@
       "hooks": [1,17,3300,371,371,733,825,2397,36,36,23,21,0,10926,54,43,36,0,1,36,0,1,0],
       "events": {"atk":540,"bounty":3,"deploy":14,"die":36,"dmg":752,"engage":8,"fx":34,"heal":87,"rate":22,"skill":44,"spawn":51,"status":149},
       "fx": {"beam":23,"buff":3,"burst":1,"explode":1,"summon":1,"takeoff":1,"telegraph":4},
-      "snaps": "f238931a cf9324d0 a47d2015 9141532e d4c17f71 578a1b35 a98f05ad 4cd92c56 ac91cba8 c26ab35c f789e1a6"
+      "snaps": "f238931a cf9324d0 a47d2015 9141532e d4c17f71 578a1b35 a98f05ad 4cd92c56 ac91cba8 320e52c5 e1382462"
     },
     "roster-024": {
       "about": "pass 1 band 3: chess_char_2_07_b chess_char_2_08_b chess_char_2_09_b chess_char_2_11_b chess_char_2_12_b chess_char_2_19_a chess_char_2_01_b chess_char_2_02_b chess_char_2_04_b chess_char_2_05_b chess_char_2_06_b chess_char_2_10_b",
@@ -1618,7 +1618,7 @@
       "hooks": [1,15,4200,873,873,1342,1346,6235,65,65,137,135,0,8854,561,99,66,0,1,122,0,0,0],
       "events": {"atk":923,"bounty":3,"deploy":12,"die":65,"dmg":1346,"engage":8,"fx":173,"heal":176,"rate":47,"skill":274,"spawn":81,"status":233},
       "fx": {"buff":1,"coin":2,"ember":57,"sp":93,"summon":1,"takeoff":1,"zone":18},
-      "snaps": "260c43d2 20b3948c 955cd21d 935713f9 e6113ae4 8ad2dbcf 6b8f7826 0bfdb00e 6aaeac2f 25bf731c 709016f1 b762ac52 94fa8532 005dad7e"
+      "snaps": "260c43d2 20b3948c 955cd21d ab2f031b 58af8a76 58dbe55a 91ab62c6 81994fae 9475414f 2a110c3c c21f2b91 487d44f2 6ccb6ed2 fb93d71e"
     },
     "roster-026": {
       "about": "pass 1 band 3: chess_char_3_12_a chess_char_3_16_a chess_char_3_18_a chess_char_3_08_a chess_char_3_09_a chess_char_3_10_a chess_char_3_11_a chess_char_3_13_a chess_char_3_14_a chess_char_3_17_a chess_char_3_19_a chess_char_3_20_a token_10028_vigil_wolf",

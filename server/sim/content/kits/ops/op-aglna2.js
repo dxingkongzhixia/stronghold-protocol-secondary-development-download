@@ -35,8 +35,11 @@
 //   while a sweep released from her tile along her direction (备注 "宽3.0×厚1.3、飞行速度6.0的弹道…终点位于前方至多4.0格"; it
 //   goes through walls) hits each selectable enemy once: an air unit 缚地 buff_duration_ground_bound s, any other 浮空
 //   buff_duration_levitate s (aglna2_s_2[enemy]: CheckMotionMode FLY; halved on weight > 3 by both terms). The 22 s,
-//   ATK +atk and the attack interval change (a flat base_attack_time s) run from the cast (the client's
-//   `_buffsWhenStartChant` carries them); range 3-10, attacks turn arts and hit attack@max_target targets. `mass_level`
+//   ATK +atk and the attack interval change (a flat base_attack_time s) are applied from the cast (the client's
+//   `_buffsWhenStartChant` carries them), but she is disarmed through the 2.5 s chant; the spec's duration is chant +
+//   22 s, so the post-chant attack window is the official 22 s. The glide also emits a display-only `glide` fx:
+//   the model moves 4 tiles forward, the tile/centre do not. Range 3-10, attacks turn arts and hit attack@max_target
+//   targets. `mass_level`
 //   (10) has no text and no node uses it here [unused — open question].
 // - S3 酸橙的心事 (MANUAL, 30 / 31 bullets, data ACTIVE_RANGE on its 3-9): she takes off; ATK +atk; 对空庇护
 //   (damage_resistance: physical / arts damage whose source is an air unit ×(1 − ratio) — aglna2_s_3[damage_reduce]);
@@ -126,6 +129,9 @@ function glide(battle, unit, lev, gb) {
     }
     return lead >= GLIDE_DIST;
   };
+  // PRTS 备注: during the glide the MODEL moves forward — the tile and its centre do not. A display-only event tells
+  // the renderer to offset the drawn body; the sweep, range, blocking and target position all stay on (x0, y0).
+  battle.fx('glide', { x: x0, y: y0, id: unit.id, dx: fc * GLIDE_DIST, dy: fr * GLIDE_DIST, t: GLIDE_DIST / GLIDE_SPEED });
   battle.fx('dash', { x: x0, y: y0, id: unit.id, tx: x0 + fc * GLIDE_DIST, ty: y0 + fr * GLIDE_DIST, t: GLIDE_DIST / GLIDE_SPEED });
   if (sweep()) return;
   battle.every(TICK, (b, sched) => { if (sweep()) sched.cancel(); });
@@ -216,14 +222,21 @@ export default {
         },
         [S2]: {
           kind: 'duration',
+          // PRTS 备注: the 2.5 s chant is NOT skill time; the 22 s starts when the glide begins. Keep the total window
+          // at chant + 22 s, so the post-chant attack time is the official 22 s (the bar shows the whole 24.5 s).
+          duration: num(r2?.duration, 22) + Math.max(0, num(b2.chant_duration)),
           mods: { atkPct: num(b2.atk), batPct: batMod(b2.base_attack_time, chess) }, flags: LIFTOFF,
           targeting: { rangeGrid: r2?.rangeGrid ?? null, maxTargets: Math.max(1, Math.floor(num(b2['attack@max_target'], 1))) },
           attack: { dmgType: 'arts' },
           onStart({ battle, unit }) {
             takeOff(battle, unit);
             const chant = num(b2.chant_duration);
-            if (chant > 0) battle.addBuff(unit, { key: CHANT_KEY, duration: chant, flags: { disarm: true, invulnerable: true }, tags: ['skill'] });
-            glide(battle, unit, num(b2.buff_duration_levitate), num(b2.buff_duration_ground_bound));
+            const sweep = () => { if (skillOn(unit, S2) && up(unit)) glide(battle, unit, num(b2.buff_duration_levitate), num(b2.buff_duration_ground_bound)); };
+            if (chant > 0) {
+              // PRTS 备注: the 2.5 s chant is 0 block (不是技能期间) — she must not hold a flyer before the glide starts.
+              battle.addBuff(unit, { key: CHANT_KEY, duration: chant, flags: { disarm: true, invulnerable: true, noBlock: true }, tags: ['skill'] });
+              battle.after(chant, sweep, { owner: unit });
+            } else sweep();
           },
           onEnd({ battle, unit }) { battle.removeBuff(unit, CHANT_KEY); land(battle, unit); },
         },
@@ -237,11 +250,14 @@ export default {
           attack: { atkScale: num(b3['attack@atk_scale'], 1) },
           onStart({ battle, unit, skill }) {
             takeOff(battle, unit);
+            // the client's aglna2_s_3[mode] buff drives the side-wing loops (FX_BUFF_KEYS / render/vfx/skills.js)
+            battle.addBuff(unit, { key: 'aglna2:s3' });
             st = { r0: unit.tileR, c0: unit.tileC, dir0: unit.dir, act: skill.activations, flight: null, marker: null };
             s3Targeting.rangeGrid = g39x4;
           },
           onEnd({ battle, unit, reason }) {
             if (st) st.flight = null;
+            battle.removeBuff(unit, 'aglna2:s3');
             battle.removeBuff(unit, MOVE_KEY);
             dropMarker(battle);
             // back to her deployment tile by a 【移动】 (备注 "技能结束时若位于初始位置则降落；否则执行一次以初始位置为目标的返回移动")

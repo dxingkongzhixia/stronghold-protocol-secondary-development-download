@@ -3,7 +3,7 @@
 // b.snap  = { fieldId, t, units: [[id, x, y, hp, maxHp, sp, spMax, flags, anim]], dp, killed, total, resolved }
 //   (hp of a countdown summon — unit.countdown, content/tokens.js startCountdown — is maxHp × the share of its life left)
 // UnitInfo = { id, kind, side, ownerId, defId, name, tier, golden, spine, avatar, x, y, facing, dir, maxHp, motion?, boss?, uid?,
-//   form?, skillIndex?, ammoSkill?, moduleId?, items?, standInFor?, diy? }  (ammoSkill = an ally whose skill is an ammo
+//   form?, skillIndex?, ammoSkill?, moduleId?, items?, standInFor?, diy?, liftoffHeight? }  (ammoSkill = an ally whose skill is an ammo
 //   magazine: the HP bar shows its rounds as cells, b.snap `ammo`; standInFor = the replaced operator's charId of a 补位
 //   stand-in; diy = a 自选 piece's pick { charId, skillIndex, uniEquipId } — defId is its slot, spine / avatar the operator's;
 //   form = the unit's current model form — an enemy's, content/enemies/helpers.js setForm:
@@ -11,6 +11,7 @@
 //   after the change, a field opened mid-battle, draws it: render/units.js FORMS)
 //   dir = 'UP'|'RIGHT'|'DOWN'|'LEFT' (allies: the deploy direction, sim/dir.js); facing = its horizontal sign (±1).
 //   items = an ally operator's equipped item ids (absent without any).
+//   liftoffHeight = the official 起飞 height_offset in character space (0.8 for 巡空者; render/units.js turns it into tiles).
 // flags bits & anim codes come from shared/constants.js (UF / ANIM); an enemy's stealth bit = its 隐匿 is on (not while it
 // is blocked or revealed, nor in the seconds after a block before it hides again — targeting.js enemyStealthed), an
 // ally's = 隐匿 / 迷彩 whatever it blocks.
@@ -24,6 +25,20 @@ const FX_BUFF_PREFIX = Object.freeze(FX_BUFF_KEYS.filter((k) => k.endsWith(':'))
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const r1 = (v) => Math.round(v * 10) / 10;
+
+/**
+ * The official `height_offset` of a 起飞 unit, in the client's character space (0.8 for 巡空者; a flyer's
+ * CharacterAnimator constant is 0.35 instead, already render/units.js FLY_HOVER). Sources: character_table trait
+ * blackboard (予愿安洁莉娜) or the selected skill's `attack@height_offset` (云迹 / 蒂比). `undefined` without one.
+ */
+function liftoffHeightOf(u) {
+  if (u.side !== 'ally') return undefined;
+  const d = u.def || {};
+  const anySkill = (d.skills || []).map((s) => s?.bb?.['attack@height_offset']).find((v) => Number(v) > 0);
+  const raw = Number(d.traitBb?.height_offset ?? d.raw?.trait?.bb?.height_offset
+    ?? d.skill?.bb?.['attack@height_offset'] ?? d.skill?.bb?.height_offset ?? anySkill);
+  return Number.isFinite(raw) && raw > 0 ? raw : undefined;
+}
 
 /** Static per-unit info sent on spawn / in m.field. */
 export function unitInfo(u) {
@@ -54,6 +69,9 @@ export function unitInfo(u) {
     // Display only; the first change after this spawn arrives as a ['rate', …] event.
     atkInterval: Number(u.s.interval) > 0 ? Math.round(Number(u.s.interval) * 1000) / 1000 : undefined,
     motion: u.motion === 'FLY' ? 'FLY' : undefined,
+    // 巡空者 / any 起飞 unit: the official `height_offset` (character space, normally 0.8 for 起飞; an enemy FLY
+    // uses CharacterAnimator's flat 0.35 instead). The renderer turns it into tiles (0.8 / 0.27). Display only.
+    liftoffHeight: liftoffHeightOf(u),
     boss: u.isBoss ? true : undefined,
     // the unit's current model form (an enemy's content/enemies/helpers.js setForm, a 傀儡师's 替身 — render/units.js FORMS): a
     // view built mid-battle (fieldMeta — a watched teammate's field, 联防 observers, a reconnect) starts on that clip set
@@ -102,6 +120,9 @@ export function flagsOf(u) {
   if (f.cold) bits |= UF.COLD;
   if (f.sleep) bits |= UF.SLEEP;
   if (u.motion === 'FLY') bits |= UF.FLYING;
+  // 起飞 (an ally's skywalker / watchman flight): the renderer lifts the model by UnitInfo.liftoffHeight; the unit's
+  // 行动方式 stays ground (PRTS 行动方式), so this is separate from FLYING.
+  if (u.side === 'ally' && f.liftoff) bits |= UF.LIFTOFF;
   return bits;
 }
 

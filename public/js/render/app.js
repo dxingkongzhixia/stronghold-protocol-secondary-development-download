@@ -2032,6 +2032,14 @@ export async function createFieldView(host, options = {}) {
             ...(Number(d.dur) > 0 ? { dur: Number(d.dur) } : {}), keepFacing: d.keepFacing === true,
           });
         }
+        // 予愿安洁莉娜 S2: the model glides forward while the tile / centre stay put (PRTS 备注). Only the drawn body
+        // and its HUD move; the sim's range, blocking, projectiles and target position stay on the tile.
+        if (e[1] === 'glide') {
+          const d = e[4] && typeof e[4] === 'object' ? e[4] : null;
+          const v = d && d.id != null ? views.get(d.id) : null;
+          if (v && v.glideTo) v.glideTo(Number(d.dx) || 0, Number(d.dy) || 0, Number(d.t) || 0);
+          break;
+        }
         // an enemy's mode change — the `form` of a sim setForm fx (shared/protocol.js fxForm: 掠海漂移体 → 爬行模式, user
         // playtest #5 item 1; 转译基底's forms, a 逐火 ember and its revival, the leaders' 重生, 守墓石像 — user report after
         // 0.1.0) — switches the view's clip set (UnitView.setForm; a kind without a clip set of that skeleton changes

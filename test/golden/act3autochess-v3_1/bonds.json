@@ -45,7 +45,7 @@
       "hooks": [1,11,1440,141,141,247,248,5377,24,24,7,4,0,7790,226,17,24,0,1,24,0,0,0],
       "events": {"atk":241,"deploy":8,"die":24,"dmg":248,"engage":5,"fx":4,"heal":32,"skill":11,"spawn":35,"status":15},
       "fx": {"alchemy":1,"devour":1,"spirit":1,"takeoff":1},
-      "snaps": "50455185 f9e354b4 168204d0 c8de4541 6a37eea2"
+      "snaps": "50455185 f9e354b4 619cbca2 ccbf42ca d162e3d9"
     },
     "bond-arcaneShip-high": {
       "about": "奥术 high: tier 2 layers 999; chess_char_4_07_b chess_char_4_03_b chess_char_3_18_b chess_char_1_09_b chess_char_2_09_b chess_char_4_01_b chess_char_4_05_b chess_char_4_06_b token_10009_weedy_cannon",
@@ -1181,7 +1181,7 @@
       "hooks": [1,78,3342,323,323,766,1242,16,123,133,22,21,30,9546,36,42,66,1,1,123,21,0,1],
       "events": {"atk":372,"deploy":76,"die":132,"dmg":1242,"engage":65,"fx":123,"layer":21,"leak":1,"rate":102,"skill":43,"spawn":143,"status":73},
       "fx": {"aoe":9,"buffAudio":1,"displace":14,"dodge":1,"flame":2,"garrison":1,"pull":14,"riposte":1,"sp":4,"summon":31,"takeoff":1,"veenBounce":31,"veenVolley":11,"volley":2},
-      "snaps": "5495e73b 4667827d ef2b17eb 18859784 d69f2276 93145f7a 8b397b47 7cae7359 19ee5229 ed8da541 8adc3cb3 5694321d"
+      "snaps": "0f3b8606 0e2597e6 156ea826 9779887f cac51541 17586cf9 57c028ac 031ca75a ba02c42a d0c34112 4d4ddc94 093ea55e"
     },
     "bond-preciShip-low": {
       "about": "精准 low: tier 1 layers 1; chess_char_3_26_a chess_char_3_27_a chess_char_4_03_a chess_char_1_07_a chess_char_2_05_a chess_char_3_25_a chess_char_4_02_a chess_char_4_04_a",
@@ -1598,7 +1598,7 @@
       "hooks": [1,8,3300,293,293,270,286,1609,8,19,10,9,0,11007,163,6,18,11,1,8,2,0,0],
       "events": {"atk":372,"deploy":8,"die":8,"dmg":286,"engage":4,"fx":24,"heal":77,"layer":2,"leak":11,"rate":2,"skill":19,"spawn":26,"status":41},
       "fx": {"alchemy":2,"drone":18,"garrison":2,"takeoff":2},
-      "snaps": "3d3efa8f 3f7b9192 f325c5d0 29805f84 627543df 7306bb45 cd4e75a7 8789bead 8bd607a5 f4a2a989 a2cfd0b0"
+      "snaps": "3d3efa8f 3f7b9192 a67a71e7 1e4317b0 aee7c571 4369bdbf b51cc585 5dc87d87 7d7ed517 beaad984 26352eaf"
     },
     "bond-soloShip-high": {
       "about": "独行 high: tier 1 layers 999; chess_char_1_02_b chess_char_5_05_b chess_char_5_02_b chess_char_5_03_b chess_char_5_04_b chess_char_5_06_b chess_char_5_01_b chess_char_5_07_b",

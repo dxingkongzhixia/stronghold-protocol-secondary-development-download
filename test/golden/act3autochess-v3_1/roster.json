@@ -340,7 +340,7 @@
       "hooks": [1,14,3300,552,552,718,715,1021,49,49,18,15,0,19194,54,25,47,0,1,49,4,0,0],
       "events": {"atk":602,"bounty":7,"deploy":14,"die":49,"dmg":715,"engage":8,"fx":17,"heal":61,"layer":4,"rate":45,"skill":35,"spawn":61,"status":34},
       "fx": {"aoe":1,"explode":1,"garrison":2,"phase":1,"saltWard":1,"shieldBreak":1,"summon":3,"takeoff":2,"telegraph":2,"zone":3},
-      "snaps": "cfdd1687 8b32fc4f b42059a5 69897e88 3a520934 160d3870 38c002a0 fcfc3cdd fa46dae4 aea4a4db 7fe464f9"
+      "snaps": "cfdd1687 8b32fc4f b42059a5 e81434a2 e4ef87a9 06e80f33 67aa9286 22e9fc2f 125f3955 2178c78c eaf924ae"
     },
     "roster-006": {
       "about": "pass 0 band 3: chess_char_2_03_b chess_char_2_06_b chess_char_2_23_a chess_char_2_24_a chess_char_2_01_b chess_char_2_02_b chess_char_2_04_b chess_char_2_05_b chess_char_2_07_b chess_char_2_08_b chess_char_2_09_b chess_char_2_10_b",
@@ -474,7 +474,7 @@
       "hooks": [1,20,4200,637,637,1110,1479,7661,81,85,35,34,0,21221,158,37,77,4,1,82,4,0,0],
       "events": {"atk":779,"bounty":5,"deploy":18,"die":81,"dmg":1479,"engage":10,"fx":59,"heal":129,"layer":4,"leak":4,"rate":135,"skill":70,"spawn":93,"status":321},
       "fx": {"aoe":1,"beam":3,"explode":12,"garrison":2,"liberate":2,"phase":5,"pulse":16,"saltWard":3,"takeoff":3,"telegraph":2,"zone":10},
-      "snaps": "646cb45b 72fb41ff 0d001a9b 75d65778 37f09461 2400579c 3d6e1637 934a4df9 42cc8c2f 17e26fc1 f92bf241 668637a9 da439103 0d80d5cd"
+      "snaps": "646cb45b 72fb41ff 0d001a9b a6c64053 66328a3c 7834681e e0aea0e2 5711cde1 7d6f9776 d6865646 b52cec74 1d3c95e9 27bb62c8 ec8e93e8"
     },
     "roster-008": {
       "about": "pass 0 band 3: chess_char_3_01_a chess_char_3_10_a chess_char_3_04_a chess_char_3_07_a chess_char_2_23_b chess_char_2_24_b chess_char_3_02_a chess_char_3_03_a chess_char_3_05_a chess_char_3_06_a chess_char_3_08_a chess_char_3_09_a",
@@ -530,7 +530,7 @@
       "hooks": [1,16,4200,855,855,1086,1562,6341,97,108,33,32,8,21472,137,28,103,11,1,97,3,9,0],
       "events": {"atk":1050,"bounty":2,"deploy":16,"die":97,"dmg":1356,"engage":8,"fx":36,"heal":745,"layer":3,"leak":11,"rate":19,"skill":65,"spawn":115,"status":130},
       "fx": {"alchemy":2,"burst":9,"charge":1,"devour":2,"drone":4,"explode":1,"garrison":3,"pulse":10,"takeoff":2,"telegraph":2},
-      "snaps": "6efc2289 a28842cd 62188bd6 ed88dabd c5f27819 a8ec8e4d 58c15fec 2c3bc246 79eddd35 70823101 04d15d8f 1ea019ac 4ad6f0c3 c625ffc4"
+      "snaps": "6efc2289 a28842cd c8957ab4 06a5c9c7 839e2bb4 ce0d9a38 d42ae271 d62f879b fea024f8 ed50a784 d7944d06 3df107d7 05ae2c08 6717c827"
     },
     "roster-009": {
       "about": "pass 0 band 3: chess_char_3_12_a chess_char_3_13_a chess_char_3_19_a chess_char_3_22_a chess_char_3_11_a chess_char_3_20_a chess_char_3_21_a chess_char_3_18_a chess_char_3_14_a chess_char_3_15_a chess_char_3_16_a chess_char_3_17_a token_10018_robrta_mach token_10018_robrta_mach token_10041_cathy_catsld token_10041_cathy_catsld token_10028_vigil_wolf",
@@ -659,7 +659,7 @@
       "hooks": [1,15,5100,904,904,1895,1908,13096,32,68,112,111,0,22243,2463,42,70,36,1,32,0,0,0],
       "events": {"atk":1750,"bounty":2,"deploy":15,"die":32,"dmg":1908,"engage":6,"fx":248,"heal":378,"leak":36,"rate":176,"skill":223,"spawn":82,"status":199},
       "fx": {"alchemy":8,"devour":7,"drone":156,"revive":3,"sp":70,"takeoff":4},
-      "snaps": "7be6560e 6652598b d8c9936b 8c72da50 b90a4cde bee2c936 280833ed 04dfd949 7cb36a3a 547daeac 3616385c e983618a da174c3b 818f6834 8d747192 2abafbd2 10abcbfe"
+      "snaps": "7be6560e 54ede937 9c6f6adf 50825517 0561b391 b7e16fdc f8362a3e 0601ebff 7d0b3dec 8c06e0e7 2f7cf26a fca434a2 6a9c9883 169434fa 7c3fd420 56054bcf d9f97f7b"
     },
     "roster-011": {
       "about": "pass 0 band 4: chess_char_3_10_b chess_char_3_12_b chess_char_3_13_b chess_char_3_19_b chess_char_3_11_b chess_char_3_20_b chess_char_3_18_b chess_char_3_09_b chess_char_3_14_b chess_char_3_15_b chess_char_3_16_b chess_char_3_17_b token_10018_robrta_mach token_10018_robrta_mach token_10028_vigil_wolf",
@@ -1960,7 +1960,7 @@
       "hooks": [1,16,3300,379,379,460,672,4639,29,40,30,29,0,17199,225,10,36,11,1,29,2,0,0],
       "events": {"atk":438,"bounty":1,"cast":1,"deploy":16,"die":29,"dmg":454,"engage":9,"fx":35,"heal":130,"layer":2,"leak":11,"rate":11,"skill":61,"spawn":51,"status":160},
       "fx": {"aoe":1,"explode":11,"garrison":1,"shieldBreak":6,"takeoff":1,"telegraph":6,"zone":9},
-      "snaps": "1cdcc387 d207edbe b0e9ee2b a375632c d4496ab6 b1cb8cf0 213ae696 364d4adb e97fd0bd aa114864 dbee70b8"
+      "snaps": "d98ec04b 9b0a4e86 415e96b4 7516b1f7 dcf0ea35 ca385a47 6cbfdcb9 fe70ec24 0d3f88ce 33771be3 5c6ad70f"
     },
     "roster-030": {
       "about": "pass 1 band 3: chess_char_2_03_b chess_char_2_06_b chess_char_2_23_a chess_char_2_24_a chess_char_2_01_b chess_char_2_02_b chess_char_2_04_b chess_char_2_05_b chess_char_2_07_b chess_char_2_08_b chess_char_2_09_b chess_char_2_10_b",
@@ -2079,7 +2079,7 @@
       "hooks": [1,18,4200,980,980,1340,1403,4444,63,64,79,77,0,20757,1086,107,65,1,1,123,2,0,0],
       "events": {"atk":1002,"bounty":3,"deploy":15,"die":63,"dmg":1403,"engage":11,"fx":98,"heal":374,"layer":2,"leak":1,"rate":227,"skill":158,"spawn":82,"status":279},
       "fx": {"aoe":8,"beam":6,"ember":60,"explode":1,"garrison":1,"phase":1,"revive":4,"takeoff":1,"zone":16},
-      "snaps": "7ae68d21 5e29c7d4 d962b9c3 5c1123fe b3b5262f fb5fa6f1 6d5d6e02 9b0f7007 5d32d27d b0a9b139 9e5cccaa 9f42029b dce602a8 014254d8"
+      "snaps": "a692b2ba c50d6ee3 e67cd9e4 2ca1dc96 24985747 6c503659 efc5e17a 3ce704ff ff67a335 c6096ec1 e8b23ae2 55347ad3 f033cbe0 3dd8f7d0"
     },
     "roster-032": {
       "about": "pass 1 band 3: chess_char_3_01_a chess_char_3_10_a chess_char_3_04_a chess_char_3_07_a chess_char_2_23_b chess_char_2_24_b chess_char_3_02_a chess_char_3_03_a chess_char_3_05_a chess_char_3_06_a chess_char_3_08_a chess_char_3_09_a",
@@ -2133,7 +2133,7 @@
       "hooks": [1,17,4200,710,693,934,932,6883,35,70,24,23,0,25230,186,36,66,35,1,33,1,0,2],
       "events": {"atk":1071,"bounty":2,"deploy":17,"die":35,"dmg":932,"engage":9,"fx":56,"heal":178,"layer":1,"leak":35,"rate":61,"skill":47,"spawn":78,"status":438},
       "fx": {"alchemy":6,"dodge":2,"explode":4,"garrison":1,"liberate":22,"phase":14,"shell":4,"takeoff":1,"telegraph":2},
-      "snaps": "f36373d3 b584e8ab 1492fc03 04592997 4521e520 b3c741ea 4eed9fa3 12d1fa7d 1f31e3d6 9cfa8f57 efa4cd90 77cfadc3 2949e85f f7526d76"
+      "snaps": "f36373d3 b584e8ab 1492fc03 e5361024 8750f57a 93172e4d ff27ceca 6233cdee 6498bc65 fde4936c 6ecb733b a8e4f8d4 8a0bb1a4 344ed0c9"
     },
     "roster-033": {
       "about": "pass 1 band 3: chess_char_3_12_a chess_char_3_13_a chess_char_3_19_a chess_char_3_22_a chess_char_3_11_a chess_char_3_20_a chess_char_3_21_a chess_char_3_18_a chess_char_3_14_a chess_char_3_15_a chess_char_3_16_a chess_char_3_17_a token_10018_robrta_mach token_10018_robrta_mach token_10041_cathy_catsld token_10041_cathy_catsld",
@@ -2246,7 +2246,7 @@
       "hooks": [1,24,5100,1282,1282,2786,2883,15325,61,88,83,80,0,16842,9,41,86,27,1,64,0,0,5],
       "events": {"atk":1756,"bounty":2,"deploy":21,"die":61,"dmg":2883,"engage":9,"fx":158,"heal":384,"leak":27,"rate":86,"skill":163,"spawn":101,"status":49},
       "fx": {"alchemy":17,"aoe":1,"dodge":5,"ember":2,"explode":1,"pulse":64,"revive":2,"shell":6,"shieldBreak":10,"sp":30,"substitute":1,"summon":14,"swap":1,"takeoff":2,"telegraph":2},
-      "snaps": "1c0f6a0d cabd881d fad21bb5 38346743 ba43b26b 16d988c9 088f5ded b88728b2 524c5f0d fdf1bfdd a0cad1b0 f7edab7a 00f89cac fd0ef31c a36d644a 4ea44adf d8721fdb"
+      "snaps": "1c0f6a0d 01a4e272 bebacf67 64a12b15 b1ea44a6 bb88d9dc a7b328fc 0ad23a4b 844138b8 4103782c 02605849 1355232c 2ed20cb3 c512833c 77a9a5fe 101be812 14d8165e"
     },
     "roster-035": {
       "about": "pass 1 band 4: chess_char_3_10_b chess_char_3_12_b chess_char_3_13_b chess_char_3_19_b chess_char_3_11_b chess_char_3_20_b chess_char_3_18_b chess_char_3_09_b chess_char_3_14_b chess_char_3_15_b chess_char_3_16_b chess_char_3_17_b token_10018_robrta_mach token_10018_robrta_mach",

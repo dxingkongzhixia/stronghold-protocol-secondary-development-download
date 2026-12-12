@@ -327,6 +327,13 @@ test('audit: every selectable attack-range change attacks with the official grid
       const own = !!(s.rangeGrid && !ext);
       const grid = own ? s.rangeGrid : attackRangeGrid(rec);
       const want = keysOf(grid, u, own ? (NO_EXTEND.has(s.skillId) ? 0 : permExt) : ext);
+      // 予愿安洁莉娜 S3: "周围8格视作予愿安洁莉娜的额外攻击范围" — the official range is the 3-9 grid PLUS the eight
+      // tiles around her (the kit's X4), so the audit must expect those extra tiles too.
+      if (s.skillId === 'skchr_aglna2_3') {
+        for (const [dr, dc] of [[1, -1], [1, 0], [1, 1], [0, -1], [0, 1], [-1, -1], [-1, 0], [-1, 1]]) {
+          want.add((u.tileR + dr) * COLS + (u.tileC + dc));
+        }
+      }
       if (permExt) extended++;
       if (s.skillType !== 'PASSIVE' && !/被动效果：攻击范围扩大/.test(s.desc)) {
         assert.ok(u.skill.activate('test', { free: true }), `${tag}: cast`);

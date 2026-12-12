@@ -93,7 +93,9 @@ for (const skillIndex of [0, 1, 2]) {
         { uid: 2, chessId: 'wall', row: 10, col: 5 }] });
     h.step(); const u = h.unit(1), bait = h.unit(2);
     if (skillIndex > 0) assert.ok(u.skill.activate('test', { free: true }));
-    h.run(3); assert.ok(u.s.flags.liftoff, 'past S2 invulnerable chant, still airborne');
+    // S2's 2.5 s chant is followed by its glide sweep (PRTS 备注: the sweep is the glide, not the cast), so let the
+    // sweep finish before spawning the caster this case is about.
+    h.run(4); assert.ok(u.s.flags.liftoff, 'past S2 invulnerable chant, still airborne');
     if (skillIndex === 2) assert.ok(u.hasBuff('aglna2:s3'), 'S3 mode marker (display only)');
     const e = h.spawn('enemy_1161_tidmag', { pos: [10, 7], mods: { hpMul: 1e4, speedMul: 0, atkMul: 0.1 } });
     h.run(7);
