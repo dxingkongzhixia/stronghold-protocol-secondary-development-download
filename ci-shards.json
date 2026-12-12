@@ -52,7 +52,6 @@
   "test/content/diy.test.js": 65,
   "test/content/dsl.test.js": 66,
   "test/content/egir-unite-carry.test.js": 72,
-  "test/content/enemies_bosses.test.js": 1051,
   "test/content/enemy_passengers.test.js": 68,
   "test/content/facing.test.js": 73,
   "test/content/fartooth-doll-swap.test.js": 85,
@@ -944,6 +943,8 @@
   "test/client/client-static/compat.test.js": 1791,
   "test/content/tokens_devices/tokens.test.js": 126,
   "test/content/tokens_devices/devices.test.js": 126,
-  "test/content/tokens_devices/verification.test.js": 126
+  "test/content/tokens_devices/verification.test.js": 126,
+  "test/content/enemies_bosses/enemies.test.js": 526,
+  "test/content/enemies_bosses/bosses.test.js": 526
  }
 }
