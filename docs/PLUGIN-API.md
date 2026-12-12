@@ -115,6 +115,7 @@ replacement. No route or frozen plugin grammar member is added; the stable surfa
 | `manifest.field.stages` | stable | 0.3.0 | `shared/plugins/manifest.js#MANIFEST_FIELDS` |
 | `manifest.field.theme` | stable | 0.3.0 | `shared/plugins/manifest.js#MANIFEST_FIELDS` |
 | `manifest.field.version` | stable | 0.3.0 | `shared/plugins/manifest.js#MANIFEST_FIELDS` |
+| `manifest.field.versions` | stable | 0.4.0 | `shared/plugins/manifest.js#MANIFEST_FIELDS` |
 | `rule.shopBias` | stable | 0.3.1 | `shared/plugins/rules.js#RULE_SWITCHES` |
 | `rule.prepLoadout` | stable | 0.3.1 | `shared/plugins/rules.js#RULE_SWITCHES` |
 | `rule.morphPairing` | stable | 0.3.1 | `shared/plugins/rules.js#RULE_SWITCHES` |
