@@ -366,12 +366,12 @@ LOBBY → INFO_CHECK → BAND_DRAFT → BATTLE_CHECK
 1. `data/enemies.json` 加记录（属性/天赋/技能/rank/tags/motion）。
 2. 在 `content/enemies.js KITS` **或** `bosses.js BOSS_KITS` **或** `enemies.js STATS_ONLY` 三选一（覆盖测试强制恰好一处）。
 3. 能力对象用可选方法 `spawn/dealt/taken/hitIn/hitOut/attack/blocked/killed/death/status/tick/skill`；数值用 `T(ab,…)`；可复用既有原型（`stealth/float/reborn/husk/zone`…）。
-4. 测试：`test/content/enemies_bosses.test.js`。
+4. 测试：`test/content/enemies_bosses/`。
 
 ### F. 新增 Boss
 1. `data/enemies.json` 加领袖（+部件）+ `data/waves.json` 模板；`bosses.js` 加 kit 并注册进 `BOSS_KITS`。
 2. 共享血池由引擎侧处理（`damage.js` / `Battle._syncBossHp`）；部件传伤用 `PART_TRANSFER` + `loseHp`；LP 效果走 `lpLoss` 钩子。
-3. 测试：`test/content/enemies_bosses.test.js`。
+3. 测试：`test/content/enemies_bosses/`。
 
 ### G. 新增机变卡
 - **纯数据卡**：`data/choices.json` + 引用 `effects.json`，`choices.generateDraft` 会自动纳入；若需要新展示字段改 `cardView`。

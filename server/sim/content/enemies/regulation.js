@@ -1,6 +1,6 @@
 // server/sim/content/enemies/regulation.js — 规程·序列Ⅰ special enemies (CRITIC / REBORN and the new draws).
 //
-// Kept off KITS: test/content/enemies_bosses.test.js requires every KITS key in the default enemies.json.
+// Kept off KITS: test/content/enemies_bosses/ requires every KITS key in the default enemies.json.
 // enemies.js onSpawn falls back to REGULATION_KITS. This module does not import enemies.js.
 //
 // Official numbers are read from the enemy record. Points with no blackboard are marked [ASSUMED].

@@ -411,7 +411,7 @@ blackboard 后，先处理了这几类：
 - [ ] **push**：本地 `master` 尚未推到 `origin` / `gitee`（需要凭据与明确授权）。
 - [ ] **清理**：主线 `localhost:3001` 服务仍在跑；之前拷进 `D:\DOTK\Stronghold-Protocol\public\dev\` 的对比文件未删；本机 `data/local-fx.json` 按设计不入库（换机器需重新生成）。
 
-回归：`node --test test/versions/versions-bosses.test.js test/versions/versions-cocoon.test.js test/content/enemies_bosses.test.js test/versions/versions-enemies-official.test.js test/versions/versions-enemies-procedural.test.js test/render/vfx-regulation.test.js`（含新增的 50% 阈值、护甲形态、影役光环、镜波/镜眼、狂暴凶豕兽、恶尘源石虫用例）。
+回归：`node --test test/versions/versions-bosses.test.js test/versions/versions-cocoon.test.js test/content/enemies_bosses/ test/versions/versions-enemies-official.test.js test/versions/versions-enemies-procedural.test.js test/render/vfx-regulation.test.js`（含新增的 50% 阈值、护甲形态、影役光环、镜波/镜眼、狂暴凶豕兽、恶尘源石虫用例）。
 
 ## 5. 合并清单
 

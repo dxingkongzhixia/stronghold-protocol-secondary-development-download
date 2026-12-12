@@ -256,7 +256,7 @@ export function kitHorn() {
   }];
 }
 
-/** Kits for the two synthetic 古雕伥 units. Kept out of BOSS_KITS: `test/content/enemies_bosses.test.js` requires every
+/** Kits for the two synthetic 古雕伥 units. Kept out of BOSS_KITS: `test/content/enemies_bosses/` requires every
  *  BOSS_KITS key to exist in the act3 enemies.json, and both keys are spawned with inline defs (they are not table rows). */
 export const TRAP_KITS = Object.freeze({
   [TRAP_KEY]: kitTrap,

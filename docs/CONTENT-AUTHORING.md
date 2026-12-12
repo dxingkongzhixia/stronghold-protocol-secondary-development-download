@@ -267,7 +267,7 @@ node tools/keel.mjs check prts-kaltsit --strict
 2. **护卫**：`escortsByTemplate[<template>]`（`{key, slot, count}`）；模板本身在 `waves.json`。
 3. **行为**：在 `server/sim/content/bosses.js` 的 `BOSS_KITS` 里给 `enemyKey` 挂一个 kit（普通领袖同 kit，隐秘核心变体单独一条）。
    小怪行为进 `enemies/`。
-4. **测试**：`test/content/enemies_bosses.test.js`（敌人/领袖数据完整性）、行为变化跑 `npm run golden:update`。
+4. **测试**：`test/content/enemies_bosses/`（敌人/领袖数据完整性）、行为变化跑 `npm run golden:update`。
 5. **资料库**：无需改动（`bossPhasePools` 直接派生两阶段池）。
 
 ---

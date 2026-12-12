@@ -1,6 +1,6 @@
 // server/sim/content/regulation-bosses.js — 规程·序列Ⅰ leaders and their parts (act3autochess@V3_1).
 //
-// Kept off BOSS_KITS: test/content/enemies_bosses.test.js requires every BOSS_KITS key to exist in the default
+// Kept off BOSS_KITS: test/content/enemies_bosses/ requires every BOSS_KITS key to exist in the default
 // enemies.json, and these keys are regulation-only. bosses.js onSpawn falls back to REGULATION_BOSS_KITS.
 // This module does not import enemies.js or bosses.js (those import it).
 //
