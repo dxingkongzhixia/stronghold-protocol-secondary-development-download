@@ -493,10 +493,6 @@ const installBard = (battle, unit) => {
   }, { owner: unit });
 };
 
-const installSkywalker = (battle, unit) => {
-  battle.addBuff(unit, { key: 'trait:skywalker', flags: { blockFly: true }, persist: true, allowDead: true });
-};
-
 /** Target's tile offset from the unit in the unit's facing-RIGHT frame ([dRow, dCol], sim/dir.js toLocal). */
 /** The target (its body: a huge enemy's every tile — body.js) on a tile of `grid` around the unit (its facing frame). */
 const inTraitGrid = (unit, target, grid) => bodyInRange(target, absoluteRangeKeys(grid, unit.tileR, unit.tileC, unit.dir, 0));
@@ -649,7 +645,9 @@ export const SUB = Object.freeze({
   hookmaster: P({ canHitFly: true }),
   merchant: P({ install: installMerchant }),
   pusher: P({ hitAllBlocked: true }),
-  skywalker: P({ canHitFly: true, blockFly: true, install: installSkywalker }),
+  // 巡空者: "起飞后能够阻挡N个飞行敌人" — the air block belongs to 起飞 (each kit's `liftoff` + `blockFly` flags), never
+  // a permanent branch buff. A grounded skywalker must not block flyers (PRTS 分支特性信息 8.10; 云迹 / 予愿安洁莉娜 / 蒂比).
+  skywalker: P({ canHitFly: true }),
   stalker: P({ allInRange: true, install: installStalker }),
   traper: P({ attack: 'ranged', canHitFly: false, projectile: 'none' }),
 });

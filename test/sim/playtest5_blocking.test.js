@@ -246,9 +246,12 @@ test('#4: a skywalker (起飞: blockFly) blocks flyers at the air block radius 0
       enemies: { enemy_fl: foe('enemy_fl', { motion: 'FLY' }) } },
     units: [{ chessId: 't_sky', row: 9, col: 6 }], enemies: [{ key: 'enemy_fl', route: 2 }], timeLimit: 60,
   });
+  h.step();
   const sky = h.unit('t_sky');
+  // 巡空者's air block belongs to 起飞, not the branch (PRTS 分支特性信息 8.10).
+  h.b.addBuff(sky, { key: 'test:liftoff', flags: { liftoff: true, blockFly: true } });
   const f = () => h.b.enemies[0];
-  assert.ok(h.runUntil(() => f()?.blockedBy === sky, 30), 'the flyer is blocked');
+  assert.ok(h.runUntil(() => f()?.blockedBy === sky, 30), 'the flyer is blocked while airborne');
   const d = Math.hypot(f().x - 6, f().y - 9);
   assert.ok(d <= BLOCK_RADIUS.fly + 1e-9 && d > BLOCK_RADIUS.ground, `at the air radius (d=${d.toFixed(3)})`);
   checkInvariants(h.b);

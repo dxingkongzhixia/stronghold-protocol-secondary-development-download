@@ -336,13 +336,18 @@ test('fortress: melee on blocked enemies, ranged splash otherwise; tactician cal
   assert.equal(tok.ownerUnit.id, h2.unit('t_tactician').id);
 });
 
-test('skywalker blocks FLY enemies', () => {
+test('skywalker blocks FLY enemies only while airborne', () => {
   const h = makeBattle({
     defs: { chess: { t_skywalker: mk('skywalker', 'SPECIAL', { canHitFly: true, attackKind: 'melee', rangeGrid: [[0, 0], [0, 1]], stats: { blockCnt: 2, maxHp: 1e6 } }) }, enemies: { enemy_fly: enemyRec({ key: 'enemy_fly', hp: 1e6, speed: 2, motion: 'FLY' }) } },
     units: [{ chessId: 't_skywalker', row: 9, col: 5 }], enemies: [{ key: 'enemy_fly', route: 2 }], content: 'none', autoFinish: false,
   });
   h.run(8);
-  assert.equal(h.enemy('enemy_fly').blockedBy?.id, h.unit('t_skywalker').id);
+  assert.equal(h.enemy('enemy_fly').blockedBy, null, 'grounded: no air block (PRTS 分支特性信息 巡空者)');
+  const u = h.unit('t_skywalker');
+  h.b.addBuff(u, { key: 'test:liftoff', flags: { liftoff: true, blockFly: true } });
+  const fly = h.spawn('enemy_fly', { route: 2 });
+  h.run(8);
+  assert.equal(fly.blockedBy?.id, u.id, 'airborne: blocks the flyer');
 });
 
 test('incantation medics heal an ally for 50 % of damage dealt; wandermedics clear element gauges', () => {
