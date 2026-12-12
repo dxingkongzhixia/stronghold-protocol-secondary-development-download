@@ -181,8 +181,7 @@ test('startMatch forwards test only for a room created with the flag', (t) => {
   assert.equal(seen[1].hostId, host2.playerId);
 });
 
-test('wireOptions and setHost stay silent unless the match was created as a test', () => {
-  assert.deepEqual(wireOptions({ roomCode: 'ABCD', mode: 'solo', hostId: 'p', test: false }), { roomCode: 'ABCD', mode: 'solo' });
+test('wireOptions and setHost stay silent unless the match was created as a test', () => {  assert.deepEqual(wireOptions({ roomCode: 'ABCD', mode: 'solo', hostId: 'p', test: false }), { roomCode: 'ABCD', mode: 'solo' });
   assert.deepEqual(
     wireOptions({ roomCode: 'ABCD', mode: 'solo', hostId: 'p', test: true }),
     { roomCode: 'ABCD', mode: 'solo', test: true, hostId: 'p' },
@@ -1031,4 +1030,12 @@ test('sliced bot prep and a server-run battle replay a host command between slic
   assert.deepEqual(copy.testLog, m.testLog);
   assert.equal(copy.phase, m.phase);
   assert.equal(copy.errorCount, 0);
+});
+
+test('a clients-only lobby forwards clientsOnly to a hosted match; a default room payload is unchanged', () => {
+  assert.deepEqual(wireOptions({ roomCode: 'ABCD', clientsOnly: true }), { roomCode: 'ABCD', clientsOnly: true });
+  assert.deepEqual(wireOptions({ roomCode: 'ABCD', clientsOnly: false }), { roomCode: 'ABCD' });
+  assert.deepEqual(wireOptions({ roomCode: 'ABCD' }), { roomCode: 'ABCD' });
+  // hostId stays a test-only field: a normal plugin room must not start following host migrations
+  assert.deepEqual(wireOptions({ roomCode: 'ABCD', hostId: 'p', clientsOnly: true }), { roomCode: 'ABCD', clientsOnly: true });
 });

@@ -72,6 +72,10 @@ export function wireOptions(opts) {
     out.test = true;
     if (typeof opts.hostId === 'string') out.hostId = opts.hostId;
   }
+  // A clients-only lobby (`startServer({ clientsOnly: true })`) must reach the worker too: the env var is not enough for
+  // a hosted content-set match, whose child would otherwise run the battle itself. Forward only `true`, so a default
+  // room's worker payload stays byte-identical.
+  if (opts.clientsOnly === true) out.clientsOnly = true;
   // Rule switches ride with the content set. A room that declares none keeps today's worker payload.
   if (opts.rules && typeof opts.rules === 'object' && !Array.isArray(opts.rules)) out.rules = opts.rules;
   // Keel descriptors carry code/functions: send only the durable identity. The host child reloads each folder itself.
