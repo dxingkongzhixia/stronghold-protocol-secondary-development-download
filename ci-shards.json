@@ -457,7 +457,7 @@
   "test/plugins/csp.test.js": 64,
   "test/plugins/dsl-data.test.js": 6500,
   "test/plugins/forge-records.test.js": 3313,
-  "test/plugins/forgeImport.test.js": 56792,
+  "test/plugins/forgeImport.test.js": 28396,
   "test/plugins/forgePanel.test.js": 3732,
   "test/plugins/forgePanelHost.test.js": 26,
   "test/plugins/fx.test.js": 1419,
@@ -945,6 +945,7 @@
   "test/content/tokens_devices/devices.test.js": 126,
   "test/content/tokens_devices/verification.test.js": 126,
   "test/content/enemies_bosses/enemies.test.js": 526,
-  "test/content/enemies_bosses/bosses.test.js": 526
+  "test/content/enemies_bosses/bosses.test.js": 526,
+  "test/plugins/forgeImport-skin.test.js": 28396
  }
 }
