@@ -17,37 +17,27 @@ mode **卫戍协议：盟约 / Stronghold Protocol: Alliance** — solo, or **1�
 - **Mainline project (主线项目)**: [`sganggs/Stronghold-Protocol`](https://github.com/sganggs/Stronghold-Protocol), credited as the original source and kept as a **read-only reference**. **This repository is the source of truth** for everything we ship; **do not merge the mainline wholesale or cherry-pick its history as a work item** (owner decision, 2026-11-07). Upstream work is consulted for ideas and fixes only; any port is a normal change in our tree with our tests and docs.
 - Licence: our code is **GPL-3.0-or-later**; Arknights art/audio/text/data is © Hypergryph / Yostar and is **NOT** GPL — non-commercial fan project. See [`NOTICE.md`](NOTICE.md).
 
-## 2. The one operational rule (get this right or lose work)
+## 2. The one operational rule (one tree, GitHub first)
 
-This repository lives on **two of the owner's machines**, in **two different layouts** — work out which one
-you are in before committing:
+This repository is **one tree**: this checkout is both the git repository and the run tree. `.git` sits at the
+root, commits/merges/pushes happen here, and `node server/index.js` runs here. There is no sibling store, no
+byte-for-byte mirror and no junctioned asset directory any more (the old desktop two-tree layout was retired on
+2026-12-11).
 
-| layout | machine | what it is | `.git` |
-|---|---|---|---|
-| **two-tree** | owner's **desktop** (`D:\DOTK`) | **project body** `D:\DOTK\Stronghold-Protocol` + a separate **git store** `D:\DOTK\_merge-scratch` | store has `.git` (current branch `prts-plugin`); project body has none of its own |
-| **single-tree** | owner's **laptop** | **one tree** that is both the store and the run tree | `.git` at its root, branch `master` |
+| what | value |
+|---|---|
+| checkout (desktop) | `D:\DOTK\stronghold-protocol-secondary-development-download` |
+| branch | local `prts-plugin`, tracking `github/master` |
+| remotes | `github` = primary (full history, code + art) · `gitee` = code-only snapshot · `origin` = mainline reference |
 
-**`Stronghold-Protocol` is the project body / run tree. `_merge-scratch` is only its git store** — it holds the
-commit history and a tracked-file mirror, and is not a temporary folder to delete. `D:\DOTK\.git` is an **empty
-parent repository**; do not commit from inside `Stronghold-Protocol` (git would walk up to it).
-
-Both layouts are the same repository. `tools/push-gitee.mjs` derives both roles from its own location. **On the
-laptop, read every `D:\DOTK\...` path as *store ↔ this checkout*, *dev tree ↔ this checkout*.** Quick check:
-`git rev-parse --abbrev-ref HEAD` prints the store's branch (`prts-plugin` on the desktop, `master` on the laptop).
-
-- **Commit, merge and push in the git store.** The project body follows.
-- Direction is **one-way: store → remotes → project body**. Never overwrite the store from the project body.
-- Inside the store, `.cache`, `public/assets`, `public/fonts` and `public/vendor` are **junctions** into the project body.
-  **Never delete the project body on its own**, and do not `rmdir` the store's `public/assets`.
-- Verify the mirror without copying (run inside the store; empty output = in sync):
-
-  ```powershell
-  git --work-tree=D:\DOTK\Stronghold-Protocol status --short --untracked-files=all
-  ```
-
-- **Stage only your own paths** (`git add -- <paths>`); the store is shared and may hold unrelated work.
+- **GitHub is authoritative** (owner, 2026-12-11): `git pull` / `git push` target `github/master`. `gitee` is a
+  code-only snapshot for downloads; it is never a sync source and its history is not merged back.
+- `public/assets`, `public/fonts` and `public/vendor` are ordinary tracked directories in this checkout (the art is
+  in the repository). `.cache/` and `var/` stay git-ignored and local.
+- **Stage only your own paths** (`git add -- <paths>`); the tree may hold unrelated work.
 - Local deploy artefacts belong under `%TEMP%` and are disposable; a finished deploy removes its staging folder.
   Remote staging is `/root/sp-stage-*`; code/DB backups (`/root/sp-backup-*`) stay.
+- The laptop is the same single-tree shape (branch `master`); every path below is relative to the checkout.
 
 ## 3. Where to look things up
 
@@ -58,7 +48,7 @@ laptop, read every `D:\DOTK\...` path as *store ↔ this checkout*, *dev tree �
 | **game rules entry** | [`docs/RULES.md`](docs/RULES.md) |
 | **plugin development entry** | [`docs/PLUGIN-DEV-GUIDE.md`](docs/PLUGIN-DEV-GUIDE.md) |
 | the documentation system / authority | [`docs/README.md`](docs/README.md) |
-| topic → doc → code lookup | [`docs/QUERY-INDEX.md`](docs/QUERY-INDEX.md) |
+| topic → doc → code lookup | [`docs/QUERY-INDEX.md`](docs/QUERY-INDEX.md) · [`docs/MODULE-INDEX.md`](docs/MODULE-INDEX.md)（模块 → 文档链） |
 | code map | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
 | current deploy / env / backups | [`docs/PROJECT-STATE.md`](docs/PROJECT-STATE.md) |
 | research → change → merge → push → deploy | [`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md) |
@@ -79,13 +69,13 @@ laptop, read every `D:\DOTK\...` path as *store ↔ this checkout*, *dev tree �
 ## 4. Run, build and verify
 
 ```powershell
-# run — in the RUN tree (desktop: D:\DOTK\Stronghold-Protocol; laptop: this checkout)
+# run — in this checkout
 cd <this checkout>
 node server/index.js            # http://localhost:3000
 #   admin: http://localhost:3000/admin?token=<var/admin-token.txt>
 #   health: GET /healthz
 
-# verify — where .git + node_modules are (desktop: the STORE; laptop: this checkout)
+# verify — in this checkout (.git + node_modules live here)
 node tools/build-data.mjs --offline     # must leave data/ byte-for-byte unchanged
 npm test                                # full suite except the golden corpus checks (npm run test:golden); never bare node --test
 npm run check:mobile                    # phone matrix audit (Chrome; docs/MOBILE-UI.md §7)
@@ -97,8 +87,8 @@ node tools/check-upstream.mjs           # reference radar: new upstream work (no
 npx eslint . && npm run typecheck && npm run check:imports
 ```
 
-- **Dev-tree caveat:** `test/docs-paths.test.js` and `test/package.test.js` shell out to `git ls-files`, so they
-  **cannot pass in the git-less dev tree**. Run the full suite in the store.
+- **One tree:** run every suite in this checkout. `test/docs-paths.test.js` and `test/package.test.js` shell out to
+  `git ls-files`, so they need the repository (this directory), not a copy without `.git`.
 - **Mobile (P0):** `npm run check:mobile` drives `public/dev/mobile-audit.html` over the 640×360 … 1024×768 matrix
   (Chrome via `CHROME_PATH`; screenshots in `test/e2e/out/mobile/`) — see [`docs/MOBILE-UI.md`](docs/MOBILE-UI.md) §7.
 - Browser / E2E suites are opt-in: `SP_E2E=1`, `SP_REAL_E2E=1`, `RENDER_E2E=1`, `SIM_E2E=1`.
@@ -115,7 +105,7 @@ when current state or discoverability moved.
   Let's Encrypt through DNS-01), the box clients load art from first — then `node tools/push-gitee.mjs -m "what changed"`
   commits what *you* staged → pushes to the **`github` primary** (full history, code + `public/assets`) → the **`gitee`
   mirror** (**code only**: a 1 GB project limit cannot hold 1.17 GB of art, so the helper pushes a code-snapshot
-  history with `public/assets` excluded; `--full-gitee` overrides) → mirrors tracked files into the dev tree.
+  history with `public/assets` excluded; `--full-gitee` overrides).
 - Remotes: `github` = primary (code + art), `gitee` = 国内镜像 (code only), `origin` = the **mainline**
   (`sganggs/Stronghold-Protocol`).
 - **Credentials are never in the repo.** Never commit a token, password or private key.
@@ -142,4 +132,4 @@ when current state or discoverability moved.
 ## 7. After finishing
 
 Report: what changed, how it was verified, remaining risks, and whether anything was deployed.
-Leave the store → remotes → dev-tree mirror clean; do not leave temporary scripts in the repo.
+Leave the checkout clean and in sync with the remote; do not leave temporary scripts in the repo.

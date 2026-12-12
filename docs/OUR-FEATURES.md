@@ -44,7 +44,7 @@ Read this together with:
 
 ## 1. Custom operators (`CUSTOM_CHESS`)
 
-> **我们独有，非上游；合并时不得丢失** — the sixteen custom shop operators (2026-11-01: the bolivar roster joined) and their
+> **我们独有，非上游；合并时不得丢失** — the twenty custom shop operators (2026-11-01: the bolivar roster joined) and their
 > data/kit/art wiring are added by
 > this fork and are absent from upstream `master`. Upstream has (or has had) a *different* feature: the
 > 补位/自选 (stand-in / DIY) pool. The two must not be confused (see §5).
@@ -127,7 +127,7 @@ Read this together with:
 > DOM over the art (`public/js/screens/hub/lobby.js` `HubEntry` + `public/css/screens/hub.css`). The UI click sounds
 > added the day before (`public/js/ui/uiSfx.js`) are **switched off** — the owner reported them as broken.
 
-**What it is.** Eight operators not in the official season roster are injected into the generated season tables as
+**What it is.** Twenty operators not in the official season roster are injected into the generated season tables as
 formal shop chess, each with a data entry, a hand-written kit, and (usually) art/voice. They are added through
 `CUSTOM_CHESS` in `tools/build-data.mjs`, merged into the official `activity_table` season tables by
 `applyCustomChess(act, charTable)` **before** the normal build runs, so every downstream rule (shop, bonds,
@@ -189,7 +189,7 @@ example is 阿斯卡纶 (§23).
 - `node tools/kit-coverage.mjs` — every chess has a kit and every skill is covered.
 - Plus the loadout/pool counts in `test/{ui,match,sim}/loadout.test.js`, `test/match/pool.test.js`.
 
-**Merge self-check.** `grep -c "char_4132_ascln\|char_4217_makoto\|char_1015_aglna2\|char_2027_wang\|char_377_gdglow\|char_4138_narant\|char_1052_kalts2\|char_4231_clemnt" tools/build-data.mjs` must stay at 8; the eight kit files must be present in `KIT_FILES`; `node tools/build-data.mjs --offline` must be error-free.
+**Merge self-check.** `CUSTOM_CHESS` must hold the twenty records (that table is the source); every visible custom operator must have its kit in `KIT_FILES`; `node tools/build-data.mjs --offline` must be error-free.
 
 ---
 
@@ -504,33 +504,18 @@ it. The merge procedure and the blacklist are in `docs/AI-WORKFLOW.md` (b).
 
 ## 6. Publishing (the GitHub primary + Gitee mirror and the deploy order)
 
-> **我们独有，非上游；合并时不得丢失** — the two-tree mirror discipline, the push helper and the
+> **我们独有，非上游；合并时不得丢失** — the push helper and the
 > notice-first deploy order are ours.
 
-**What it is.** The git store `_merge-scratch` (branch `prts-plugin` on the desktop, `master` on the laptop) is the **single source of truth**: the history and
-the committed files. The working project `Stronghold-Protocol` has **no `.git`** and is a byte-for-byte **mirror**
-of the store. `tools/push-gitee.mjs` commits what is staged in the store, pushes the store's `HEAD` to the **GitHub
-primary** and then a **code-only snapshot** to the **Gitee 国内下载镜像** (its free project limit is 1 GB and the art is
-1.17 GB, so `public/assets` stays on GitHub and the relay), and then mirrors the store's **tracked** files into the
-working project (respecting `.gitignore`).
+**What it is.** This checkout is the **single source of truth** (local branch `prts-plugin`, tracking `github/master`;
+the laptop uses `master`): the history and the committed files. `tools/push-gitee.mjs` commits what is staged, pushes
+`HEAD` to the **GitHub primary** and then a **code-only snapshot** to the **Gitee 国内下载镜像** (its free project
+limit is 1 GB and the art is 1.17 GB, so `public/assets` stays on GitHub and the relay).
 
-**The direction is one-way: store → remotes → working project.** The helper **never overwrites the store with the
-working project** — a stale working project must not revert the store's newer commits. `--from-dev` is the explicit,
-opt-in reverse sync (working project → store) and is **off** by default; without it the helper warns that the tree
-diverged and restores it from the store.
-
-**The byte-for-byte tree discipline.** The two trees must stay identical for every tracked file (`git ls-files`).
-Verify without copying:
-
-```powershell
-# run inside _merge-scratch; empty output = the working project equals the store's HEAD
-git --work-tree=D:\DOTK\Stronghold-Protocol status --short --untracked-files=all
-```
-
-The store's `node_modules`, `.cache` and the `public/assets`, `public/fonts`, `public/vendor` trees are junctions
-onto the working project, so builds/assets are shared and not duplicated. **The store is the source of truth**;
-the helper keeps the working project in step, and the mirror skips the shared junctions so files are never copied
-onto themselves.
+**GitHub is authoritative** (owner, 2026-12-11). `gitee` is never a sync source and its snapshot history is not
+merged back. `public/assets`, `public/fonts` and `public/vendor` are ordinary tracked directories; `.cache/` and
+`var/` stay local. The old two-tree mirror (a separate `_merge-scratch` store plus a run-tree mirror) was retired
+on 2026-12-11.
 
 **The push.** Remote **`github`** (PRIMARY) →
 `https://github.com/dxingkongzhixia/stronghold-protocol-secondary-development-download.git`, then remote **`gitee`**
@@ -552,11 +537,11 @@ The helper writes a supplied credential to a **temp credential file outside the 
 the push (so a stale system `credential.helper=manager` cannot shadow the token), and deletes the temp file
 afterwards. Never write a token into the repository.
 
-**Stage only your own paths.** The store is shared, so it can hold unrelated work-in-progress. The helper commits
-what you staged (or, with `--only`, just those paths); it never sweeps the working project into the store:
+**Stage only your own paths.** The checkout can hold unrelated work-in-progress. The helper commits what you staged
+(or, with `--only`, just those paths):
 
 ```powershell
-git -C D:\DOTK\_merge-scratch add -- docs/OUR-FEATURES.md docs/DEVELOPMENT.md
+git add -- docs/OUR-FEATURES.md docs/DEVELOPMENT.md
 node tools/push-gitee.mjs -m "docs: ..." --only docs/OUR-FEATURES.md --only docs/DEVELOPMENT.md ...
 ```
 
@@ -579,7 +564,7 @@ push (commit + mirror stay local), and `--from-dev` is the opt-in reverse sync d
 changes still get a notice first.
 
 **Tests that pin it.** `test/docs-paths.test.js` and `test/package.test.js` shell out to `git ls-files`, so they
-**only pass in the git store** — in the git-less working project expect exactly those two to fail
+need the repository (this checkout, with `.git`); a copy without `.git` fails exactly those two
 (`docs/DEVELOPMENT.md` §8). `test/version.test.js` pins the single version source and the notice files.
 
 ---

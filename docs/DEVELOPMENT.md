@@ -47,40 +47,23 @@ restate the upstream design — it points at it:
 
 ---
 
-## 1. The two trees (read this first)
+## 1. One tree (read this first)
 
-| Tree | What it is | Has `.git`? |
-|---|---|---|
-| `D:\DOTK\_merge-scratch` | **the git store — the single source of truth** (branch `prts-plugin` on the desktop, `master` on the laptop): the history and the committed files. | yes |
-| `D:\DOTK\Stronghold-Protocol` | **the working project — a byte-for-byte mirror of the store.** The app runs here. | no |
-
-The two are kept **byte-for-byte identical for every tracked file** (`git ls-files`). The store's `node_modules`,
-`.cache` and the asset trees (`public/assets`, `public/fonts`, `public/vendor`) are junctions onto the working
-project, so builds and assets are shared and never duplicated — the asset trees themselves are **tracked in git**
-now (see §9). (See `docs/PROJECT-STATE.md` §2.)
+This checkout is both the git repository and the run tree: `.git` is at the root, commits/merges/pushes happen here,
+and the app runs here. The old desktop two-tree layout (a separate `_merge-scratch` store plus a mirror run tree)
+was retired on 2026-12-11; there are no junctions and no mirror step.
 
 Rules:
 
-- **The store is the source of truth.** Commits, merges and pushes happen in `_merge-scratch`; the working project
-  follows.
-- **The direction is one-way: store → remotes → working project.** `node tools/push-gitee.mjs` pushes the store and
-  mirrors it into the working project. It **never overwrites the store with the working project** — a stale working
-  project must not revert the store's newer commits.
-- If you edited the working project and want those edits published, that is the explicit, opt-in reverse sync:
-  `node tools/push-gitee.mjs --from-dev` (off by default). Without it the helper warns that the tree diverged and
-  restores it from the store.
+- **GitHub is authoritative** (owner, 2026-12-11). The local branch `prts-plugin` tracks `github/master`;
+  `git pull` / `git push` target it.
+- `gitee` is a **code-only snapshot** for downloads (the 1 GB project limit cannot hold the art). It is never a
+  sync source and its history is not merged back.
+- `public/assets`, `public/fonts` and `public/vendor` are ordinary tracked directories in this checkout.
 - **Publish the same way every time**: `node tools/push-gitee.mjs` (or `node tools/push-gitee.mjs -m "…"`).
-  It commits what you staged in the store, pushes the store's `HEAD` to the **`github` remote (primary)** and then the
-  **`gitee` remote (国内下载镜像)** (fast-forward, never forced), then mirrors the store's tracked files into the
-  working project. See
-  [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) for the credential setup and the convention (`之后每次有更新都提交下`).
-
-Verifying the mirror without copying anything:
-
-```powershell
-# Run inside _merge-scratch. Empty output = the working project equals the store's HEAD.
-git --work-tree=D:\DOTK\Stronghold-Protocol status --short --untracked-files=all
-```
+  It commits what you staged, pushes `HEAD` to the **`github` remote (primary)** and then the **`gitee` remote**
+  (fast-forward, never forced). See [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) for the credential setup and the
+  convention (`之后每次有更新都提交下`).
 
 ---
 
@@ -89,7 +72,7 @@ git --work-tree=D:\DOTK\Stronghold-Protocol status --short --untracked-files=all
 | Path | Contents |
 |---|---|
 | `server/` | Node platform + match engine + **combat simulator** (see §4–§6). `server/index.js` is the entry point. |
-| `shared/` | Code shared by server and browser (pure ESM, no Node API): `constants.js`, `protocol.js` (the wire contract), `loadoutRecord.js`, `forms.js`, `bandBonds.js`. |
+| `shared/` | Code shared by server and browser (pure ESM, no Node API): `constants.js`, `protocol.js` (the wire contract), and ~35 pure modules — `loadoutRecord.js`, `forms.js`, `bandBonds.js`, `standIn.js`, `diy.js`, `potential.js`, `stageRegions.js`, `stateDelta.js`, `i18n.js`, `assetPaths.js`, … — plus the `plugins/`, `keel/` and `studio/` subdirectories. |
 | `public/` | The browser client (native ESM, no bundler): `js/` screens, UI, render (PixiJS 2D + three.js 3D), battle runner; `css/`; `i18n/`; `dev/` local toys. |
 | `data/` | **Generated** JSON (see §3): `chess.json`, `tokens.json`, `enemies.json`, `stages.json`, `items.json`, `bonds.json`, `bands.json`, `garrisons.json`, `choices.json`, `waves.json`, `config.json`, `factions.json`, `bosses.json`, `emotes.json`, `assets.json`, `tuning.json`, `i18n/*.json`. |
 | `docs/` | This documentation set, `docs/design/` + `docs/history/` (the split design doc), `docs/research/` (official-data research, machine-readable), `docs/img/`. |
@@ -275,9 +258,9 @@ regression net: any change that moves a stored number must be **explained**, not
 - Never raise an engine guard to make golden go green. A triggered re-entrancy guard (`hookDepth:*`) is a content
   bug — fix the content (SIM.md's re-entrancy rules; §35.6 is the precedent).
 
-> **Dev-tree caveat**: `test/docs-paths.test.js` and `test/package.test.js` shell out to `git ls-files`, so they
-> **cannot pass in the git-less working project** and always fail there. Run the full suite in `_merge-scratch` (or
-> expect exactly those two to fail in the working project) — see `docs/MATCHMAKING.md` §33.6.
+> **Repository required**: `test/docs-paths.test.js` and `test/package.test.js` shell out to `git ls-files`, so run
+> the suite in this checkout (one tree, `.git` at the root). A copy without `.git` fails exactly those two — see
+> `docs/MATCHMAKING.md` §33.6.
 
 ---
 
@@ -390,9 +373,9 @@ the local cache answers first; only a miss walks a source chain.** The owning do
 2. **On a miss, the source chain — and only an error advances it, never a successful load** (advancing on load made a
    cold visit pull every image from the relay, then gh-proxy, then this server — measured 2026-10-14):
    - **Plain HTTP:** `public/asset-mirrors.json` (a plain file, so the list changes without a restart) — **the owner's
-     relay (`123.57.150.185`) first**, then GitHub and its mirrors (gh-proxy → jsDelivr) — then **this server**.
+     relay (`103.205.254.40`) first**, then the plain-file CDN mirrors (jsdmirror → bring.cool → jsdelivr.b-cdn, gh-proxy last) — then **this server**.
    - **Service Worker:** the player's own machine (when `assetSource.js` found one at the same `revision`), then
-     `/asset-index.json` `sources` — the same relay → gh-proxy → jsDelivr order (`server/assetindex.js`
+     `/asset-index.json` `sources` — the same relay → jsdmirror/bring.cool/jsdelivr.b-cdn → gh-proxy order (`server/http/assetIndex.js`
      `assetSources()` builds it from the relay plus the CDN templates) — then this server. Images are walked by the
      capture-phase error listener; the audio / scene / clip routes by their own candidate lists.
    - **A hashed request is asked for as the real path + `?h=<hash>`** in both paths: the served manifests carry a
@@ -414,7 +397,7 @@ chooser and the 设置 row are `public/js/ui/assetMode.js`. Tests: `test/ui/asse
 ## 10. Where our custom content lives
 
 Relative to the upstream, this fork adds the account/matchmaking/spectate/admin features, the lobby community
-(更新日志 / bug提交 / 公开房间, §13) and **eight** custom shop
+(更新日志 / bug提交 / 公开房间, §13) and **twenty** custom shop
 operators (injected via `CUSTOM_CHESS` in `tools/build-data.mjs`), each with a data entry, a kit, and (usually) art
 and voice:
 
@@ -441,19 +424,14 @@ the exact procedure is in [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md).
 
 ## 11. Publishing (GitHub primary + Gitee mirror)
 
-The canonical copy is the git store; the **`github` remote (primary)** and the **`gitee` remote (国内下载镜像)** mirror
-it, and the working project is a local mirror of the store. After any change:
+This checkout is canonical; the **`github` remote (primary)** receives the full history and the **`gitee` remote
+(国内下载镜像)** receives a code-only snapshot. After any change:
 
 ```powershell
 node tools/push-gitee.mjs -m "what changed"
 ```
 
-The helper commits what you staged in the store, pushes the store's `HEAD` to every configured remote, the GitHub
-primary first and then `gitee/master` (fast-forward, never forced; `--remote`, `--all-remotes` and `--tags` steer it),
-and then mirrors the store's **tracked** files into the working project (`.gitignore` respected; dev-tree-only
-files are left alone). The flow is **one-way — store → remotes → working project**; the helper **never overwrites the
-store with the working project**. Copying the working project into the store is the explicit, opt-in `--from-dev`
-(otherwise the helper warns when the trees diverge and restores the working project from the store). The owner's
+The helper commits what you staged in this checkout and pushes `HEAD` to every configured remote, the GitHub primary first and then `gitee/master` (fast-forward, never forced; `--remote`, `--all-remotes` and `--tags` steer it). This checkout is both the repository and the run tree, so there is no mirror step and nothing to reconcile. The owner's
 convention is **之后每次有更新都提交下**. Credentials: GitHub uses the owner's configured git credential helper (or
 per-run `GITHUB_TOKEN`); Gitee uses the ASCII login `marseille1` + a personal access token via `--interactive` or
 per-run `GIT_USERNAME` / `GIT_PASSWORD` (the helper writes them to a temp file outside the repo). Neither is ever
@@ -471,7 +449,7 @@ lives, how to extend it, the tests that pin it, and an explicit **我们独有�
 
 | § | Mechanism |
 |---|---|
-| 1 | Custom operators (`CUSTOM_CHESS` + `applyCustomChess`, the `CUSTOM_BASE_IDS` stand-in exemption, the 8 kits) |
+| 1 | Custom operators (`CUSTOM_CHESS` + `applyCustomChess`, the `CUSTOM_BASE_IDS` stand-in exemption, the 20 kits) |
 | 2 | The two-tier battle-effect system (procedural + optional local art; the generated `FX_OFFICIAL` table; the committed manifest) |
 | 3 | The local-art pipeline (`tools/local-extract/extract.py`, the `.venv-extract`, the committed manifest bridge) |
 | 4 | Asset sources (`--asset-source=direct|mirror|gitcode`) and the local-client-first rule |
@@ -507,11 +485,11 @@ It points at — and does not duplicate — [`docs/MATCHMAKING.md`](MATCHMAKING.
 The lobby's 更新日志 panel and the bug提交 panel (opened from the 设置 dialog since 2026-10-11 — see `docs/MATCHMAKING.md`
 §36.8; the server side of 公开房间, whose directory is a full screen now —
 `screens/rooms.js`, not a panel) live in the **same `node:sqlite` database as accounts**
-(`server/db.mjs`, now schema **v5**). The `migrate()` step adds three tables — `changelog`, `bug_reports`,
+(`server/db.mjs`, now schema **v6**). The `migrate()` step adds three tables — `changelog`, `bug_reports`,
 `bug_uploads` — under the same `PRAGMA user_version` discipline (v3); v4 adds `changelog.summary` / `source` /
 `minor_seq` for the one-line gist and the notice-appended minor versions; **v5 adds `match_stats`** (the server-side
 match statistics, `server/stats.js`, docs/MATCHMAKING.md §40): one normalized record per finished match, keyed to an
-**owner** — `account_id` for a registered player, `guest_id` for a guest's session `playerId` (exactly one set). `CommunityService` /
+**owner** — `account_id` for a registered player, `guest_id` for a guest's session `playerId` (exactly one set); **v6 adds `accounts.art` / `accounts.avatar`** — the chosen seat artwork and an uploaded avatar. `CommunityService` /
 `StatsService` mirror `AuthService`: one
 `DatabaseSync` handle, prepared statements, synchronous methods; `openMemoryDb()` gives tests the schema.
 
@@ -596,7 +574,7 @@ the 8 custom operators, the 3D board/scene stack and the 0.4.0 version) stayed o
 ### 15.3 Run the relevant suites
 
 ```powershell
-node --test test/plugins test/studio test/schemas
+node --test test/plugins test/studio
 node --test test/test-mode.test.js
 node --test test/skins.test.js test/lobby-skins.test.js test/ui/skin-picker.test.js test/render/skin-presentation.test.js
 node --test test/ui/plugin-offers.test.js test/ui/fieldHost-skins.test.js

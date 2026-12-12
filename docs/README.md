@@ -3,8 +3,8 @@
 <!-- doc: role=entry status=current -->
 
 > **状态**：维护中的文档总入口（2026-11-05 按**读者**与**核心能力**重排；旧的分层表改为 §3 的图例）。
-> 新增或移动文档时，按 §7.3 的清单登记：**本页 §2 → [`QUERY-INDEX.md`](QUERY-INDEX.md) → [`../AGENTS.md`](../AGENTS.md)
-> → [`AI-AGENT.md`](AI-AGENT.md) §7 → [`HANDOVER-2026-10.md`](HANDOVER-2026-10.md)（归档参考）**。
+> 新增或移动文档时，按 §7.3 的清单登记：**本页 §2 → [`QUERY-INDEX.md`](QUERY-INDEX.md) → [`MODULE-INDEX.md`](MODULE-INDEX.md) §3
+> → [`../AGENTS.md`](../AGENTS.md) §3 → [`AI-AGENT.md`](AI-AGENT.md) §7 → [`HANDOVER-2026-10.md`](archive/HANDOVER-2026-10.md)（归档参考）**。
 
 本页回答三个问题：
 
@@ -33,14 +33,16 @@
 | **沙盒 / 单场景演练** | [`DEV-SANDBOX.md`](DEV-SANDBOX.md) | `public/dev/sandbox.html` | `test/dev/sandbox.test.js` |
 | **发布 / 上线 / 回滚** | [`AI-WORKFLOW.md`](AI-WORKFLOW.md)（部署顺序唯一出处） | [`DEPLOY.md`](DEPLOY.md) → [`PROJECT-STATE.md`](PROJECT-STATE.md) | [`RELAY.md`](RELAY.md) · [`WINDOWS.md`](WINDOWS.md) · [`TRUSTED-DEPLOY.md`](TRUSTED-DEPLOY.md) |
 | **只想玩 / 查规则** | [`PLAYING.md`](PLAYING.md) | [`RULES.md`](RULES.md) | [`DESIGN.md`](DESIGN.md) |
+| **按模块找文档链（真人 / AI）** | [`MODULE-INDEX.md`](MODULE-INDEX.md) | 该模块的「权威 → 实现 → 测试 → 代码」 | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
 
 ### 1.2 AI Agent 开发者
 
 | 阶段 | 读什么 | 说明 |
 |---|---|---|
-| **入口（自动加载）** | [`../AGENTS.md`](../AGENTS.md) | 硬规则、双树布局、命令、护栏；**先按它判断自己在哪棵树** |
+| **入口（自动加载）** | [`../AGENTS.md`](../AGENTS.md) | 硬规则、单树检出、命令、护栏；**先按它确认仓库就是当前检出** |
 | **展开手册** | [`AI-AGENT.md`](AI-AGENT.md) | 工作循环 §5、测试矩阵 §6、**文档同步矩阵 §7**、收尾清单 §10 |
 | **找文件 / 找话题** | [`QUERY-INDEX.md`](QUERY-INDEX.md) | 「问题 → 文档 → 代码文件」 |
+| **按模块找文档链** | [`MODULE-INDEX.md`](MODULE-INDEX.md) | 模块 → 权威 / 实现 / 测试 / 代码；真人链与 AI 链分别给出 |
 | **动手前的规则** | [`RULES.md`](RULES.md) → [`DESIGN.md`](DESIGN.md) | 规范优先于历史文档 |
 | **测试与门禁** | [`TESTING.md`](TESTING.md) | golden 归因、CI 三个 job、已知不稳定项 |
 | **不能丢 / 不能并** | [`OUR-FEATURES.md`](OUR-FEATURES.md) · [`UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0 | fork 独有机制 + 永不合并清单 |
@@ -121,7 +123,8 @@
 | 内容 | 文档 |
 |---|---|
 | 策略注册表、内置策略、每座位覆盖、重放 | [`BOT-STRATEGIES.md`](BOT-STRATEGIES.md) |
-| **Agent 席位：AI 通过一次性邀请接管 bot（生产接入）** | [`AGENT-SEATS.md`](AGENT-SEATS.md) || 外部 AI（`sp-ai/1`）、LLM 适配器、安全边界（**开发专用**） | [`EXTERNAL-AI.md`](EXTERNAL-AI.md) |
+| **Agent 席位：AI 通过一次性邀请接管 bot（生产接入）** | [`AGENT-SEATS.md`](AGENT-SEATS.md) |
+| 外部 AI（`sp-ai/1`）、LLM 适配器、安全边界（**开发专用**） | [`EXTERNAL-AI.md`](EXTERNAL-AI.md) |
 | 示例顾问的打法 / 经济基准（不改规则） | [`AI-STRATEGY.md`](AI-STRATEGY.md) |
 | 机器人训练 / 布局先验 | [`DEPLOY.md`](DEPLOY.md)（Bot rehearsal / training）· `server/match/botPrior.js` |
 
@@ -154,9 +157,10 @@
 | 决策记录 §0–§49 | [`MATCHMAKING.md`](MATCHMAKING.md) |
 | 评估过但暂不实现 | [`FUTURE-FEATURES.md`](FUTURE-FEATURES.md) |
 | 全部维护中文档（自动生成） | [`INDEX.md`](INDEX.md)（`npm run docs:index`；`npm run docs:check` 校验） |
+| **模块 → 文档链索引（真人链 / AI 链 + 权威·实现·测试·代码）** | [`MODULE-INDEX.md`](MODULE-INDEX.md) |
 | 全部测试文件 / 分层的清单（自动生成） | [`TEST-INVENTORY.md`](TEST-INVENTORY.md)（`npm run test:inventory`；`docs:check` 与 `npm test` 校验） |
 | 部署日志（只追加） | [`DEPLOYS.md`](DEPLOYS.md) |
-| 已归档（不再维护） | [`HANDOVER-2026-10.md`](HANDOVER-2026-10.md) · [`HANDOFF-2026-11-18.md`](HANDOFF-2026-11-18.md) |
+| 已归档（不再维护） | [`archive/`](archive/README.md)（HANDOVER-2026-10 · HANDOFF-2026-11-16/18/19） |
 
 ---
 
@@ -259,7 +263,7 @@
 3. [`QUERY-INDEX.md`](QUERY-INDEX.md)（至少一条「问题 → 文件」）；
 4. [`../AGENTS.md`](../AGENTS.md) §3 的速查表（如果是代理需要主动找到的）；
 5. [`AI-AGENT.md`](AI-AGENT.md) §7 的同步矩阵（如果它成为某类改动的必改项）；
-6. 若涉及历史细节：[`HANDOVER-2026-10.md`](HANDOVER-2026-10.md)（归档；不再维护）；
+6. 若涉及历史细节：[`HANDOVER-2026-10.md`](archive/HANDOVER-2026-10.md)（归档；不再维护）；
 7. 运行 `npm run docs:check` 与 `node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-paths.test.js test/docs-mojibake.test.js`。
 
 ### 7.4 文档门禁

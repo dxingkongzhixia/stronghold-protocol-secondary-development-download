@@ -9,13 +9,13 @@
 
 ## 0. 接到任务后的前三个动作
 
-1. **确认布局**（桌面双树 / 笔记本单树）：
+1. **确认仓库**（单树：检出目录本身就是 git 仓库与运行树，`.git` 在根）：
 
    ```powershell
-   git rev-parse --abbrev-ref HEAD   # prts-plugin = 桌面 store；master = 笔记本单树
+   git rev-parse --abbrev-ref HEAD   # 本地 prts-plugin，跟踪 github/master
    ```
 
-2. **确认唯一真相**：桌面是 `D:\DOTK\_merge-scratch`（store，有 `.git`）；`D:\DOTK\Stronghold-Protocol` 只是运行镜像。提交、合并、推送都在 store。
+2. **确认唯一真相**：**GitHub `master` 为准**（owner，2026-12-11）。本地 `prts-plugin` 跟踪它；`gitee` 只是代码快照，不是同步源。提交、合并、推送都在当前检出里完成。
 3. **找到归属文档与测试**：先用 [`QUERY-INDEX.md`](QUERY-INDEX.md)，再看 [`ARCHITECTURE.md`](ARCHITECTURE.md) 和对应模块的头部注释。**不要先读完整套 3 MB 文档**。
 
 ---
@@ -25,11 +25,11 @@
 | # | 规则 |
 |---|---|
 | 1 | **不部署、不重启生产、不改环境变量 / 管理令牌 / 防火墙**，除非 owner 明确同意。默认“先不上线”。 |
-| 2 | 提交只在 store 里做；dev tree 没有 `.git`。方向永远 **store → remotes → dev tree**。 |
+| 2 | 提交在当前检出里做（单树，没有第二棵镜像树）；推送以 `github/master` 为准。 |
 | 3 | **绝不手改 `data/*.json`**；改 `tools/build-data.mjs` 后离线重建。 |
 | 4 | Golden 语料有变化时，先在**只回退自己改动**的情况下确认归因，再单独提交重新生成；不手改 golden，不放宽引擎守卫。 |
 | 5 | 不删除、不回退 [`OUR-FEATURES.md`](OUR-FEATURES.md) 的 fork 机制；不重新加入 [`UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0 的 never-merge 项。 |
-| 6 | 只 `git add -- <自己的路径>`；store 可能是共享工作区，里面可能有别人的改动。 |
+| 6 | 只 `git add -- <自己的路径>`；工作区可能还有别人未提交的改动。 |
 | 7 | commit message 一行，说清改了什么；不加 `Co-Authored-By` / `Generated with` 尾注。 |
 | 8 | 文档是改动的一部分：行为、状态、命令变了就更新归属文档。 |
 | 9 | 不把任何 token、密码、私钥写进仓库。 |
@@ -38,31 +38,20 @@
 
 ---
 
-## 2. 两种布局
+## 2. 唯一布局（单树）
 
-### 2.1 桌面双树（`D:\DOTK`）
+> **检出目录就是仓库，也是运行树**：`.git` 在根，`node server/index.js` 在这里跑，提交、合并、推送都在这里。
+> 旧的桌面双树（`D:\DOTK\Stronghold-Protocol` + `_merge-scratch` 镜像）已于 2026-12-11 退役；没有 junction，也没有镜像步骤。
 
-> **项目本体 / 运行树是 `D:\DOTK\Stronghold-Protocol`**；它自己**没有 `.git`**。`D:\DOTK\_merge-scratch` 是
-> **独立的 git store**（提交历史 + 跟踪文件镜像），不是临时目录。`D:\DOTK\.git` 是空的父级仓库，别在项目本体里提交。
+| 路径 | 角色 |
+|---|---|
+| `D:\DOTK\stronghold-protocol-secondary-development-download` | **仓库 + 运行树**（`.git` 在根） |
+| `public/assets`、`public/fonts`、`public/vendor` | 仓库里跟踪的普通目录（素材不再用 junction 共享） |
+| `.cache/`、`var/` | 本机缓存 / 运行时数据，git-ignored |
 
-| 路径 | 角色 | `.git` |
-|---|---|---|
-| `D:\DOTK\Stronghold-Protocol` | **项目本体 / 运行树**：`node server/index.js` 在这里跑，看代码也在这里 | 无自己的 |
-| `D:\DOTK\_merge-scratch` | **git store**：提交历史 + 跟踪文件镜像，当前分支 `prts-plugin` | 有 |
-| `D:\DOTK` | 空父级仓库，不要使用 | 有（master 无提交） |
-
-- store 里的 `.cache`、`public/assets`、`public/fonts`、`public/vendor` 是指向项目本体的 junction；**不要单独删项目本体**。
-- 提交/推送后，`node tools/push-gitee.mjs` 会把 store 的跟踪文件镜像回项目本体；也可以手动 `Copy-Item`。
-- 镜像校验（在 store 内执行，空输出 = 一致）：
-  ```powershell
-  git --work-tree=D:\DOTK\Stronghold-Protocol status --short --untracked-files=all
-  ```
+- 本地分支 `prts-plugin` 跟踪 `github/master`；`gitee` 只是代码快照（1 GB 限制，不含 `public/assets`）。
+- 推送：`node tools/push-gitee.mjs`（提交已 stage 的路径 → github 主仓 → gitee 代码快照）；没有“镜像回第二棵树”这一步。
 - 本地部署临时文件放 `%TEMP%`，完成后删除；远端暂存 `/root/sp-stage-*` 也删除，`/root/sp-backup-*` 保留。
-
-### 2.2 笔记本单树
-
-- 检出目录同时是 store 与运行树，`.git` 在根，分支 `master`。
-- 文档里的 `D:\DOTK\...` 按“store ↔ 当前检出、dev tree ↔ 当前检出”换算。
 
 ---
 
@@ -74,9 +63,8 @@
   → 最小改动（先改代码，再改测试）
   → 针对性测试 → 相关套件 → 必要门禁
   → 更新文档 / 状态
-  → store 里 stage + commit
+  → 在当前检出 stage + commit
   → push（relay → GitHub → Gitee）
-  → 镜像到 dev tree
   → 汇报：改了什么、怎么验证、还有什么风险
 ```
 
@@ -145,7 +133,7 @@ node tools/plugin.mjs pack <id> --zip
 node --test test/docs-links.test.js test/docs-consistency.test.js test/docs-paths.test.js test/docs-mojibake.test.js
 ```
 
-**浏览器 / E2E 默认关闭**：`SP_E2E=1`、`SP_REAL_E2E=1`、`RENDER_E2E=1`、`SIM_E2E=1`。dev tree 缺少 `.git` 时，`test/docs-paths.test.js` 与 `test/package.test.js` 会失败，这不是代码回归。
+**浏览器 / E2E 默认关闭**：`SP_E2E=1`、`SP_REAL_E2E=1`、`RENDER_E2E=1`、`SIM_E2E=1`。`test/docs-paths.test.js` 与 `test/package.test.js` 依赖 `git ls-files`，必须在带 `.git` 的本检出里跑。
 
 ---
 
@@ -260,7 +248,6 @@ git commit -m "type(scope): what changed"
 2. **GitHub 主仓库**
 3. **Gitee 镜像**
 4. **源码中继**（如本次会话使用）
-5. 把 store 的跟踪文件镜像到 dev tree（`tools/push-gitee.mjs` 会自动做；手工推送时确认镜像状态）
 
 GitHub 直连偶尔超时；可用已解析 IP 的 `git -c http.curloptResolve=...` 方式重试，不要把 IP 写进配置。
 
@@ -280,16 +267,15 @@ GitHub 直连偶尔超时；可用已解析 IP 的 `git -c http.curloptResolve=.
 
 | 陷阱 | 说明 |
 |---|---|
-| 在 dev tree 提交 | dev tree 没有 `.git`；提交会失败或写到错误位置 |
-| 忘记镜像 | 只改 store，本地 `:3000` 仍是旧代码；改完复制或让 `push-gitee` 镜像 |
+| 在没有 `.git` 的副本里提交 | 那种副本不是仓库；提交会失败或写到别处。始终在当前检出里操作 |
+| 忘记同步 | 只改了一棵副本，本地 `:3000` 仍是旧代码；本项目只有一棵树，改完即生效 |
 | 手改 `data/*.json` | 下次 `build-data` 会覆盖；必须改生成脚本 |
 | 忽略了 build 缓存 | `/healthz` 的 `build` 在进程内缓存；只上传不重启会停留在旧值 |
 | 裸跑 `node --test` | 会把 `test/fixtures/**/*.js` 当测试；用 `npm test` |
-| 在 dev tree 跑 docs 测试 | 缺 `.git`，`docs-paths` / `package` 会假失败 |
+| 在无 `.git` 的副本里跑 docs 测试 | `docs-paths` / `package` 会假失败；在仓库根跑 |
 | PowerShell 写中文 | `Set-Content -Encoding utf8` 会加 BOM；用 UTF-8 无 BOM |
 | CRLF | 仓库以 LF 为准；编辑时保留原有行尾，提交前 `git diff --check` |
 | 插件目录 | `plugins/*` 被 git 忽略（README / AGENTS / 模板除外）；不要提交服务器自己的插件 |
-| 素材 junction | store 的 `public/assets` 指向 dev tree；不要单独删任一侧 |
 | i18n | 新增中文文案必须同时补 `public/i18n/*.json`，否则门禁失败 |
 | 测试波动 | 性能 / 心跳类用例偶发失败；单跑确认，不要放宽断言 |
 
@@ -304,5 +290,5 @@ GitHub 直连偶尔超时；可用已解析 IP 的 `git -c http.curloptResolve=.
 - [ ] 文档已同步（见 §7）
 - [ ] `git diff --cached --check` 干净
 - [ ] commit 一行、信息准确
-- [ ] 推送 GitHub / Gitee（及中继），dev tree 镜像一致
+- [ ] 推送 GitHub / Gitee（及中继），本地与 `github/master` 一致
 - [ ] 汇报里写清：改了什么、怎么验证、剩余风险、是否部署

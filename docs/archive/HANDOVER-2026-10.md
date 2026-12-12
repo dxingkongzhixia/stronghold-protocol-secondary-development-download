@@ -2,23 +2,23 @@
 
 <!-- doc: role=archive status=archive -->
 
-> **Maintained entry:** humans start with [`DEVELOPER.md`](DEVELOPER.md); AI agents start with [`../AGENTS.md`](../AGENTS.md)
-> + [`AI-AGENT.md`](AI-AGENT.md). This file remains the long-form handover and operations reference.
+> **Maintained entry:** humans start with [`DEVELOPER.md`](../DEVELOPER.md); AI agents start with [`../AGENTS.md`](../../AGENTS.md)
+> + [`AI-AGENT.md`](../AI-AGENT.md). This file remains the long-form handover and operations reference.
 
 Audience: **the next maintainer** of this project, human or AI agent. This is the entry point: read it
 top-to-bottom and you can run, change, verify, merge and (when the owner says so) deploy this fork safely.
-For a topic → file lookup table, use [`docs/QUERY-INDEX.md`](QUERY-INDEX.md); for the machine entry point,
-[`AGENTS.md`](../AGENTS.md).
+For a topic → file lookup table, use [`docs/QUERY-INDEX.md`](../QUERY-INDEX.md); for the machine entry point,
+[`AGENTS.md`](../../AGENTS.md).
 
 It is an **orientation + map**, not a duplicate. Where a topic needs detail it points at the owning
-document — the authoritative sources are, in order: [`docs/DESIGN.md`](DESIGN.md) (the design index —
-current rules in [`docs/design/`](design/), per-release revisions in [`docs/history/`](history/)),
-[`docs/MATCHMAKING.md`](MATCHMAKING.md) (the fork's decision record, §0–§49 — its first block is a 目录),
-[`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) (the operational contract — research → change → verify → push →
-deploy), [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) (the repository map) and
-[`docs/OUR-FEATURES.md`](OUR-FEATURES.md) (what is ours and must not be dropped).
+document — the authoritative sources are, in order: [`docs/DESIGN.md`](../DESIGN.md) (the design index —
+current rules in [`docs/design/`](../design), per-release revisions in [`docs/history/`](../history)),
+[`docs/MATCHMAKING.md`](../MATCHMAKING.md) (the fork's decision record, §0–§49 — its first block is a 目录),
+[`docs/AI-WORKFLOW.md`](../AI-WORKFLOW.md) (the operational contract — research → change → verify → push →
+deploy), [`docs/DEVELOPMENT.md`](../DEVELOPMENT.md) (the repository map) and
+[`docs/OUR-FEATURES.md`](../OUR-FEATURES.md) (what is ours and must not be dropped).
 
-> **Status snapshot (2026-10-14; live state: [`PROJECT-STATE.md`](PROJECT-STATE.md) §3).** Version `0.4.0`
+> **Status snapshot (2026-10-14; live state: [`PROJECT-STATE.md`](../PROJECT-STATE.md) §3).** Version `0.4.0`
 > (single source: `package.json` / `shared/constants.js APP_VERSION` / `CHANGELOG.md`, pinned by
 > `test/version.test.js`). **Everything is in sync at `d5a6412c`**: the store's `prts-plugin` (in a single-tree
 > checkout: `master`) == `github/master` == `gitee/master`, and production serves the same content. The owner's
@@ -85,7 +85,7 @@ still applies on the owner's machine; in a single checkout the two are the same 
 
 | # | do this | expect |
 |---|---|---|
-| 1 | Read **this file**, then [`docs/PROJECT-STATE.md`](PROJECT-STATE.md) (the one-page state) and [`docs/QUERY-INDEX.md`](QUERY-INDEX.md) (question → doc → file) | ~30 minutes; you now know where everything is |
+| 1 | Read **this file**, then [`docs/PROJECT-STATE.md`](../PROJECT-STATE.md) (the one-page state) and [`docs/QUERY-INDEX.md`](../QUERY-INDEX.md) (question → doc → file) | ~30 minutes; you now know where everything is |
 | 2 | `npm install` then `node server/index.js` | <http://localhost:3000> serves; `GET /healthz` returns the version + build hash |
 | 3 | `npm test` (needs `.git` + `node_modules`) | 8194 cases / 8152 pass / **0 fail** / 42 skipped on the desktop store (2026-10-20); `npm run ci` covers the same plus smoke / lint / imports / typecheck. Bare `node --test` also runs `test/fixtures/**` — don't use it |
 | 4 | `node tools/doctor.mjs`, `node tools/kit-coverage.mjs --missing`, `node tools/i18n.mjs check en --strict` | exit 0 / no gaps (the gates in §5) |
@@ -109,10 +109,10 @@ host can run it.
   Our code base, design document, data pipeline and asset manifest all started there, and we credit it. Since
   **2026-11-07 it is reference only** (owner decision): **do not merge it as a work item**. It is **not** the same
   project as ours, and it is where the game's own issues are tracked.
-- **This fork's own additions** (ours, absent from upstream — see [`docs/OUR-FEATURES.md`](OUR-FEATURES.md)):
+- **This fork's own additions** (ours, absent from upstream — see [`docs/OUR-FEATURES.md`](../OUR-FEATURES.md)):
   - **Eight custom shop operators** (自造干员) injected by `CUSTOM_CHESS` in `tools/build-data.mjs`:
     阿斯卡纶, 结城理, 予愿安洁莉娜, 望, 澄闪, 娜仁图亚, 凯尔希·思衡托, 克莱门莎. Their decision record is
-    [`docs/MATCHMAKING.md`](MATCHMAKING.md) §23–§37; the recipe is [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md).
+    [`docs/MATCHMAKING.md`](../MATCHMAKING.md) §23–§37; the recipe is [`docs/NEW-OPERATOR.md`](../NEW-OPERATOR.md).
   - **Server-side accounts + matchmaking + spectator/seat-takeover AI + the `/admin` page** (a `node:sqlite` DB).
   - **The lobby community**: 更新日志 (changelog) / bug提交 (bug reports) / 公开房间 (public-room directory)
     and a room text chat that is **deliberately never persisted**.
@@ -131,12 +131,12 @@ host can run it.
   primary first, then the mirror (fast-forward only, never forced).
 
 ### Licence / copyright — do not get this wrong
-- **Our own code is GPL-3.0-or-later** ([`LICENSE`](../LICENSE)); third-party components keep their own
-  licences ([`THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md)).
+- **Our own code is GPL-3.0-or-later** ([`LICENSE`](../../LICENSE)); third-party components keep their own
+  licences ([`THIRD-PARTY-NOTICES.md`](../../THIRD-PARTY-NOTICES.md)).
 - **All Arknights art, audio, text and data are © Hypergryph / Yostar and are NOT covered by the GPL.**
   This is a **non-commercial fan project**; the runtime art is redistributed in this (public) repository
   as a community convenience **by the owner's explicit decision**, and must be removed on request of the
-  rights holders. Full terms: [`NOTICE.md`](../NOTICE.md).
+  rights holders. Full terms: [`NOTICE.md`](../../NOTICE.md).
 
 ---
 
@@ -215,7 +215,7 @@ Root layout (both trees are identical for every tracked file; §2 explains the s
 | `public/` | the browser client (native ES modules, no bundler): `js/screens/` (title→lobby→room→game), `js/ui/`, `js/render/` (PixiJS 2D + three.js 3D board), `css/`, `i18n/`, and the tracked asset trees `assets/`, `fonts/`, `vendor/`. |
 | `tools/` | maintainer tooling: `build-data.mjs`, `fetch-assets.mjs` + `tools/assets/`, `local-extract/` (art from a local game client), `golden.mjs`, `i18n.mjs`, `kit-coverage.mjs`, `doctor.mjs`, `package.mjs` (release zips), `push-gitee.mjs` (the publishing helper). |
 | `scripts/` | launch/install helpers: `start-windows.bat`, `start.sh`, `install-service-windows.ps1`, `make-windows-bundle.mjs`, `launch.mjs`. |
-| `packs/` | content packs (language packs live under `public/i18n/`); [`docs/PACKS.md`](PACKS.md). |
+| `packs/` | content packs (language packs live under `public/i18n/`); [`docs/PACKS.md`](../PACKS.md). |
 | `types/` | JSDoc typedefs of the type-checked slice (`npm run typecheck`). |
 | `test/` | `node:test` suites: `content/`, `sim/`, `match/`, `ui/`, `render/`, `e2e/`, `golden/` (stored digests), plus the root integration suites (including the doc guards). |
 | `docs/` | this documentation set, plus `docs/design/` + `docs/history/` (the split design document), `docs/research/` (official-data research, machine-readable), `docs/img/`. |
@@ -224,43 +224,43 @@ Root layout (both trees are identical for every tracked file; §2 explains the s
 
 | doc | covers |
 |---|---|
-| [`README.md`](../README.md) | player/host facing intro: what it is, how to run, the fork's features, the doc index. |
-| [`AGENTS.md`](../AGENTS.md) | machine entry point (OpenCode reads it): the one rule, the lookup table, the guardrails. |
-| [`docs/README.md`](README.md) | **documentation system map**: audience paths, authoritative docs, status labels and update rules. |
-| [`docs/HANDOVER.md`](HANDOVER.md) | **this file** — the entry point and map. |
-| [`docs/QUERY-INDEX.md`](QUERY-INDEX.md) | **question → doc → code file** lookup table. |
-| [`docs/PROJECT-STATE.md`](PROJECT-STATE.md) | the one-page current state (中文): what's deployed, env switches, backups, known issues. Start here for "where are we now". |
-| [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) | the repository map, build/data/asset pipeline, test running, the fork-only catalog pointer (English). |
-| [`docs/DEV-GUIDE-ZH.md`](DEV-GUIDE-ZH.md) | the same map in Chinese + recipes + an optimization list. |
-| [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) | the code map: what runs where, the WebSocket protocol, the directory layout, data flow, safety nets. |
-| [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) | the operational contract: the request loop, merge discipline, commit/push, the **production deploy runbook**, and when to stop and ask the owner. |
-| [`docs/OUR-FEATURES.md`](OUR-FEATURES.md) | **fork-only mechanisms** (what is ours, where it lives, how to extend it, the tests that pin it, the merge "must not be lost" note). |
-| [`docs/MATCHMAKING.md`](MATCHMAKING.md) | the **decision record** §0–§49 (accounts, matchmaking, the custom operators, the community surface, the merge blacklist §22, #488 §39.2, stats §40, the 2026-10 rules §45–§47, the fx batch §48–§49). |
-| [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) | the chronological upstream-merge log + the **never-merge list (§0)** + the per-batch skip reasons. |
-| [`docs/PLUGIN-GUIDE.md`](PLUGIN-GUIDE.md) · [`docs/PLUGIN-DEV-GUIDE.md`](PLUGIN-DEV-GUIDE.md) | plugin tutorials: no-code studio workflow / developer workflow. |
-| [`docs/PLUGINS.md`](PLUGINS.md) · [`docs/PLUGIN-API.md`](PLUGIN-API.md) · [`docs/PLUGIN-DSL.md`](PLUGIN-DSL.md) | the plugin system: cosmetic / content / script / ui classes, content sets (`cs`), the studio, Forge import, the frozen API surface and the DSL. |
-| [`docs/PLUGIN-BUILD.md`](PLUGIN-BUILD.md) | **content-set builds**: the pipeline, the four cache layers and their keys, the environment switches, the traps that make a rebuild silent, the diagnosis commands, and the 2026-11 incidents. |
-| [`docs/BOT-STRATEGIES.md`](BOT-STRATEGIES.md) · [`docs/AGENT-SEATS.md`](AGENT-SEATS.md) · [`docs/EXTERNAL-AI.md`](EXTERNAL-AI.md) · [`docs/AI-STRATEGY.md`](AI-STRATEGY.md) | the AI seat: strategy registry and per-seat overrides, agent seats (an AI agent takes a bot seat through a one-time room invite — production path), the external `sp-ai/1` host + LLM adapter (development only), and the example advisor's method. |
-| [`docs/MOBILE-UI.md`](MOBILE-UI.md) | phone (landscape ≥640×360) visual work: what exists, the audited gaps, and the P0–P2 checklist with acceptance criteria. |
-| [`docs/TESTING.md`](TESTING.md) | **the test system**: the five layers, every command, golden attribution rules, the three CI jobs, known flakes and how to triage a red build. |
-| [`docs/FORGE-PLUGIN-DEV-GUIDE.md`](FORGE-PLUGIN-DEV-GUIDE.md) · [`docs/FORGE-COMPATIBILITY.md`](FORGE-COMPATIBILITY.md) | Forge pack authoring and its compatibility matrix. |
-| [`docs/PLUGIN-MARKET.md`](PLUGIN-MARKET.md) · [`docs/PLUGIN-REVIEW.md`](PLUGIN-REVIEW.md) · [`docs/PLUGIN-RISKS.md`](PLUGIN-RISKS.md) · [`docs/PLUGIN-SUPPLY-CHAIN.md`](PLUGIN-SUPPLY-CHAIN.md) · [`docs/PLUGIN-BACKLOG.md`](PLUGIN-BACKLOG.md) | marketplace, architecture review, player risks, supply chain and the current plugin backlog. |
-| [`docs/SKINS.md`](SKINS.md) | operator skins: the cosmetic overlay, the picker, the other-players setting, and the local official-outfit extractor. |
-| [`docs/DESIGN.md`](DESIGN.md) → [`docs/design/`](design/) + [`docs/history/`](history/) | the normative game rules (index + current rules + per-release revisions). |
-| [`docs/DATA.md`](DATA.md) | every `data/*.json` field and how it is generated. |
-| [`docs/SIM.md`](SIM.md) | the battle engine reference (`server/sim`): units, buffs, damage, hooks, skills, professions. |
-| [`docs/META.md`](META.md) | the match/meta engine (`server/match`): flow, effect registry, 联防, views, assumptions. |
-| [`docs/ASSETS.md`](ASSETS.md) | asset sources, layout, the manifest, the battle-fx allow-list, licensing/credits. |
-| [`docs/BALANCE.md`](BALANCE.md) | the difficulty model and how it was measured (official numbers, no custom tuning). |
-| [`docs/I18N.md`](I18N.md) | languages: UI strings (`t()`), game texts, server messages, adding a language. |
-| [`docs/PLAYING.md`](PLAYING.md) | the player-facing rules guide (中文). |
-| [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md) | the end-to-end recipe for adding a custom operator (中文). |
-| [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) | the content-authoring handbook: bonds / strategies / bounty enemies / the CODEX browser / the 3D-board theme colours + gotchas (中文). |
-| [`docs/DEPLOY.md`](DEPLOY.md) | the deployment guide (firewalls, autostart, reverse proxy, Docker) — mostly the upstream host story; **our** production runbook is [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) (d). |
-| [`docs/WINDOWS.md`](WINDOWS.md) | the zero-install Windows portable bundle. |
-| [`docs/PACKS.md`](PACKS.md) | the content-pack format and tooling. |
-| [`docs/RELAY.md`](RELAY.md) | the external server-directory site we are listed on (not part of our deployment). |
-| [`CHANGELOG.md`](../CHANGELOG.md) | the release history. |
+| [`README.md`](../../README.md) | player/host facing intro: what it is, how to run, the fork's features, the doc index. |
+| [`AGENTS.md`](../../AGENTS.md) | machine entry point (OpenCode reads it): the one rule, the lookup table, the guardrails. |
+| [`docs/README.md`](../README.md) | **documentation system map**: audience paths, authoritative docs, status labels and update rules. |
+| [`docs/HANDOVER.md`](../HANDOVER.md) | **this file** — the entry point and map. |
+| [`docs/QUERY-INDEX.md`](../QUERY-INDEX.md) | **question → doc → code file** lookup table. |
+| [`docs/PROJECT-STATE.md`](../PROJECT-STATE.md) | the one-page current state (中文): what's deployed, env switches, backups, known issues. Start here for "where are we now". |
+| [`docs/DEVELOPMENT.md`](../DEVELOPMENT.md) | the repository map, build/data/asset pipeline, test running, the fork-only catalog pointer (English). |
+| [`docs/DEV-GUIDE-ZH.md`](../DEV-GUIDE-ZH.md) | the same map in Chinese + recipes + an optimization list. |
+| [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) | the code map: what runs where, the WebSocket protocol, the directory layout, data flow, safety nets. |
+| [`docs/AI-WORKFLOW.md`](../AI-WORKFLOW.md) | the operational contract: the request loop, merge discipline, commit/push, the **production deploy runbook**, and when to stop and ask the owner. |
+| [`docs/OUR-FEATURES.md`](../OUR-FEATURES.md) | **fork-only mechanisms** (what is ours, where it lives, how to extend it, the tests that pin it, the merge "must not be lost" note). |
+| [`docs/MATCHMAKING.md`](../MATCHMAKING.md) | the **decision record** §0–§49 (accounts, matchmaking, the custom operators, the community surface, the merge blacklist §22, #488 §39.2, stats §40, the 2026-10 rules §45–§47, the fx batch §48–§49). |
+| [`docs/UPSTREAM-MERGES.md`](../UPSTREAM-MERGES.md) | the chronological upstream-merge log + the **never-merge list (§0)** + the per-batch skip reasons. |
+| [`docs/PLUGIN-GUIDE.md`](../PLUGIN-GUIDE.md) · [`docs/PLUGIN-DEV-GUIDE.md`](../PLUGIN-DEV-GUIDE.md) | plugin tutorials: no-code studio workflow / developer workflow. |
+| [`docs/PLUGINS.md`](../PLUGINS.md) · [`docs/PLUGIN-API.md`](../PLUGIN-API.md) · [`docs/PLUGIN-DSL.md`](../PLUGIN-DSL.md) | the plugin system: cosmetic / content / script / ui classes, content sets (`cs`), the studio, Forge import, the frozen API surface and the DSL. |
+| [`docs/PLUGIN-BUILD.md`](../PLUGIN-BUILD.md) | **content-set builds**: the pipeline, the four cache layers and their keys, the environment switches, the traps that make a rebuild silent, the diagnosis commands, and the 2026-11 incidents. |
+| [`docs/BOT-STRATEGIES.md`](../BOT-STRATEGIES.md) · [`docs/AGENT-SEATS.md`](../AGENT-SEATS.md) · [`docs/EXTERNAL-AI.md`](../EXTERNAL-AI.md) · [`docs/AI-STRATEGY.md`](../AI-STRATEGY.md) | the AI seat: strategy registry and per-seat overrides, agent seats (an AI agent takes a bot seat through a one-time room invite — production path), the external `sp-ai/1` host + LLM adapter (development only), and the example advisor's method. |
+| [`docs/MOBILE-UI.md`](../MOBILE-UI.md) | phone (landscape ≥640×360) visual work: what exists, the audited gaps, and the P0–P2 checklist with acceptance criteria. |
+| [`docs/TESTING.md`](../TESTING.md) | **the test system**: the five layers, every command, golden attribution rules, the three CI jobs, known flakes and how to triage a red build. |
+| [`docs/FORGE-PLUGIN-DEV-GUIDE.md`](../FORGE-PLUGIN-DEV-GUIDE.md) · [`docs/FORGE-COMPATIBILITY.md`](../FORGE-COMPATIBILITY.md) | Forge pack authoring and its compatibility matrix. |
+| [`docs/PLUGIN-MARKET.md`](../PLUGIN-MARKET.md) · [`docs/PLUGIN-REVIEW.md`](../PLUGIN-REVIEW.md) · [`docs/PLUGIN-RISKS.md`](../PLUGIN-RISKS.md) · [`docs/PLUGIN-SUPPLY-CHAIN.md`](../PLUGIN-SUPPLY-CHAIN.md) · [`docs/PLUGIN-BACKLOG.md`](../PLUGIN-BACKLOG.md) | marketplace, architecture review, player risks, supply chain and the current plugin backlog. |
+| [`docs/SKINS.md`](../SKINS.md) | operator skins: the cosmetic overlay, the picker, the other-players setting, and the local official-outfit extractor. |
+| [`docs/DESIGN.md`](../DESIGN.md) → [`docs/design/`](../design) + [`docs/history/`](../history) | the normative game rules (index + current rules + per-release revisions). |
+| [`docs/DATA.md`](../DATA.md) | every `data/*.json` field and how it is generated. |
+| [`docs/SIM.md`](../SIM.md) | the battle engine reference (`server/sim`): units, buffs, damage, hooks, skills, professions. |
+| [`docs/META.md`](../META.md) | the match/meta engine (`server/match`): flow, effect registry, 联防, views, assumptions. |
+| [`docs/ASSETS.md`](../ASSETS.md) | asset sources, layout, the manifest, the battle-fx allow-list, licensing/credits. |
+| [`docs/BALANCE.md`](../BALANCE.md) | the difficulty model and how it was measured (official numbers, no custom tuning). |
+| [`docs/I18N.md`](../I18N.md) | languages: UI strings (`t()`), game texts, server messages, adding a language. |
+| [`docs/PLAYING.md`](../PLAYING.md) | the player-facing rules guide (中文). |
+| [`docs/NEW-OPERATOR.md`](../NEW-OPERATOR.md) | the end-to-end recipe for adding a custom operator (中文). |
+| [`docs/CONTENT-AUTHORING.md`](../CONTENT-AUTHORING.md) | the content-authoring handbook: bonds / strategies / bounty enemies / the CODEX browser / the 3D-board theme colours + gotchas (中文). |
+| [`docs/DEPLOY.md`](../DEPLOY.md) | the deployment guide (firewalls, autostart, reverse proxy, Docker) — mostly the upstream host story; **our** production runbook is [`docs/AI-WORKFLOW.md`](../AI-WORKFLOW.md) (d). |
+| [`docs/WINDOWS.md`](../WINDOWS.md) | the zero-install Windows portable bundle. |
+| [`docs/PACKS.md`](../PACKS.md) | the content-pack format and tooling. |
+| [`docs/RELAY.md`](../RELAY.md) | the external server-directory site we are listed on (not part of our deployment). |
+| [`CHANGELOG.md`](../../CHANGELOG.md) | the release history. |
 
 ---
 
@@ -307,7 +307,7 @@ The game **runs without it**, with documented fallbacks (2D procedural board, ne
   .venv-extract\Scripts\python.exe tools\local-extract\extract-voice.py --dub jp --voice-dir "<…\sound_beta_2\voice_cn>"
   ```
 - **ffmpeg is not on `PATH` on this machine.** `extract-voice.py` therefore **must** be given `--ffmpeg "<path to ffmpeg.exe>"`.
-- **Output / git rules** ([`docs/DEPLOY.md`](DEPLOY.md) §6, [`docs/OUR-FEATURES.md`](OUR-FEATURES.md) §3):
+- **Output / git rules** ([`docs/DEPLOY.md`](../DEPLOY.md) §6, [`docs/OUR-FEATURES.md`](../OUR-FEATURES.md) §3):
 
   | path | tracked? | meaning |
   |---|---|---|
@@ -335,9 +335,9 @@ node tools/build-data.mjs --refresh   # re-download the official tables first (f
   disagree — fix it, don't hand-edit. The build report lands in `.cache/build-data-report.json`.
   `test/data.test.js` pins this.
 - `data/tuning.json`, `data/emotes.json`, `data/assets.json`, `data/i18n/*.json` and `data/local-assets.json`
-  are produced by other tools, not `build-data.mjs` (see [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) §3).
+  are produced by other tools, not `build-data.mjs` (see [`docs/DEVELOPMENT.md`](../DEVELOPMENT.md) §3).
 - Fixed roster counts are asserted by `test/data.test.js` and a set of hard-coded assertions listed in
-  [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md) §5 — the build errors loudly if they drift.
+  [`docs/NEW-OPERATOR.md`](../NEW-OPERATOR.md) §5 — the build errors loudly if they drift.
 
 ### Tests
 ```powershell
@@ -387,11 +387,11 @@ regression net: any change that moves a stored number must be **explained**, not
 
 Two handbooks, both the authoritative recipes:
 
-- **[`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md)** — a custom operator end to end: cache the official tables
+- **[`docs/NEW-OPERATOR.md`](../NEW-OPERATOR.md)** — a custom operator end to end: cache the official tables
   (with the §1.1 "minimal cache merge" trick when the cache predates the operator), add a `CUSTOM_CHESS`
   entry and rebuild, hand-write the kit, add art/voice, update the count assertions, record a
   `docs/MATCHMAKING.md` section. Worked examples: 阿斯卡纶 (§23) and 克莱门莎 (§37).
-- **[`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md)** — new **bond**, new **strategy (band)**, new
+- **[`docs/CONTENT-AUTHORING.md`](../CONTENT-AUTHORING.md)** — new **bond**, new **strategy (band)**, new
   **bounty enemy / leader**, the **CODEX (资料库) browser**, the **3D-board theme colours**, and the
   gotchas. Every data field, the runtime handler, the tests and the CODEX wiring, per content type.
 
@@ -406,13 +406,13 @@ Key structural facts:
   source other than `server/sim/rng.js`; illegal client input returns `{error, code}` and never throws.
 - **Engine carve-outs** (add a flag in `professions.js` / `buffs.js`, not in a single kit): `stalker`,
   `dollkeeper`, `skywalker`, `traper` (+ `wangStone`), `funnel`, `loopshooter`, `watchman`, `primguard` —
-  see [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) §6.
+  see [`docs/DEVELOPMENT.md`](../DEVELOPMENT.md) §6.
 
 ### The battle-FX system: the official-effects runtime, then the two-tier fallback
 
-Three layers, resolved **per client at render time** ([`docs/ASSETS.md`](ASSETS.md) "Battle effects",
-[`docs/DEVELOPMENT.md`](DEVELOPMENT.md) §9.1; the upstream design: [`docs/history/0.3.0.md`](history/0.3.0.md) §32 +
-[`docs/design/vfx-format.md`](design/vfx-format.md) §33):
+Three layers, resolved **per client at render time** ([`docs/ASSETS.md`](../ASSETS.md) "Battle effects",
+[`docs/DEVELOPMENT.md`](../DEVELOPMENT.md) §9.1; the upstream design: [`docs/history/0.3.0.md`](../history/0.3.0.md) §32 +
+[`docs/design/vfx-format.md`](../design/vfx-format.md) §33):
 
 1. **Official battle effects — the primary path (upstream 0.3.0, in `master` since 2026-10-16).**
    `public/js/render/vfx/**` replays the official client's own effect **prefabs** (particle systems, materials,
@@ -431,7 +431,7 @@ Three layers, resolved **per client at render time** ([`docs/ASSETS.md`](ASSETS.
      pass it, and pin the static mount point).
    - **Deploy:** the fx art is committed, `data/local-fx.json` is **per-machine** and gitignored — a machine
      without it serves an empty fx list and the client falls back to the tiers below (extract there, or copy
-     that file; [`docs/DEPLOY.md`](DEPLOY.md) / [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0).
+     that file; [`docs/DEPLOY.md`](../DEPLOY.md) / [`docs/UPSTREAM-MERGES.md`](../UPSTREAM-MERGES.md) §0).
 2. **Procedural tier — mandatory fallback.** `public/js/render/fx/kinds.js` `FX_KINDS` (`a` + `c` + `r`) draws it at
    run time from the FX atlas. It is offline, needs no client, and is what a client without any local art
    sees. **Every kind must have one; a `local`-only kind is a bug.**
@@ -463,7 +463,7 @@ Three layers, resolved **per client at render time** ([`docs/ASSETS.md`](ASSETS.
   hand-authored `FX_HITS` was dropped (owner, 2026-10-16): our 8 `CUSTOM_CHESS` operators use the official
   battle effects and fall back to the same procedural hit. Faithful per-attack impacts for
   the whole roster need a particle-system importer + a per-operator projectile mapping; that is a
-  **planned future task — do not start it without the owner** ([`docs/OUR-FEATURES.md`](OUR-FEATURES.md) §2).
+  **planned future task — do not start it without the owner** ([`docs/OUR-FEATURES.md`](../OUR-FEATURES.md) §2).
 - **Kill switches:** run-time `settings.localFx === false` (per client); source-level `LOCAL_ART_ENABLED`
   in `public/js/render/fx/localart.js` (default `true`).
 
@@ -471,15 +471,15 @@ Three layers, resolved **per client at render time** ([`docs/ASSETS.md`](ASSETS.
 
 ## 7. Upstream merges
 
-Full procedure: [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) (b); per-batch records:
-[`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) (append a new `## N.` section for every batch).
+Full procedure: [`docs/AI-WORKFLOW.md`](../AI-WORKFLOW.md) (b); per-batch records:
+[`docs/UPSTREAM-MERGES.md`](../UPSTREAM-MERGES.md) (append a new `## N.` section for every batch).
 
 > **Plugin stack / Worker hosting — landed (2026-10-19).** The whole tip plugin stack (W1–W5, Forge, records,
 > scripts/SES sandbox, studio + `/studio/`, `SP_TEST_MODE` console, the newer `contentSets` that powers match hosts)
 > is merged into `ours` at `2e37b1407`; `plugin-stack-tip` (`797481bf9`) is an ancestor. It is **not deployed** —
-> the live build is unchanged. Status, the fork adaptations and the test numbers: [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md)
-> §13.10 (tail) and [`docs/PROJECT-STATE.md`](PROJECT-STATE.md) §10.1. Plugin files land on top of this stack now;
-> re-read [`docs/PLUGINS.md`](PLUGINS.md) and `plugins/AGENTS.md` before changing them.
+> the live build is unchanged. Status, the fork adaptations and the test numbers: [`docs/UPSTREAM-MERGES.md`](../UPSTREAM-MERGES.md)
+> §13.10 (tail) and [`docs/PROJECT-STATE.md`](../PROJECT-STATE.md) §10.1. Plugin files land on top of this stack now;
+> re-read [`docs/PLUGINS.md`](../PLUGINS.md) and `plugins/AGENTS.md` before changing them.
 
 **The default for a feedback batch is the selective cherry-pick, not a whole-branch merge:**
 1. Make both trees agree first (`node tools/push-gitee.mjs --no-push`, or the `git --work-tree` check).
@@ -492,11 +492,11 @@ Full procedure: [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) (b); per-batch records:
    file; never blanket-accept a file. When a block genuinely conflicts on one line, take **our behaviour**
    and fold in the upstream improvement.
 5. **Golden: attribute first, then regenerate** (§5).
-6. Preserve everything in [`docs/OUR-FEATURES.md`](OUR-FEATURES.md) — a hunk that would drop one of those
+6. Preserve everything in [`docs/OUR-FEATURES.md`](../OUR-FEATURES.md) — a hunk that would drop one of those
    mechanisms is a **stop-and-ask-the-owner** item. Run the full `node --test` in the store, then publish.
 
 ### The merge blacklist / 永不合并 list
-Authoritative: [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0 and `docs/MATCHMAKING.md` §22. These must
+Authoritative: [`docs/UPSTREAM-MERGES.md`](../UPSTREAM-MERGES.md) §0 and `docs/MATCHMAKING.md` §22. These must
 **never** come back:
 
 | never merge | why |
@@ -504,7 +504,7 @@ Authoritative: [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0 and `docs/MAT
 | **#149 盟约收起 (a foldable/collapsible bond bar)** | the bond strip stays **permanently shown and centred**. |
 | **最近的同盟 (recent-alliance chips)** | our own removed feature (commit `6d27d583`). |
 | **Upstream 克莱门莎 (Clementia)** (`2e122873` / `0b0ce4fb` / `ba5b998a`) | we keep **our** `char_4231_clemnt`; upstream's is a different operator and would collide. |
-| **R21P 满潜 / R22-LOADOUT (潜能 / 练度)** | **kept since the v0.2.6 whole-branch merge (2026-10-14)**: the merge brought the per-operator potential/level loadout in and the owner chose to keep it. **The default is 潜能 1 / 未精英化 since 2026-10-15** (the owner's decision — the official baseline for an operator the player does not own; 满潜 / 精英2 Lv.60 was the default 2026-10-08 → 2026-10-15). The earlier exclusion is withdrawn — **do not revert the loadout feature back out**; [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0 / §11. |
+| **R21P 满潜 / R22-LOADOUT (潜能 / 练度)** | **kept since the v0.2.6 whole-branch merge (2026-10-14)**: the merge brought the per-operator potential/level loadout in and the owner chose to keep it. **The default is 潜能 1 / 未精英化 since 2026-10-15** (the owner's decision — the official baseline for an operator the player does not own; 满潜 / 精英2 Lv.60 was the default 2026-10-08 → 2026-10-15). The earlier exclusion is withdrawn — **do not revert the loadout feature back out**; [`docs/UPSTREAM-MERGES.md`](../UPSTREAM-MERGES.md) §0 / §11. |
 | **设置 → 问题反馈 / DIAGNOSTICS (copy local diagnostics)** | **kept (owner 2026-11-07)**: copies this browser's error log / device details for a GitHub issue; complements 设置 →「bug提交」(a structured report into SQLite / the admin page). No longer a blacklist item. |
 | **Upstream's 设置-button placement** | we place 设置 in the top bar's right-hand group (lobby: before the 档案 chip; room: beside the invite key). |
 | **Upstream's item-stock gate on free `<获得时>` / strategy grants** (`6bfc08270c`, GitHub #488) | a grant is not a shop purchase; our `acquireItem` has **no** `itemPool` check. |
@@ -549,7 +549,7 @@ dev-tree-only files are **not** deleted). Flags: `--remote`, `--all-remotes`, `-
   at deploy time.
 
 ### Production deploy runbook — the hard order, and never without the owner
-Authoritative: [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) (d). Production: `http://183.66.27.19:20522`
+Authoritative: [`docs/AI-WORKFLOW.md`](../AI-WORKFLOW.md) (d). Production: `http://183.66.27.19:20522`
 (NAT → internal `:3000`) on a RainYun Debian KVM host.
 
 1. **推通知 FIRST** (server still up): `POST /admin/api/notify?token=…` with `{"text":"…","sign":"d星空之下"}`
@@ -571,12 +571,12 @@ Authoritative: [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) (d). Production: `http://
 - **SSH details (safe to record — no secret):** `ssh root@183.66.27.19 -p 45217`; project
   `/www/wwwroot/Stronghold-Protocol` (user `www`); process script
   `/www/server/nodejs/vhost/scripts/server.sh`; logs `/www/wwwlogs/nodejs/server.log`. See
-  [`docs/PROJECT-STATE.md`](PROJECT-STATE.md) §4.
+  [`docs/PROJECT-STATE.md`](../PROJECT-STATE.md) §4.
 
 ### Revert points (git)
 | tag / branch | points at | purpose |
 |---|---|---|
-| `backup/pre-3d-scenes` | `fc06debda36da1f7c735ed10be04d9ddf7625bdd` (pre-3D-scenes `ours`) | revert the 0.2.5 official-scene merge (runbook in [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §9). |
+| `backup/pre-3d-scenes` | `fc06debda36da1f7c735ed10be04d9ddf7625bdd` (pre-3D-scenes `ours`) | revert the 0.2.5 official-scene merge (runbook in [`docs/UPSTREAM-MERGES.md`](../UPSTREAM-MERGES.md) §9). |
 | `backup-pre-groupA` | `a4e11922830434c174ca9d6192c77359788c74fc` (pre-Group-A tip) | revert the post-0.3.0 Group A combat fixes. |
 | branch `backup/ours-pre-reconcile-20261013` | a recent snapshot | the pre-reconcile state. |
 
@@ -602,20 +602,20 @@ taken while they were still untracked):
 
 | gotcha | the rule |
 |---|---|
-| **Stale deployed `index.html`** | a served `index.html` that predates a change can hide a new stylesheet/link. New `public/css/**` stylesheets must be `<link>`ed in `public/index.html` (`test/client-static.test.js` asserts it; `devices.css` last), and overlays self-`ensureStylesheet(href)` / `ensureManifest()` at boot. See [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) §6. |
+| **Stale deployed `index.html`** | a served `index.html` that predates a change can hide a new stylesheet/link. New `public/css/**` stylesheets must be `<link>`ed in `public/index.html` (`test/client-static.test.js` asserts it; `devices.css` last), and overlays self-`ensureStylesheet(href)` / `ensureManifest()` at boot. See [`docs/CONTENT-AUTHORING.md`](../CONTENT-AUTHORING.md) §6. |
 | **Item stock #488** | a free `<获得时>` / strategy grant is **not** a shop purchase: our `acquireItem` has **no** `itemPool` check. If a future merge brings the upstream shared card pool, forward `requirePool` through `grantItem` → `acquireItem` and pass `requirePool: false` at the grant sites. `grep -rn "itemPool\|canGain" server` must stay empty. |
 | **Banned-bond rule** | `config.modes[*].inactiveBondIds` only stops a bond being **offered** (pool / strategy draft / bots). A banned bond whose members still reach its threshold is **active and takes effect**; below threshold it stays inert and shows the grey 本局禁用 disc. (`drawnDisabledBonds` is a different, per-match draw.) |
 | **FX caps** | official-effect pictures only on AREA/SELF kinds, allow-listed families only, no flipbook/sheet, every layer size-capped to ≈ one body (`LOCAL_FX_MAX_R` = 1.1 tiles). See §6. |
-| **官方特效的 per-machine 清单** | the official-effects runtime reads `data/local-fx.json` (**per-machine, gitignored**) + the committed `public/assets/local/fx/**`. A machine without that file serves an **empty** fx list: the client silently keeps the fallback tiers (no error, no blank frame), so "特效没了" on one box is usually this, not code. Extract there (`tools/local-extract/extract.py --only fx --fx-set used`) or copy the file — see [`docs/DEPLOY.md`](DEPLOY.md). |
-| **`data/local-assets.json` is a union, and the tests read it directly** | the served manifest is **committed ∪ per-machine** (`server/http/static.js`), so a partial per-machine file loses only the art it alone carries (on the laptop: the extracted scenes) — but the *tests* read that file **directly** and go red (`test/render/board3d-scene.test.js`, the token canary `test/render/token-wang-stone.test.js:48`). Add missing groups with the extractor (it merges); **never** point `tools/local-extract/committed-manifest.mjs` at it (its key rule folds `scene.json` + `scene.bin` onto one key and a scene loses its JSON). [`docs/ASSETS.md`](ASSETS.md) "The committed manifest and the served manifests". |
-| **A merged hunk can reference what it did not bring** | mounting an upstream file hunk-by-hunk has twice kept a *use* while dropping its *definition*: `app.js` `NO_SPARK` (2 eslint errors) and `spine.js` `SpineActor.strikePose` (the strike-frame read silently fell back to the drawn pose — a stub in one test hid it). After mounting any upstream file, run `npx eslint .` + `npm run typecheck` **and** diff the file's *symbols* against upstream, not just its hunks. [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0. |
+| **官方特效的 per-machine 清单** | the official-effects runtime reads `data/local-fx.json` (**per-machine, gitignored**) + the committed `public/assets/local/fx/**`. A machine without that file serves an **empty** fx list: the client silently keeps the fallback tiers (no error, no blank frame), so "特效没了" on one box is usually this, not code. Extract there (`tools/local-extract/extract.py --only fx --fx-set used`) or copy the file — see [`docs/DEPLOY.md`](../DEPLOY.md). |
+| **`data/local-assets.json` is a union, and the tests read it directly** | the served manifest is **committed ∪ per-machine** (`server/http/static.js`), so a partial per-machine file loses only the art it alone carries (on the laptop: the extracted scenes) — but the *tests* read that file **directly** and go red (`test/render/board3d-scene.test.js`, the token canary `test/render/token-wang-stone.test.js:48`). Add missing groups with the extractor (it merges); **never** point `tools/local-extract/committed-manifest.mjs` at it (its key rule folds `scene.json` + `scene.bin` onto one key and a scene loses its JSON). [`docs/ASSETS.md`](../ASSETS.md) "The committed manifest and the served manifests". |
+| **A merged hunk can reference what it did not bring** | mounting an upstream file hunk-by-hunk has twice kept a *use* while dropping its *definition*: `app.js` `NO_SPARK` (2 eslint errors) and `spine.js` `SpineActor.strikePose` (the strike-frame read silently fell back to the drawn pose — a stub in one test hid it). After mounting any upstream file, run `npx eslint .` + `npm run typecheck` **and** diff the file's *symbols* against upstream, not just its hunks. [`docs/UPSTREAM-MERGES.md`](../UPSTREAM-MERGES.md) §0. |
 | **Stats 2× caps** | the server-side statistics caps are **2×** the mainline's (`STATS_MAX_RECORDS` / `STATS_FULL_KEEP` / `STATS_MAX_CHARS` in `shared/constants.js`). Change them in one place and keep the client in step. |
-| **Merged-chunk self-shadowing limitation** | on the official 3D board, the ground (tiles + gentle dunes) is merged per material + lightmap page into one mesh, and it **does not cast a real-time shadow into itself** — its shading is baked in the lightmap's shadowmask. Only the split-out **props** (rocks, crates, cacti, grass; `load.js splitSceneProps`) cast real shadows. ([`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) §8.2) |
+| **Merged-chunk self-shadowing limitation** | on the official 3D board, the ground (tiles + gentle dunes) is merged per material + lightmap page into one mesh, and it **does not cast a real-time shadow into itself** — its shading is baked in the lightmap's shadowmask. Only the split-out **props** (rocks, crates, cacti, grass; `load.js splitSceneProps`) cast real shadows. ([`docs/CONTENT-AUTHORING.md`](../CONTENT-AUTHORING.md) §8.2) |
 | **Off-season client & scene bundles** | the official scenes only ship while the season is open; an off-season client has no `scenes/activities/act1autochess` bundles. Fetch them from the official CDN (`fetch_scenes.py`) and keep the materials/textures from the client. |
-| **The chat has no DB** | room text chat is validated and broadcast as a transient frame and **never** buffered or written to disk. **Do not add a `chat` table** to `server/db.mjs` / `CommunityService`. ([`docs/DEVELOPMENT.md`](DEVELOPMENT.md) §13) |
+| **The chat has no DB** | room text chat is validated and broadcast as a transient frame and **never** buffered or written to disk. **Do not add a `chat` table** to `server/db.mjs` / `CommunityService`. ([`docs/DEVELOPMENT.md`](../DEVELOPMENT.md) §13) |
 | **The merge blacklist** | §7 — #149, 最近的同盟, upstream 克莱门莎, LOADOUT, the diagnostics section, the item-stock gate, the bond-inert rule. Re-check after every merge. |
-| **3D 高台 / device slabs are a settled look, not a known issue** | we do **not** build the official raised blocks: `theme.platforms` is off (a plain `MeshStandardMaterial` gets no baked light, so it rendered as a flat pale plate over the dunes) and the `slab` material was reverted (it painted every act1 map's device slabs sand — the owner pointed at act2autochess_m02's look instead). The device slabs use the procedural board's material; act2autochess_m03 alone carries a theme linear `gain`. See [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) §8.2 / §8.5. |
-| **The board's IndexedDB entries round-trip by kind** | `render/board3d/load.js` `fetchScene` stores `json` encoded but `text` / buffers **verbatim** (`idbBodyFor` / `idbValueFrom`). v1 encoded `text` too, which corrupted the gate meshes: `parseObj` found no mesh and the **红门/蓝门 vanished from the second visit on**. Changing that encoding also means bumping `assetIdb.js` `IDB_VERSION` **and dropping the store on upgrade**, or a cached browser keeps the broken bytes. [`docs/ASSETS.md`](ASSETS.md) (local asset cache). |
+| **3D 高台 / device slabs are a settled look, not a known issue** | we do **not** build the official raised blocks: `theme.platforms` is off (a plain `MeshStandardMaterial` gets no baked light, so it rendered as a flat pale plate over the dunes) and the `slab` material was reverted (it painted every act1 map's device slabs sand — the owner pointed at act2autochess_m02's look instead). The device slabs use the procedural board's material; act2autochess_m03 alone carries a theme linear `gain`. See [`docs/CONTENT-AUTHORING.md`](../CONTENT-AUTHORING.md) §8.2 / §8.5. |
+| **The board's IndexedDB entries round-trip by kind** | `render/board3d/load.js` `fetchScene` stores `json` encoded but `text` / buffers **verbatim** (`idbBodyFor` / `idbValueFrom`). v1 encoded `text` too, which corrupted the gate meshes: `parseObj` found no mesh and the **红门/蓝门 vanished from the second visit on**. Changing that encoding also means bumping `assetIdb.js` `IDB_VERSION` **and dropping the store on upgrade**, or a cached browser keeps the broken bytes. [`docs/ASSETS.md`](../ASSETS.md) (local asset cache). |
 | **IDM steals the scene** | Internet Download Manager sniffs local HTTP and grabs the 2–6 MB `scene.bin`, silently dropping the board to the procedural metal tiles. Add `127.0.0.1` to IDM's exceptions. |
 | **`SP_VERIFY` is off on Linux** | `SP_VERIFY=sample` is only set by the Windows `server-start.cmd`; production (Linux) runs `off` unless the BT `server.sh` exports it (the panel rewrites that script — be careful). |
 | **3D battlefield themes** | the official boards' own `ShaderMaterial` runs no tone mapping, so `theme.exposure` is inert; a map that measures darker than its official screenshot is fixed with the per-theme `gain` (act2autochess_m03). `platforms` / `slab` are off — see `docs/CONTENT-AUTHORING.md` §8. |
@@ -644,13 +644,13 @@ taken while they were still untracked):
 
 ## 11. Cross-references
 
-If you are new, read in this order: this file → [`docs/PROJECT-STATE.md`](PROJECT-STATE.md) →
-[`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) → [`docs/DEVELOPMENT.md`](DEVELOPMENT.md) →
-[`docs/OUR-FEATURES.md`](OUR-FEATURES.md) → [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) → the owning
-doc for whatever you are about to change ([`docs/SIM.md`](SIM.md) / [`docs/META.md`](META.md) /
-[`docs/DATA.md`](DATA.md) / [`docs/ASSETS.md`](ASSETS.md) / [`docs/DESIGN.md`](DESIGN.md)). For a
-topic → file lookup, use [`docs/QUERY-INDEX.md`](QUERY-INDEX.md).
-进行中的规程（act3autochess）版本工作见 [`docs/UPSTREAM-REGULATION.md`](UPSTREAM-REGULATION.md)；最近一次会话交接见
+If you are new, read in this order: this file → [`docs/PROJECT-STATE.md`](../PROJECT-STATE.md) →
+[`docs/AI-WORKFLOW.md`](../AI-WORKFLOW.md) → [`docs/DEVELOPMENT.md`](../DEVELOPMENT.md) →
+[`docs/OUR-FEATURES.md`](../OUR-FEATURES.md) → [`docs/UPSTREAM-MERGES.md`](../UPSTREAM-MERGES.md) → the owning
+doc for whatever you are about to change ([`docs/SIM.md`](../SIM.md) / [`docs/META.md`](../META.md) /
+[`docs/DATA.md`](../DATA.md) / [`docs/ASSETS.md`](../ASSETS.md) / [`docs/DESIGN.md`](../DESIGN.md)). For a
+topic → file lookup, use [`docs/QUERY-INDEX.md`](../QUERY-INDEX.md).
+进行中的规程（act3autochess）版本工作见 [`docs/UPSTREAM-REGULATION.md`](../UPSTREAM-REGULATION.md)；最近一次会话交接见
 [`docs/HANDOFF-2026-11-16.md`](HANDOFF-2026-11-16.md)。
 
 **Before you push, the minimum bar:** `node tools/build-data.mjs --offline` clean, `node --test` green

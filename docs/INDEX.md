@@ -34,15 +34,12 @@
 | [`docs/FORGE-COMPATIBILITY.md`](FORGE-COMPATIBILITY.md) | Forge 兼容矩阵与不支持清单 | reference | current |
 | [`docs/FORGE-PLUGIN-DEV-GUIDE.md`](FORGE-PLUGIN-DEV-GUIDE.md) | Forge 导入包开发指南 | reference | current |
 | [`docs/FUTURE-FEATURES.md`](FUTURE-FEATURES.md) | 后续功能 / Future features | plan | plan |
-| [`docs/HANDOFF-2026-11-16.md`](HANDOFF-2026-11-16.md) | 交接：规程（act3autochess）可选版本并入（2026-11-16） | reference | current |
-| [`docs/HANDOFF-2026-11-18.md`](HANDOFF-2026-11-18.md) | 规程（act3autochess）地图与装备：问题交接（2026-11-18） | archive | archive |
-| [`docs/HANDOFF-2026-11-19.md`](HANDOFF-2026-11-19.md) | 规程（act3autochess）/ 主题包 交接（2026-11-20 整理） | archive | archive |
-| [`docs/HANDOVER-2026-10.md`](HANDOVER-2026-10.md) | HANDOVER — detailed handover & operations reference | archive | archive |
 | [`docs/HANDOVER.md`](HANDOVER.md) | HANDOVER — 已归档（archived） | archive | archive |
 | [`docs/I18N.md`](I18N.md) | I18N.md — languages (中文, English, language packs) | reference | current |
 | [`docs/MATCHMAKING.md`](MATCHMAKING.md) | 野排（搜寻队友）— 设计、实现与改动记录 | decision | current |
 | [`docs/META.md`](META.md) | META.md — match & meta engine (server/match) | reference | current |
 | [`docs/MOBILE-UI.md`](MOBILE-UI.md) | 手机端视觉优化（MOBILE-UI） | reference | current |
+| [`docs/MODULE-INDEX.md`](MODULE-INDEX.md) | 模块文档链索引 / Module documentation chains | entry | current |
 | [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md) | 新增干员流程（自造干员） | reference | current |
 | [`docs/OUR-FEATURES.md`](OUR-FEATURES.md) | Our fork-only mechanisms (merge-critical) | decision | current |
 | [`docs/PACKS.md`](PACKS.md) | PACKS.md — content packs | reference | current |
@@ -80,6 +77,11 @@
 | [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) | Upstream merge log (`UPSTREAM-MERGES`) | history | history |
 | [`docs/UPSTREAM-REGULATION.md`](UPSTREAM-REGULATION.md) | 规程（卫戍协议·规程 序列Ⅰ）还原清单 / Regulation port plan | decision | current |
 | [`docs/WINDOWS.md`](WINDOWS.md) | Windows 便携包（零安装方案） | reference | current |
+| [`docs/archive/HANDOFF-2026-11-16.md`](archive/HANDOFF-2026-11-16.md) | 交接：规程（act3autochess）可选版本并入（2026-11-16） | archive | archive |
+| [`docs/archive/HANDOFF-2026-11-18.md`](archive/HANDOFF-2026-11-18.md) | 规程（act3autochess）地图与装备：问题交接（2026-11-18） | archive | archive |
+| [`docs/archive/HANDOFF-2026-11-19.md`](archive/HANDOFF-2026-11-19.md) | 规程（act3autochess）/ 主题包 交接（2026-11-20 整理） | archive | archive |
+| [`docs/archive/HANDOVER-2026-10.md`](archive/HANDOVER-2026-10.md) | HANDOVER — detailed handover & operations reference | archive | archive |
+| [`docs/archive/README.md`](archive/README.md) | 归档文档 / Archive | archive | archive |
 | [`docs/examples/theme-pack/README.md`](examples/theme-pack/README.md) | 界面主题包（spTheme/1） | reference | current |
 | [`docs/keel/ARCHITECTURE.md`](keel/ARCHITECTURE.md) | Keel 架构与实现 | spec | current |
 | [`docs/keel/COMPAT-V2.md`](keel/COMPAT-V2.md) | manifest 2 → Keel 兼容 | spec | current |

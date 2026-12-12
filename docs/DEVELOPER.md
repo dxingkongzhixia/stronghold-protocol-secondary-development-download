@@ -40,23 +40,14 @@ node server/index.js   # http://localhost:3000
 - 文档链：`http://localhost:3000/admin/docs`（同一管理令牌）。
 - 开发模式：`npm run dev`（`node --watch`）。
 
-### 桌面双树 vs 笔记本单树
+### 一棵树
 
-> **项目本体是 `D:\DOTK\Stronghold-Protocol`** —— 启动、运行、看代码都在这里；它自己**没有 `.git`**。
-> `D:\DOTK\_merge-scratch` 是**单独的 git store**（提交历史 + 被跟踪文件的镜像），不是临时目录，也不是运行目录。
-> `D:\DOTK\.git` 是一个空的父级仓库，别在 `Stronghold-Protocol` 里直接 `git commit`（会走到它）。
+> **检出目录就是仓库，也是运行树**：`.git` 在根，启动、运行、看代码都在这里。2026-12-11 起桌面也改为单树；
+> 旧的 `D:\DOTK\Stronghold-Protocol` 运行副本与 `_merge-scratch` git store 已退役。
 
-| 布局 | 路径 | 说明 |
-|---|---|---|
-| 桌面双树 | **项目本体 / 运行树**：`D:\DOTK\Stronghold-Protocol`（无自己的 `.git`）<br>**git store**：`D:\DOTK\_merge-scratch`（有 `.git`，当前分支 `prts-plugin`） | 提交在 store；store 的跟踪文件镜像到项目本体；`:3000` 在项目本体里跑 |
-| 笔记本单树 | 检出目录（`.git` 在根，分支 `master`） | 同一棵树既是 store 也是运行树 |
-
-- 桌面方向：**store → remotes → 项目本体**。不要让项目本体覆盖 store。
-- 提交并推送后，运行 `node tools/push-gitee.mjs` 会把 store 的跟踪文件镜像回项目本体；也可以手动 `Copy-Item`。
-- 镜像校验（在 store 内执行，空输出 = 一致）：
-  ```powershell
-  git --work-tree=D:\DOTK\Stronghold-Protocol status --short --untracked-files=all
-  ```
+- 分支：本地 `prts-plugin`，跟踪 `github/master`（**GitHub 为准**）；`gitee` 只是代码快照，不反向同步。
+- 素材（`public/assets`、`public/fonts`、`public/vendor`）是仓库里跟踪的普通目录，不再用 junction 共享。
+- 推送：`node tools/push-gitee.mjs`（stage → GitHub 主仓 → Gitee 代码快照），没有“镜像回第二棵树”这一步。
 
 ---
 
@@ -77,7 +68,7 @@ RENDER_E2E=1    # 需要本机 Chrome
 SIM_E2E=1       # 模拟器端到端
 ```
 
-> 在**无 `.git` 的运行树**里，`test/docs-paths.test.js` 与 `test/package.test.js` 会失败；这是布局问题，不是代码回归。
+> 所有测试都在本检出里跑；`test/docs-paths.test.js` 与 `test/package.test.js` 依赖 `git ls-files`，在无 `.git` 的副本里会假失败。
 
 ---
 
@@ -238,7 +229,7 @@ node tools/plugin.mjs pack <id> --zip
 - **`/healthz` build 不变**：进程内缓存，重启才会更新。
 - **数据重建有 diff**：源表/脚本不确定，或手改了生成文件。
 - **中文乱码**：用 UTF-8 无 BOM 写入。
-- **文档测试失败**：链接指向不存在的文件，或 dev tree 缺 `.git`。
+- **文档测试失败**：链接指向不存在的文件，或不在仓库根运行（`docs-paths` / `package` 需要 `.git`）。
 
 ---
 

@@ -2,7 +2,7 @@
 
 <!-- doc: role=ops status=current -->
 
-> 给「新会话 / 新接手的人」看的一页纸。**最后核对：2026-12-04**（台式机 `_merge-scratch` + 线上实测；单树 clone 记录保留为历史）。
+> 给「新会话 / 新接手的人」看的一页纸。**最后核对：2026-12-11**（单树检出 + 线上实测；旧的双树布局记录保留为历史）。
 > 插件 / Forge / studio / 控制台见 [`docs/PLUGINS.md`](PLUGINS.md) 与 [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §13.10。
 > 文档入口（2026-10-25 重新梳理）：人类 [`DEVELOPER.md`](DEVELOPER.md)、AI [`AI-AGENT.md`](AI-AGENT.md)、
 > 规则 [`RULES.md`](RULES.md)、插件 [`PLUGIN-DEV-GUIDE.md`](PLUGIN-DEV-GUIDE.md)。
@@ -18,8 +18,8 @@
 | 生产 | build **`d5981527c21a`**（2026-12-11 11:00 重启，`cb0c2400c`；`/healthz` == 磁盘 `computeBuildTag()`） |
 | 中继 / GitHub / Gitee | 中继与 GitHub `master` 同源；Gitee 是 code-only 快照 |
 | 测试 | `npm test` 全量绿（数量见输出，不写死）；`npm run test:fast` ≤2 分钟；`npm run test:browser:smoke` 无需素材常开；CI 会跑**完整** golden |
-| 本轮主题 | 规程 boss / 护卫敌人 PRTS 修正、主题包、showtag、选中范围斜纹、设置分类与搜索、测试系统（golden 全量 CI / 快速档 / lint 预算 203）；随后：bosshp 86 s 用例改为确定性构造（1.8 s）、CI browser smoke job、`test/studio/` 安全与上传校验单测 |
-| 交接 | 待办与延后项见 [`HANDOFF-2026-11-19.md`](HANDOFF-2026-11-19.md)（§0、§7.6）；部署日志见 [`DEPLOYS.md`](DEPLOYS.md) |
+| 本轮主题 | 规程 boss / 护卫敌人 PRTS 修正、主题包、showtag、选中范围斜纹、设置分类与搜索、测试系统（golden 全量 CI / 快速档 / lint 预算 180）；随后：bosshp 86 s 用例改为确定性构造（1.8 s）、CI browser smoke job、`test/studio/` 安全与上传校验单测 |
+| 交接 | 待办与延后项见 [`HANDOFF-2026-11-19.md`](archive/HANDOFF-2026-11-19.md)（§0、§7.6）；部署日志见 [`DEPLOYS.md`](DEPLOYS.md) |
 
 > §1–§3 是项目长期结构；当前线上版本只看本表，历史部署细节在 [`DEPLOYS.md`](DEPLOYS.md)。
 
@@ -39,25 +39,21 @@
 
 ## 2. 目录与「唯一真相」
 
-**同一份仓库在 owner 的**两台机器**上，布局不同——先认自己在哪台：
+**只有一棵树**：检出目录既是 git 仓库，也是运行树；`.git` 在根，启动、提交、合并、推送都在这里。旧的桌面双树
+（`D:\DOTK\Stronghold-Protocol` 运行副本 + `_merge-scratch` store）已于 2026-12-11 退役。
 
-- **笔记本（`masai`）**：**单仓库 / 单工作树** —— `D:\Git本地库\stronghold-protocol-secondary-development-download`，
-  `.git` 在根目录，分支 `master`，远程 `github`（主）+ `gitee`（镜像）。`tools/push-gitee.mjs` 在这里同时充当
-  store 与 dev tree。
-- **台式机（`D:\DOTK`）**：**双树**，见下表。
+| 机器 | 路径 | 分支 |
+|---|---|---|
+| 台式机 | `D:\DOTK\stronghold-protocol-secondary-development-download` | 本地 `prts-plugin`，跟踪 `github/master` |
+| 笔记本（`masai`） | `D:\Git本地库\stronghold-protocol-secondary-development-download` | `master` |
 
 **资源中转机**（`103.205.254.40`，ssh `-p 57435`）由 `tools/push-assets-relay.mjs` 部署，是**发布的第一步**。
 
-**台式机的「双树」约定**（下表以此为准；在**笔记本**上请按 *store ↔ 当前检出*、*dev tree ↔ 当前检出*、*分支 `prts-plugin` ↔ `master`* 换算）：
-
-| 路径 | 说明 |
-|---|---|
-| `Stronghold-Protocol\` | **工作项目 / 运行目录**：**没有 `.git`**，是 git 仓库的**逐字节镜像**（**不是**真源）。`node server/index.js` 在这里跑。 |
-| `_merge-scratch\` | **唯一的 git 仓库 / 完整历史 / 唯一真相**（桌面当前分支 `prts-plugin`）。提交、合并、推送都在这里；`node tools/push-gitee.mjs` 把 `HEAD` 推到所有远程，再把被跟踪文件镜像回工作项目。**单向：store → 远程 → 工作树**，绝不用工作树覆盖仓库（反向须显式 `--from-dev`）。 |
-| `Stronghold-Protocol-github\` | 干净主线克隆（`master`）。 |
-| `_backup-*` / `_hotfix-*` / `_merge-*` / `_verify*` / `_groupc-wt` / `_voices-wt` … | 一次性的工作副本与本地备份（名字含日期或主题）。**`_merge-scratch` 才是真源、`_upstream-dev` 是主线参考副本，两者都不在此列、不要删**。 |
-
-> ⚠️ store 里的 `.cache` / `public/assets` / `public/fonts` / `public/vendor` 是**指向工作项目的 junction**，约 600 MB 美术只有一份。**别单独删工作项目**，也别把 store 的 `public/assets` 当副本删掉。
+- **GitHub 为准**（owner 2026-12-11）：`github` = 主仓库（完整历史 + 素材），`gitee` = 只含代码的快照（1 GB 上限），
+  `origin` = 主线参考（`sganggs/Stronghold-Protocol`）。
+- `public/assets` / `public/fonts` / `public/vendor` 是仓库里跟踪的普通目录；`.cache/`、`var/` 是本机缓存与运行数据。
+- 推送：`node tools/push-gitee.mjs`（stage → github → gitee 快照），没有“镜像回第二棵树”这一步。
+- 本地备份目录（如 `D:\DOTK\_backup-*`）放在仓库外，不进 git。
 
 ## 3. 当前状态（2026-12-05 · 规程 V3_1_1 修复上线后实测）
 
@@ -185,10 +181,10 @@
 | 2026-10-27 22:56 上线批次 | ① **技能音效补全**：从本地 CN 客户端抽出 **331 条**技能/攻击音效（`tools/local-extract/sfx.py`），含烛煌 S3 这类 `_s` 槽位；② **71 张新干员立绘**（`illust.py`，`data/assets.json` 的 `illust` 140 → 211）；③ **攻击收尾**：`MIN_ATTACK_TAIL = 0.15 s`，攻击窗口不再出现「一帧回 idle」；④ **内存优化**：content set 采纳后释放 builder 副本（`releaseContentSet`）、`MAX_KEPT` 12 → 6、`MAX_HOSTS` 6、`npm start` 加 `--max-old-space-size=512`。相对 `d62b97ad1` 共 **6 个提交 / 423 个文件**（增量包 9.07 MB / 0 删除） |
 | 2026-10-27 17:02 上线批次 | ① **核心皮肤修复**：`tools/skins.mjs build` 把 `plugin.lock.json` 的动画片段写回 catalogue（缺 `anims` 时 `validSpine` 判无效、房间回退默认模型）；② **主线 0.3.2 战斗修正批 A 12 项**（#720 / #869 / #789 / #749 / #839 / #845 / #851 / #803 / #846 / #847 / #31 / #861）+ 对应 golden；③ 魔王「微尘」环绕光环（#576，纯显示）。相对上次部署 `fce35d298` 共 **34 个提交 / 63 个文件**（增量包 1.07 MB） |
 | 2026-10-26 上线批次 | ① **插件组合上限** `4 → 12 → 128`（`plugins/config.json` 的 `limits.maxSets: 128`，策略天花板从 0–64 放到 0–128；代码默认 `DEFAULT_MAX_SETS = 32`、空闲缓存 `MAX_KEPT = 12`）—— 之前 4 个就是玩家看到的「插件已达上限」；② 房间加载插件卡顿：内容集文件校验改用浏览器原生 `crypto.subtle.digest`，纯 JS SHA-256 仅作回退；③ `server/speed.js` 的 `readOrigins` 按**位置**把第一个源标为「中继」（域名中继不再被误判为镜像）；④ 主界面模式选择三张卡改用官方纹理（`btn_single/btn_team/btn_match`）；⑤ 按键音关闭 |
-| git store | **台式机** = `_merge-scratch`（分支 `prts-plugin`，HEAD 见 `git log`），开发树 `D:\DOTK\Stronghold-Protocol` 已镜像；以 `github/master` 的 `git log` 为准（本表不再钉死哈希） |
+| git 仓库 | **台式机** = 本检出 `D:\DOTK\stronghold-protocol-secondary-development-download`（分支 `prts-plugin`，跟踪 `github/master`），HEAD 见 `git log`；以 `github/master` 为准（本表不再钉死哈希） |
 | 远程同步 | **三处角色不同，别当成互为镜像**：① `github` = **完整历史**的主仓库；② `gitee` = **只推代码快照**（1 GB 上限；历史是自己生成的 `code-only mirror` 快照，**不是** master 的镜像，永不 force、也不要把它的历史并回 master）；③ **资源中继** `/srv/sp.git` 只服务 `public/`（**推即部署**），发布顺序：中继 → github（→ gitee 快照）。GitHub 直连靠 Steam++（hosts 指向 `127.0.0.1`），Git 需 `http.schannelCheckRevoke=false`（本仓库 local config）；本机 `sp-relay-deploy` 公钥已在中继机。游戏服仍只开 root 密码认证，密码由 owner 持有、不入库 |
 | 全量测试 | 以最近一次 `npm test` 的输出为准（**不在文档里写死数字**；`npm run test:fast` 是 ≤2 分钟的本地档）。`npm test` 固定 `--test-concurrency=4`（理由见 `AI-AGENT.md` §6）。注：`test/plugins/visualSet.test.js` 的「压缩缓存 ctime」用例在 Windows 上**偶发**失败（时间戳粒度，与代码无关） |
-| 其它闸门 | `npm run lint`（0 error，**warning 预算 203，只降不升**）✓；`typecheck` ✓；`i18n check en --strict` **100%** ✓；`build-data --offline` 不改 `data/`（2 条既有 warning）✓；docs 守卫 **35/35** ✓；kit 覆盖 **283/283** 技能、**112/112** 棋子 ✓；`check:imports` 3 条既有 `sim-node` 边界记录 |
+| 其它闸门 | `npm run lint`（0 error，**warning 预算 180，只降不升**）✓；`typecheck` ✓；`i18n check en --strict` **100%** ✓；`build-data --offline` 不改 `data/`（2 条既有 warning）✓；docs 守卫 **35/35** ✓；kit 覆盖 **283/283** 技能、**112/112** 棋子 ✓；`check:imports` 3 条既有 `sim-node` 边界记录 |
 | 本机环境 | Node **v24.19.0**（线上是 v26.10.0）；**系统 `python` 已是 3.12.10**（2026-10-28 升级：旧的 `C:\Program Files\python` 3.8.6 已从机器 PATH 移除、文件保留；`paramiko 5.1.0` / `UnityPy 1.25.4` 已装）；GitHub 经 Steam++（hosts → `127.0.0.1`），Git 需 `http.schannelCheckRevoke=false`；官方数据 CDN 需要代理 |
 | 本地服务 | `npm start`（= `node --max-old-space-size=512 server/index.js`，2026-10-27 起；直接 `node server/index.js` 不设上限）于 `:3000`（`/healthz` 正常；`build` 为本地源码哈希，非线上 build）；`data/local-assets.json`（per-machine）现有 **42 个 spine 组**（2026-11-07 点数；§48 当时补回 41 个，之后又加了一组），`data/local-fx.json` 正常分发 |
 | 线上新增内容 | 插件 **已安装 14 个 / 非官方内容插件 10 个 loaded**（2026-11-07 `/admin/api/plugins/stats`；含 `prts-kaltsit:loaded`，未改 `plugins/config.json` 默认列表）；主界面音乐 **218** 条（`var/music`，351 个文件）；内置音乐 24 条；剧情背景 **54** 张；DB schema **v6**；`var/avatars` 已创建 |
@@ -288,10 +284,10 @@
 ## 7. 常用命令
 
 ```powershell
-# 测试（在 store 里跑才有 .git；node --test 不接受末尾斜杠的目录参数）
-cd D:\DOTK\_merge-scratch; node --test
-# 本地起服务（工作项目 / Windows）
-cd D:\DOTK\Stronghold-Protocol; .\server-start.cmd   # 或: $env:SP_VERIFY='sample'; node server/index.js
+# 测试（本检出就是仓库，带 .git；node --test 不接受末尾斜杠的目录参数）
+cd D:\DOTK\stronghold-protocol-secondary-development-download; npm test
+# 本地起服务（Windows）
+cd D:\DOTK\stronghold-protocol-secondary-development-download; .\server-start.cmd   # 或: $env:SP_VERIFY='sample'; node server/index.js
 # 账号库
 sqlite3 var/accounts.db                              # 表: accounts / sessions / match_stats ...
 # 资源：本地客户端抽美术 + 抽语音；远程镜像走 gh-proxy
@@ -309,8 +305,8 @@ node tools/check-delivery.mjs --live                  # 加载链顺序 + 缓存
 ## 8. 备份 / 回滚
 
 - **服务器**：`/root/sp-backup-*.tgz`（每次部署前打包 `server shared public docs [data]`）。回滚 = 解回项目 → 重新部署并重启。
-- **本地**：`D:\DOTK\_backup-<日期>-<主题>\` / `_hotfix-<主题>\` / `_merge-<主题>\` 等一次性副本（历史上叫过 `_optim-backup-*`；`_merge-scratch` 是真源、`_upstream-dev` 是主线参考，**都不在此列**）。
-- **git 回退点**：tag `backup/pre-3d-scenes`、`backup-pre-groupA`，分支 `backup/ours-pre-reconcile-20261013`（见 [`HANDOVER-2026-10.md`](HANDOVER-2026-10.md)）。
+- **本地**：`D:\DOTK\_backup-<日期>-<主题>\` 等一次性副本，放在仓库外（历史上叫过 `_optim-backup-*`；旧的 `_merge-scratch` / `_upstream-dev` 已随双树退役删除）。
+- **git 回退点**：tag `backup/pre-3d-scenes`、`backup-pre-groupA`、`backup/pre-docs-refactor-20261211`，分支 `backup/ours-pre-reconcile-20261013`（见 [`HANDOVER-2026-10.md`](archive/HANDOVER-2026-10.md)）。
 
 ## 9. 已知问题 / 待办
 

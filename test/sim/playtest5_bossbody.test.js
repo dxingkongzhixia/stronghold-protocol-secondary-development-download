@@ -219,7 +219,9 @@ test('#10: an operator standing on the boss (a free-capacity blocker in contact)
 });
 
 test('docs: SIM.md / DATA.md describe the hit areas and the block radius (user playtest #5)', () => {
-  const SIM = fs.readFileSync(new URL('../../docs/SIM.md', import.meta.url), 'utf8');
+  const SIM = fs.readFileSync(new URL('../../docs/SIM.md', import.meta.url), 'utf8')
+    + fs.readdirSync(new URL('../../docs/sim/', import.meta.url)).filter((f) => f.endsWith('.md')).sort()
+      .map((f) => fs.readFileSync(new URL(`../../docs/sim/${f}`, import.meta.url), 'utf8')).join('\n');
   const DATA_MD = fs.readFileSync(new URL('../../docs/DATA.md', import.meta.url), 'utf8');
   assert.match(SIM, /body\.js/);
   assert.match(SIM, /受击判定区域为长4\.95、宽2\.95的长方形，向上偏移1\.0/);

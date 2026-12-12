@@ -52,8 +52,7 @@ The loop, in order. Do not skip research; do not skip verification.
 4. **Tests.**
    - Add/extend a focused suite under `test/content|sim|match|ui|render/`. A bug fix gets a regression test that
      fails before and passes after.
-   - Run `node --test` (in `_merge-scratch`; the git-less working project can only fail `docs-paths` / `package` —
-     `docs/DEVELOPMENT.md` §8). Update the count assertions the change moves.
+   - Run `node --test` in this checkout (one tree; `docs-paths` / `package` need `.git`, see `docs/DEVELOPMENT.md` §8). Update the count assertions the change moves.
    - If the golden corpus moves, apply the attribution rule below.
 5. **Docs + record.** Update the affected doc(s) and add a `docs/MATCHMAKING.md` section for anything non-obvious,
    with the decision, the evidence and an honest "保留意见" where a piece is approximated. The documentation map and
@@ -93,7 +92,7 @@ particle-system importer + per-operator projectile mapping); do not start it wit
 > merge-base, and do not treat "upstream has new commits" as a work item. The procedure below is kept as history and
 > as the reference for an explicitly requested port; a port is a normal change in our tree (our tests, our docs).
 
-The **mainline (主线项目)** is `origin` (`sganggs/Stronghold-Protocol`); our state lives in `_merge-scratch` on branch `prts-plugin` (laptop: `master`).
+The **mainline (主线项目)** is `origin` (`sganggs/Stronghold-Protocol`); our state is this checkout (local branch `prts-plugin`, tracking `github/master`).
 We have merged through upstream `feedback5` (`docs/MATCHMAKING.md` §33), then folded in **feedback6
 (selective)** and **feedback7 (the R22 batch + Group A + the JP voice dub + Group C/R23)** by **selective
 cherry-pick**. The chronological record of every batch — what came in, what was skipped and why, the conflicts,
@@ -107,9 +106,7 @@ Merge procedure:
    never-merge surface, and the **real** conflict list from an in-memory `git merge-tree` (it never touches the working
    tree). `--strict` exits 1 when there is new work, so it can gate a script; `--no-fetch` works offline against an
    existing ref. **Nothing to merge → stop here and say so** instead of opening a merge.
-1. In `_merge-scratch`: the **store is the source of truth** — first make the working project mirror it, so both
-   trees agree before the merge (`node tools/push-gitee.mjs --no-push` mirrors store → tree; the `git --work-tree`
-   check in `docs/DEVELOPMENT.md` §1 is the same test).
+1. In this checkout: `git status` must be clean before the merge (one tree — there is no mirror to reconcile).
 2. `git fetch origin` (and/or `upstreamm`) then `git merge origin/master` for a **full** merge, or — the default for
    a **feedback batch** — the selective cherry-pick below.
 3. Resolve **hunk-by-hunk, keeping both sides.**
@@ -129,8 +126,7 @@ Merge procedure:
    - Self-check after the merge: `grep -rn "bondsCollapsed\|bonds-toggle\|gm__bond-list\|match-bond-strip" public/js server`
      and `grep -rn "recentRooms\|rememberRoom\|最近的同盟" public shared server test` must both be empty.
    - `git log -S bondsCollapsed -- public/js/screens/game.js` shows if upstream re-added it.
-5. Run the full `node --test` in the store; only then publish (`node tools/push-gitee.mjs` pushes the store and
-   mirrors it back into the working project).
+5. Run the full `node --test` in this checkout; only then publish (`node tools/push-gitee.mjs`).
 6. Record the merge in [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) (a new `## N.` section) **and** in
    `docs/MATCHMAKING.md` (what came in, what conflicts, what we kept).
 
@@ -148,7 +144,7 @@ whole upstream branch onto `ours`. Instead:
      already ours; *owner-excluded*: LOADOUT / the dobermann extras).
    Record the triage in a scratch note (`apply-log.txt` pattern) before touching `ours`.
 3. Work in an **isolated throwaway worktree** (`git worktree add --detach <tmp> HEAD`) with `node_modules` and
-   `.cache` **junctioned** from the store and the git-ignored `data/local-assets.json` copied from the dev tree, so
+   `.cache` **junctioned** from this checkout and the git-ignored `data/local-assets.json` copied in, so
    the full suite (and the asset/package tests) run honestly; `cmd /c rmdir` the junctions afterwards — never delete
    through them.
 4. **Cherry-pick the `OK`/`OKg` set onto `ours`, preserving the author and the subject**, adapting to the fork where
@@ -162,9 +158,7 @@ whole upstream branch onto `ours`. Instead:
    `audio.voiceJp`, the stats page, `render/drag.js`, the 失衡 / R23 timing constants). A hunk that would drop one
    of these is a stop-and-ask item.
 7. Bump the version and write the [`CHANGELOG.md`](../CHANGELOG.md) entry (see `test/version.test.js`), then push
-   via the **one-way helper** `node tools/push-gitee.mjs` (store → remotes (GitHub primary full; Gitee code-only snapshot) → dev tree;
-   never the reverse without
-   `--from-dev`) and **byte-verify the dev tree mirror**.
+   via `node tools/push-gitee.mjs` (GitHub primary, full history; Gitee code-only snapshot).
 
 **Golden attribution rule.** Any `test/golden/*.json` change must be proven to come from your change and nothing else:
 revert **only** your change (keep everything else) → `node tools/golden.mjs` must show **zero** diff; restore your
@@ -176,28 +170,21 @@ change → the diff must be **exactly** what you expect. Write the proof into th
 ## (c) Commit & push discipline (art relay first, then GitHub primary + Gitee code mirror)
 
 > **Order matters since 2026-10-14 (owner): publish the ART RELAY first.** `node tools/push-assets-relay.mjs` pushes the
-> checkout to `123.57.150.185`, the box every client now loads assets from first — a push deploys it (its bare repo's
+> checkout to `103.205.254.40`, the box every client now loads assets from first — a push deploys it (its bare repo's
 > `post-receive` checks the tree out into what nginx serves), and its full history came from gitee once, so the push
 > carries only the new objects. Then push the mirrors as usual. Details, connection and routes:
 > [`docs/ASSETS.md`](ASSETS.md) "The relay".
 
 
-- **The git store `_merge-scratch` is the single source of truth** (history *and* files). The **working project has
-  no `.git`** and is a byte-for-byte **mirror** of the store — the helper keeps it in step.
-- Everything is mirrored **one way: store → remotes → working project.** `node tools/push-gitee.mjs` commits what you
-  staged in the store, pushes the store's `HEAD` to **every configured remote** (the **GitHub primary** first, then the
-  **Gitee 国内下载镜像**), and only then copies the store's tracked files into the
-  working project (respecting `.gitignore`). It **never overwrites the store with the working project** — a stale
-  working project must not revert the store's newer commits (that is why `--from-dev` exists and is **off** by default).
-- `--from-dev` is the explicit, opt-in reverse sync (working project → store) for the rare case the working project
-  is genuinely ahead; without it the helper warns that the tree diverged and restores it from the store.
+- **This checkout is the single source of truth** (history *and* files). There is no second tree and no mirror step.
+- `node tools/push-gitee.mjs` commits what you staged, pushes `HEAD` to **every configured remote** (the **GitHub
+  primary** first, then the **Gitee 国内下载镜像**), as a fast-forward that is **never forced**.
 - Push targets: the **`github`** remote (PRIMARY) →
   `https://github.com/dxingkongzhixia/stronghold-protocol-secondary-development-download.git`, then the **`gitee`**
   remote (国内下载镜像) → `https://gitee.com/marseille1/stronghold-protocol-secondary-development-download.git`, branch
-  **`master`** (the store's branch is `prts-plugin` on the desktop and `master` on the laptop; `HEAD:refs/heads/master`). A normal run pushes to **every configured
+  **`master`** (local branch `prts-plugin`; `HEAD:refs/heads/master`). A normal run pushes to **every configured
   remote**, primary first; `--remote <name>` restricts it, `--all-remotes` forces both, `--tags` also pushes
-  `refs/tags/*`. Every push is fast-forward only and **never forced**. `origin` stays the GitHub upstream
-  (`sganggs/Stronghold-Protocol`).
+  `refs/tags/*`. `origin` stays the GitHub upstream (`sganggs/Stronghold-Protocol`).
 - **Credentials are not in the URL and must never be committed.** Each remote has its own:
   - **GitHub (primary) — the OWNER's credential.** By default the helper uses whatever git credential helper is
     configured (Git Credential Manager, already signed in, or `gh auth login`). For a per-run token set
@@ -225,9 +212,8 @@ change → the diff must be **exactly** what you expect. Write the proof into th
   `node tools/fetch-assets.mjs --asset-source=mirror` is now **optional**, to pull upstream art that changed after the
   last commit. This repo is public and the art is (c) Hypergryph / Yostar — the owner made that call knowingly.
 - Git-ignored and never committed: `node_modules/`, `.cache/`, `.venv-extract/`, `__pycache__/`, `test/e2e/out/`,
-  `logs/`, `var/`, `data/local-assets.json`, `scripts/service.env.cmd`, `.env*`, `packs/index.json`. The mirror only
-  copies paths that the store tracks (`git ls-files`), never deletes working-project-only files, and never stages the
-  working project over the store; still review `git status` in the store before pushing.
+  `logs/`, `var/`, `data/local-assets.json`, `data/local-fx.json`, `scripts/service.env.cmd`, `.env*`, `packs/index.json`.
+  Still review `git status` before pushing.
 - Commit messages: concise English subject; add a `docs/MATCHMAKING.md` section reference for non-trivial changes.
 
 ---

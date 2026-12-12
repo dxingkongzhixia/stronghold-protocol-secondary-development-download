@@ -39,7 +39,7 @@
 ## 3. 恢复命令
 
 ```bash
-cd D:/DOTK/Stronghold-Protocol   # 桌面双树；笔记本上就是单树检出目录
+cd D:/DOTK/stronghold-protocol-secondary-development-download   # 单树检出目录（笔记本上是同一个检出）
 git status --short --untracked-files=all
 npm run check:keel
 node tools/keel.mjs exit

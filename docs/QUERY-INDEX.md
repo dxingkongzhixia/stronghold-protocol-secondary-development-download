@@ -31,6 +31,7 @@ Orientation first: [`AGENTS.md`](../AGENTS.md) / [`AI-AGENT.md`](AI-AGENT.md) (A
 | A test is red — is it me or a known flake? | [`docs/TESTING.md`](TESTING.md) §5 (known flakes) and §8 (triage) |
 | What is the test-system optimization plan / what is left to do? | [`docs/TESTING-PLAN.md`](TESTING-PLAN.md) |
 | I just inherited this — where do I even start? | [`docs/DEVELOPER.md`](DEVELOPER.md) (human) / [`docs/AI-AGENT.md`](AI-AGENT.md) (AI) |
+| Which documents belong to a module, and in what order do I read them? | [`docs/MODULE-INDEX.md`](MODULE-INDEX.md)（模块 → 权威·实现·测试·代码；真人链 / AI 链） |
 | Where are the game rules, and which document wins? | [`docs/RULES.md`](RULES.md) → [`docs/DESIGN.md`](DESIGN.md) |
 | I want to develop a plugin — where do I start? | [`docs/PLUGIN-DEV-GUIDE.md`](PLUGIN-DEV-GUIDE.md) |
 | What is deployed right now, which switches, which backups, known issues? | [`docs/PROJECT-STATE.md`](PROJECT-STATE.md) |
@@ -226,7 +227,7 @@ The decision record for all of this is [`docs/MATCHMAKING.md`](MATCHMAKING.md) �
 | subject | doc |
 |---|---|
 | the operating contract (research → change → merge → push → deploy) | [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) |
-| publish helper (store → github → gitee → dev tree) | `tools/push-gitee.mjs` |
+| publish helper (this checkout → github → gitee snapshot) | `tools/push-gitee.mjs` |
 | **publish order (owner, 2026-10-14): the ART RELAY first, then the two mirrors** | `node tools/push-assets-relay.mjs` then `node tools/push-gitee.mjs`, [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) (c) |
 | deploy guide (firewall, autostart, reverse proxy, Docker) | [`docs/DEPLOY.md`](DEPLOY.md) |
 | **our** production runbook (notice-first) | [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) (d) |
@@ -250,7 +251,7 @@ notes; the matching `.json` files are the machine-readable companions (not read 
 ## 14. Search recipes
 
 ```powershell
-# run from the store root D:\DOTK\_merge-scratch
+# run from the repository root
 git grep -n "MATCHMAKING.md §" -- docs public server shared   # where a decision is cited
 git grep -n "DESIGN §" -- server public shared                 # rules cited in code
 git grep -n "OUR-FEATURES"                                     # fork-only mechanism pointers

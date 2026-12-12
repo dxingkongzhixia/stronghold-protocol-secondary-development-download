@@ -3,7 +3,7 @@
 <!-- doc: role=archive status=archive -->
 
 > **这篇长文是 2026-10-14 的接手快照，已归档，不再维护。**
-> 归档全文：[`HANDOVER-2026-10.md`](HANDOVER-2026-10.md)。
+> 归档全文：[`HANDOVER-2026-10.md`](archive/HANDOVER-2026-10.md)。
 
 现在的入口：
 

@@ -66,7 +66,7 @@ const tierSources = (t) => [`server/sim/content/kits/shared/tier${t}.js`, ...KIT
 const DESIGN = designText(ROOT);
 const META = doc('docs/META.md');
 const DATA_MD = doc('docs/DATA.md');
-const SIM = doc('docs/SIM.md');
+const SIM = [doc('docs/SIM.md'), ...readdirSync(join(ROOT, 'docs/sim')).filter((f) => f.endsWith('.md')).sort().map((f) => doc(`docs/sim/${f}`))].join('\n');
 const README = doc('README.md');
 const DEPLOY = doc('docs/DEPLOY.md');
 const PLAYING = doc('docs/PLAYING.md');

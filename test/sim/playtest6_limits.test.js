@@ -439,7 +439,7 @@ test('限伤 keeps the sim deterministic: a boss field whose hits cross the line
 // the docs state the rules (kept here, next to the code, so they move together)
 
 test('docs: research 11 is indexed; SIM / META / DATA / PLAYING / BALANCE state the 999 cap and the 300000 cancel', async () => {
-  const { readFileSync } = await import('node:fs');
+  const { readFileSync, readdirSync } = await import('node:fs');
   const doc = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
   const R11 = doc('docs/research/11-limits-official.md');
   assert.match(R11, /^# 11 · Official limits/);
@@ -447,7 +447,8 @@ test('docs: research 11 is indexed; SIM / META / DATA / PLAYING / BALANCE state 
   assert.match(R11, /MAX_BATTLE_DAMAGE/);
   assert.match(R11, /IsBossEnemy/);
   assert.match(doc('docs/research/00-INDEX.md'), /`11-limits-official\.md`/);
-  const SIM = doc('docs/SIM.md');
+  const SIM = doc('docs/SIM.md') + '\n' + readdirSync(new URL('../../docs/sim/', import.meta.url)).filter((f) => f.endsWith('.md')).sort()
+    .map((f) => readFileSync(new URL(`../../docs/sim/${f}`, import.meta.url), 'utf8')).join('\n');
   assert.match(SIM, /限伤/);
   assert.match(SIM, /BOSS_HIT_LIMIT/);
   assert.match(SIM, /BOND_LAYER_CAP/);
