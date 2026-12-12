@@ -123,7 +123,7 @@ SIM_E2E=1       # 模拟器端到端
 
 - 入口：`server/index.js`、`server/lobby.js`、`server/match/`。
 - 先搜 [`MATCHMAKING.md`](MATCHMAKING.md) 是否已有决策记录（§0–§50）。
-- 测试：`test/lobby.test.js`、`test/match/**`、`test/admin.test.js`。
+- 测试：`test/server/lobby.test.js`、`test/match/**`、`test/server/admin.test.js`。
 - 协议改动：`shared/protocol.js` + `test/ui/protocol-boot.test.js` / 相关 match 测试。
 
 ### 5.2 战斗 / 技能 / 数值
@@ -205,7 +205,7 @@ node tools/plugin.mjs pack <id> --zip
 ### 已知波动
 
 - `test/sim/robustness.test.js` 性能用例偶发超时；
-- `test/lobby-plugins.test.js` 偶发心跳超时。
+- `test/server/lobby-plugins.test.js` 偶发心跳超时。
 两者单独跑通常通过；不要为了绿而改断言。
 
 ---
@@ -292,7 +292,7 @@ node tools/plugin.mjs pack <id> --zip
 ## 10. 约定
 
 - 代码、注释、标识符用英文；玩家可见文案用简体中文（再经 i18n）。
-- 版本号唯一来源：`package.json` / `shared/constants.js APP_VERSION` / `CHANGELOG.md`（由 `test/version.test.js` 校验）。
+- 版本号唯一来源：`package.json` / `shared/constants.js APP_VERSION` / `CHANGELOG.md`（由 `test/versions/version.test.js` 校验）。
 - 提交信息一行，说清改动；不加生成器尾注。
 - 改动行为就改文档；新增文档就更新 [`README.md`](README.md) 与 [`QUERY-INDEX.md`](QUERY-INDEX.md)。
 - 不确定是否该部署 / 重启 / 改环境时，**停下来问 owner**。

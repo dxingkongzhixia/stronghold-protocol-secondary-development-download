@@ -1,7 +1,7 @@
 // test/content/bands_marks.test.js — the marks an active band skill puts on one operator for its next battle
 // (server/sim/content/bands/marks.js): 意志鼓舞's knock-down + revives, 药枚实验's shield on attack, 消解空间's
 // knock-down + bench summon. The server side (skill_mark_char_inst_tag → PlayerState.bandMarks → units[].marks) is
-// tested in test/versions-bands-skills.test.js.
+// tested in test/versions/versions-bands-skills.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, chessRec, enemyRec } from '../helpers/battleHarness.js';

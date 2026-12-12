@@ -3,7 +3,7 @@
 // board, the token Spine models (TOKEN_SPINES: the Front renderer of each battle token prefab, the merged pages), and
 // enemy_scales.py's table of the official enemy model sizes (build-data MODEL_SCALES). The Python helpers run without
 // UnityPy (duck-typed fakes; merge_alpha needs Pillow); the real-output checks skip when nothing was extracted on this
-// machine. The token models' manifest side: test/local-token-models.test.js.
+// machine. The token models' manifest side: test/data/local-token-models.test.js.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

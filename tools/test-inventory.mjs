@@ -47,7 +47,7 @@ const countTests = (rel) => {
 export function renderInventory() {
   const files = walk('test');
   if (fs.existsSync(path.join(ROOT, 'plugins/_template'))) files.push(...walk('plugins/_template'));
-  const goldenLane = new Set(['test/golden.test.js', 'test/golden-versions.test.js', 'test/golden-diy.test.js', 'test/golden-standins.test.js']);
+  const goldenLane = new Set(['test/data/golden.test.js', 'test/data/golden-versions.test.js', 'test/data/golden-diy.test.js', 'test/data/golden-standins.test.js']);
   const fast = new Set(fs.readFileSync(path.join(ROOT, 'test', 'fast.list'), 'utf8')
     .split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#')));
   const goldenFiles = fs.readdirSync(path.join(ROOT, 'test', 'golden')).filter((f) => f.endsWith('.json')).sort();

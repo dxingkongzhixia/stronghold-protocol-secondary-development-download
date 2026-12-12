@@ -132,7 +132,7 @@
 | band_egir | 前 3 名首次被击倒召唤整备区最右阿戈尔 | 新增 band-gated：`battleInput` 在“band + 6 名不同阿戈尔”时下发 `egir_bench` 标记（`switch_cnt_max` 取 `bondeffect_egir_2`），`marks.js` 复用 `spawnOperator` + `findSummonTile` |
 
 隔离：替换效果只在持有对应 band 的房间生效（`bandReplacementEffect` 在默认数据返回 null），默认盟约与 golden 不变。
-测试：`test/content/bands_replace.test.js`（维多利亚借装备、阿戈尔 3 次召唤/同一干员不重复）、`test/versions-band-egir.test.js`
+测试：`test/content/bands_replace.test.js`（维多利亚借装备、阿戈尔 3 次召唤/同一干员不重复）、`test/versions/versions-band-egir.test.js`
 （版本对局里 6 名才下发标记）。
 
 ## 待实现
@@ -142,14 +142,14 @@
 > 工具/实现函数，不做无条件分支。详见 `docs/UPSTREAM-REGULATION.md` §0.1。
 
 ### A. 剩余
-- `band_random` `gain_band_skill_from_pool_in_prep`：**已完成（B7）**。每次进入休整期从 2 个随机指令中二选一替换当前指令（`g.bandSkillChoose`，只替换指令、策略/被动不变；`m.private.bandChoice`）；测试 `test/versions-band-instructions.test.js`。
+- `band_random` `gain_band_skill_from_pool_in_prep`：**已完成（B7）**。每次进入休整期从 2 个随机指令中二选一替换当前指令（`g.bandSkillChoose`，只替换指令、策略/被动不变；`m.private.bandChoice`）；测试 `test/versions/versions-band-instructions.test.js`。
 - 规程盟约自身的 6 名效果（act3 `bondeffect_*_2`，与默认盟约的 6 名行为不同）单列，按版本数据做隔离层。
 
 ## 批次
 
 1. ~~**B1**~~（完成，`415dde1f7`）：smith / kjerag / siracusa / victoria / substitute。
 2. ~~**B2**~~（完成）：`g.bandSkill` intent + 玩家技能状态 + 无目标经济类（price / fund / support / high / yan /
-   equipment / closeout / kazimier / lethania / ursus）；测试 `test/versions-bands-skills.test.js`。`DEFAULT`（可再次使用）
+   equipment / closeout / kazimier / lethania / ursus）；测试 `test/versions/versions-bands-skills.test.js`。`DEFAULT`（可再次使用）
    不限每回合次数（2026-11-15 修正）；`m.private.bandSkill` 视图与 `ui/bandSkill.js` 技能按钮/目标选择已接（P3）。
 3. ~~**B3a**~~（完成）：选干员类 7 个（upgrade / copy / gain / prepfin / sell / yan2 / limit）+ 标记管线
    （`bandMarks` → `units[].marks` → `layer_cap`）。

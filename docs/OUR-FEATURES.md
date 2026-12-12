@@ -180,7 +180,7 @@ example is 阿斯卡纶 (§23).
 
 **Tests that pin it.**
 
-- `test/data.test.js` — the roster counts (`chess: 306 records, 112 visible non-DIY`, `visible.length`, per-tier
+- `test/data/data.test.js` — the roster counts (`chess: 306 records, 112 visible non-DIY`, `visible.length`, per-tier
   counts, DIY/diy interplay).
 - `test/content/chess_kalts2.test.js` — the 凯尔希·思衡托 custom chess, including "not a 自选 pick".
 - `test/content/feedback-wang.test.js` — 望's 棋子 mechanic.
@@ -414,7 +414,7 @@ in an external CAB therefore used to fall back (e.g. the 驭械术师 funnel dro
 
 - `test/tools/local-extract.test.js` — the job table (`--print-jobs`: map/material jobs, the token/enemy Spine jobs (per-operator fx moved to `fx.py`)), the `--only` merge, the helpers (`dep_bundles`, `material_info`,
   `prefab_node`, `merge_alpha`, `pick_spine_node`, `atlas_pages`), and `build-fx-official.mjs --check`.
-- `test/local-token-models.test.js` — the token-model manifest side.
+- `test/data/local-token-models.test.js` — the token-model manifest side.
 
 **Merge self-check.** `tools/local-extract/extract.py`, `committed-manifest.mjs`, `extract-voice.py`,
 `fx.py`, `data/local-assets.committed.json` and the committed manifest must survive.
@@ -451,7 +451,7 @@ fallback table.
 this table. Keep `direct` as the default and keep the mirror opt-in.
 
 **Tests that pin it.** `test/tools/fetch-assets-shrink.test.js` (the shrink guard and source handling),
-`test/assets.test.js` / `test/assets-diy.test.js` (manifest/plan), and `node tools/doctor.mjs`.
+`test/data/assets.test.js` / `test/data/assets-diy.test.js` (manifest/plan), and `node tools/doctor.mjs`.
 
 **Merge self-check.** `tools/fetch-assets.mjs`, `tools/assets/network.mjs` and `tools/assets/sources.mjs` must
 survive with the three sources intact.
@@ -562,7 +562,7 @@ changes still get a notice first.
 
 **Tests that pin it.** `test/docs/docs-paths.test.js` and `test/tools/package.test.js` shell out to `git ls-files`, so they
 need the repository (this checkout, with `.git`); a copy without `.git` fails exactly those two
-(`docs/DEVELOPMENT.md` §8). `test/version.test.js` pins the single version source and the notice files.
+(`docs/DEVELOPMENT.md` §8). `test/versions/version.test.js` pins the single version source and the notice files.
 
 ---
 
@@ -599,8 +599,8 @@ as files under `var/bug-uploads/`; the database holds paths + metadata only, and
 
 | Area | Files that must survive the merge |
 |---|---|
-| Lobby community | `server/community.js`; `server/db.mjs` (current schema v6); `server/lobby.js` `bugReport` + `broadcastNotice` → `recordNotice`; `server/index.js` `/community/api/*` + `/admin/api/bug/*`; `server/admin.js` (`buildPublicSnapshot` `seats` / `full` / `freeSeats`, the 「玩家反馈」panel + export); `public/js/ui/community.js`; `public/js/screens/rooms.js`; `public/js/screens/lobby.js` (顶栏入口 + `consumeRoomsReturn`); `public/js/store.js` (`ui.roomsReturn` / `setRoomsReturn` / `consumeRoomsReturn`); `public/css/screens/lobby.css` (`.rooms-*`); `test/community.test.js`; `test/ui/rooms.test.js`; `test/ui/room-origin.test.js` |
-| Room text chat (等待室 + 局内, 临时气泡) | `shared/constants.js` (`CHAT_MAX` / `CHAT_RATE_WINDOW_MS` / `CHAT_RATE_LIMIT` / `CHAT_BUBBLE_MS`, `ERR.BAD_CHAT`); `shared/protocol.js` (`room.chat` C2S, `m.chat` S2C); `server/lobby.js` (`chat()`); `server/http/config.js` (`chatRate*` options); `public/js/ui/chat.js` (`chatMessage` / `activeChatBubbles` / `ChatBubble` / `ChatComposer` / `ChatDock`); `public/js/screens/room.js` (seat + spectator bubbles, `.room-chat` composer); `public/js/screens/game.js` (`ChatDock`, spec-dock bubbles); `public/js/ui/teamPanel.js` (row bubble); `public/js/main.js` (`m.chat`); `public/js/store.js` (`chat` events); `public/css/screens/room.css` (`.room-chat` / `.seat__chat` / `.cbubble`); `public/css/screens/game.css` (`.gm-chat` / `.team__chat`); `test/lobby-chat.test.js`; `test/ui/chat.test.js` |
+| Lobby community | `server/community.js`; `server/db.mjs` (current schema v6); `server/lobby.js` `bugReport` + `broadcastNotice` → `recordNotice`; `server/index.js` `/community/api/*` + `/admin/api/bug/*`; `server/admin.js` (`buildPublicSnapshot` `seats` / `full` / `freeSeats`, the 「玩家反馈」panel + export); `public/js/ui/community.js`; `public/js/screens/rooms.js`; `public/js/screens/lobby.js` (顶栏入口 + `consumeRoomsReturn`); `public/js/store.js` (`ui.roomsReturn` / `setRoomsReturn` / `consumeRoomsReturn`); `public/css/screens/lobby.css` (`.rooms-*`); `test/server/community.test.js`; `test/ui/rooms.test.js`; `test/ui/room-origin.test.js` |
+| Room text chat (等待室 + 局内, 临时气泡) | `shared/constants.js` (`CHAT_MAX` / `CHAT_RATE_WINDOW_MS` / `CHAT_RATE_LIMIT` / `CHAT_BUBBLE_MS`, `ERR.BAD_CHAT`); `shared/protocol.js` (`room.chat` C2S, `m.chat` S2C); `server/lobby.js` (`chat()`); `server/http/config.js` (`chatRate*` options); `public/js/ui/chat.js` (`chatMessage` / `activeChatBubbles` / `ChatBubble` / `ChatComposer` / `ChatDock`); `public/js/screens/room.js` (seat + spectator bubbles, `.room-chat` composer); `public/js/screens/game.js` (`ChatDock`, spec-dock bubbles); `public/js/ui/teamPanel.js` (row bubble); `public/js/main.js` (`m.chat`); `public/js/store.js` (`chat` events); `public/css/screens/room.css` (`.room-chat` / `.seat__chat` / `.cbubble`); `public/css/screens/game.css` (`.gm-chat` / `.team__chat`); `test/server/lobby-chat.test.js`; `test/ui/chat.test.js` |
 
 ## 8. Post-0.3.0 surface from the feedback7 merge (R22 / R23)
 
@@ -670,7 +670,7 @@ empty (rebuilt in `2cab8b6b` / `f26a4837` after the 克莱门莎 cache merge lef
 |---|---|
 | Voice dubs: **JP + CN only** | the owner's decision of 2026-10-16: upstream 0.3.0's English / Korean / own-language dubs (`audio.voiceEn` / `audio.voiceKr` / `audio.voiceNative`, `8eb7f701` / `d93d6d30`) are **not merged** — 设置 → 语音语言 keeps 中文 / 日本語 only (see [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0) |
 | Japanese voice | the `audio.voiceJp` wiring (`shared/` + `public/js/`), the 设置 → 语音语言 switch, `tools/package.mjs` (`FULL_ZIP_JP_VOICE`); [`docs/assets/part-02-what-is-downloaded.md`](assets/part-02-what-is-downloaded.md) |
-| Match statistics (server-backed) | `shared/stats.js`; `shared/constants.js` (`STATS_*`); `public/js/ui/stats.js` + `public/js/ui/statsSync.js`; `public/js/screens/stats.js`; `public/css/screens/stats.css`; the title / lobby / room entries; the 在线玩家 overlay row → `openOnlineStats` (`public/js/screens/online.js`) → `openPlayerStats` (`public/js/screens/stats.js`); `server/stats.js`; `server/db.mjs` (schema v5 `match_stats`); `server/lobby.js` (`stats.*`); `server/index.js` (StatsService wiring); `docs/MATCHMAKING.md` §40; `test/ui/stats.test.js` + `test/ui/statsSync.test.js` + `test/server-stats.test.js` |
+| Match statistics (server-backed) | `shared/stats.js`; `shared/constants.js` (`STATS_*`); `public/js/ui/stats.js` + `public/js/ui/statsSync.js`; `public/js/screens/stats.js`; `public/css/screens/stats.css`; the title / lobby / room entries; the 在线玩家 overlay row → `openOnlineStats` (`public/js/screens/online.js`) → `openPlayerStats` (`public/js/screens/stats.js`); `server/stats.js`; `server/db.mjs` (schema v5 `match_stats`); `server/lobby.js` (`stats.*`); `server/index.js` (StatsService wiring); `docs/MATCHMAKING.md` §40; `test/ui/stats.test.js` + `test/ui/statsSync.test.js` + `test/server/server-stats.test.js` |
 | Drag snap | `public/js/render/drag.js` (`dragStandTile` / `DRAG_HOLD_TILES`); `test/docs/docs-consistency.test.js` (the pointer-tile UX) |
 | 失衡 / slide | `server/sim/battle/displacement.js`; `public/js/render/units.js`; `public/js/render/interp.js`; `test/sim/unbalance.test.js`; `test/sim/displace-fx.test.js`; `test/render/unitview.test.js` |
 | R23 timing | the whole-frame attack-interval / SP constants (`server/sim/constants.js`, `shared/`) and the `gameLogic` display constants |

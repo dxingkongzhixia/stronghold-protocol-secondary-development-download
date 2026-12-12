@@ -162,7 +162,7 @@ browser without Cache Storage, and all three stay dormant whenever the worker ca
   `GET /admin/api/speed`, `docs/MATCHMAKING.md` §12.2) times the same origins on the same samples and shows **two
   columns** — the game box's own view and the operator's browser, which is the vantage a player has — plus the origin
   the rule would install right now. That is the quickest way to catch a throttled relay or a dead mirror: each row has
-  a bar against the same 0.4 / 0.8 MB/s bars, and `test/speed.test.js` re-reads `assetMirror.js` and fails if the
+  a bar against the same 0.4 / 0.8 MB/s bars, and `test/client/speed.test.js` re-reads `assetMirror.js` and fails if the
   samples, the bars or the budgets drift apart.
 
   The console labels the relay by **position** (the first entry of `public/asset-mirrors.json`), not by the origin's
@@ -261,11 +261,11 @@ node tools/push-gitee.mjs -m "…"        # 2. then the two mirrors (github prim
 
 **The extracted scenes are tracked now** (owner's decision, 2026-10-14). `public/assets/local/scene/**` used to be
 git-ignored ("the repository stores no official files"), but the CDN mirrors serve the *primary repository*, so the
-74.8 MB of scene bundles 404ed there and every 3D board fell back to this box. `test/scene-assets.test.js` asserts the
+74.8 MB of scene bundles 404ed there and every 3D board fell back to this box. `test/data/scene-assets.test.js` asserts the
 directory is **not** ignored any more.
 
 **Testing (this fork's additions).** `test/tools/asset-mirror.test.js` (the mirror rules, the `?h=` mapping, the deep
-rewrite), `test/tools/asset-idb.test.js` (the store's Node-safe surface), `test/short-routes.test.js` (the `/scene/` and
+rewrite), `test/tools/asset-idb.test.js` (the store's Node-safe surface), `test/server/short-routes.test.js` (the `/scene/` and
 `/clip/` mappings + live requests against the routes).
 
 **Why not Gitee / GitLab.** Their **raw** endpoints send **no `Access-Control-Allow-Origin`**, so a browser `fetch` is

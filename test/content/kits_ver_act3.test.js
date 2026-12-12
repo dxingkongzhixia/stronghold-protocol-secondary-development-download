@@ -1,7 +1,7 @@
 // test/content/kits_ver_act3.test.js — the version charId kits this tree carries (kits/ops/ver-*.js): on the act3
 // autochess data each operator's every skill is authored by its kit (never the generic approximation), the kit keeps the
 // blackboard numbers, and the shop form casts. The default data is covered by test/content/kits_*.test.js and keeps its
-// by-id lookups (test/versions-keying.test.js).
+// by-id lookups (test/versions/versions-keying.test.js).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';

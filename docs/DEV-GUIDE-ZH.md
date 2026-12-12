@@ -466,7 +466,7 @@ LOBBY → INFO_CHECK → BAND_DRAFT → BATTLE_CHECK
 ### 6.5 工具链 / 工程化（`tools/**`, CI）
 | 级别 | 问题 | 证据 | 建议 |
 |---|---|---|---|
-| 🟢 | **CI 不重建数据**（离线重建测试因缺 `.cache/gamedata` 跳过） | `.github/workflows/ci.yml:44-48`、`test/data.test.js:23-26` | 加缓存/提交精简 fixture，跑 `build-data` 字节对比 |
+| 🟢 | **CI 不重建数据**（离线重建测试因缺 `.cache/gamedata` 跳过） | `.github/workflows/ci.yml:44-48`、`test/data/data.test.js:23-26` | 加缓存/提交精简 fixture，跑 `build-data` 字节对比 |
 | 🟢 | 四份重复的 HTTP 拉取/重试逻辑 | `build-data.mjs:101-129`、`build-emotes.mjs:119-142`、`assets/cache.mjs:20-46`、`assets/downloader.mjs:106-137` | 抽 `tools/lib/fetch.mjs` |
 | 🟡 | `build-data.mjs` 是 3250 行单体，无导出、常量内联 | `build-data.mjs:29-31/438-443/2506-2597` | 拆 `lib/*.mjs`；常量移入 research 或 `data-constants.mjs` |
 | 🟢 | 构建期多处 O(n²) 名称查找 | `build-data.mjs:1358/2711-2713/1294` | 预建 `Map` |
@@ -493,7 +493,7 @@ node --test
 node --test test/sim/ test/match/      # 引擎
 node --test test/content/              # 内容覆盖
 node --test test/ui/                   # 客户端逻辑
-node --test test/data.test.js          # 生成数据完整性
+node --test test/data/data.test.js          # 生成数据完整性
 
 # 浏览器端到端（需本机 Chrome）
 SP_E2E=1 node --test test/ui/mock.e2e.test.js
@@ -522,7 +522,7 @@ node tools/kit-coverage.mjs --missing
 
 1. **不要手改生成的 `data/*.json`**；改 `tools/build-data.mjs`（或 `build-emotes.mjs`）后重建。例外：`data/tuning.json`（手维护）、`data/assets.json`（由 `fetch-assets.mjs` 生成）。
 2. **语言约定**：面向玩家的文案简体中文；代码/注释/标识符英文。
-3. **版本唯一来源**：`package.json` 与 `shared/constants.js APP_VERSION`、`CHANGELOG.md` 必须一致（`test/version.test.js` 校验）。
+3. **版本唯一来源**：`package.json` 与 `shared/constants.js APP_VERSION`、`CHANGELOG.md` 必须一致（`test/versions/version.test.js` 校验）。
 4. **线上协议即代码**：以 `shared/protocol.js` 为准，而不是 `DESIGN.md` 的散文描述。
 5. **无打包器**：客户端是原生 ESM，新增依赖要么 vendored 到 `public/vendor/`，要么走 import map。
 6. **服务端权威**：任何客户端意图都要在 `PlayerState`/`Match` 里校验，非法输入只返回 `{error, code}`，**不抛异常**。
@@ -589,16 +589,16 @@ _整理自本仓库 0.4.0 快照。若你据此改动，请同步更新 `docs/DE
 | W1–W5 / U-Forge | W1–W5、U1–U6 / Forge | `shared/plugins/{theme,notices,rules,records,errors,surface}.js`、`server/plugins/{registry,contentData,forgeImport,pack}.js`、`public/js/ui/{pluginTag,pluginPanel,notices}.js` | Forge 包、规则、记录、官方技能绑定 |
 | Offers 交互窗口 | W2 offers | `public/js/ui/offerOverlay.js`、`public/js/ui/gameActions.js`（`offer`）、`public/js/screens/game.js`、`public/css/screens/game-panels.css` | `test/ui/plugin-offers.test.js` |
 | 插件设置 UI | 上游插件面板 | `public/js/ui/pluginSettings.js`、`public/js/ui/numberInput.js`、`public/js/ui/pluginPanel.js`、`public/js/ui/pluginTag.js` | 范围 / 步长校验、规则行 |
-| 测试控制台 + `SP_TEST_MODE` | 上游 0.3.1 | `public/js/ui/{testConsole,testDock,testAudit}.js`、`server/lobby.js`（`room.test` / `setTestHost`）、`server/match/{testCommands,testTrace,testReplay}.js`、`shared/testMode.js` | `test/test-mode.test.js`；加入确认、`g.test`、审计、计时、回放、测试结果不计入统计 |
-| 皮肤 | #685 / #686 | `shared/protocol.js`（`room.skins`）、`server/match/{PlayerState,player/basics,player/views,player/round,views}.js`、`public/js/assets.js`、`public/js/render/{app,units,app/info}.js`、`public/js/ui/{skins,skinPicker}.js`、`public/js/screens/{loadout,diy}.js` | `test/skins.test.js`、`test/lobby-skins.test.js`、`test/ui/{skin-picker,fieldHost-skins}.test.js`、`test/render/skin-presentation.test.js`；`docs/SKINS.md` |
-| 官方 7 个 `op-*` | 0.3.1 官方自选 | `server/sim/content/kits/ops/op-{ascln,gdglow,narant,aglna2,wang,kalts2,clemnt}.js` | 通过 `diy.officialPool` 与自造商店干员共存；`test/diy.test.js`、`test/content/{kits_layout,chess_kalts2}.test.js` |
+| 测试控制台 + `SP_TEST_MODE` | 上游 0.3.1 | `public/js/ui/{testConsole,testDock,testAudit}.js`、`server/lobby.js`（`room.test` / `setTestHost`）、`server/match/{testCommands,testTrace,testReplay}.js`、`shared/testMode.js` | `test/server/test-mode.test.js`；加入确认、`g.test`、审计、计时、回放、测试结果不计入统计 |
+| 皮肤 | #685 / #686 | `shared/protocol.js`（`room.skins`）、`server/match/{PlayerState,player/basics,player/views,player/round,views}.js`、`public/js/assets.js`、`public/js/render/{app,units,app/info}.js`、`public/js/ui/{skins,skinPicker}.js`、`public/js/screens/{loadout,diy}.js` | `test/data/skins.test.js`、`test/server/lobby-skins.test.js`、`test/ui/{skin-picker,fieldHost-skins}.test.js`、`test/render/skin-presentation.test.js`；`docs/SKINS.md` |
+| 官方 7 个 `op-*` | 0.3.1 官方自选 | `server/sim/content/kits/ops/op-{ascln,gdglow,narant,aglna2,wang,kalts2,clemnt}.js` | 通过 `diy.officialPool` 与自造商店干员共存；`test/data/diy.test.js`、`test/content/{kits_layout,chess_kalts2}.test.js` |
 | 7 个 UI PR | #695 / #696 / #698 / #699 / #703 / #704 / #705 | `public/js/ui/{matchPopups,protocolBoot,turnPopup,bossPlates,downedPlate}.js`、`public/js/screens/{lobby,sweep,settle,game}.js` | 插件栈之前已并入，本轮保持绿色 |
 | VFX 剩余项 | `e7bad52b`、`094ca50a`、`2b461767`、`06e49fa7`、`f37dc893` | `public/js/render/vfx/{effect,geom,wiring,skillfx,skills,yuwall}.js`、`public/js/render/{spine,units,skillAttack,manifold}.js` | `test/render/{vfx-orient,vfx-areas,vfx-psys,vfx-reported031,skill-attack-mode}.test.js` |
 | 统计 | P1c `withModded` | `public/js/screens/stats.js` | 总览「含插件对局」开关；测试 / 非官方对局默认不计 |
 | setup / 本地抽取 | 0.3.1 插件美术 + 0.3.2 `#728` | `tools/setup.mjs`、`tools/local-extract/{operators.py,plugin-art.mjs,extract.py}`、`server/plugins/artReferences.js`、`server/http/assetViews.js` | `test/tools/setup-plugin-art.test.js`、`test/render/plugin-official-art.test.js`、`test/tools/local-extract-operators.test.js`、`test/tools/setup-assets.test.js` |
-| `#670` | `043d7959` | `test/assets-env-proxy.test.js` | 首跳精确两种形式，代理只连本机 |
-| 运营台插件/内容管理（本分支改进） | 本分支 2026-10-19；商城管理 2026-10-20；运行指标 2026-11-02 | `server/admin.js`（`buildPluginSnapshot`、`buildPluginStats`、二级导航、抽屉、浅色模式）、`server/index.js`（`/admin/api/market`、`/admin/api/market/import`、`/admin/api/plugins/install`、`/admin/api/plugins/uninstall`、`/admin/api/plugins/stats`、`/admin/api/plugins/lock`、`/admin/api/plugins/ai`）、`server/market.js`（`edit`、`editInstalled`、`move`、`reorder`、`publishInstalled`、`related`）、`server/plugins/lock.js`（`lockPlugins`、`rollbackPlugin`、`versionLockView`） | `test/admin.test.js`、`test/market.test.js`、`test/plugins/lock.test.js`：已安装插件、安装/卸载、策略、房间 `cs`/`vs`、脚本/信任、consent、商城元数据/导入/排序/关联、AI 预留接口、运行指标快照与版本锁/回滚 |
-| 商城生命周期（本分支改进） | 本分支 2026-10-20 | `server/market.js`（`pendingUpdate` / `history` / `rollback` / `needsReview`、依赖检查、Ed25519 签名 registry、本机 zip 缓存）、`server/index.js`（`sendZip` Range 流式、上传限流、后台导入）、`tools/push-plugin-market.mjs` | `test/market.test.js`：active 版本在待审更新期间继续服务、通过后切换/回滚、修改 `app`/`API` 触发重新审核、关联 id 必须存在、必需依赖阻止通过、签名验证、本机 zip 缓存与 Range |
+| `#670` | `043d7959` | `test/data/assets-env-proxy.test.js` | 首跳精确两种形式，代理只连本机 |
+| 运营台插件/内容管理（本分支改进） | 本分支 2026-10-19；商城管理 2026-10-20；运行指标 2026-11-02 | `server/admin.js`（`buildPluginSnapshot`、`buildPluginStats`、二级导航、抽屉、浅色模式）、`server/index.js`（`/admin/api/market`、`/admin/api/market/import`、`/admin/api/plugins/install`、`/admin/api/plugins/uninstall`、`/admin/api/plugins/stats`、`/admin/api/plugins/lock`、`/admin/api/plugins/ai`）、`server/market.js`（`edit`、`editInstalled`、`move`、`reorder`、`publishInstalled`、`related`）、`server/plugins/lock.js`（`lockPlugins`、`rollbackPlugin`、`versionLockView`） | `test/server/admin.test.js`、`test/server/market.test.js`、`test/plugins/lock.test.js`：已安装插件、安装/卸载、策略、房间 `cs`/`vs`、脚本/信任、consent、商城元数据/导入/排序/关联、AI 预留接口、运行指标快照与版本锁/回滚 |
+| 商城生命周期（本分支改进） | 本分支 2026-10-20 | `server/market.js`（`pendingUpdate` / `history` / `rollback` / `needsReview`、依赖检查、Ed25519 签名 registry、本机 zip 缓存）、`server/index.js`（`sendZip` Range 流式、上传限流、后台导入）、`tools/push-plugin-market.mjs` | `test/server/market.test.js`：active 版本在待审更新期间继续服务、通过后切换/回滚、修改 `app`/`API` 触发重新审核、关联 id 必须存在、必需依赖阻止通过、签名验证、本机 zip 缓存与 Range |
 | 主线 0.3.x app 范围兼容层（本分支改进） | 本分支 2026-10-19 | `shared/plugins/manifest.js`（`appVersionCompatible`、`PLUGIN_COMPAT_APP`、`PLUGIN_COMPAT_CLASSES`）、`shared/plugins/catalog.js`、`server/plugins/contentSet.js` / `roomSets.js` | `test/plugins/manifest.test.js`：lang/cosmetic/ui 接受 0.3.x 范围；content/script/trusted 默认严格，owner `allowIncompatible` 可显式放行 |
 
 ### 11.2 本分支必须保留的适配
@@ -616,8 +616,8 @@ _整理自本仓库 0.4.0 快照。若你据此改动，请同步更新 `docs/DE
 
 ```powershell
 node --test test/plugins test/studio
-node --test test/test-mode.test.js
-node --test test/skins.test.js test/lobby-skins.test.js test/ui/skin-picker.test.js test/render/skin-presentation.test.js
+node --test test/server/test-mode.test.js
+node --test test/data/skins.test.js test/server/lobby-skins.test.js test/ui/skin-picker.test.js test/render/skin-presentation.test.js
 node --test test/ui/plugin-offers.test.js test/ui/fieldHost-skins.test.js
 node --test test/render/vfx-orient.test.js test/render/vfx-areas.test.js test/render/vfx-reported031.test.js
 node --test test/tools/setup-plugin-art.test.js test/render/plugin-official-art.test.js test/tools/local-extract-operators.test.js

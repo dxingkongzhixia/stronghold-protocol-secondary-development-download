@@ -67,7 +67,7 @@ fs.writeFileSync('.cache/gamedata/excel/skill_table.json', JSON.stringify(st));
 > 因此新增一位自造干员时还要：在 `CUSTOM_FACTION_OF` 里写他的阵营、在 `CUSTOM_FACTIONS` 里确认该阵营存在，并重建数据。
 
 `applyCustomChess()` 会在构建**之前**把这些记录并进官方赛季表，于是 `data/chess.json` / `bonds.json` /
-`garrisons.json` 都自然生成（`data/` 仍是构建产物，`test/data.test.js` 的离线重建逐字节复现照常通过）。
+`garrisons.json` 都自然生成（`data/` 仍是构建产物，`test/data/data.test.js` 的离线重建逐字节复现照常通过）。
 
 ```js
 {
@@ -170,7 +170,7 @@ garrison 里给 `bbStr.bond_id`（逗号分隔多个）即可，**不用写码**
    行动出发 / 行动开始 / 选中×2 / 部署×2 / 作战中1–4 / 完成高难 / 3星 / 非3星 / 失败。）
    下到 `public/assets/audio/voice/cn/<charId>/cn_<NNN>.mp3`（日配同理放 `…/jp/`）后**重跑 `node tools/fetch-assets.mjs`**：
    清单按「本地文件存在」收录（不必能从上流下到）。注意译名页里「日文」字段为空 ⇒ 该干员没有日语语音。
-5. 校验：`node tools/doctor.mjs`；测试见 `test/assets.test.js`、`test/ui/assetUrls.test.js`、`test/render/assets.test.js`。
+5. 校验：`node tools/doctor.mjs`；测试见 `test/data/assets.test.js`、`test/ui/assetUrls.test.js`、`test/render/assets.test.js`。
 
 ## 5. 跑测试 + 修计数
 
@@ -183,7 +183,7 @@ node --test
 | 文件 | 改什么 |
 |---|---|
 | `tools/build-data.mjs` | `validateAll` 的 `expected N visible non-DIY chess` |
-| `test/data.test.js` | `chess: N records, M visible …`、`Object.keys(chess).length`、`visible.length`、`perTier` |
+| `test/data/data.test.js` | `chess: N records, M visible …`、`Object.keys(chess).length`、`visible.length`、`perTier` |
 | `test/ui/loadout.test.js` | 两处 `112`（`Object.keys(s).length` / `roster.length`）+ 用例标题 |
 | `test/match/loadout.test.js` | `visible.length` |
 | `test/match/pool.test.js` | `pool.entries.size`、`pool.entries.size + banned.length`、`p2.entries.size` |

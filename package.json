@@ -26,7 +26,7 @@
     "start": "node --max-old-space-size=512 server/index.js",
     "dev": "node --watch server/index.js",
     "test": "node tools/run-tests.mjs",
-    "test:golden": "node --test test/golden.test.js test/golden-versions.test.js test/golden-diy.test.js test/golden-standins.test.js",
+    "test:golden": "node --test test/data/golden.test.js test/data/golden-versions.test.js test/data/golden-diy.test.js test/data/golden-standins.test.js",
     "test:browser:smoke": "node tools/browser-smoke.mjs",
     "test:guard": "node tools/hang-guard.mjs",
     "test:inventory": "node tools/test-inventory.mjs",

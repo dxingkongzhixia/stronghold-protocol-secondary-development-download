@@ -157,7 +157,7 @@ whole upstream branch onto `ours`. Instead:
    surface: `server/community.js`, the rooms screen, the chat) and §8 (the post-0.3.0 surface: the JP voice
    `audio.voiceJp`, the stats page, `render/drag.js`, the 失衡 / R23 timing constants). A hunk that would drop one
    of these is a stop-and-ask item.
-7. Bump the version and write the [`CHANGELOG.md`](../CHANGELOG.md) entry (see `test/version.test.js`), then push
+7. Bump the version and write the [`CHANGELOG.md`](../CHANGELOG.md) entry (see `test/versions/version.test.js`), then push
    via `node tools/push-gitee.mjs` (GitHub primary, full history; Gitee code-only snapshot).
 
 **Golden attribution rule.** Any `test/golden/*.json` change must be proven to come from your change and nothing else:

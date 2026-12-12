@@ -120,7 +120,7 @@
 | 运维计数 / 健康检查 | `server/lobby.js`（`agentStats`）、`server/admin.js`（「AI 席位」页） |
 | 示例客户端（P3） | `tools/agent/player.mjs`（规则循环）、`tools/agent/agent.mjs`（WS CLI）、`tools/agent/llm.mjs`（OpenAI / Anthropic + 规则书/角色/聊天/教练）、`tools/agent/knowledge.mjs`（briefing + 本地规则检索）、`tools/agent/gamedata.mjs`（棋子/乐队公开元数据） |
 | 端到端（P4） | `test/e2e/agent-seat.e2e.mjs` |
-| 测试 | `test/match/agent-seat.test.js`、`test/agent-llm.test.js` |
+| 测试 | `test/match/agent-seat.test.js`、`test/server/agent-llm.test.js` |
 
 ## 6. 验收（当前）
 
@@ -140,7 +140,7 @@
 10. **主人教练**：只有邀请者能给自己的 agent 发指令；其他玩家/观战者拒绝；agent 离线时存最后 5 条，重连补发。
 10. 开关默认关闭；`/healthz.agents` 报告开关、在座、邀请与计数。
 11. `test/tools/package.test.js`：agent 席位代码不会被 `llmRelease` 排除，`tools/agent` 不进玩家包。
-12. `test/agent-llm.test.js`：OpenAI / Anthropic 两种 wire format、JSON 解析、动作白名单、规则**索引**（id/摘要、
+12. `test/server/agent-llm.test.js`：OpenAI / Anthropic 两种 wire format、JSON 解析、动作白名单、规则**索引**（id/摘要、
     `play/5` 精确命中、体积上限）、可选全文 §1–§7、角色/沟通/打法/底层 bot/主人教练 briefing、`room.chat` /
     `g.emote`、`recentChat` / `ownerDirectives`、棋子名称/阶级/站位/盟约与乐队元数据。
 

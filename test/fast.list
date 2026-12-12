@@ -14,7 +14,7 @@ test/match/summon-move-qol.test.js
 test/sim/regulation-escort.test.js
 test/ui/facing.test.js
 test/ui/settings-search.test.js
-test/versions-bonds.test.js
-test/versions-enemies-official.test.js
-test/versions-bosses.test.js
-test/golden.test.js
+test/versions/versions-bonds.test.js
+test/versions/versions-enemies-official.test.js
+test/versions/versions-bosses.test.js
+test/data/golden.test.js

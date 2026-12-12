@@ -144,7 +144,7 @@ export function tableFrom(measured, files, defaultMs = 250) {
 
 /** The golden corpus checks run in their own CI job (`npm run test:golden`), not in the four test shards. */
 export const GOLDEN_LANE = Object.freeze([
-  'test/golden.test.js', 'test/golden-versions.test.js', 'test/golden-diy.test.js', 'test/golden-standins.test.js',
+  'test/data/golden.test.js', 'test/data/golden-versions.test.js', 'test/data/golden-diy.test.js', 'test/data/golden-standins.test.js',
 ]);
 
 const isMain = import.meta.url === new URL(process.argv[1] ?? '', 'file://').href || process.argv[1]?.endsWith('ci-shards.mjs');

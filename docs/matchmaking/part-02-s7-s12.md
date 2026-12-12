@@ -66,9 +66,9 @@ Part of [MATCHMAKING.md](../MATCHMAKING.md)
 
 ## 10. 测试
 
-- `test/auth.test.js`：密码哈希往返、名字清洗与长度、重名（不区分大小写）、登录、会话过期、**登录轮换作废旧 token**。
-- `test/matchmaker.test.js`：满 4 即时成组、不足 5 分钟补 AI（`MM_WINDOW_MS=300_000` 默认窗口与 deadline 有专门用例）、分桶、取消 / 断线 / `IN_QUEUE`/`NOT_QUEUED`、`mm.state` 1Hz；`createMatchedRoom`、**退池**、**对局结束解散**、**单账号踢人**、`auth.logout`、**掉线补发结算回放**。`test/ui/mm-look.test.js`：`roomEntryPolicy`（排队 / 同盟匹配禁用创建、退出后恢复）、`fmtMmClock`、加入 / 观战自动退池。
-- `test/admin.test.js`：状态判定、**在线/离线 presence**（游客断线即时离线 / 登录用户 5 分钟宽限）、快照计数、令牌鉴权、HTTP 路由。
+- `test/server/auth.test.js`：密码哈希往返、名字清洗与长度、重名（不区分大小写）、登录、会话过期、**登录轮换作废旧 token**。
+- `test/server/matchmaker.test.js`：满 4 即时成组、不足 5 分钟补 AI（`MM_WINDOW_MS=300_000` 默认窗口与 deadline 有专门用例）、分桶、取消 / 断线 / `IN_QUEUE`/`NOT_QUEUED`、`mm.state` 1Hz；`createMatchedRoom`、**退池**、**对局结束解散**、**单账号踢人**、`auth.logout`、**掉线补发结算回放**。`test/ui/mm-look.test.js`：`roomEntryPolicy`（排队 / 同盟匹配禁用创建、退出后恢复）、`fmtMmClock`、加入 / 观战自动退池。
+- `test/server/admin.test.js`：状态判定、**在线/离线 presence**（游客断线即时离线 / 登录用户 5 分钟宽限）、快照计数、令牌鉴权、HTTP 路由。
 - 运行：`node --test`（全部）。
 
 ## 11. 改动文件清单（落到本项目）
@@ -126,7 +126,7 @@ Part of [MATCHMAKING.md](../MATCHMAKING.md)
 | `server-start.cmd` | 启动时设 `SP_VERIFY=sample` |
 | `.gitignore` | 忽略 `var/`（SQLite） |
 | `docs/MATCHMAKING.md` `docs/DEV-GUIDE-ZH.md` | 本文 + 导航 |
-| `test/auth.test.js` `test/matchmaker.test.js` `test/admin.test.js` `test/bootgate.test.js` | 新增测试（`bootgate.test.js`：闸门 slot/FIFO/回收） |
+| `test/server/auth.test.js` `test/server/matchmaker.test.js` `test/server/admin.test.js` `test/server/bootgate.test.js` | 新增测试（`bootgate.test.js`：闸门 slot/FIFO/回收） |
 
 ## 12. 服务器管理页 `/admin`（server/admin.js）
 
@@ -163,16 +163,16 @@ Part of [MATCHMAKING.md](../MATCHMAKING.md)
 - **轮询**：仍是 2 秒一次；**页面隐藏时暂停**、切回时立刻补一次；**首帧无论可见与否都渲染一次**（否则在后台标签页首次打开会一直是空白 —— 自查时踩到）。
 - **键盘**：`1`–`9` 切换视图（`VIEW_ORDER` 现 11 个）（焦点在输入框 / 文本域 / 下拉里时不生效），`/` 聚焦当前视图的搜索框，图片预览里 `Esc` 关闭、`←` `→` 翻页（原行为不变）。
 - **不变（重要）**：接口与行为原样 —— `/admin/api/state` 的 2 秒轮询与参数（`bugStatus` / `bugSort` 仍走服务端过滤）、`/admin/api/notify` 推送与「更新日志」记账、反馈的状态按钮 / 筛选 / 排序 / 导出 / 图片放大、令牌鉴权与 30 天 cookie、**只读**定位（不改对局 / 账号，如踢人 / 关房 / 改身份；通知、反馈状态、插件市场、来源配置是明确例外）。页面仍是**自包含单文件**（`server/admin.js` 的 `ADMIN_HTML`，零外链资源），沿用原有元素 id。
-- **测试**：`test/admin.test.js` 新增结构断言（侧栏六个导航项与对应视图、hash 路由与快捷键接线、三张表的搜索 / 排序元素、仍是自包含页面且保留 `服务器管理` 与 `/admin/api/bug/image/`）；`test/community.test.js` 原有的页面断言不变。
+- **测试**：`test/server/admin.test.js` 新增结构断言（侧栏六个导航项与对应视图、hash 路由与快捷键接线、三张表的搜索 / 排序元素、仍是自包含页面且保留 `服务器管理` 与 `/admin/api/bug/image/`）；`test/server/community.test.js` 原有的页面断言不变。
 
 ### 12.2 测速：中继与 GitHub 镜像的实测速率（2026-10-15）
 
 - **动因**：owner「加上中继加载服务器和github镜像的测速，方便发现限速问题」——中继上行被限速时，客户端会按**实测速率**静默切到 GitHub 镜像（`public/js/assetMirror.js`），只看游戏内表现很难判断慢在哪一环。
 - **两个视角、一套取样**：侧栏「诊断 → 测速」。**服务器**列 = 本机服务端到各来源；**本机浏览器**列 = 你当前浏览器到各来源（**玩家看到的就是这一列**）。两列用**同一批 URL**：`public/asset-mirrors.json` 的每个来源 + 客户端自己的六个立绘样本（并行拉、单文件 400 KB 上限、2.5 秒预算）——与客户端完全一致。
-- **判定按玩家视角**：判定与「现在会加载哪个源」取自**浏览器列**（没有浏览器数据时退回服务器列），规则照抄客户端 `pickMirror`：按配置顺序，来源要跑过**自己的**阈值才被装上 —— 中继（full 来源）**0.4 MB/s**、普通镜像 **0.8 MB/s**，都不行则回落到本服务器。页面直接写出结论（例：「按本机浏览器实测（玩家视角），现在会加载：中继（GitHub 镜像 · jsDelivr 未过阈值被跳过）」）。`test/speed.test.js` 会**重读 `public/js/assetMirror.js` 并比对样本路径、两个阈值与预算**，口径漂移即测试失败。
+- **判定按玩家视角**：判定与「现在会加载哪个源」取自**浏览器列**（没有浏览器数据时退回服务器列），规则照抄客户端 `pickMirror`：按配置顺序，来源要跑过**自己的**阈值才被装上 —— 中继（full 来源）**0.4 MB/s**、普通镜像 **0.8 MB/s**，都不行则回落到本服务器。页面直接写出结论（例：「按本机浏览器实测（玩家视角），现在会加载：中继（GitHub 镜像 · jsDelivr 未过阈值被跳过）」）。`test/client/speed.test.js` 会**重读 `public/js/assetMirror.js` 并比对样本路径、两个阈值与预算**，口径漂移即测试失败。
 - **接口**：`GET /admin/api/speed?token=…`（令牌门禁；`&force=1` 跳过冷却）。服务端探测在 `server/speed.js`（`readOrigins` / `measureOrigin` / `probeOrigins`），**只 GET 第三方 URL**，不碰大厅 / 注册表 / 数据库；来源清单只来自 `public/asset-mirrors.json`，调用方无法指定目标。
 - **成本与节制**：每次约 650 KB/来源；服务端探针有 **10 秒冷却**（冷却内沿用上次结果并标注「冷却中」），按钮可强制重测；切到「测速」视图自动测一次，页面隐藏时暂停（见 §12.1）。
-- **测试**：`test/speed.test.js`（速率换算、来源清单与 full 标记、带上限/预算的读取与永不抛错、逐源判定与回落、冷却与强制重测、**与客户端常量一致**）；`test/admin.test.js`（结构断言含测速视图；`/admin/api/speed` 需令牌）。
+- **测试**：`test/client/speed.test.js`（速率换算、来源清单与 full 标记、带上限/预算的读取与永不抛错、逐源判定与回落、冷却与强制重测、**与客户端常量一致**）；`test/server/admin.test.js`（结构断言含测速视图；`/admin/api/speed` 需令牌）。
 
 ### 12.3 来源配置：在后台直接改中继 / 镜像地址（2026-10-15）
 
@@ -181,4 +181,4 @@ Part of [MATCHMAKING.md](../MATCHMAKING.md)
 - **界面**：侧栏「诊断 → 来源配置」。每行一个来源：地址可编辑、可勾「全路由」（= 也能提供 /media · /scene · /clip）、可上移 / 下移 / 删除；另有「+ 添加来源」「保存」「还原上一版」。**顺序即链路顺序**，页面脚注写明这条规则与两个阈值。
 - **校验与可逆**：`GET/POST /admin/api/origins`（令牌门禁）。保存前逐项校验（必须 http(s)、不得重复、全路由必须也在来源列表里；留空的行忽略），并把**上一版**留成 `var/asset-mirrors.backup.json`，一键还原。写入走「临时文件 + rename」，客户端不会读到写了一半的配置。
 - **立即生效、无需重启**：`/asset-index.json` 的缓存键已包含这个配置文件的 mtime（`server/assetindex.js createAssetIndex`），保存后**下一次请求**即是新配置，客户端下次加载可见。2026-10-15 实测：改 `sources` → `curl /asset-index.json` 立刻反映；点「还原」后文件 md5 与 git 完全一致。
-- **测试**：`test/tools/mirrors.test.js`（读取永不抛错、校验规则、原子写入与备份、还原、随仓库发布的那份配置合法且中继仍排第一）、`test/tools/asset-index.test.js`（改为断言「配置即列表、无硬编码、`SP_ASSET_REF=''` 关闭」）、`test/admin.test.js`（来源配置视图 + `/admin/api/origins` 需令牌）。
+- **测试**：`test/tools/mirrors.test.js`（读取永不抛错、校验规则、原子写入与备份、还原、随仓库发布的那份配置合法且中继仍排第一）、`test/tools/asset-index.test.js`（改为断言「配置即列表、无硬编码、`SP_ASSET_REF=''` 关闭」）、`test/server/admin.test.js`（来源配置视图 + `/admin/api/origins` 需令牌）。

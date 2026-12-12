@@ -95,8 +95,8 @@ for (const [docPath, least] of DOCS) {
 
 test('the path extraction: placeholders, globs, directories and the exemptions', () => {
   const md = 'a `server/sim/content/kits/ops/op-<codename>.js` b `data/*.json` c `node tools/golden.mjs --update`\n'
-    + '```\nnpm test → test/golden.test.js; public/assets/ README.md\n```\n';
-  assert.deepEqual(namedPaths(md).sort(), ['data/*.json', 'public/assets/', 'server/sim/content/kits/ops/op-<codename>.js', 'test/golden.test.js', 'tools/golden.mjs'].sort());
+    + '```\nnpm test → test/data/golden.test.js; public/assets/ README.md\n```\n';
+  assert.deepEqual(namedPaths(md).sort(), ['data/*.json', 'public/assets/', 'server/sim/content/kits/ops/op-<codename>.js', 'test/data/golden.test.js', 'tools/golden.mjs'].sort());
   assert.deepEqual(fixedPart('server/sim/content/kits/ops/op-<codename>.js'), { path: 'server/sim/content/kits/ops/', dir: true });
   assert.equal(missing('public/assets/'), null);
   assert.equal(missing('server/no-such-file.js'), 'server/no-such-file.js: not found');

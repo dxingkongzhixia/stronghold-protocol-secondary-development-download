@@ -38,7 +38,7 @@ function stylesheets() {
   return out;
 }
 
-/** Rules as { selector, body } (flat; @media blocks are walked into, as test/client-static.test.js does). */
+/** Rules as { selector, body } (flat; @media blocks are walked into, as test/client/client-static.test.js does). */
 function cssRules(src) {
   const out = [];
   const re = /([^{}]+)\{([^{}]*)\}/g;

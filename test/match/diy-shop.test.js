@@ -357,7 +357,7 @@ test('prep scouting (m.field) and the result name the operator: a teammate\'s è‡
   m.dispose();
 });
 
-test('a match keeps the picks its seat had at its start (the next match takes a change: test/lobby-diy.test.js)', REAL, () => {
+test('a match keeps the picks its seat had at its start (the next match takes a change: test/server/lobby-diy.test.js)', REAL, () => {
   const h = diyMatch().start();
   const p1 = h.ps('p_1');
   const before = p1.diy;

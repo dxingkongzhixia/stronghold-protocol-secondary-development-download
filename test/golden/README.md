@@ -10,11 +10,11 @@ through.
 - `tools/golden.mjs` builds the corpus from `data/*.json` (fixed order, fixed seeds) and reduces every scenario to a
   digest. Its header documents the families and the digest fields.
 - `test/golden/<family>.json` hold the digests (`roster`, `bonds`, `fields`, `matches`, `standins`, `diy`).
-- `test/golden.test.js` recomputes them and compares. On a mismatch it prints the scenario, the field and old → new.
+- `test/data/golden.test.js` recomputes them and compares. On a mismatch it prints the scenario, the field and old → new.
 - `test/golden/<slug>/*.json` hold another official version's corpus (`--version <id>`; 规程·序列Ⅰ in
   `test/golden/act3autochess-v3_1/`, 304 scenarios, generated on this tree by
   `node tools/golden.mjs --version act3autochess@V3_1 --update`). Its `roster` also carries the map matrix (every normal
-  stage × 4 modes, `map-<stage>-<mode>`). `test/golden-versions.test.js` checks the stored files and recomputes the fast
+  stage × 4 modes, `map-<stage>-<mode>`). `test/data/golden-versions.test.js` checks the stored files and recomputes the fast
   subset; the default 盟约 files above never move because of it.
 
 ## The corpus
@@ -44,14 +44,14 @@ battles of the normal records, the first 自选 battle of the operator kits and 
 ## Workflow
 
 ```sh
-GOLDEN_FULL=1 node --test test/golden.test.js   # the whole corpus (≈ 20 s with 4 worker threads)
-node --test test/golden.test.js                 # the fast subset
+GOLDEN_FULL=1 node --test test/data/golden.test.js   # the whole corpus (≈ 20 s with 4 worker threads)
+node --test test/data/golden.test.js                 # the fast subset
 npm run golden                                  # the same comparison from the tool (all families, a short report)
 npm run golden:update                           # recompute and rewrite test/golden/*.json
 node tools/golden.mjs --twice                   # determinism: the corpus twice in one process, the second pass reversed
 ```
 
-- **A refactor commit must never change these files.** Run `GOLDEN_FULL=1 node --test test/golden.test.js` before
+- **A refactor commit must never change these files.** Run `GOLDEN_FULL=1 node --test test/data/golden.test.js` before
   committing it. If a digest moves, the refactor changed behaviour: find out why (the first differing value of `snaps`
   says when two runs parted, in 10-game-second steps) instead of updating the files.
 - **An intended gameplay change** (a fix, new content, a data rebuild): run `npm run golden:update` and commit the

@@ -183,10 +183,10 @@ public/assets/ ─────────▶ public/js/render/, public/js/audio
 
 ## 5. Safety nets
 
-- **Golden results** (`tools/golden.mjs`, `test/golden/`, `test/golden.test.js`): a fixed corpus of seeded scenarios —
+- **Golden results** (`tools/golden.mjs`, `test/golden/`, `test/data/golden.test.js`): a fixed corpus of seeded scenarios —
   every chess with every skill and module, every bond, every leader and 联防 field, whole bot matches, every 补位
   stand-in and every 自选 operator — reduced to digests. `npm test` checks a fast subset; `npm run golden` or
-  `GOLDEN_FULL=1 node --test test/golden.test.js` checks everything. A refactor must never change them; a gameplay
+  `GOLDEN_FULL=1 node --test test/data/golden.test.js` checks everything. A refactor must never change them; a gameplay
   change runs `npm run golden:update` and commits the new digests with the change, naming the scenarios that moved
   and why (`test/golden/README.md`).
 - **Import boundaries** (`tools/check-imports.mjs`, `npm run check:imports`): `server/sim/` is served to browsers, so it
@@ -219,7 +219,7 @@ public/assets/ ─────────▶ public/js/render/, public/js/audio
 | battle visuals | `public/js/render/vfx/**` (the official effects runtime), `public/js/render/fx/kinds.js`, `public/js/render/units.js`, `public/js/render/spine.js` | `test/render/` |
 | a UI text | `t('…')` in the code, the English in `public/i18n/en.json` | I18N.md |
 | a language | `public/i18n/<code>.json` (`node tools/i18n.mjs template <code>`), no code | I18N.md "Adding a language", PACKS.md |
-| HTTP, headers, static routes | `server/http/` | `test/version.test.js`, `test/client-static.test.js` |
+| HTTP, headers, static routes | `server/http/` | `test/versions/version.test.js`, `test/client/client-static.test.js` |
 
 Before changing a rule, read the DESIGN section that owns it (module headers cite their sections; the table in
 DESIGN.md names the file that holds each) and the official source; a rule no source settles is marked `[ASSUMED]`

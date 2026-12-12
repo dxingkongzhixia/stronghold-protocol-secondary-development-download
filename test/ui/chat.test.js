@@ -1,6 +1,6 @@
 // test/ui/chat.test.js — room text chat (public/js/ui/chat.js, docs/MATCHMAKING.md §38): the pure mapping of the
 // m.chat wire frame (chatMessage) and the transient bubble lifecycle (activeChatBubbles). There is no log / no history —
-// a live bubble appears on receive and is gone once older than the TTL. The server behaviour is in test/lobby-chat.test.js.
+// a live bubble appears on receive and is gone once older than the TTL. The server behaviour is in test/server/lobby-chat.test.js.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

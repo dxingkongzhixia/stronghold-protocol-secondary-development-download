@@ -6,7 +6,7 @@
 > 现有文档是它的入口：新增**干员**的完整配方在 [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md)（本文 §1 是补充与交叉引用）；
 > 数据格式见 [`docs/DATA.md`](DATA.md)、战斗引擎见 [`docs/SIM.md`](SIM.md)、对局/匹配见 [`docs/MATCHMAKING.md`](MATCHMAKING.md)、
 > 素材流水线见 [`docs/ASSETS.md`](ASSETS.md)。**数据全部是构建产物**：`data/*.json` 由 `tools/build-data.mjs` 从官方表生成，
-> 任何手改都会被下一次构建覆盖，且 `test/data.test.js` 会逐字节比对。自造内容走 `tools/build-data.mjs` 的
+> 任何手改都会被下一次构建覆盖，且 `test/data/data.test.js` 会逐字节比对。自造内容走 `tools/build-data.mjs` 的
 > `CUSTOM_CHESS` / 官方表读取两条通道，见下。
 
 本文对应的**浏览器**（资料库 / CODEX）在 `public/js/ui/codex.js` + `public/js/ui/codexModel.js`（§0）。
@@ -67,7 +67,7 @@
   `audio.voiceJp` 日配，缺日配回退中配）。见 NEW-OPERATOR §4 / [`docs/ASSETS.md`](ASSETS.md)。
 - **计数**：名册数量变化要同步 `tools/build-data.mjs validateAll` + 一批写死的断言（清单见 NEW-OPERATOR §5）。
 - **golden 归属**：任何**改变战斗行为**的改动都要 `npm run golden:update`，审 diff 后随改动一起提交（干净的重构必须让
-  `test/golden.test.js` 的摘要不变）；把这笔行为变化记进变更的 `docs/MATCHMAKING.md` 小节。
+  `test/data/golden.test.js` 的摘要不变）；把这笔行为变化记进变更的 `docs/MATCHMAKING.md` 小节。
 - **i18n**：**游戏文本**（干员名、技能、描述）走 `data/i18n/<lang>.json` 覆盖层（`tools/build-i18n.mjs` 从官方 EN 客户端生成），
   新干员的英文名会自动带上；**界面字符串**走 `public/i18n/<lang>.json` 四包（见 §5）。
 - **特效**：干员的攻击 / 技能特效**优先走官方特效运行时**（`public/js/render/vfx/**`，按本机提取的 prefab 播放；见
@@ -275,13 +275,13 @@ node tools/keel.mjs check prts-kaltsit --strict
 ## 5. 验证清单（每次加内容都跑一遍）
 
 1. **数据重建逐字节复现**：`node tools/build-data.mjs --offline` 后 `git status data/` 必须干净（或只含预期的改动）；
-   `test/data.test.js` / `test/tools/build-data-refresh.test.js` 绿。
+   `test/data/data.test.js` / `test/tools/build-data-refresh.test.js` 绿。
 2. **计数**：`tools/build-data.mjs validateAll` 的 `expected N visible …` 与一批写死断言（清单见
    [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md) §5）同步。
 3. **kit coverage**：`node tools/kit-coverage.mjs --missing` 为空（新干员）。
 4. **i18n**：新界面字符串进**四个** UI 包（`public/i18n/{en,ja,ko,zh-TW}.json`）；`node tools/i18n.mjs check en --strict` 绿；
    游戏文本走 `data/i18n/`（`tools/build-i18n.mjs --check`）。
-5. **golden 归属**：行为变化 `npm run golden:update` 并审 diff；纯重构摘要必须不变（`test/golden.test.js`）。
+5. **golden 归属**：行为变化 `npm run golden:update` 并审 diff；纯重构摘要必须不变（`test/data/golden.test.js`）。
 6. **linter / 全量测试**：`npx eslint .` 干净、`node --test` 全绿（基线见 `README.md` 「测试」一节，README 里写的
    「约 N 项」必须跟上套件规模——`test/docs/docs-consistency.test.js` 会校验）。
 7. **资料库**：`node --test test/ui/codex.test.js` 绿（纯映射 + 分页 wiring + 四包文案）。
@@ -297,7 +297,7 @@ node tools/keel.mjs check prts-kaltsit --strict
 
 ## 6. 我们踩过的坑（gotchas）
 
-- **过期的 `index.html`**：每次新增 `public/css/**` 样式表都要在 `public/index.html` 里加 `<link>`（`test/client-static.test.js`
+- **过期的 `index.html`**：每次新增 `public/css/**` 样式表都要在 `public/index.html` 里加 `<link>`（`test/client/client-static.test.js`
   会断言「public/css 下每个样式表都被 index.html 引用」——`devices.css` 必须最后）。就算线上发的是旧 `index.html`，
   覆盖层也要在打开时用 `ensureStylesheet(href)` 自带补链（`ui/ensureStylesheet.js`；`stats.css` 事故的原型：工具条挤在
   左上角、背后的界面没被盖住）。资料库已按这套做（`codex.css` + `ensureStylesheet(CX_CSS)`）。

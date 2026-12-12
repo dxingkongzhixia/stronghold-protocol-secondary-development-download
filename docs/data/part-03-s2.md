@@ -103,7 +103,7 @@ everything needed to resolve a unit for `(chessId, skillIndex, moduleId)` (`simd
 | `talentChanges[]` | `{"talentIndex":1,"name":"开源节流","desc":…,"descRaw":…,"bb":{"cost":-2,"runtime_cost":-2},"bbStr":{},"rangeGrid":null,"tokenKey":null,"hidden":false}` | talent additions/overrides (`talentIndex` −1 = new hidden data-only talent); applied to `talentsBase` with the build's merge rule (`simdata composeTalents`: override of an existing index merges blackboards, module keys win) |
 
 - `statsBase` / `traitBase` / `talentsBase` — the golden record **without** any module (`stats` / `trait` / `talents`
-  keep the default module, unchanged). `test/data.test.js` proves that composing the default module onto the base
+  keep the default module, unchanged). `test/data/data.test.js` proves that composing the default module onto the base
   reproduces `stats`, `trait` and `talents` exactly for every golden chess.
 - Module-less goldens (蒂比, the 4 甄选干员, 米格鲁, 予愿安洁莉娜, 凯尔希·思衡托, 霍尔海雅, 逻各斯, 云迹, 克莱门莎, 佩德洛, 莫菲丝):
   `modules: []`, base = own values. Normal chess have none of these fields.

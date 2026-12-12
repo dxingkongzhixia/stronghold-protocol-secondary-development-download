@@ -190,7 +190,7 @@ export function checkData() {
   return { ok: !missing.length && !broken.length, missing, broken };
 }
 
-/** Every '/assets/…' or '/fonts/…' URL of the manifest (same walk as test/assets.test.js). */
+/** Every '/assets/…' or '/fonts/…' URL of the manifest (same walk as test/data/assets.test.js). */
 function manifestUrls(node, out = []) {
   if (typeof node === 'string') { if (/^\/(assets|fonts)\//.test(node)) out.push(node); }
   else if (Array.isArray(node)) for (const x of node) manifestUrls(x, out);

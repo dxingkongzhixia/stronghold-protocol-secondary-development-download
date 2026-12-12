@@ -132,5 +132,5 @@ export const MY_BOT = defineBotStrategy({
 | `test/match/bot-strategies.test.js` | 默认即原函数、日志/重放、非法注册、异步迭代器拒绝 |
 | `test/match/bot-strategy-seats.test.js` | 每座位覆盖、日志记录、重放不读环境 |
 | `test/match/bot-strategies-scenarios.test.js` | 各策略在真实对局中的行为边界 |
-| `test/bot-strategy-startup.test.js` | 启动校验（策略 ID / 座位 / 外部传输）与真实房间 |
+| `test/server/bot-strategy-startup.test.js` | 启动校验（策略 ID / 座位 / 外部传输）与真实房间 |
 | `test/match/bot.test.js`、`bot-prior.test.js`、`bot-smarter.test.js` | 内置 bot 的经济、站位、演练、托管的回归 |

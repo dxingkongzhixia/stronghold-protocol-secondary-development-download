@@ -2,7 +2,7 @@
 // tools/golden.mjs — golden-result safety net for behaviour-preserving refactors (test/golden/README.md).
 //
 // Runs a fixed corpus of seeded, deterministic scenarios and reduces each one to a compact digest; the digests are
-// stored in test/golden/<family>.json and test/golden.test.js recomputes and compares them. A refactor that reorders
+// stored in test/golden/<family>.json and test/data/golden.test.js recomputes and compares them. A refactor that reorders
 // random draws, hook order or iteration order changes a digest and fails loudly (scenario, field, old → new).
 //
 // Usage:
@@ -834,12 +834,12 @@ const MATCH_DIY = Object.freeze({
   chess_char_6_diy2_a: { charId: 'char_617_sharp2' },
 });
 // seed 5 (was 70): adding 凯尔希·思衡托 to the shop pool (docs/MATCHMAKING.md §34) shifted the RNG stream, so the seat no
-// longer drew its 自选 pieces under seed 70; seed 5 draws 8 and fields 5 (test/golden-diy.test.js) with no engine errors.
+// longer drew its 自选 pieces under seed 70; seed 5 draws 8 and fields 5 (test/data/golden-diy.test.js) with no engine errors.
 const MATCH_DIY_SEED = 5;
 
 /**
  * The NORMAL chess the 补位 match's human seat does not own: operators its AI fields with seed 14 (the digest's `standIns`
- * lists them per round; test/golden-standins.test.js wants at least 3 different ones). 缄默德克萨斯 and 铃兰 joined in 0.2.0
+ * lists them per round; test/data/golden-standins.test.js wants at least 3 different ones). 缄默德克萨斯 and 铃兰 joined in 0.2.0
  * when the 调度中心 upgrade's new card (DESIGN §25.19) changed the seat's shop: 忍冬 → Sharp from round 4, 缄默德克萨斯 →
  * Misery from round 7, 铃兰 → 预备干员-辅助 from round 9, 安洁莉娜 → Raidian in round 12.
  */

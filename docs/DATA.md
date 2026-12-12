@@ -23,7 +23,7 @@ node tools/build-data.mjs --refresh    # re-download every official file; fail i
 node tools/build-data.mjs --no-research --out /tmp/x   # research-free build (fallback defaults), other dir
 node tools/build-data.mjs --cache <dir> --report <file> # other cache dir / report file (tests, CI)
 node tools/build-data.mjs --force      # write data/ even when integrity checks fail (debugging only)
-node --test test/data.test.js          # integrity tests (+ raw-data cross-check and rebuild check when .cache/gamedata exists)
+node --test test/data/data.test.js          # integrity tests (+ raw-data cross-check and rebuild check when .cache/gamedata exists)
 ```
 Unknown options or a missing option value are errors (exit code 2); `--refresh` and `--offline` are exclusive.
 
@@ -46,7 +46,7 @@ Unknown options or a missing option value are errors (exit code 2); `--refresh` 
   `SP_GAMEDATA_BASE=https://gh-proxy.com/https://raw.githubusercontent.com/Kengxxiao/ArknightsGameData/08ba2aea0e/zh_CN/gamedata/`
   (fetch/build stops at the missing `act2autochess`), overwrite `activity_table.json` from `fe7d8d05ed`, then run
   once with the `fe7d8d05ed` base to fetch the missing `act1autochess` level files, and finally `--offline`. `.cache/`
-  is git-ignored: without it `test/data.test.js` skips only its byte-for-byte rebuild check (the raw-data
+  is git-ignored: without it `test/data/data.test.js` skips only its byte-for-byte rebuild check (the raw-data
   cross-checks still run). The 2026-12-12 rebuild moved `chess` / `enemies` / `bosses` / `tokens` / `backups` to the
   10-29 values and reordered `diy.officialPool` (the current `naturalCmp` sorts numerically); the `diy` / `roster`
   golden corpora were regenerated in a separate commit.

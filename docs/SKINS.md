@@ -206,8 +206,8 @@ exists) gets no section rather than an empty grid.
 | `public/js/ui/skins.js` | The client store (`sp.pref.skins`, `{ [charId]: skinId }`, at most `SKIN_LIMITS.entries` pairs: `parseStoredSkins` is the one parse of a stored selection — the store's initial state, every edit and what the sync sends — so the wire's own limit is applied where the selection is read), `availableSkins` (the composed manifest's rows, with `playable` and with art already resolved and fallen back; the 默认 row exists for every operator the manifest holds, also one with no `skins`), `hasAnySkinChoices` (the section's global rule), `hasSkinChoices` (the single-operator criterion, kept for tests and future rules), `chosenSkin` (a stored entry that is not one of this operator's wear-able skins counts as 默认), `setSkin` / `clearSkin` |
 | `public/css/screens/loadout-deck.css` | The Hub 干员调配 deck (docs/UI-HUB.md); the classic screen keeps `loadout.css` |
 | `public/js/ui/skinPicker.js` | The 皮肤 section itself: `SkinSection` (nothing while `hasAnySkinChoices` is false — for every operator alike; the 默认 tile alone for an operator without a skin), `SkinPreview` (the enlarged 立绘), the five-tile grid's markup |
-| `test/skins.test.js` | The wire shape (`isSkinId` / `isSkinSelection`), the lobby → Match → PlayerState chain, the public view, reconnect, the sim's UnitInfo, the client's fallbacks, and the absence of the install channel |
-| `test/lobby-skins.test.js` | `room.skins` over WebSocket: validation, session and seat storage, the seats handed to the Match, bots, the change made mid-match |
+| `test/data/skins.test.js` | The wire shape (`isSkinId` / `isSkinSelection`), the lobby → Match → PlayerState chain, the public view, reconnect, the sim's UnitInfo, the client's fallbacks, and the absence of the install channel |
+| `test/server/lobby-skins.test.js` | `room.skins` over WebSocket: validation, session and seat storage, the seats handed to the Match, bots, the change made mid-match |
 | `test/ui/skin-picker.test.js` | The picker's rules against a composed manifest: the rows, `playable`, the art fallbacks, the global `hasAnySkinChoices` and the per-operator `hasSkinChoices`, `chosenSkin`, and that the section's gate is the global one |
 | `docs/SKINS.md` | This document |
 | `skins/catalogue.json` | Core catalogue (tracked): `{ version, source, sets, chars }`; art paths are absolute `/skins/sets/…` |
@@ -247,7 +247,7 @@ exists) gets no section rather than an empty grid.
   identity moves for it (docs/PLUGINS.md §6).
 - **No `server/sim/` rule.** The sim carries `skin` as opaque data (`Unit.skin` → `unitInfo().skin`); no rule reads it
   (`server/sim/units.js` stores it, `battle/players.js` copies it onto the ally, `snapshot.js` publishes it). The same
-  seeded battle run with and without a skin returns the same `Battle.result()` (`test/skins.test.js`), and
+  seeded battle run with and without a skin returns the same `Battle.result()` (`test/data/skins.test.js`), and
   `test/golden/*.json` is unchanged. `skin` is display-only; it is **not** part of the sim `Unit` contract (`docs/design/engine.md` §5.2 / `docs/SIM.md` §2).
 - **No `data/` write.** Nothing in this feature writes a data file; the catalogue is `skins/catalogue.json` and the
   art is served from `skins/sets/` under `/skins/sets/…`. A cosmetic plugin's own files still come from `/p/…`.
