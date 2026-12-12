@@ -16,6 +16,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.join(ROOT, 'test/e2e/out');
 const CHROME = chromePath();
 const enabled = process.env.RENDER_E2E === '1' && existsSync(CHROME) && existsSync(path.join(ROOT, 'public/assets'));
+const PERF = process.env.RENDER_PERF === '1' || process.env.CI === '1';
 const skip = enabled ? false : 'set RENDER_E2E=1 (needs Chrome and downloaded assets)';
 
 describe('render engine in headless Chrome', { skip }, () => {
@@ -68,7 +69,7 @@ describe('render engine in headless Chrome', { skip }, () => {
       assert.deepEqual(problems, []);
       assert.ok(st.units > 0, 'units on screen');
       assert.equal(st.spine.failed, 0, 'no Spine load failures');
-      assert.ok(st.fps > 20, `fps ${st.fps}`);
+      if (PERF) assert.ok(st.fps > 20, `fps ${st.fps}`);
       if (name.startsWith('combat') || name.startsWith('unite') || name.startsWith('boss')) {
         assert.equal(st.mode, 'battle');
         assert.ok(Math.abs(st.rate - 2) < 0.3, `2× clock (${st.rate})`);
@@ -248,7 +249,7 @@ describe('render engine in headless Chrome', { skip }, () => {
   }
   const costLine = (c) => `fps ${c.fps.toFixed(1)} · JS ${c.cpuMs.toFixed(2)} + render ${c.renderMs.toFixed(2)} ms/frame · particles ${c.particles.toFixed(0)} (max ${c.maxParticles}) · shots ${c.projectiles.toFixed(1)}`;
 
-  test('stress: 120 units + FX keep the per-frame JS cost bounded', async (t) => {
+  test('stress: 120 units + FX keep the per-frame JS cost bounded', { skip: !PERF && 'set RENDER_PERF=1 for the frame-budget checks' }, async (t) => {
     const { page, problems } = await open('scene=stress&panel=0');
     await wait(3000);
     const cost = await frameCost(page, 3000);
@@ -262,7 +263,7 @@ describe('render engine in headless Chrome', { skip }, () => {
     assert.ok(cost.cpuMs + cost.renderMs < 16, `JS per frame ${cost.cpuMs} + ${cost.renderMs} ms`);
   });
 
-  test('crowded boss battle: the FX keep the per-frame JS cost bounded', async (t) => {
+  test('crowded boss battle: the FX keep the per-frame JS cost bounded', { skip: !PERF && 'set RENDER_PERF=1 for the frame-budget checks' }, async (t) => {
     const { page, problems } = await open('scene=boss-m02&t=16&panel=0');
     await wait(2500);
     // t ≈ 21–29 (2×): 蕾缪安's S3 locks (21–24) and her shells one by one (24–26), skills, crowds of shots and hits

@@ -74,6 +74,8 @@ CI 只守前三层 + smoke（§8）；素材与 native 是本地/夜间通道，
 | 浏览器 smoke | `npm run test:browser:smoke`（29 组，两组并行后各 ≤5 分钟，**不需要素材**）· 分组：`-- --group pre\|match` |
 | 素材 e2e | `npm run test:e2e:assets`（需 `public/assets` + Chrome；`-- --native` 加三条 native） |
 
+> 性能帧预算单独用 `RENDER_PERF=1`（`RENDER_E2E=1` 只跑功能渲染；本机/CI 性能阈值不同，不要混在一起）。
+>
 > **浏览器二进制**：`CHROME_PATH` → `.cache/browsers/` → 系统 Chrome/Edge → PATH；`npm run setup:chrome` 可把 `chrome-headless-shell` 下到缓存（git-ignored，不入库）。浏览器测试一律 `domcontentloaded` + 显式等待，不用 `networkidle0`；`test/tools/sleep-budget.test.js` 冻结 `test/ui` + `test/e2e` 的 `sleep()` 上限（527，只减不增）。
 | 挂起监视 | `npm run test:guard -- -- node --test --test-force-exit <file>`（整轮超时硬停 + 进程表，exit 3） |
 | 文档守卫 | `node --test test/docs/docs-links.test.js test/docs/docs-consistency.test.js test/docs/docs-paths.test.js test/docs/docs-mojibake.test.js test/docs/docs-facts.test.js` |
