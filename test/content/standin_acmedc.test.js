@@ -1,7 +1,7 @@
 // test/content/standin_acmedc.test.js — the Touch (char_613_acmedc) 补位 stand-in kit (kits/ops/standin-acmedc.js) on every
 // chess she replaces: 5 塞雷娅, 6 塑心 / 纯烬艾雅法拉 (all S3, module PHY-X on the elite); S1 / S2 through the harness
 // `standIn: { skillIndex }`. S3 and the talents are content/tokens.js touchGospel / mapCharTalents, the implementation the
-// 外勤医疗 strategy's Touch runs (test/content/tokens_devices.test.js). Triggers: S1 DEFAULT, S2 / S3 ACTIVE_RANGE (the
+// 外勤医疗 strategy's Touch runs (test/content/tokens_devices/). Triggers: S1 DEFAULT, S2 / S3 ACTIVE_RANGE (the
 // owner's rule of 2026-10-05, a heal skill: an injured ally inside the running range).
 // Run: node --test test/content/standin_acmedc.test.js
 

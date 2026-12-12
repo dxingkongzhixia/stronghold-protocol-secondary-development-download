@@ -354,7 +354,7 @@ test('#5 隐匿 / 迷彩 allies: only the enemy they block attacks them — bloc
   assert.equal(lastTarget(a.h, a.free), a.h.unit(1), 'an unblocked ranged enemy skips it although it blocks ("我方干员并不会因为阻挡而解除隐匿")');
   const b = mk(false);
   assert.equal(lastTarget(b.h, b.free), b.h.unit(2), 'control: without stealth the latest deployed is shot');
-  // 排气格栅 (烟雾) uses the same stealth flag: test/content/tokens_devices.test.js
+  // 排气格栅 (烟雾) uses the same stealth flag: test/content/tokens_devices/
 });
 
 test('#5 an enemy\'s own rule filters its candidates first: 萨卡兹枯朽战车 (只攻击地面单位) shoots the ground operator, never idles', () => {
