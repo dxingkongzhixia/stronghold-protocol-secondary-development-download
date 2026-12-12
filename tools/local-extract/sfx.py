@@ -103,6 +103,11 @@ def bundles(game: Path):
     for kind in ('player', 'enemy'):
         for ab in sorted((root / kind).rglob('*.ab')):
             yield ab
+    # The CN client keeps most enemy attack / impact clips in the root `enmy_snd_atk_*.ab` /
+    # `enmy_snd_imp_*.ab` bundles, not under enemy/ — without these the manifest's e_atk / e_imp leaves have no file
+    # and every enemy attack is silent (aklz4 maps their LZHAM compression for UnityPy).
+    for ab in sorted(root.glob('enmy_snd_*.ab')):
+        yield ab
 
 
 def clips(ab: Path):

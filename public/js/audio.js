@@ -417,6 +417,24 @@ export function normalAttackSfx(defId, url) {
 }
 
 /**
+ * The first file of a unit's official attack / impact bank (`sfx.units[id].pools[kind]` → `sfx.pools[...]`).
+ * Some newer operators (云迹 `char_4165_ctrail`) carry only the bank reference in the manifest: `unit()`'s role URL is
+ * absent while the pool names `ON_ABILITY_START.…attack.0` / `ON_PROJECTILE_HIT.…`; the bank is still the official sound.
+ * The manifest's role URLs already use the `/assets/audio/sfx/` prefix; the pool keys are the relative paths.
+ * @param {any} manifest
+ * @param {any} unit the sfx.units entry
+ * @param {'attack'|'hit'} kind
+ * @returns {string|null}
+ */
+export function poolSfxUrl(manifest, unit, kind) {
+  const poolId = unit?.pools?.[kind];
+  if (typeof poolId !== 'string') return null;
+  const sounds = manifest?.audio?.sfx?.pools?.[poolId]?.sounds;
+  const first = sounds && typeof sounds === 'object' ? Object.keys(sounds)[0] : null;
+  return typeof first === 'string' ? `/assets/audio/sfx/${first.replace(/^\/assets\/audio\/sfx\//, '')}` : null;
+}
+
+/**
  * Gain of a unit's own sound with its manifest mix (sfx.units[id].mix[role]: the official bank's volume): `base` × `vol`,
  * never above `base` (a bank louder than 1 plays as before — community report #30 asked for quieter, not louder).
  * @param {number} base the role's base gain (attack / hit 0.55, die / born / skill 0.8)
@@ -1419,7 +1437,8 @@ export class AudioManager {
         // swing, `hits[2]` = the S3 slash's impact.
         const table = kind === 'attack' ? u?.attacks : kind === 'hit' ? u?.hits : null;
         const mode = skillActive && Number.isInteger(skillIndex) && table ? table[skillIndex] : null;
-        return { u, mode, url: typeof own === 'string' ? own : typeof mode === 'string' ? mode : u?.[kind] };
+        const bankFallback = kind === 'attack' || kind === 'hit' ? poolSfxUrl(this.getManifest(), u, kind) : null;
+        return { u, mode, url: typeof own === 'string' ? own : typeof mode === 'string' ? mode : (u?.[kind] ?? bankFallback) };
       };
       const { u, mode, url } = pick();
       if (typeof url !== 'string') return false;

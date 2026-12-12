@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bgmKeyFor, resolveBgm, SfxLimiter, AudioManager, normalAttackSfx, installAudio, audio, combatTrackFor, COMBAT_TRACK_SWITCH_ROUND, VoiceGate, resultSpeaker, resultVoiceSlot, VOICE_PRIORITY, VOICE_COOLDOWN_MS, voiceLine } from '../../public/js/audio.js';
+import { bgmKeyFor, resolveBgm, SfxLimiter, AudioManager, normalAttackSfx, poolSfxUrl, installAudio, audio, combatTrackFor, COMBAT_TRACK_SWITCH_ROUND, VoiceGate, resultSpeaker, resultVoiceSlot, VOICE_PRIORITY, VOICE_COOLDOWN_MS, voiceLine } from '../../public/js/audio.js';
 import { mediaUrl } from '../../public/js/media.js';
 import { PHASE } from '../../shared/constants.js';
 import { makeBattle, chessRec } from '../helpers/battleHarness.js';
@@ -901,6 +901,10 @@ describe('impact sounds (user playtest #4 item 6)', () => {
     assert.equal(normalAttackSfx('char_1014_nearl2', '/x/p_atk_goldspear_s.mp3'), false);
     assert.equal(normalAttackSfx('char_1028_texas2', '/x/p_imp_reticentsword_h.mp3'), false);
     assert.equal(normalAttackSfx('char_1045_svash2', '/x/p_atk_snwlprdg_n1.mp3'), true);
+    // 云迹: the manifest keeps only the bank reference (`pools.attack` / `pools.hit`); the pool names the official file.
+    const poolManifest = { audio: { sfx: { pools: { p1: { sounds: { 'player/p_atk/p_atk_stmjtflgn_n.mp3': {} } } } } } };
+    assert.equal(poolSfxUrl(poolManifest, { pools: { attack: 'p1' } }, 'attack'), '/assets/audio/sfx/player/p_atk/p_atk_stmjtflgn_n.mp3');
+    assert.equal(poolSfxUrl(poolManifest, { pools: {} }, 'attack'), null);
     assert.equal(normalAttackSfx('enemy_1045_hammer', '/x/e_atk_bigaxe_h.mp3'), true, 'enemy _h = heavy weapon');
     assert.equal(normalAttackSfx('char_x', null), false);
   });
