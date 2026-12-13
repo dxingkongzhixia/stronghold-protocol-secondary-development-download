@@ -160,11 +160,11 @@ function s2Burst(battle, unit, target, attackId, b2) {
     if (struck) battle.fx('kalts2Damage', { x, y });   // one red burst, only if some enemy actually took damage
   };
   const mend = () => {
-    // the shared heal-selection rule: 禁疗 / 无法被友方治疗 allies stay out (only 凯尔希's Mon3tr passes, via healThrough);
-    // the heal call itself then uses the engine's pipeline (no blanket `ignoreHealFree` — she cannot select a 禁疗 unit,
-    // so there is nothing to reach through but Mon3tr; MATCHMAKING §35.7: "目标选择受禁疗制约")
-    for (const a of battle.alliesInRadius(x, y, S2_RADIUS)) if (battle.healTargetable(unit, a)) {
-      const actual = battle.heal(unit, a, healAmt);
+    // PRTS T1: the heal effect itself ignores 禁疗 (healFree) — 禁疗 restricts target SELECTION, not a burst's area
+    // heal. So the 1.5 heals every selectable ally, including a 禁疗 one; 无法被友方治疗 (noHeal) still refuses,
+    // except Mon3tr through `healThrough`.
+    for (const a of battle.alliesInRadius(x, y, S2_RADIUS)) if (battle.allySelectable(a, unit)) {
+      const actual = battle.heal(unit, a, healAmt, { ignoreHealFree: true });
       if (actual > 0) mended = true;
     }
     if (mended) battle.fx('kalts2Heal', { x, y });     // one green burst, only if some ally actually healed

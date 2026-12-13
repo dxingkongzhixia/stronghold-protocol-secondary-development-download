@@ -44,7 +44,7 @@ const YAK = 'chess_char_1_02_a', TEXAS = 'chess_char_1_08_a', PERFUMER = 'chess_
 /** A battle with 凯尔希·思衡托 as uid 1 at (10, 4) facing RIGHT (`anchor`: her piece as uid 2), plus `others`.
  *  `skill` omitted (null) fields her the production way, with her shop record's default skill (S2). */
 // pinned at full potential (潜能 6 / 精英2 Lv.60) — these tests assert the official data numbers; the runtime default is 潜能 1 / 未精英化 since 2026-10-15.
-function field({ tier = 5, elite = false, skill = null, anchor = null, others = [], seed = 5, dp = 99 } = {}) {
+function field({ elite = false, skill = null, anchor = null, others = [], seed = 5, dp = 99 } = {}) {
   const units = [{ uid: 1, chessId: chessIdOf(elite), ...(skill == null ? {} : { skillIndex: skill }), row: 10, col: 4, potential: 6 }];
   if (anchor) units.push({ uid: 2, kind: 'token', tokenId: ANCHOR, ownerUid: 1, row: anchor.row, col: anchor.col, dir: anchor.dir ?? 'RIGHT' });
   const log = [];   // heal / damaged in the order they happen
@@ -134,7 +134,7 @@ test('trait: her heals take 凯尔希\'s Mon3tr through its 禁疗 (her selectio
   done(h);
 });
 
-test('S2 保护性拒止\'s burst heal refuses a 禁疗 ally and a 武者 (无法被友方治疗) one — but the T2 生命回复速度 still reaches both; an ordinary injured ally is healed', () => {
+test('S2 保护性拒止\'s burst heal reaches a 禁疗 ally through its 禁疗, but not a 武者 (无法被友方治疗) one — the T2 生命回复速度 still reaches both; an ordinary injured ally is healed', () => {
   for (const f of FORMS_ALL) {
     const [tier, elite] = f;
     // an ordinary injured ally (10,5), a healFree (禁疗) ally (9,5) and 宴 (武者: profile.noHeal) (11,5) — all within
@@ -154,7 +154,7 @@ test('S2 保护性拒止\'s burst heal refuses a 禁疗 ally and a 武者 (无�
     h.run(3);
     const mine = heals(h, u);
     assert.ok(mine.some((c) => c.target === hurt), `${label(f)}: the ordinary injured ally is healed`);
-    assert.ok(!mine.some((c) => c.target === free), `${label(f)}: the 禁疗 ally is NOT healed`);
+    assert.ok(mine.some((c) => c.target === free), `${label(f)}: the 禁疗 ally IS healed through its 禁疗`);
     assert.ok(!mine.some((c) => c.target === musha), `${label(f)}: 宴 (武者) is NOT healed`);
     // the T2 生命回复速度 is no heal — 禁疗 / 无法被友方治疗 do not stop it (PRTS 异常效果 禁疗)
     assert.ok(free.findBuff('talent:kalts2:regen'), `${label(f)}: the 禁疗 ally still gets the hpRegen`);
