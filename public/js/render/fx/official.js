@@ -425,6 +425,7 @@ export const FX_OFFICIAL = Object.freeze({
   char_1026_gvial2: {
     group: "fx/gvial2",
     kinds: [
+      "bleed",
       "jungleSoul",
       "overload"
     ],

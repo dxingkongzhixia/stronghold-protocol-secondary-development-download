@@ -11,20 +11,21 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { FxWiring } from '../../public/js/render/vfx/wiring.js';
 import { castPhase, FLASH } from '../../public/js/render/vfx/skillfx.js';
-import { skillPlan, skillProjectile, targetsOf, buffDuration, planFor, chargePlan, chargeSource, eventNum, bindingKeys, FX_BINDINGS } from '../../public/js/render/vfx/skills.js';
+import { skillPlan, skillProjectile, targetsOf, buffDuration, planFor, chargePlan, chargeSource, eventNum, bindingKeys, FX_BINDINGS, POST_FX } from '../../public/js/render/vfx/skills.js';
 
 const SKILL = 16; // UF.SKILL
 
 const LOOPING = new Set(['foo_s1_buff', 'foo_s1_ready', 'foo_s2_burn', 'buff_stun', 'buff_burn', 'foo_s3_loop', 'bar_buff', 'foo_s1_range_l',
   'indigo_attack_charge_02', 'indigo_attack_charge_03', 'indigo_attack_charge_04', 'indigo_attack_charge_05', 'clemnt_skill_03_mark_all_01',
-  'once_loop', 'oncep_loop', 'chen3_skill_03_trail_01']);
+  'once_loop', 'oncep_loop', 'chen3_skill_03_trail_01', 'sbell2_idle', 'nasti_skill_01_common_buff_01', 'gvial2_skill_3_bleed']);
 const KEYS = ['foo_atk_start', 'foo_atk_hit', 'foo_s2_mode_cast', 'foo_s3_mode_cast', 'foo_trail', 'foo_phit', 'foo_s1_buff', 'foo_s1_begin',
   'foo_s1_range', 'foo_s1_range_l', 'foo_s1_end', 'foo_s1_ready', 'foo_s1_trig', 'foo_s2_cast_start', 'foo_s2_cast_spell', 'foo_s2_aim', 'foo_s2_h1',
   'foo_s2_h2', 'foo_s2_burn', 'foo_s2_trail', 'foo_s2_phit', 'foo_s3_loop', 'foo_s3_tick', 'foo_each_hit', 'bar_buff', 'bar_birth',
   'indigo_attack_charge_01_start', 'indigo_attack_charge_02', 'indigo_attack_charge_03', 'indigo_attack_charge_04', 'indigo_attack_charge_05',
   'indigo_attack_01_trail', 'indigo_attack_01_hit', 'clemnt_skill_03_mark_all_01', 'buff_stun', 'buff_burn', 'g_hit', 'g_heal', 'g_enemy', 'g_die',
   'qux_s1_cast', 'qux_s1_trail', 'qux_mode_cast', 'once_buff', 'once_loop', 'oncep_buff', 'oncep_loop',
-  'repl_cast', 'repl_hit', 'repl_mode_cast', 'forced_cast', 'forced_mode_cast', 'tex_start', 'tex_range', 'foo_takeoff', 'foo_land', 'aglna2_skill_03_fly_trail_01', 'chen3_skill_03_trail_01'];
+  'repl_cast', 'repl_hit', 'repl_mode_cast', 'forced_cast', 'forced_mode_cast', 'tex_start', 'tex_range', 'foo_takeoff', 'foo_land', 'aglna2_skill_03_fly_trail_01', 'chen3_skill_03_trail_01',
+  'sbell2_idle', 'nasti_skill_01_common_buff_01', 'gvial2_skill_3_bleed'];
 
 const melee = (k, ev = 2) => ({ effects: [k], oneshot: 1, startEvent: ev, endEvent: 3, directionType: 0 });
 
@@ -70,6 +71,15 @@ function makeIndex() {
     ] },
     skchr_clemnt_3: { mode: 1, projectiles: ['projectile_chr_clemnt_s3'], uses: [] },
     skchr_chen3_3: { mode: null, projectiles: [], uses: [] },
+    // the after-end loops: a buff created on ON_BUFF_FINISH (its duration is not in index.json)
+    skchr_sbell2_1: { mode: null, projectiles: [], uses: [
+      { role: 'loop', keys: ['sbell2_idle'], from: 'BuffDuringSkill._buffs', event: 'ON_BUFF_FINISH', action: 'CreateBuff', on: 'owner' },
+    ] },
+    skchr_sbell2_3: { mode: null, projectiles: [], uses: [] },
+    skchr_nasti_1: { mode: null, projectiles: [], uses: [
+      { role: 'loop', keys: ['nasti_skill_01_common_buff_01'], from: 'BuffDuringSkill._buffs', event: 'ON_BUFF_FINISH', action: 'CreateBuff', on: 'owner' },
+    ] },
+    skchr_gvial2_3: { mode: null, projectiles: [], uses: [] },
     // held loops of a skill and a passive: one prefab loops, the other is a one-shot (index.json looping false)
     // a ReplacementSkill whose prefab ability is a MeleeAttack while the sim makes the attack ranged (伊芙利特 S2: her
     // attack is a 'beam'): the root ability is the attack it replaces, so its rows play whatever the kind
@@ -114,6 +124,12 @@ function makeIndex() {
       char_4231_clemnt: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } }, { name: 'S3', attack: { class: 'MeleeAttack', cast: [] } }], ['skchr_clemnt_3']),
       char_1050_chen3: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } },
         { name: 'S3', attack: { class: 'MeleeAttack', cast: [] } }], ['skchr_chen3_3']),
+      char_1046_sbell2: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } },
+        { name: 'S1', attack: { class: 'MeleeAttack', cast: [] } }, { name: 'S3', attack: { class: 'MeleeAttack', cast: [] } }],
+      ['skchr_sbell2_1', 'skchr_sbell2_3']),
+      char_4212_nasti: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } }], ['skchr_nasti_1']),
+      char_1026_gvial2: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } },
+        { name: 'S3', attack: { class: 'MeleeAttack', cast: [] } }], ['skchr_gvial2_3']),
       char_300_qux: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [melee('qux_mode_cast', 4)], hit: [] } }, { name: 'S2', attack: { class: 'MeleeAttack', cast: [] } }], ['skchr_qux_1']),
       char_500_once: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } }], ['skchr_once_1']),
       char_600_repl: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [melee('repl_mode_cast')], hit: [] } }], ['skchr_repl_1']),
@@ -155,6 +171,12 @@ const RECS = {
   char_469_indigo: { charId: 'char_469_indigo', skill: { skillId: 'skchr_indigo_1', index: 0, skillType: 'MANUAL', duration: 20, bb: {} } },
   char_4231_clemnt: { charId: 'char_4231_clemnt', skill: { skillId: 'skchr_clemnt_3', index: 2, skillType: 'MANUAL', durationType: 'AMMO', duration: 0, bb: { projectile_life_time: 5 } } },
   char_1050_chen3: { charId: 'char_1050_chen3', skill: { skillId: 'skchr_chen3_3', index: 2, skillType: 'MANUAL', durationType: 'NONE', duration: 20, bb: {} } },
+  char_1046_sbell2: { charId: 'char_1046_sbell2', skills: [
+    { skillId: 'skchr_sbell2_1', index: 0, skillType: 'MANUAL', durationType: 'NONE', duration: 0, bb: {} },
+    { skillId: 'skchr_sbell2_3', index: 2, skillType: 'MANUAL', durationType: 'NONE', duration: 10, bb: {} },
+  ] },
+  char_4212_nasti: { charId: 'char_4212_nasti', skill: { skillId: 'skchr_nasti_1', index: 0, skillType: 'MANUAL', durationType: 'NONE', duration: 0, bb: {} } },
+  char_1026_gvial2: { charId: 'char_1026_gvial2', skill: { skillId: 'skchr_gvial2_3', index: 2, skillType: 'MANUAL', durationType: 'NONE', duration: 20, bb: {} } },
   char_300_qux: { charId: 'char_300_qux', skill: { skillId: 'skchr_qux_1', index: 0, skillType: 'MANUAL', durationType: 'NONE', duration: 10, bb: {} } },
   char_500_once: { charId: 'char_500_once', skill: { skillId: 'skchr_once_1', index: 0, skillType: 'MANUAL', durationType: 'NONE', duration: 20, bb: {} } },
   char_510_oncep: { charId: 'char_510_oncep', skill: { skillId: 'skchr_once_2', index: 0, skillType: 'PASSIVE', durationType: 'NONE', duration: -1, bb: {} } },
@@ -224,6 +246,24 @@ describe('skill events', () => {
     assert.equal(live(handles, 'foo_s1_buff').length, 0, 'the loop stops (with its own fade)');
     assert.equal(live(handles, 'foo_s1_range_l').length, 0, 'a looping range is held for the skill');
     assert.ok(spawned.includes('foo_s1_end'));
+  });
+
+  test('POST_FX: the loop a skill leaves at its end plays until the next cast or the unit leaves', async () => {
+    const { w, handles, view, frame } = await setup();
+    const u = view(1, 'char_1046_sbell2', 5, { skill: 0 });
+    frame();
+    w.skill(u, true);
+    w.skill(u, false);
+    const idle = live(handles, 'sbell2_idle');
+    assert.equal(idle.length, 1, 'the ON_BUFF_FINISH idle loops after the skill');
+    assert.equal(idle[0].opts.loop, true, 'held as a loop, not the end one-shot');
+    w.skill(u, true);
+    assert.equal(live(handles, 'sbell2_idle').length, 0, 'a new cast stops the previous idle');
+    w.skill(u, false);
+    assert.equal(live(handles, 'sbell2_idle').length, 1, 'and it returns on this end');
+    w.release(u);
+    assert.equal(live(handles, 'sbell2_idle').length, 0, 'leaving the field stops it');
+    assert.deepEqual(POST_FX.skchr_nasti_1, ['nasti_skill_01_common_buff_01']);
   });
 
   test('the official takeoff / landing transition modes play at the skill edges', async () => {
@@ -587,6 +627,21 @@ describe('kit fx the official effects stand for', () => {
     assert.equal(live(handles, 'clemnt_skill_03_mark_all_01').length, 0, 'cleared with the projectile');
     frame();
     assert.equal(w.simFx('blast', 8, 10, { id: 1, r: 1.5 }), false);
+  });
+
+  test('FX_BINDINGS: 维什戴尔 S3 — the bleed loops for the fx’s own time after the skill', async () => {
+    const { w, spawned, handles, view, frame, ofx } = await setup();
+    const c = view(1, 'char_1026_gvial2', 5, { skill: 2 });
+    frame();
+    w.skill(c, true);
+    w.skill(c, false);
+    assert.equal(w.simFx('bleed', 5, 10, { id: 1, dur: 2, skill: 'gvial2:s3' }), true);
+    const bleed = handles.find((h) => h.key === 'gvial2_skill_3_bleed');
+    assert.equal(bleed.opts.loop, true, 'the official bleed loops, not a one-shot');
+    assert.equal(spawned.filter((k) => k === 'gvial2_skill_3_bleed').length, 1);
+    ofx.time += 2.1;
+    w.tick();
+    assert.equal(live(handles, 'gvial2_skill_3_bleed').length, 0, 'the buff time ends it');
   });
 
   test('FX_BINDINGS: 赤刃明霄陈 S3 — one tracked dragon follows the wave and turns with it; the skill end stops it', async () => {

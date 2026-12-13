@@ -42,6 +42,8 @@ export default withDefaults({
           const per = debt * iv / fin;
           battle.addBuff(unit, { key: 'gvial:bleed', refresh: 'independent', maxStacks: 10, duration: fin + 1e-6, interval: iv, visible: true,
             onTick: ({ unit: u }) => battle.loseHp(u, per) });
+          // the official ON_BUFF_FINISH bleed (gvial2_skill_3_bleed): only when the debt actually bleeds
+          battle.fx('bleed', { x: unit.x, y: unit.y, id: unit.id, dur: fin, skill: 'gvial2:s3' });
         },
       },
       talents: [

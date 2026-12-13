@@ -87,7 +87,7 @@
 
 import { TRAVEL_FX,
   planFor, skillPlan, attackFx as planAttack, slotKey, planKeys, chargeKeys, chargeStep, skillProjectile, targetsOf, buffDuration,
-  eventNum, FX_BINDINGS, bindingEffects, bindingKeys, lifeOf, COND_BUFFS, condState, BOUND_BY_SKILL, coverOf,
+  eventNum, FX_BINDINGS, POST_FX, bindingEffects, bindingKeys, lifeOf, COND_BUFFS, condState, BOUND_BY_SKILL, coverOf,
   ENEMY_FX_BINDINGS, ENEMY_FX_KINDS, OWNER_NEAR, auraTargets, enemyBindingKeys, modeLoopKeys,
 } from './skills.js';
 import { fxSpec } from '../fx/kinds.js';
@@ -282,7 +282,7 @@ export class SkillFx {
       id, v: null, key: r.unitKey, skillId: r.skillId, plan, charge: r.charge, srec: r.srec,
       buffS: buffDuration(r.srec), tHit: plan ? targetsOf(idx, plan).hit : [], drawsStart: draws,
       on: null, startFrame: -1, offAt: -Infinity, atkN: 0, attacked: false, byFlag: false, loopsOn: false,
-      loops: [], ready: [], readyOn: false, passiveOn: false, passiveShots: false, passiveDraws: false, passiveDone: false, timed: false,
+      loops: [], post: [], ready: [], readyOn: false, passiveOn: false, passiveShots: false, passiveDraws: false, passiveDone: false, timed: false,
       energy: 0, slotLoops: [], guardUntil: -Infinity, quiet: false, trigFrame: -1, seen: 0,
       // an enemy's skills by slot (index v2), how many its data record has, its skill window, plans of other modes
       enemy: r.enemy || [], enemySlots: Array.isArray(rec?.skills) ? rec.skills.length : 0, ewin: null, prevAnim: 0, modePlans: new Map(),
@@ -342,6 +342,24 @@ export class SkillFx {
     U.loops = [];
     U.loopsOn = false;
     U.byFlag = false;
+  }
+
+  /** The loops a skill leaves after its end (POST_FX): stopped by the next cast or by the unit's leaving the field. */
+  _stopPost(U) {
+    if (!U.post) return;
+    for (const h of U.post) h.stop();
+    U.post = [];
+  }
+
+  _post(U, v) {
+    const keys = POST_FX[U.skillId];
+    this._stopPost(U);
+    if (!keys || !v) return;
+    for (const k of keys) {
+      if (!this.w.ofx.lib.has(k)) continue;
+      const h = this.w.playOn(k, v, { follow: true, loop: true, important: true });
+      if (h) (U.post ||= []).push(h);
+    }
   }
 
   _startReady(U, v) {
@@ -465,6 +483,7 @@ export class SkillFx {
       if (!live) return false;
       this._stopReady(U);
       this._stopLoops(U);          // a cast while on (onEnd re-cast) starts afresh
+      this._stopPost(U);           // a new cast ends what the previous one left behind
       let drew = false;
       for (const e of uniq([...U.plan.start, ...U.plan.range, ...U.plan.loop])) {
         if (e.birth) continue;     // the deploy's (birthOf: FxWiring.deploy plays it)
@@ -493,6 +512,8 @@ export class SkillFx {
     if (was) this._endCast(U, v);
     this._stopLoops(U);
     for (const e of uniq(U.plan.end)) this._keep(U, e, this._play(e, v));
+    // an ON_BUFF_FINISH loop the plan's end one-shots cannot hold (POST_FX): keep it until the next cast / leaving
+    if (was) this._post(U, v);
     return U.drawsStart || tr;
   }
 
@@ -762,6 +783,7 @@ export class SkillFx {
     if (U.ewin) { for (const h of U.ewin.loops) h.stop(); U.ewin = null; }
     this._stopCond(U);
     this._stopLoops(U);
+    this._stopPost(U);
     this._stopReady(U);
     for (const hs of U.slotLoops) for (const h of hs || []) h.stop();
     U.slotLoops = [];
@@ -955,9 +977,9 @@ export class SkillFx {
       // the effects were cleared (a tier switch) or not drawn: what should run starts again below, quietly
       for (const U of this.units.values()) {
         if (!U) continue;
-        for (const h of [...U.loops, ...U.ready, ...U.slotLoops.flat().filter(Boolean), ...(U.ewin ? U.ewin.loops : [])]) h.stop();
+        for (const h of [...U.loops, ...(U.post || []), ...U.ready, ...U.slotLoops.flat().filter(Boolean), ...(U.ewin ? U.ewin.loops : [])]) h.stop();
         this._stopCond(U);
-        U.loops = []; U.ready = []; U.slotLoops = []; U.loopsOn = false; U.readyOn = false; U.passiveOn = false; U.energy = 0; U.quiet = true;
+        U.loops = []; U.post = []; U.ready = []; U.slotLoops = []; U.loopsOn = false; U.readyOn = false; U.passiveOn = false; U.energy = 0; U.quiet = true;
         U.ewin = null;
       }
       for (const t of this.tloops.values()) t.h.stop();
@@ -990,7 +1012,7 @@ export class SkillFx {
       if (!U) continue;
       U.seen = sweep;
       const up = v.alive !== false && !v.destroyed && !v.down;
-      if (!up) { if (U.loopsOn || U.readyOn || U.passiveOn || U.energy || U.ewin) this._releaseU(U); continue; }
+      if (!up) { if (U.loopsOn || U.readyOn || U.passiveOn || U.energy || U.ewin || U.post?.length) this._releaseU(U); continue; }
       if (U.enemy.length) {
         // an enemy's skill window: the snapshot's anim SKILL (the sim's 0.5 s after an ability fires); with no 'cast'
         // slot event, an enemy whose data record has a single skill opens that skill's window on it [ASSUMED]

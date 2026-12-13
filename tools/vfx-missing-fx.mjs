@@ -31,7 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FLASH } from '../public/js/render/vfx/skillfx.js';
 import { fxSpec } from '../public/js/render/fx/kinds.js';
-import { resolveSkill, skillPlan, unitKeyOf, UNMAPPED, bindingKeys, enemyBindingKeys } from '../public/js/render/vfx/skills.js';
+import { resolveSkill, skillPlan, unitKeyOf, UNMAPPED, POST_FX, bindingKeys, enemyBindingKeys } from '../public/js/render/vfx/skills.js';
 import { loadRosterData, resolveVersion, roster } from './vfx-skill-coverage.mjs';
 import { VERSIONS } from '../shared/versions.js';
 
@@ -177,6 +177,8 @@ export function auditSkill(idx, r, version, names, assets) {
   // skill binding plays covers its official key (the key is preloaded by bindingKeys). Without this the audit kept
   // reporting the tick hits the bindings had just started to play.
   const boundKeys = new Set(skillId ? bindingKeys(idx, skillId) : []);
+  // POST_FX loops (a loop the renderer holds after the skill ends) play these keys with no plan row.
+  for (const k of (skillId && POST_FX[skillId]) || []) boundKeys.add(lc(k));
   if (r.group === 'enemies' && unitKey) for (const k of enemyBindingKeys(idx, unitKey)) boundKeys.add(lc(k));
   for (const key of placedKeys(plan)) {
     if (!key || seen.has(`p:${key}`)) continue;

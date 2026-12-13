@@ -1663,6 +1663,19 @@ const MAKOTO_TALENT_FX = Object.freeze({
   makotoAllout: binding({ owner: 'id', keys: ['makoto_talent_chance_01'], at: 'point', oneshot: true }),
 });
 
+/**
+ * Official loops a skill leaves behind when it ends (an `ON_BUFF_FINISH` buff that creates a looping effect, which the
+ * plan's `end` one-shots cannot hold): the renderer plays them on the unit until the next skill or its leaving the field.
+ * `sbell2_idle` is 圣约送葬人's snow idle and `nasti_skill_01_common_buff_01` 纳斯提 S1's lingering device aura.
+ * (维什戴尔 S3's bleed is conditional on the debt, so its kit sends `bleed` and FX_BINDINGS holds it instead.)
+ */
+export const POST_FX = Object.freeze({
+  skchr_sbell2_1: Object.freeze(['sbell2_idle']),
+  skchr_sbell2_2: Object.freeze(['sbell2_idle']),
+  skchr_sbell2_3: Object.freeze(['sbell2_idle']),
+  skchr_nasti_1: Object.freeze(['nasti_skill_01_common_buff_01']),
+});
+
 export const FX_BINDINGS = Object.freeze({
   // Existing kit event supplies the elimination position (no invented projectile collision or ally trigger).
   skchr_yu_3: Object.freeze({ firewallBlock: binding({ owner: 'id', at: 'point', oneshot: true, keys: ['yu_skill3_annex_01'] }) }),
@@ -1879,6 +1892,11 @@ export const FX_BINDINGS = Object.freeze({
     christRange: binding({ owner: 'id', keys: ['christ_skill_02_range'], at: 'point', hold: 'fx', holdS: 10, during: true }),
   }),
   // 结城理: the talent cue shared by the three skills (see MAKOTO_TALENT_FX above)
+  // 维什戴尔 S3 (chess_char_4_23-gvial2.js): its bleed buff is created on SKILL_FINISH only when the debt is above 0,
+  // so the kit sends `bleed` with the buff's own time; gvial2_skill_3_bleed loops on her until it ends.
+  skchr_gvial2_3: Object.freeze({
+    bleed: binding({ owner: 'id', keys: ['gvial2_skill_3_bleed'], at: 'point', hold: 'fx', holdS: 20 }),
+  }),
   skchr_makoto_1: MAKOTO_TALENT_FX,
   skchr_makoto_2: MAKOTO_TALENT_FX,
   skchr_makoto_3: MAKOTO_TALENT_FX,

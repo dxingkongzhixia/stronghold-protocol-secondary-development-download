@@ -83,6 +83,9 @@ export const FX_KINDS = Object.freeze({
   kalts2Damage: { a: 'blast', c: 0xe03232, r: 1.5 },
   cleanse: { a: 'healAoe', c: 0xdfffff, r: 0.9 }, revive: { a: 'summon', c: 0xfff0a8 }, reborn: { a: 'summon', c: 0xffd45a }, hpShare: { a: 'heal', c: 0xff9aa6 },
   spGift: { a: 'sp', c: 0x6fd3ff }, spGain: { a: 'sp', c: 0x6fd3ff }, reload: { a: 'sp', c: 0xffe066 },
+  // 维什戴尔 S3's bleed after the skill (chess_char_4_23-gvial2.js): the official gvial2_skill_3_bleed loops on her
+  // through FX_BINDINGS skchr_gvial2_3; this plain red field is the fallback when that prefab is missing / FX are off
+  bleed: { a: 'zone', c: 0xd94b6a, dur: 20 },
   shield: { a: 'shield', c: 0xdfe8ff }, catShield: { a: 'shield', c: 0xffe0a8 }, saltWard: { a: 'shield', c: 0xbfeeff }, shell: { a: 'shield', c: 0xc8b890 },
   vest: { a: 'shield', c: 0xdfe8ff }, sleepGuard: { a: 'shield', c: 0xa8b6ff }, truesilver: { a: 'shield', c: 0xfff3b8 }, shieldBreak: { a: 'shatter', c: 0xdfe8ff },
   // arrivals / departures

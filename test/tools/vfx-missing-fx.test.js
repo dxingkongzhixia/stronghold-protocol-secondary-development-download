@@ -47,6 +47,13 @@ test('vfx-missing-fx: a key an FX_BINDINGS entry plays is not reported as offici
   assert.match(r.stdout, /yu_skill2_teleport_02/, 'a tick with no binding is still reported');
 });
 
+test('vfx-missing-fx: a POST_FX loop is not reported as official-unmapped', () => {
+  const r = spawnSync(process.execPath, [TOOL, '--version', 'act3autochess-v3_1'], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stdout, /sbell2_idle/, '圣约送葬人 idle is held after the skill by POST_FX');
+  assert.doesNotMatch(r.stdout, /nasti_skill_01_common_buff_01/, '纳斯提 S1 loop is held by POST_FX');
+});
+
 test('vfx-missing-fx: an unknown option or version is a usage error', () => {
   for (const args of [['--nope'], ['--version', 'no-such-version']]) {
     const r = spawnSync(process.execPath, [TOOL, ...args], { cwd: ROOT, encoding: 'utf8' });
