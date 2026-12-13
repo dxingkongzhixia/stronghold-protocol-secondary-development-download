@@ -54,9 +54,23 @@ test('生死定夺 (talent 1): a physical hit can raise the ATK scale; 习得性
   e.x = u.tileC - 1; e.y = u.tileR;
   const behind = h.b.dealDamage(e, u, { amount: 1000, type: 'phys', canDodge: false });
 
+  // PRTS: the whole forward half-plane counts, so the tiles directly beside her also count (dot = 0).
+  e.x = u.tileC; e.y = u.tileR + 1;
+  const sideUp = h.b.dealDamage(e, u, { amount: 1000, type: 'phys', canDodge: false });
+  e.x = u.tileC; e.y = u.tileR - 1;
+  const sideDown = h.b.dealDamage(e, u, { amount: 1000, type: 'phys', canDodge: false });
+  // An enemy she blocks always counts, even from behind her.
+  u.hp = u.s.maxHp;
+  e.x = u.tileC - 1; e.y = u.tileR; e.blockedBy = u;
+  const blockedBehind = h.b.dealDamage(e, u, { amount: 1000, type: 'phys', canDodge: false });
+  e.blockedBy = null;
+
   assert.ok(behind > 0);
   assert.ok(Math.abs(frontPlain / behind - 0.65) < 1e-9, `front plain ×0.65 (got ${frontPlain}/${behind})`);
   assert.ok(Math.abs(frontSea / behind - 0.45) < 1e-9, `front 海怪 ×0.45 (got ${frontSea}/${behind})`);
+  assert.ok(Math.abs(sideUp / behind - 0.65) < 1e-9, `side (up) counts as front ×0.65 (got ${sideUp}/${behind})`);
+  assert.ok(Math.abs(sideDown / behind - 0.65) < 1e-9, `side (down) counts as front ×0.65 (got ${sideDown}/${behind})`);
+  assert.ok(Math.abs(blockedBehind / behind - 0.65) < 1e-9, `a blocked enemy counts from behind ×0.65 (got ${blockedBehind}/${behind})`);
 
   // talent 1: the proc multiplies the physical amount; only a phys hit of hers (never the target's) is touched
   let scaled = false;
@@ -109,6 +123,81 @@ test('风暴潮 S2: range + ASPD, the 放逐舱 carries enemies and leaves a 漩
   checkInvariants(h.b);
 });
 
+test('风暴潮 S2: attacks splash 100% ATK in a 1.1 collider, up to four secondary ground enemies', () => {
+  const h = makeBattle({
+    units: [{ chessId: CLEM, row: 10, col: 5, skillIndex: IDX(CLEM, 'skchr_clemnt_2'), dir: 'RIGHT', potential: 6 }],
+    defs: {
+      enemies: {
+        main: dummy('main'),
+        n1: dummy('n1'), n2: dummy('n2'), n3: dummy('n3'), n4: dummy('n4'),
+        far: dummy('far'),
+      },
+    },
+    enemies: [
+      { key: 'main', pos: [10, 7] },
+      { key: 'n1', pos: [10, 6] },
+      { key: 'n2', pos: [10, 8] },
+      { key: 'n3', pos: [9, 7] },
+      { key: 'n4', pos: [11, 7] },
+      { key: 'far', pos: [10, 9] },
+    ],
+    hooks: ['damaged'], captureNoisy: true, autoFinish: false,
+  });
+  h.step();
+  const u = h.unit(CLEM);
+  const E = (k) => h.enemies().find((e) => e.defId === k || e.defId.endsWith(`_${k}`));
+  h.b.rng = () => 1; // no 生死定夺 proc, so the splash amount is exact
+  assert.ok(u.skill.activate('test', { free: true }));
+  const n0 = h.hooksOf('damaged').length;
+  assert.ok(h.b.forceAttack(u, [E('main')]));
+  const splash = h.hooksOf('damaged').slice(n0)
+    .filter((c) => c.dmg?.tags?.includes('clemnt:splash'));
+  const hit = new Set(splash.map((c) => String(c.target?.defId).replace(/^enemy_/, '')));
+  for (const key of ['n1', 'n2', 'n3', 'n4']) assert.ok(hit.has(key), `${key} is inside the 1.1 splash`);
+  assert.ok(!hit.has('far'), 'an enemy 2 tiles from the main target is outside the 1.1 splash');
+  const base = u.s.atk * u.s.atkScaleMul;
+  for (const c of splash) {
+    assert.ok(Math.abs(c.amount - base) < 1e-9, `splash is 100% of ATK (${c.amount} vs ${base})`);
+  }
+  checkInvariants(h.b);
+});
+
+test('风暴潮 S2: splash ignores flying and untargetable enemies', () => {
+  const h = makeBattle({
+    units: [{ chessId: CLEM, row: 10, col: 5, skillIndex: IDX(CLEM, 'skchr_clemnt_2'), dir: 'RIGHT', potential: 6 }],
+    defs: {
+      enemies: {
+        main: dummy('main'),
+        ground: dummy('ground'),
+        fly: dummy('fly', { motion: 'FLY' }),
+        unt: dummy('unt'),
+      },
+    },
+    enemies: [
+      { key: 'main', pos: [10, 7] },
+      { key: 'ground', pos: [10, 6] },
+      { key: 'fly', pos: [10, 8] },
+      { key: 'unt', pos: [9, 7] },
+    ],
+    hooks: ['damaged'], captureNoisy: true, autoFinish: false,
+  });
+  h.step();
+  const u = h.unit(CLEM);
+  const E = (k) => h.enemies().find((e) => e.defId === k || e.defId.endsWith(`_${k}`));
+  h.b.addBuff(E('unt'), { key: 'test:untargetable', flags: { untargetable: true } });
+  h.b.rng = () => 1;
+  assert.ok(u.skill.activate('test', { free: true }));
+  const n0 = h.hooksOf('damaged').length;
+  assert.ok(h.b.forceAttack(u, [E('main')]));
+  const hit = new Set(h.hooksOf('damaged').slice(n0)
+    .filter((c) => c.dmg?.tags?.includes('clemnt:splash'))
+    .map((c) => String(c.target?.defId).replace(/^enemy_/, '')));
+  assert.ok(hit.has('ground'), 'a ground enemy inside the splash is hit');
+  assert.ok(!hit.has('fly'), 'a flying enemy is not splashed');
+  assert.ok(!hit.has('unt'), 'an untargetable enemy is not splashed');
+  checkInvariants(h.b);
+});
+
 test('风暴潮 S2: the 放逐舱 leaves hidden and teleport-immune enemies behind', () => {
   const h = makeBattle({
     units: [{ chessId: CLEM, row: 10, col: 5, skillIndex: IDX(CLEM, 'skchr_clemnt_2'), dir: 'RIGHT', potential: 6 }],
@@ -129,10 +218,59 @@ test('风暴潮 S2: the 放逐舱 leaves hidden and teleport-immune enemies behi
   h.step();
   h.enemy('enemy_hidden').hidden = true;
   assert.ok(h.unit(CLEM).skill.activate('test', { free: true }));
-  h.run(0.2);
+  h.run(0.7);   // the cabin starts on her own tile, then reaches the enemy's tile at 0.5 s
   assert.ok(h.enemy('enemy_ok').findBuff('banish'), 'a normal ground enemy is carried');
   assert.equal(h.enemy('enemy_hidden').findBuff('banish'), null, 'a hidden enemy is left behind');
   assert.equal(h.enemy('enemy_imm').findBuff('banish'), null, 'a teleport-immune enemy is left behind');
+  checkInvariants(h.b);
+});
+
+test('风暴潮 S2: the 放逐舱 captures in a 1.1 × 1.1 square from her own tile', () => {
+  const h = makeBattle({
+    units: [{ chessId: CLEM, row: 10, col: 5, skillIndex: IDX(CLEM, 'skchr_clemnt_2'), dir: 'RIGHT', potential: 6 }],
+    defs: { enemies: { inside: dummy('inside'), outside: dummy('outside') } },
+    enemies: [{ key: 'inside', pos: [10, 6] }, { key: 'outside', pos: [10, 6] }],
+    autoFinish: false,
+  });
+  h.step();
+  const u = h.unit(CLEM);
+  const E = (k) => h.enemies().find((e) => e.defId === k || e.defId.endsWith(`_${k}`));
+  const inside = E('inside'), outside = E('outside');
+  // The cabin's 1.1 square is centred on her own tile: half-width 0.55.
+  inside.x = u.tileC + 0.5; inside.y = u.tileR;
+  outside.x = u.tileC + 0.57; outside.y = u.tileR;
+  assert.ok(u.skill.activate('test', { free: true }));
+  assert.ok(inside.findBuff('banish'), '0.5 tiles from the centre is inside the 1.1 square');
+  assert.equal(outside.findBuff('banish'), null, '0.57 tiles from the centre is outside the 1.1 square');
+  checkInvariants(h.b);
+});
+
+test('风暴潮 S2: the 漩涡 hits air but skips untargetable enemies', () => {
+  const h = makeBattle({
+    units: [{ chessId: CLEM, row: 10, col: 5, skillIndex: IDX(CLEM, 'skchr_clemnt_2'), dir: 'RIGHT', potential: 6 }],
+    defs: {
+      enemies: {
+        ground: dummy('ground'),
+        fly: dummy('fly', { motion: 'FLY' }),
+        unt: dummy('unt'),
+      },
+    },
+    enemies: [
+      { key: 'ground', pos: [10, 9] },
+      { key: 'fly', pos: [9, 8] },
+      { key: 'unt', pos: [11, 8] },
+    ],
+    autoFinish: false,
+  });
+  h.step();
+  const u = h.unit(CLEM);
+  const E = (k) => h.enemies().find((e) => e.defId === k || e.defId.endsWith(`_${k}`));
+  h.b.addBuff(E('unt'), { key: 'test:untargetable', flags: { untargetable: true } });
+  assert.ok(u.skill.activate('test', { free: true }));
+  h.run(2.6); // 1.5 s to the third tile, then the first whirlpool tick at 2.5 s
+  assert.ok(E('ground').findBuff('slow'), 'a ground enemy in the 1.5 whirlpool is slowed');
+  assert.ok(E('fly').findBuff('slow'), 'the whirlpool can hit air');
+  assert.equal(E('unt').findBuff('slow'), null, 'an untargetable enemy is skipped');
   checkInvariants(h.b);
 });
 

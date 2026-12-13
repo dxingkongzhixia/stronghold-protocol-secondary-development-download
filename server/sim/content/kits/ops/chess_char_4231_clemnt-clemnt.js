@@ -6,13 +6,14 @@
 // 生死定夺 (talent 1): 造成物理伤害时有 prob_normal 概率攻击力提升至 t1_atk_scale，目标防御力低于初始值时概率提升至
 //   prob_special — one `hit` handler per physical damage instance (attacks and skills alike).
 // 习得性防御 (talent 2): 受到来自自身前方单位造成的物理和法术伤害降低 damage_resistance_normal，若伤害来源为【海怪】
-//   (the enemy's `seamonster` tag) 则降低 damage_resistance_seamonster.
+//   (the enemy's `seamonster` tag) 则降低 damage_resistance_seamonster. PRTS: the whole forward half-plane counts
+//   ((source - self)·fwd ≥ 0); an enemy she blocks always counts, wherever it stands.
 // 冲蚀 S1 (attack-recovery AUTO): next attack ×atk_scale, then 侵蚀损伤 = ep_damage_ratio × the physical damage dealt.
 // 风暴潮 S2 (16 s): range 4-1, ASPD +attack_speed, each attack hits the target + up to 4 more ground enemies for
-//   attack@aoe_atk_scale × ATK; summons a 放逐舱 that carries up to 15 ground enemies (total weight ≤
-//   attack@max_passenger_mass) 3 tiles forward (a text-only 3), then vanishes and leaves a 漩涡 (radius WHIRL_R, hits
-//   air) that slows −attack@move_speed and deals attack@water_element 侵蚀损伤 + attack@physical_atk_scale × ATK per
-//   second for WHIRL_LIFE s.
+//   100% of the skill attack (SPLASH_RADIUS 1.1, collision test); summons a 放逐舱 from her own tile that carries up to
+//   15 ground enemies (total weight ≤ attack@max_passenger_mass) 3 tiles forward (a text-only 3), then vanishes and
+//   leaves a 漩涡 (radius WHIRL_R, hits air) that slows −attack@move_speed and deals attack@water_element 侵蚀损伤 +
+//   attack@physical_atk_scale × ATK per second for WHIRL_LIFE s. The cabin's own capture square is 1.1 × 1.1.
 // 与海为敌 S3 (default; AMMO, trigger_time bullets): range 3-2, targets +attack@max_target; each attack deals
 //   attack@atk_scale × ATK physical + attack@ep_damage_ratio × the damage dealt 侵蚀损伤; whenever ANY enemy's 侵蚀
 //   损伤 bursts it spends 1 bullet to hit the bursting enemy's tile + its 4 neighbours 3 (audio_trigger_cnt) times for
@@ -20,11 +21,14 @@
 
 import { COLS } from '../../../constants.js';
 import { hasHp } from '../../../damage.js';
-import { bodyOnTile } from '../../../body.js';
+import { bodyInKeys, hitRect } from '../../../body.js';
+import { canTargetEnemy } from '../../../targeting.js';
 import { normalizeChess, normalizeSkill } from '../../../simdata.js';
 
 // helpers (kit-local, the ascln pattern)
 
+const GROUND = Object.freeze({ canHitFly: false, groundOnly: true });
+const AIR = Object.freeze({ canHitFly: true });
 const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const defOf = (chess, def) => def ?? normalizeChess(chess);
 const talentBb = (d, i) => d?.talents?.[i]?.bb ?? {};
@@ -56,10 +60,19 @@ const elementDmg = (battle, src, tgt, el, amount, tags = ['skill']) =>
   (amount > 0 && hasHp(tgt) ? battle.dealDamage(src, tgt, { type: 'element', element: el, amount, tags }) : 0);
 
 // engine tunables that exist in no table (documented in docs/MATCHMAKING.md §36)
-const BANISH_RADIUS = 1.5;   // 放逐舱 "周围" (the enemies it reaches while carrying) [ASSUMED]
-const WHIRL_R = 1.5;         // 漩涡 radius ("处于漩涡的所有敌人") [ASSUMED]
+const CATCH_HALF = 0.55;     // 放逐舱 1.1 × 1.1 capture square (PRTS)
+const CATCH_RADIUS = CATCH_HALF * 2;
+const SPLASH_RADIUS = 1.1;   // S2 attack splash (PRTS collision test)
+const WHIRL_R = 1.5;         // 漩涡 radius (PRTS)
 const WHIRL_LIFE = 5;        // 漩涡 lifetime s (same shape as S3's projectile_life_time) [ASSUMED]
-const CABIN_STEP = 0.5;      // s per carried tile [ASSUMED]
+const CABIN_STEP = 0.5;      // s per carried tile (2.0 tiles/s) [ASSUMED]
+
+/** The cabin's 1.1 × 1.1 collision square; huge bodies use the engine hit rectangle. */
+function touches(e, x, y) {
+  const r = hitRect(e);
+  return r ? r.x1 >= x - CATCH_HALF && r.x0 <= x + CATCH_HALF && r.y1 >= y - CATCH_HALF && r.y0 <= y + CATCH_HALF
+    : Math.abs(e.x - x) <= CATCH_HALF + 1e-9 && Math.abs(e.y - y) <= CATCH_HALF + 1e-9;
+}
 
 export default {
   // ---- 6_4231 克莱门莎 · 本源近卫 (custom: tools/build-data.mjs CUSTOM_CHESS)
@@ -81,13 +94,13 @@ export default {
         battle.fx('lock', { x: c, y: r, id: target.id, src: unit.id, dur: 0.5 });
         const keys = new Set([[r, c], [r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]]
           .map(([rr, cc]) => rr * COLS + cc));
+        const atk = unit.s.atk;
         for (let n = 0; n < hits; n++) battle.after(0.5 + n, () => {
           battle.fx('blast', { x: c, y: r, r: 1.5, id: unit.id });
-          const foes = battle.enemiesInKeys(keys, unit, { canHitFly: false, groundOnly: true });
-          for (const e of foes) {
-            if (!e.alive || e.hidden) continue;
-            battle.dealDamage(unit, e, { amount: unit.s.atk * physScale, type: 'phys', isSkill: true, canDodge: false, tags: ['skill', 'clemnt:bomb'] });
-            battle.dealDamage(unit, e, { amount: unit.s.atk * elemScale, type: 'elemental', element: 'erosion', canDodge: false, tags: ['skill', 'clemnt:bomb'] });
+          for (const e of battle.enemies) {
+            if (!canTargetEnemy(unit, e, GROUND) || !bodyInKeys(e, keys)) continue;
+            battle.dealDamage(unit, e, { amount: atk * physScale, type: 'phys', isSkill: true, canDodge: false, tags: ['skill', 'clemnt:bomb'] });
+            if (hasHp(e)) battle.dealDamage(unit, e, { amount: atk * elemScale, type: 'elemental', element: 'erosion', canDodge: false, tags: ['skill', 'clemnt:bomb'] });
           }
         }, { owner: unit, holdsBattle: true });
         skill.ammoLeft -= 1;
@@ -113,8 +126,8 @@ export default {
           if (!marks || !unit.canAct) return;
           const choices = [];
           for (const [enemy, until] of marks.marks) {
-            if (until < battle.time - 1e-9 || !enemy.alive || enemy.hidden) { marks.marks.delete(enemy); continue; }
-            choices.push(enemy);
+            if (until < battle.time - 1e-9 || !enemy.alive) { marks.marks.delete(enemy); continue; }
+            if (canTargetEnemy(unit, enemy, GROUND)) choices.push(enemy);
           }
           const dist2 = (enemy) => { const dx = enemy.x - unit.x, dy = enemy.y - unit.y; return dx * dx + dy * dy; };
           choices.sort((a, z) => dist2(a) - dist2(z) || a.spawnSeq - z.spawnSeq);
@@ -133,43 +146,46 @@ export default {
       targeting: { rangeGrid: copyGrid(s.rangeGrid) },
       attack: {
         atkScale: num(s.bb['attack@aoe_atk_scale'], 1),
-        onEachHit({ battle, unit, target, kind, isSkill }) {
+        groundOnly: true,
+        onEachHit({ battle, unit, target, kind, isSkill, attackId }) {
           if (kind !== 'main' || !target || target.side !== 'enemy') return;   // the target itself already took the scaled hit
-          let n = 0;
-          for (const e of battle.foesInColliderRadius(target.x, target.y, WHIRL_R)) {
-            if (e === target || !e.alive || e.isFlying || e.hidden) continue;
-            if (n >= Math.max(0, num(s.bb['attack@max_target'], 5) - 1)) break;
-            battle.dealDamage(unit, e, { amount: unit.s.atk * num(s.bb['attack@aoe_atk_scale'], 1), type: 'phys', isAttack: true, isSplash: true, isSkill, tags: ['skill'] });
-            n++;
-          }
+          // PRTS: 1.1 collision splash, 100% of the skill attack, at most four secondary ground targets.
+          const near = battle.foesInColliderRadius(target.x, target.y, SPLASH_RADIUS)
+            .filter((e) => e !== target && canTargetEnemy(unit, e, GROUND))
+            .slice(0, Math.max(0, num(s.bb['attack@max_target'], 5) - 1));
+          for (const e of near) battle.dealDamage(unit, e, {
+            amount: unit.s.atk * unit.s.atkScaleMul, type: 'phys', isAttack: true, isSplash: true, isSkill, attackId,
+            tags: ['skill', 'clemnt:splash'],
+          });
         },
       },
       onStart({ battle, unit }) {
-        // 放逐舱: starts on the tile in front (else on the caster's tile), carries up to 15 ground enemies 3 tiles forward.
+        // 放逐舱: starts from the caster's own tile and carries up to 15 ground enemies 3 tiles forward.
         const [fr, fc] = unit.fwd;
-        let cr = unit.tileR + fr, cc = unit.tileC + fc;
-        if (!battle.grid.inRect(cr, cc) || !battle.grid.groundPassable(cr, cc)) { cr = unit.tileR; cc = unit.tileC; }
+        let cr = unit.tileR, cc = unit.tileC;
         const steps = Math.max(1, textNum(s.description, /移动(\d+)格/, 3));
         const maxWeight = num(s.bb['attack@max_passenger_mass'], 8);
         const maxCount = num(s.bb['attack@max_passenger_cnt'], 15);
         const banishDur = CABIN_STEP * 1.6;
         const carry = () => {
-          const foes = battle.enemiesInRadius(cc, cr, BANISH_RADIUS).filter((e) => !cannotCarry(e));
+          const foes = battle.enemies.filter((e) => e.alive && e.deployed && !e.isFlying
+            && !cannotCarry(e) && touches(e, cc, cr));
           battle.banishGroup(foes, cr, cc, {
             maxWeight, maxCount, duration: banishDur, source: unit,
           });
         };
-        battle.fx('zone', { x: cc, y: cr, r: BANISH_RADIUS, dur: CABIN_STEP * steps, kind: 'banishCabin' });
+        battle.fx('zone', { x: cc, y: cr, r: CATCH_RADIUS, dur: CABIN_STEP * steps, kind: 'banishCabin' });
         carry();
         let taken = 0;
         const h = battle.every(CABIN_STEP, () => {
           if (!alive(unit)) return;
-          if (++taken >= steps) { h.cancel(); stop(); return; }
           const nr = cr + fr, nc = cc + fc;
           if (!battle.grid.inRect(nr, nc) || !battle.grid.groundPassable(nr, nc)) { h.cancel(); stop(); return; }   // path-reachability abort
           cr = nr; cc = nc;
-          battle.fx('zone', { x: cc, y: cr, r: BANISH_RADIUS, dur: CABIN_STEP, kind: 'banishCabin' });
+          taken++;
+          battle.fx('zone', { x: cc, y: cr, r: CATCH_RADIUS, dur: CABIN_STEP, kind: 'banishCabin' });
           carry();
+          if (taken >= steps) { h.cancel(); stop(); }
         }, { owner: unit });
         function stop() {
           // 漩涡 at the cabin's last tile: slows −attack@move_speed and ticks water_element 侵蚀 + physical_atk_scale × ATK/s
@@ -179,12 +195,11 @@ export default {
           battle.fx('zone', { x: cc, y: cr, r: WHIRL_R, dur: WHIRL_LIFE, kind: 'whirlpool' });
           let left = WHIRL_LIFE;
           const wh = battle.every(1, () => {
-            const foes = battle.enemiesInRadius(cc, cr, WHIRL_R);
+            const foes = battle.enemiesInRadius(cc, cr, WHIRL_R).filter((e) => canTargetEnemy(unit, e, AIR));
             for (const e of foes) {
-              if (!e.alive) continue;
               battle.applyStatus(e, 'slow', { duration: 1.2, value: slowVal, source: unit });
-              elementDmg(battle, unit, e, 'erosion', elAmount, ['skill', 'whirlpool']);
-              battle.dealDamage(unit, e, { amount: unit.s.atk * physScale, type: 'phys', canDodge: false, tags: ['skill', 'whirlpool'] });
+              elementDmg(battle, unit, e, 'erosion', elAmount, ['skill', 'whirlpool', 'dot']);
+              battle.dealDamage(unit, e, { amount: unit.s.atk * physScale, type: 'phys', isSkill: true, canDodge: false, tags: ['skill', 'whirlpool', 'dot'] });
             }
             left -= 1;
             if (left <= 1e-6) wh.cancel();
@@ -233,8 +248,10 @@ export default {
             const src = c.source;
             if (c.target !== unit || !c.dmg || (c.dmg.type !== 'phys' && c.dmg.type !== 'arts')) return;
             if (!src || src.side !== 'enemy') return;
+            // PRTS: the whole forward half-plane counts, and a blocked enemy counts from any tile.
             const [fr, fc] = unit.fwd;
-            if (!bodyOnTile(src, unit.tileR + fr, unit.tileC + fc)) return;   // 来自自身前方单位
+            const sr = Math.round(src.y), sc = Math.round(src.x);
+            if (src.blockedBy !== unit && (sr - unit.tileR) * fr + (sc - unit.tileC) * fc < 0) return;
             const sea = !!(src.def && Array.isArray(src.def.tags) && src.def.tags.includes('seamonster'));
             c.dmg.mul *= 1 - (sea ? rSea : rNormal);
           }, { owner: unit });
@@ -249,7 +266,7 @@ export default {
           const sk = unit.skill;
           if (!alive(unit) || !sk || sk.kind !== 'ammo' || !sk.active || sk.ammoLeft <= 0) return;
           const t = c.target;
-          if (!t || t.side !== 'enemy' || t.hidden || t.isFlying) return;
+          if (!t || t.side !== 'enemy' || !canTargetEnemy(unit, t, GROUND)) return;
           const marks = unit.mem.clemntBombs;
           if (marks) marks.marks.set(t, battle.time + num(s3bb.ep_break_duration, 1));
         }, { owner: unit });
