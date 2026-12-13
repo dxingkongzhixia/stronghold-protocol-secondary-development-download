@@ -1150,18 +1150,21 @@ export class SkillFx {
    * The facing effect flies the distance at the binding's speed (default 2 tiles/s, clamped to 0.04–3 s); it is a
    * moving handle, not a lasting area. False when the facing effect is not installed (the procedural fx stays).
    */
-  _flight(U, bind, x, y) {
+  _flight(U, bind, x, y, extra) {
     const v = U.v;
     if (!v || !Number.isFinite(x) || !Number.isFinite(y)) return false;
     const key = flightEffect(bind, v, this.w.idx);
     if (!key || !this.w.ofx.lib.has(key)) return false;
     const speed = Number(bind.speed) > 0 ? Number(bind.speed) : 2;
-    const dx = x - v.x, dy = y - v.y, len = Math.hypot(dx, dy);
+    // the kit may fly the effect from a point other than the caster (伊内丝 S3: the sentry's last tile)
+    const sx = Number.isFinite(Number(extra?.fromX)) ? Number(extra.fromX) : v.x;
+    const sy = Number.isFinite(Number(extra?.fromY)) ? Number(extra.fromY) : v.y;
+    const dx = x - sx, dy = y - sy, len = Math.hypot(dx, dy);
     const run = Math.min(3, Math.max(0.04, len / speed));
-    const g = this._ground(v.x, v.y, v);
-    const h = this.w.playOn(key, { id: 'fx:point', x: v.x, y: v.y, z: g.z || 0 }, { loop: true, important: true });
+    const g = this._ground(sx, sy, v);
+    const h = this.w.playOn(key, { id: 'fx:point', x: sx, y: sy, z: g.z || 0 }, { loop: true, important: true });
     if (!h) return false;
-    (this.movers ||= []).push({ h, x: v.x, y: v.y, dr: len ? dy / len : 0, dc: len ? dx / len : 0, speed,
+    (this.movers ||= []).push({ h, x: sx, y: sy, dr: len ? dy / len : 0, dc: len ? dx / len : 0, speed,
       t0: this.w.ofx.time, until: this.w.ofx.time + run, wave: null });
     return true;
   }
@@ -1173,7 +1176,7 @@ export class SkillFx {
   _bound(U, bind, x, y, extra) {
     const keys = bindingEffects(this.w.idx, bind).filter((k) => this.w.ofx.lib.has(k));
     if (!keys.length) return false;
-    if (bind.flight) return this._flight(U, bind, x, y);
+    if (bind.flight) return this._flight(U, bind, x, y, extra);
     if (bind.at === 'target') {
       // once on the unit the fx names (泡泡's attacker, 归溟幽灵鲨 S1's ally), else where it happens; turned by the owner's side
       const tv = this.w.view(extra[bind.target || 'target']) || { id: 'fx:point', x, y, z: 0 };

@@ -63,6 +63,9 @@ export const FX_KINDS = Object.freeze({
   burst: { a: 'element', c: 0xd0a0ff },
   // areas
   zone: { a: 'zone', c: 0xffb35c, dur: 3 }, healField: { a: 'zone', c: 0x62f08a, dur: 4 }, firewall: { a: 'wall', c: 0xff6a2a, dur: 4 },
+  // 截云 S2 掷旧我's thrown wheel (ver-bdhkgt.js): FX_BINDINGS skchr_bdhkgt_2 flies the official trail from her to
+  // the same point; without the local prefabs this plain zone at the landing tile is the fallback.
+  wheel: { a: 'zone', c: 0xc8a878, dur: 5 },
   firewallBlock: { a: 'counter', c: 0xff6a2a }, tide: { a: 'zone', c: 0x5fe0ff, dur: 3, r: 2 }, storm: { a: 'zone', c: 0xd8c8a0, dur: 3 },
   tornado: { a: 'zone', c: 0xd8e8ff, dur: 3 }, snow: { a: 'zone', c: 0xe8f6ff, dur: 3 }, telegraph: { a: 'telegraph', c: 0xff3b30, dur: 1.2 },
   coldWind: { a: 'chill', c: 0x9fd4ff },

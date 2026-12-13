@@ -1695,6 +1695,25 @@ export const FX_BINDINGS = Object.freeze({
   // 锡人 S1 / S2 (chess_char_2_19-tinman.js: the 'zone' on the struck tile, id = him, dur = the area's time): the client's
   // flask (projectile_chr_tinman_s1 / _s2) lands there — its reached effects are the ring (tinman_skill_0N_range_01,
   // looping), the flask on the ground (_token_01, looping) and the splash (_start_01 / _02)
+  // 乌尔比安 S3 必须开辟的通路 (chess_char_5_05-ulpia.js: 'anchor' at the stop, fromX/fromY him): the official
+  // projectile_chr_ulpia_s3's main ulpia_skill_03_trail_01 flies there at the client's speed 15; its reached
+  // ulpia_skill_03_range_01 is the blast area (the kit's separate 'aoe' at the same point).
+  skchr_ulpia_3: Object.freeze({
+    anchor: binding({ owner: 'id', flight: true, during: true, speed: 15, keys: ['ulpia_skill_03_trail_01'] }),
+    aoe: binding({ owner: 'id', keys: ['ulpia_skill_03_range_01'], at: 'point', oneshot: true, during: true, cover: ['aoe'] }),
+  }),
+  // 截云 S2 掷旧我 (ver-bdhkgt.js: 'wheel' from her to the wheel's tile, then its 'zone'): the official
+  // projectile_chr_bdhkgt_s2's main bdhkgt_skill_02_trail_01 flies there at speed 11, and its reached
+  // bdhkgt_skill_02_loop_01 is the spinning wheel held for the zone's life.
+  skchr_bdhkgt_2: Object.freeze({
+    wheel: binding({ owner: 'id', flight: true, during: true, speed: 11, keys: ['bdhkgt_skill_02_trail_01'] }),
+    zone: binding({ owner: 'id', keys: ['bdhkgt_skill_02_loop_01'], at: 'point', hold: 'fx', holdS: 10, during: true, cover: ['zone'] }),
+  }),
+  // 伊内丝 S3 独影归乡 (chess_char_4_04-ines.js: 'beam' from her sentry's last tile to her): the official
+  // projectile_chr_ines_guard_back's main ines_skill_03_label_trail_01 returns along it at speed 10.
+  skchr_ines_3: Object.freeze({
+    beam: binding({ owner: 'id', flight: true, during: true, speed: 10, keys: ['ines_skill_03_label_trail_01'], cover: ['beam'] }),
+  }),
   skchr_tinman_1: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_tinman_s1', at: 'point', hold: 'fx', holdS: 8, during: true, cover: ['zone'] }) }),
   skchr_tinman_2: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_tinman_s2', at: 'point', hold: 'fx', holdS: 8, during: true, cover: ['zone'] }) }),
   // 引星棘刺 S1 / S3 (chess_char_5_15-thorn2.js: a 'zone' on each chosen ally's tile, id = her, duration): the unit she

@@ -517,6 +517,22 @@ export const FX_OFFICIAL = Object.freeze({
       }
     ]
   },
+  char_4145_ulpia: {
+    group: "fx/ulpia",
+    kinds: [
+      "aoe"
+    ],
+    layers: [
+      {
+        name: "AVG_flow_24",
+        scale: 0.9
+      },
+      {
+        name: "star_276",
+        scale: 0.6
+      }
+    ]
+  },
   char_4010_etlchi: {
     group: "fx/etlchi",
     kinds: [

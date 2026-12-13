@@ -51,6 +51,7 @@ function bdhkgt(_bb, chess, def) {
         const x = c;
         const y = r;
         const born = battle.time;
+        battle.fx('wheel', { x, y, id: unit.id, fromX: unit.x, fromY: unit.y, skill: 'bdhkgt:wheel' });
         battle.fx('zone', { x, y, radius, dur: life, id: unit.id, skill: 'bdhkgt:wheel' });
         battle.every(iv, (b, sc) => {
           if (!up(unit) || !unit.skill?.active || unit.skill.id !== S2 || b.time > born + life + 1e-9) {
