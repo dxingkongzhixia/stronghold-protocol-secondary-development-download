@@ -224,6 +224,8 @@ test('莫斯提马 S2 荒时之锁: every enemy in range stunned until the skill
       approx(mine[0].amount, u.s.atk * bb.atk_scale, 1e-6, 'arts tick');
     }
     assert.ok(!lock.some((c) => c.target === far));
+    const tickFx = h.eventsOf('fx').filter((c) => c[1] === 'strike' && c[4]?.skill === 'mostma:tick');
+    assert.equal(tickFx.length, lock.length, 'one official hit for each time-lock tick');
     h.run(0.2);
     for (const e of es) assert.ok(!e.s.flags.stun, 'stun ends with the skill');
     checkInvariants(h.b);
@@ -812,6 +814,8 @@ test('星熊 S1 战意 (TAKE_DAMAGE: DEF/ATK up, no thorns) and S3 力之锯 (AT
     assert.equal(saw.length, es.length, 'one hit on each enemy of the front tile');
     for (const c of saw) approx(c.amount, u.s.atk, 1e-6, '100 % ATK per cut');
     assert.ok(!saw.some((c) => c.target === side || c.target === behind), 'only the front tile');
+    const sawFx = h.eventsOf('fx').filter((c) => c[1] === 'strike' && c[4]?.skill === 'hsguma:s3');
+    assert.equal(sawFx.length, es.length, 'one official saw hit for each enemy cut');
     assert.equal(h.hooksOf('attack').filter((c) => c.attacker === u).length, 0, 'the channel replaces her normal attacks');
   }
 });

@@ -46,6 +46,7 @@ export default withDefaults({
             while (L.acc + 1e-9 >= 1) {
               L.acc -= 1;
               for (const e of enemiesOnRange(battle, unit)) {
+                battle.fx('strike', { x: e.x, y: e.y, id: unit.id, skill: 'mostma:tick' });
                 battle.dealDamage(unit, e, { amount: unit.s.atk * num(bb.atk_scale, 1), type: 'arts', isSkill: true, tags: ['skill', 'timeLock'] });
               }
             }

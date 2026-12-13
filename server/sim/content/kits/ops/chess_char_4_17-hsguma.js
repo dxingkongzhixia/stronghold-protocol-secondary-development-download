@@ -45,6 +45,7 @@ export default withDefaults({
               s.acc -= S3_INTERVAL;
               for (const e of sawTargets(battle, unit)) {
                 if (!e.alive) continue;
+                battle.fx('strike', { x: e.x, y: e.y, id: unit.id, skill: 'hsguma:s3' });
                 battle.dealDamage(unit, e, { amount: unit.s.atk, type: 'phys', isSkill: true, tags: ['skill', 'hsguma:s3'] });
               }
             }

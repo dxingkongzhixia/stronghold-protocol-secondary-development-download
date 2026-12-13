@@ -1841,6 +1841,16 @@ export const FX_BINDINGS = Object.freeze({
   skchr_hbound_2: Object.freeze({
     strike: binding({ owner: 'id', keys: ['hbound_skill2_hit_01'], at: 'point', oneshot: true }),
   }),
+  // 星熊 S3's saw, 黄 S3's cuts and 莫斯提马 S2's time lock: a periodic hit on each target, not an attack row.
+  skchr_hsguma_3: Object.freeze({
+    strike: binding({ owner: 'id', keys: ['hsguma_skill_03_hit'], at: 'point', oneshot: true, during: true }),
+  }),
+  skchr_huang_3: Object.freeze({
+    strike: binding({ owner: 'id', keys: ['huang_attack_01_hit'], at: 'point', oneshot: true, during: true }),
+  }),
+  skchr_mostma_2: Object.freeze({
+    strike: binding({ owner: 'id', keys: ['mostma_skill_02_hit'], at: 'point', oneshot: true, during: true }),
+  }),
   // 结城理: the talent cue shared by the three skills (see MAKOTO_TALENT_FX above)
   skchr_makoto_1: MAKOTO_TALENT_FX,
   skchr_makoto_2: MAKOTO_TALENT_FX,

@@ -173,6 +173,11 @@ export function auditSkill(idx, r, version, names, assets) {
   }
   const rows = [];
   const seen = new Set();
+  // A binding is a client signal too, not only the plan's `target` rows: a kit fx at a tick, point or target that a
+  // skill binding plays covers its official key (the key is preloaded by bindingKeys). Without this the audit kept
+  // reporting the tick hits the bindings had just started to play.
+  const boundKeys = new Set(skillId ? bindingKeys(idx, skillId) : []);
+  if (r.group === 'enemies' && unitKey) for (const k of enemyBindingKeys(idx, unitKey)) boundKeys.add(lc(k));
   for (const key of placedKeys(plan)) {
     if (!key || seen.has(`p:${key}`)) continue;
     seen.add(`p:${key}`);
@@ -183,7 +188,7 @@ export function auditSkill(idx, r, version, names, assets) {
     const key = lc(u.key);
     if (!key || seen.has(`u:${u.reason}:${key}`)) continue;
     seen.add(`u:${u.reason}:${key}`);
-    if (u.reason === 'bound') {
+    if (u.reason === 'bound' || boundKeys.has(key)) {
       const st = assets(key);
       if (st !== 'ok') rows.push(row('missing-asset', `binding-but-${st}`, key));
       continue;

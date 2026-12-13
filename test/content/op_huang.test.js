@@ -159,6 +159,8 @@ test('S3 沸腾爆裂 (data DEFAULT, 维持技能状态, 10 s): no normal attack
     assert.ok(hits.every((c) => c.dmg.isSkill && !c.dmg.isAttack), `T${tier}: no normal attack while it runs`);
     const cutsOn = (e) => hits.filter((c) => c.target === e).length;
     assert.deepEqual([cutsOn(front), cutsOn(own)], [9, 9], `T${tier}: 8 cuts + the burst on her 1-1`);
+    const cutFx = h.eventsOf('fx').filter((c) => c[1] === 'strike' && c[4]?.skill === 'huang:cut');
+    assert.equal(cutFx.length, 16, `T${tier}: one official hit on each of the 8 cuts × two enemies`);
     assert.deepEqual([cutsOn(flyIn), cutsOn(side), cutsOn(ahead2), cutsOn(flySide), cutsOn(outside)], [1, 1, 1, 1, 0], `T${tier}: the burst alone on the 3 × 3 (air too); nothing outside`);
     const D = sk.duration - 1.05;
     for (let k = 1; k <= 8; k++) {

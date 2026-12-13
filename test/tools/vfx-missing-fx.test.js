@@ -40,6 +40,13 @@ test('vfx-missing-fx: --summary prints the three buckets and exits 0', () => {
   assert.match(r.stdout, /# sim cast-flash fx with a skill tag/);
 });
 
+test('vfx-missing-fx: a key an FX_BINDINGS entry plays is not reported as official-unmapped', () => {
+  const r = spawnSync(process.execPath, [TOOL, '--version', 'act3autochess-v3_1'], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stdout, /hbound_skill1_hit_01/, '旅骨 S1 tick is bound to strike now');
+  assert.match(r.stdout, /tinman_skill_02_hit_01/, 'a tick with no binding is still reported');
+});
+
 test('vfx-missing-fx: an unknown option or version is a usage error', () => {
   for (const args of [['--nope'], ['--version', 'no-such-version']]) {
     const r = spawnSync(process.execPath, [TOOL, ...args], { cwd: ROOT, encoding: 'utf8' });
