@@ -116,7 +116,8 @@ describe('official projectile trails', () => {
     assert.deepEqual([...FX_BINDINGS.skchr_ines_3.beam.keys], [INES]);
 
     assert.equal(FX_BINDINGS.skchr_christ_2.spirit.flight, true);
-    assert.equal(FX_BINDINGS.skchr_christ_2.spirit.speed, 10);
+    assert.equal(FX_BINDINGS.skchr_christ_2.spirit.speed, 8);
+    assert.equal(FX_BINDINGS.skchr_christ_2.spirit.arc, 0.6);
     assert.deepEqual([...FX_BINDINGS.skchr_christ_2.spirit.keys], [CHRIST]);
     assert.equal(FX_BINDINGS.skchr_christ_2.christRange.hold, 'fx');
     assert.deepEqual([...FX_BINDINGS.skchr_christ_2.christRange.keys], [CHRIST_RANGE]);
@@ -129,10 +130,11 @@ describe('official projectile trails', () => {
     assert.equal(w.simFx('spirit', 5, 4, { id: her.id, fromX: 5, fromY: 9, skill: 'christ:s2' }), true);
     const trail = handles.find((h) => h.key === CHRIST);
     assert.ok(trail && trail.opts.loop === true, 'the flying spirit trail');
-    const y0 = trail.place.pos[1];
+    const y0 = trail.place.pos[1], z0 = trail.place.pos[2];
     frame(0.2);
     frame(0.2);
     assert.notEqual(trail.place.pos[1], y0, 'it moves towards the tile');
+    assert.ok(trail.place.pos[2] < z0 - 0.2, 'the official ParacurveMovement arcs 0.6 above the ground');
 
     const before = ofx.timers.length;
     assert.equal(w.simFx('christRange', 5, 4, { id: her.id, r: 1.5, dur: 12, skill: 'christ:s2' }), true);

@@ -289,16 +289,19 @@ test('Miss.Christine S2 sends the spirit flight and leaves its reached range on 
   });
   h.step();
   const u = h.unit(1), e = h.enemies()[0];
+  const tx = e.x, ty = e.y;
   assert.ok(u.skill.activate('test', { free: true }));
   const fx = h.eventsOf('fx');
   const spirit = fx.find((c) => c[1] === 'spirit');
   assert.ok(spirit, 'the spirit flight cue');
   assert.equal(spirit[4].fromX, u.x);
   assert.equal(spirit[4].fromY, u.y);
-  const reached = fx.find((c) => c[1] === 'christRange');
+  assert.equal(fx.find((c) => c[1] === 'christRange'), undefined, 'the range waits for the projectile to arrive');
+  h.run(0.6);
+  const reached = h.eventsOf('fx').find((c) => c[1] === 'christRange');
   assert.ok(reached, 'the reached range cue');
-  assert.ok(Math.abs(reached[2] - e.x) < 0.01, 'the range sits on the target tile');
-  assert.ok(Math.abs(reached[3] - e.y) < 0.01, 'the range sits on the target tile');
+  assert.ok(Math.abs(reached[2] - tx) < 0.01, 'the range sits on the target tile');
+  assert.ok(Math.abs(reached[3] - ty) < 0.01, 'the range sits on the target tile');
   assert.ok(reached[4].dur > 0, 'the range is held for the skill');
 });
 

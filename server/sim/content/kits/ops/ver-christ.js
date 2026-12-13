@@ -10,6 +10,8 @@ import { elementHit } from '../shared/tier5.js';
 const S1 = 'skchr_christ_1';
 const S2 = 'skchr_christ_2';
 const SPIRIT_RADIUS = 1.5;
+// the official projectile_chr_christ_s2 flies at speed 8 (ParacurveMovement) and the range effect is its onReached
+const SPIRIT_SPEED = 8;
 
 function inRadius(e, x, y, r) { return hypot(e.x - x, e.y - y) <= r + 1e-6; }
 
@@ -31,9 +33,13 @@ function christ(_bb, chess, def) {
         const x = target.x, y = target.y;
         unit.mem.christX = x; unit.mem.christY = y;
         // the official ProjectileToTileAbility: the spirit flies from her to the tile (christ_skill_02_trail_01),
-        // then its reached range loops there for the skill's life (christ_skill_02_range)
+        // then its reached range loops there for the rest of the skill (christ_skill_02_range). The range is the
+        // projectile's onReached effect, so it starts when the spirit arrives, not at the cast.
         battle.fx('spirit', { x, y, id: unit.id, fromX: unit.x, fromY: unit.y, skill: 'christ:s2' });
-        battle.fx('christRange', { x, y, id: unit.id, r: radius, dur: rec?.duration, skill: 'christ:s2' });
+        const fly = Math.min(3, Math.max(0.04, hypot(x - unit.x, y - unit.y) / SPIRIT_SPEED));
+        battle.after(fly, (b) => b.fx('christRange', {
+          x, y, id: unit.id, r: radius, dur: Math.max(0.1, num(rec?.duration, 20) - fly), skill: 'christ:s2',
+        }));
         battle.every(interval, (b) => {
           if (!up(unit) || !unit.skill?.active || unit.skill.id !== S2) return;
           for (const e of b.enemies) {

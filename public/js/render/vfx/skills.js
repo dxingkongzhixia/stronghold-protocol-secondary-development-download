@@ -1875,7 +1875,7 @@ export const FX_BINDINGS = Object.freeze({
   // the chosen tile, then leaves christ_skill_02_range (looping) there for the skill's life. The kit's own periodic
   // pulses stay unchanged; these two cues are the flight and the reached range.
   skchr_christ_2: Object.freeze({
-    spirit: binding({ owner: 'id', keys: ['christ_skill_02_trail_01'], at: 'point', flight: true, speed: 10, during: true }),
+    spirit: binding({ owner: 'id', keys: ['christ_skill_02_trail_01'], at: 'point', flight: true, speed: 8, arc: 0.6, during: true }),
     christRange: binding({ owner: 'id', keys: ['christ_skill_02_range'], at: 'point', hold: 'fx', holdS: 10, during: true }),
   }),
   // 结城理: the talent cue shared by the three skills (see MAKOTO_TALENT_FX above)

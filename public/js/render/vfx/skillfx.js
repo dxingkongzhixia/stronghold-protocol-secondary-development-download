@@ -940,8 +940,11 @@ export class SkillFx {
         const el = nowT - m.t0;
         if (el >= m.until - m.t0) { m.h.stop(); return false; }
         const g = this._ground(m.x + m.dc * el * m.speed, m.y + m.dr * el * m.speed);
+        // an official ParacurveMovement (`raiseHeight`): the trail arcs up, returning to the ground at the end
+        const span = m.until - m.t0;
+        const z = g.z + (m.arc && span > 0 ? Math.sin(Math.PI * Math.min(1, Math.max(0, el / span))) * m.arc : 0);
         // the effect frame is the map origin shifted (mounts.js unitPoint: x-10, y-9, -height), not raw tiles
-        m.h.place({ pos: unitPoint(null, null, { x: g.x, y: g.y, z: g.z }) });
+        m.h.place({ pos: unitPoint(null, null, { x: g.x, y: g.y, z }) });
         return true;
       });
     }
@@ -1156,6 +1159,8 @@ export class SkillFx {
     const key = flightEffect(bind, v, this.w.idx);
     if (!key || !this.w.ofx.lib.has(key)) return false;
     const speed = Number(bind.speed) > 0 ? Number(bind.speed) : 2;
+    // an official ParacurveMovement flies in an arc (`raiseHeight`); a straight trail leaves this 0
+    const arc = Number(bind.arc) > 0 ? Number(bind.arc) : 0;
     // the kit may fly the effect from a point other than the caster (伊内丝 S3: the sentry's last tile)
     const sx = Number.isFinite(Number(extra?.fromX)) ? Number(extra.fromX) : v.x;
     const sy = Number.isFinite(Number(extra?.fromY)) ? Number(extra.fromY) : v.y;
@@ -1164,7 +1169,7 @@ export class SkillFx {
     const g = this._ground(sx, sy, v);
     const h = this.w.playOn(key, { id: 'fx:point', x: sx, y: sy, z: g.z || 0 }, { loop: true, important: true });
     if (!h) return false;
-    (this.movers ||= []).push({ h, x: sx, y: sy, dr: len ? dy / len : 0, dc: len ? dx / len : 0, speed,
+    (this.movers ||= []).push({ h, x: sx, y: sy, dr: len ? dy / len : 0, dc: len ? dx / len : 0, speed, arc,
       t0: this.w.ofx.time, until: this.w.ofx.time + run, wave: null });
     return true;
   }
