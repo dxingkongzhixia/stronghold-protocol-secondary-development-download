@@ -541,6 +541,9 @@ export class UnitView {
     this.culled = false;          // outside the viewport this frame (not animated, not drawn)
     this._offDt = 0;              // animation time skipped while culled
     this._faceHold = 0;           // how long a cast keeps the Front model round after its flag (game s; _skillFacesFront)
+    this._allOutHold = 0;         // how long the S.E.E.S. all-out keeps the Front model round (game s; Front-only clips)
+    this._allOutPending = false;  // the all-out waits for the Front model to load before it can play
+    this._allOutUntil = 0;        // real-time guard: one T2 cast's per-member fx play the sequence once
     this._far = false;            // small on screen (adaptive LOD, with hysteresis)
     this.isEnemy = info.side === 'enemy';
     this.isBoss = !!info.boss;
@@ -972,6 +975,12 @@ export class UnitView {
         if (deployed != null) { this.actor.deploy(this._deployScale()); if (deployed > 0) this.actor.update(deployed); }
         // a Front ⇄ Back swap the facing turn asked for: the swing goes on on the new skeleton (no idle stand)
         if (swap) this._resumeAttack();
+        // the S.E.E.S. all-out was waiting for the Front model: start it now, from the clip's beginning
+        if (this._allOutPending) {
+          this._allOutPending = false;
+          const d = this.actor.playAllOut?.() ?? 0;
+          if (d > 0) this._allOutUntil = nowMs() + Math.max(1800, d * 1000);
+        }
         // a stealth-driven form (STEALTH_FORMS): the pose of the clip set in force now, even under a frozen stun
         if (STEALTH_FORMS[id]) this.actor.syncFormPose();
       }
@@ -1255,12 +1264,26 @@ export class UnitView {
   /**
    * 结城理's S.E.E.S. 总攻击 (S.E.E.S.队长): the official body clip `Skill_AllOutAttack_Loop` → `_End` on the 本体. The
    * kit's `makotoAllout` fx fires once per S.E.E.S. member; the short guard makes the model animation play once per
-   * cast (one 1.6 s sequence). The official talent prefab is still drawn by its FX_BINDINGS entry.
+   * cast (one 1.6 s sequence). The clips exist on the Front skeleton only, so a Back-facing unit is turned round for
+   * their length and the sequence starts as soon as the Front model has loaded. The official talent prefab is still
+   * drawn by its FX_BINDINGS entry.
    */
   allOutAttack() {
     if (!this.alive || !this.actor) return false;
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (now < (this._allOutUntil ?? 0)) return false;
+    if (now < (this._allOutUntil ?? 0) || this._allOutPending) return false;
+    // keep the Front model round for the official sequence (its own length, or the documented 1.6 s fallback)
+    const front = this._modelEntry(false);
+    const durs = (front && front.animations) || {};
+    const hold = (Number(durs['Skill_AllOutAttack_Loop']) || 0)
+      + (Number(durs['Skill_AllOutAttack_End']) || 0) || 1.6;
+    this._allOutHold = Math.max(this._allOutHold, hold);
+    // the unit is showing its Back model: turn it round and start the sequence once the Front has loaded
+    if (this.entryBack) {
+      this._allOutPending = true;
+      this._modelDirty = true;
+      return true;
+    }
     const dur = this.actor.playAllOut?.() ?? 0;
     if (!(dur > 0)) return false;
     this._allOutUntil = now + Math.max(1800, dur * 1000);
@@ -1419,6 +1442,8 @@ export class UnitView {
     const a = this.ctx.assets;
     const id = this.info.spine || this.info.defId;
     if (this.isEnemy || !this._facesUp() || !this._hasBackModel()) return false;
+    // the S.E.E.S. all-out clips exist on the Front skeleton only: keep the Front model round for the sequence
+    if (this._allOutHold > 0) return false;
     // the skill's own animation only the Front model has: turn it round for the cast (as the fall does when the Back
     // model has no Die clip) — the Back model otherwise plays the attack triple as its skill (via:'attack')
     if ((this.flags & UF.SKILL || this._faceHold > 0) && this._skillFacesFront()) return false;
@@ -2286,6 +2311,11 @@ export class UnitView {
       // `?? 1`, never `|| 1`: animRate() === 0 means animations are paused, and the window must not tick then
       this._faceHold = Math.max(0, this._faceHold - dt * (this.ctx.animRate?.() ?? 1));
       if (!this._faceHold && !(this.flags & UF.SKILL)) this._modelDirty = true;
+    }
+    // the all-out's Front model window: once the sequence is over, the Back model returns on the next frame
+    if (this._allOutHold > 0) {
+      this._allOutHold = Math.max(0, this._allOutHold - dt * (this.ctx.animRate?.() ?? 1));
+      if (!this._allOutHold) this._modelDirty = true;
     }
     // the model for the state the frame's events and snapshot left (Front ⇄ Back when it went down / stood up: die, revive)
     if (this._modelDirty) { this._modelDirty = false; this._syncModel(); }

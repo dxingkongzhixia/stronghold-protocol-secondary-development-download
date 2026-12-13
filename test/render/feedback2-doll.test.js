@@ -394,6 +394,24 @@ describe('结城理\'s <替身> (FORMS doll / doll2 / doll3 / doll3b)', () => {
     assert.equal(v.allOutAttack(), false, 'the per-cast guard blocks the next member\'s duplicate event');
   });
 
+  test('allOutAttack turns a Back-facing unit round for the Front-only sequence, then restores its Back model', async () => {
+    const v = await op(MAK, { skillIndex: 2, dir: 'UP' });
+    assert.equal(v.entryBack, true, 'facing UP shows the Back model first');
+    assert.equal(v.allOutAttack(), true);
+    // the Front model loads asynchronously: the sequence starts from its beginning once it is built
+    v.update(1 / 60, cam(), 0);
+    // entryBack flips when the load starts; wait for the built Front actor and its pending sequence
+    for (let i = 0; i < 20 && !v.actor.has('Skill_AllOutAttack_End'); i++) await tick();
+    assert.equal(v.entryBack, false, 'the all-out turned the unit round to its Front model');
+    assert.equal(clip(v), 'Skill_AllOutAttack_Loop', 'the official wind-up loop starts on the Front model');
+    secs(v, 0.2);
+    assert.equal(clip(v), 'Skill_AllOutAttack_End', 'then the all-out strike');
+    // the hold expires after the sequence: the Back model comes back
+    secs(v, 1.8);
+    for (let i = 0; i < 20 && v.entryBack !== true; i++) await tick();
+    assert.equal(v.entryBack, true, 'the Back model returns after the all-out');
+  });
+
   // Report after the S2 fix: the S3 second persona (俄耳甫斯) — the healing support one — collapsed (倒地) while its
   // window was still running. The form's `end` clip (the closing clip timed from the sim fx `dur`, render/units.js
   // setForm) was its DEATH clip Doll_Skill_3_P2_Die. The official prefab's second persona (Stand_S3_2) replaces its
