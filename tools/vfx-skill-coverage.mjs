@@ -26,9 +26,11 @@ import {
   resolveSkill, skillPlan, chargePlan, chargeKeys, unitKeyOf, targetsOf, CHARGE_EMITTERS, UNMAPPED, SIGNALS, FX_BINDINGS, bindingKeys,
 } from '../public/js/render/vfx/skills.js';
 import { talentBindings, bindable } from '../public/js/render/vfx/talents.js';
+import { VERSIONS, versionById, versionSlug } from '../shared/versions.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DEFAULT_INDEX = path.join(ROOT, 'public/assets/local/fx/index.json');
+const ROSTER_FILES = ['chess', 'backups', 'tokens', 'enemies'];
 const USAGE = 'usage: node tools/vfx-skill-coverage.mjs [--index <path>] [--json] [--list] [--anchors] [--sim [seconds]]';
 
 /** The plan groups counted per role (a skill counts in a group when it has ≥ 1 entry there). */
@@ -50,6 +52,27 @@ function parseArgs(argv) {
 }
 
 const readJson = (p) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return null; } };
+
+/**
+ * The registry entry of a roster version: omitted / `default` / the default id → data/*.json; an official id or its
+ * directory slug (act3autochess-v3_1) → that version; anything else → null.
+ * @param {string|null|undefined} id
+ */
+export function resolveVersion(id) {
+  if (id == null || id === '' || id === 'default') return VERSIONS.find((v) => !v.dir) || VERSIONS[0];
+  return versionById(id) || VERSIONS.find((v) => versionSlug(v) === id) || null;
+}
+
+/**
+ * One version's roster files ({ chess, backups, tokens, enemies }), or null when `id` is not a version.
+ * @param {string|null|undefined} [id]
+ */
+export function loadRosterData(id = null) {
+  const entry = resolveVersion(id);
+  if (!entry) return null;
+  const dir = path.join(ROOT, 'data', entry.dir);
+  return Object.fromEntries(ROSTER_FILES.map((n) => [n, readJson(path.join(dir, `${n}.json`)) || {}]));
+}
 
 /** Every `{ skillId }` object under a `skill` key of a token record (its own, per variant, per owner skill / module). */
 function tokenSkills(t, out = [], depth = 0) {

@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { auditSkill, prefabManifest } from '../../tools/vfx-missing-fx.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const TOOL = path.join(ROOT, 'tools/vfx-missing-fx.mjs');
+
+test('vfx-missing-fx: a unit the used-set index does not hold is not-extracted', () => {
+  const rows = auditSkill({ units: {} }, { group: 'operators', id: 'char_x_missing', skill: { skillId: 'skchr_x_1', index: 0 } },
+    'act3autochess@V3_1', new Map(), () => 'ok');
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].bucket, 'not-extracted');
+  assert.equal(rows[0].reason, 'unit-not-in-extracted-index');
+  assert.equal(rows[0].key, 'skchr_x_1');
+});
+
+test('vfx-missing-fx: the prefab manifest falls back to index.json when local-fx.json is absent', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vfx-missing-fx-'));
+  try {
+    const idx = { prefabs: { Foo: { file: 'prefabs/Foo.json' } } };
+    const { manifest, source } = prefabManifest(idx, root);
+    assert.equal(manifest.get('foo'), '/assets/local/fx/prefabs/Foo.json');
+    assert.match(source, /index\.json/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('vfx-missing-fx: --summary prints the three buckets and exits 0', () => {
+  const r = spawnSync(process.execPath, [TOOL, '--summary'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /# official-unmapped\t\d+/);
+  assert.match(r.stdout, /# missing-asset\t\d+/);
+  assert.match(r.stdout, /# not-extracted\t\d+/);
+  assert.match(r.stdout, /# sim cast-flash fx with a skill tag/);
+});
+
+test('vfx-missing-fx: an unknown option or version is a usage error', () => {
+  for (const args of [['--nope'], ['--version', 'no-such-version']]) {
+    const r = spawnSync(process.execPath, [TOOL, ...args], { cwd: ROOT, encoding: 'utf8' });
+    assert.equal(r.status, 2, `${args.join(' ')}: ${r.stderr}`);
+  }
+});

@@ -160,6 +160,9 @@ PRTS / BWiki 用来补表里没有的东西：范围备注、触发时机、状�
 - prefab：`public/assets/local/fx/prefabs/<op>/`，每个 effect key 一个 JSON。
 - 提取：`node tools/toolkit.mjs run extract -- --only fx --fx-set used --fx-units <charId>`；
   只补某几个 key 时加 `--fx-keys k1,k2`。工具细节见 [`TOOLKIT.md`](TOOLKIT.md) §3.1。
+- 缺口审计：`node tools/vfx-missing-fx.mjs --summary` 给出 `official-unmapped / missing-asset / not-extracted`
+  三类计数；去掉 `--summary` 看逐行（干员、技能、reason、prefab key）。`--version act3autochess-v3_1`
+  只看规程序列Ⅰ。只读，不写任何文件。
 
 ### 5.2 运行时绑定
 
