@@ -202,9 +202,13 @@ test('冻河 T2: an empowered attack applies the shot its launch recorded (area 
   h.step();
   const u = h.b.units.find((x) => x.kind === 'op' && x.side === 'ally' && x.def?.charId === 'char_4244_tocka');
   const mate = h.unit('mate');
-  h.b.applyTrigger(u, mate, { kind: 'skchr_tocka_1' });
-  h.b.dealDamage(mate, mate, { amount: 10, type: 'phys' }); // fires the S1 mark → the next attack is empowered
-  assert.equal(u.mem.tockaEmpower, true, 'the mark fired');
+  // PRTS: applying a trigger effect (the S1 cast) arms one 印痕; triggering it does not.
+  assert.equal(u.skill.activate('test', { free: true }), true, 'S1 casts');
+  assert.ok(mate.findBuff('trigger:effect'), 'S1 marks the ally');
+  assert.equal(u.mem.tockaEmpower, true, 'applying the mark arms the next attack');
+  h.b.dealDamage(mate, mate, { amount: 10, type: 'phys' }); // fires the S1 mark
+  assert.equal(mate.findBuff('trigger:effect'), null, 'the hit consumed the mark');
+  assert.equal(u.mem.tockaEmpower, true, 'triggering alone does not spend or refresh the 印痕');
   const e = h.spawn('e', { pos: [10, 7] });
   assert.ok(h.runUntil(() => e.findBuff('tocka:weak'), 6), 'the arrow lands with the area weakness');
   assert.equal(u.mem.tockaEmpower, false, 'the launch consumed the empowerment');
