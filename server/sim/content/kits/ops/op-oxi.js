@@ -2,12 +2,13 @@
 // banner 「将雪投火」. Data: character_table / skill_table 26-11-01 (E2 Lv1 rank 4 / E2 Lv60 rank 7, no module).
 //
 // Implemented from the official blackboards:
-//   T1 绝不妥协 — EVERY damage instance she deals carries `ep_damage_ratio` of 灼燃损伤 (PRTS 备注: "于每次成功造成伤害时
-//      产生灼燃损伤"): normal attacks, the S2 retaliation, the S3 簇火 waves, the T2 footprints. After
-//      `arcane_idle_delay` s without an attack her Arts/element damage ramps by `arcane_step` every
-//      `arcane_step_interval` up to `arcane_max`, reset by a normal attack.
-//   T2 我即火焰 — a burn burst on the enemy side leaves a 4 s footprint (max 25) on its tile; every 0.3 s it deals
-//      `field_atk_scale` × ATK Arts to ground enemies on it.
+//   T1 绝不妥协 — her attacks deal Arts damage (talent text; the primguard card's `dmgType` is physical) and EVERY
+//      damage instance she deals carries `ep_damage_ratio` of 灼燃损伤 (PRTS 备注: "于每次成功造成伤害时产生灼燃损伤"):
+//      normal attacks, the S2 retaliation, the S3 簇火 waves, the T2 footprints. 【怒火】 starts at 0, gains one layer
+//      every `arcane_step_interval` after `arcane_idle_delay` s without a normal attack (max 6); a non-skill normal
+//      attack removes one layer and blocks stacking for the next `arcane_idle_delay` s (PRTS 备注: not a full reset).
+//   T2 我即火焰 — for 5 s after a burn burst the enemy leaves 4 s footprints (max 25) on passable ground as it moves;
+//      every 0.3 s each footprint deals `field_atk_scale` × ATK Arts to ground enemies on it.
 //   S1 — one attack on the target's tile (ground enemies) for ×atk_scale, fear for `fear` s.
 //   S2 — a counter stance: 90 % shelter for `shelter_hold_duration` then decaying over `skill_duration`; the attacker
 //      takes `retaliate_atk_scale` × ATK Arts (radius `ability_range_radius`), 5 % of it heals her; 5 s of
@@ -25,9 +26,11 @@
 //      launch and a 'blast' at the contact point, which FX_BINDINGS skchr_oxi_3 draws (the prefabs come from the local
 //      client's oxi.ab with `extract.py --only fx --fx-keys`).
 // Kit contract: ../README.md.
-import { num, talentBb, skillRec, up, onHitOn, isMainHit } from '../shared/tier1.js';
+import { num, talentBb, skillRec, up, isMainHit } from '../shared/tier1.js';
 import { hasHp } from '../../../damage.js';
 import { dirVec } from '../../../dir.js';
+import { canTargetEnemy } from '../../../targeting.js';
+import { bodyOnTile } from '../../../body.js';
 
 const S1 = 'skchr_oxi_1', S2 = 'skchr_oxi_2', S3 = 'skchr_oxi_3';
 const bbOf = (raw, id) => skillRec(raw, id)?.bb ?? {};
@@ -39,7 +42,10 @@ export default {
     const t1 = talentBb(raw, 0), t2 = talentBb(raw, 1);
     const b1 = bbOf(raw, S1), b2 = bbOf(raw, S2), b3 = bbOf(raw, S3);
     const STANCE = 'oxi:stance', SHELTER = 'oxi:shelter', COUNTER = 'oxi:counter';
+    const stackDur = num(b2.stack_duration, 5), maxStacks = num(b2.max_stack_cnt, 5);
     return {
+      // T1: "攻击造成法术伤害" — the card's trait text only grants element damage, so the build's `dmgType` is physical.
+      trait: { dmgType: 'arts' },
       skills: {
         [S1]: {
           kind: 'instant',
@@ -60,18 +66,24 @@ export default {
             let t = 0;
             battle.every(0.1, (b, sc) => {
               t += 0.1;
-              const remain = num(b2.damage_remaining_scale, 0.1);
-              const left = t <= hold ? 1 : Math.max(remain, 1 - (t - hold) / Math.max(dur - hold, 0.1));
+              // PRTS 备注: 90 % for `shelter_hold_duration`, then linear to 0 over the rest of `skill_duration` — the
+              // `damage_remaining_scale` floor belongs to the triggering hit only, never to the shelter.
+              const left = t <= hold ? 1 : Math.max(0, 1 - (t - hold) / Math.max(dur - hold, 0.1));
               const res = resist * left;
               if (res > 0) b.addBuff(unit, { key: SHELTER, duration: 0.15, mods: { physTakenMul: 1 - res, artsTakenMul: 1 - res } });
-              if (t >= dur) sc.cancel();
+              else b.removeBuff(unit, SHELTER);
+              if (t + 1e-9 >= dur) {
+                b.removeBuff(unit, SHELTER);
+                sc.cancel();
+              }
             }, { owner: unit });
             battle.addBuff(unit, { key: COUNTER, duration: dur + 0.05, tags: ['skill'] });
-            const stacks = Math.min(num(b2.max_stack_cnt, 5), (unit.mem.oxiStacks ?? 0) + 1);
+            const stacks = Math.min(maxStacks, (unit.mem.oxiStacks ?? 0) + 1);
             unit.mem.oxiStacks = stacks;
+            unit.mem.oxiStackAt = battle.time;
             battle.removeBuff(unit, STANCE);
             battle.addBuff(unit, {
-              key: STANCE, duration: num(b2.stack_duration, 5),
+              key: STANCE, duration: stackDur,
               mods: { atkPct: num(b2.atk) * stacks, defPct: num(b2.def) * stacks },
             });
           },
@@ -134,25 +146,49 @@ export default {
             if (!target?.alive || target.side !== 'enemy') return;
             battle.dealDamage(unit, target, { amount: unit.s.atk * ratio, type: 'element', element: 'burn', tags: ['talent', 'oxi:burn'] });
           };
+          // S2 stacks: each trigger adds one layer and refreshes the `stack_duration` timer; when the timer lapses only
+          // ONE layer falls and the timer restarts (PRTS 备注), never the old whole-buff expiry that left
+          // `unit.mem.oxiStacks` at 5 and re-added all five on the next trigger.
+          battle.every(0.1, (b) => {
+            const n = unit.mem.oxiStacks ?? 0;
+            if (!n) return;
+            const at = unit.mem.oxiStackAt ?? b.time;
+            if (b.time - at + 1e-9 < stackDur) return;
+            unit.mem.oxiStacks = n - 1;
+            unit.mem.oxiStackAt = b.time;
+            b.removeBuff(unit, STANCE);
+            if (n - 1 > 0) b.addBuff(unit, {
+              key: STANCE, duration: stackDur,
+              mods: { atkPct: num(b2.atk) * (n - 1), defPct: num(b2.def) * (n - 1) },
+            });
+          }, { owner: unit });
           const delay = num(t1.arcane_idle_delay, 3), step = num(t1.arcane_step_interval, 0.5);
           const inc = num(t1.arcane_step, 0.03), max = num(t1.arcane_max, 0.18);
-          let ramp = 0, lastAtk = -1e9;
+          // 【怒火】 starts at 0 and only rises after `delay` s without a NON-SKILL normal attack. A normal attack removes
+          // one layer (not the whole ramp) and blocks stacking for the next `delay` s (PRTS 备注: "每次发动普通攻击后，
+          // 减少1层，并在接下来3秒内不叠加"). Skill damage and the S2 stance's extra hits never decay it.
+          let ramp = 0, lastAtk = battle.time, noStackUntil = battle.time;
           const sync = () => {
             battle.removeBuff(unit, 'oxi:ramp');
             if (ramp > 0) battle.addBuff(unit, { key: 'oxi:ramp', mods: { atkPct: ramp }, persist: true, allowDead: true, tags: ['talent'] });
           };
           battle.every(step, () => {
             if (!up(unit)) return;
+            if (battle.time + 1e-9 < noStackUntil) return;
             if (battle.time - lastAtk + 1e-9 < delay) return;
             if (ramp >= max) return;
             ramp = Math.min(max, ramp + inc);
             sync();
           }, { owner: unit });
-          onHitOn(battle, unit, ({ target, dmg }) => {
+          battle.on('hit', (ctx) => {
+            if (ctx.source !== unit) return;
+            const { target, dmg } = ctx;
             if (!isMainHit(dmg) || !target) return;
+            if (dmg.isSkill || (dmg.tags && dmg.tags.includes('oxi:stance'))) return;
             lastAtk = battle.time;
-            if (ramp) { ramp = 0; sync(); }
-          });
+            noStackUntil = battle.time + delay;
+            if (ramp) { ramp = Math.max(0, ramp - inc); sync(); }
+          }, { owner: unit });
           // 绝不妥协: EVERY damage instance she deals carries 灼燃损伤 = ATK × ep_damage_ratio — the official note is
           // "于每次成功造成伤害时产生灼燃损伤", so the S3 簇火 waves, the S2 retaliation and the T2 footprints carry it
           // too, not just her normal attack (the old hook was the normal attack only: her channel added no gauge at all,
@@ -164,26 +200,51 @@ export default {
             if (ctx.type === 'element' || ctx.type === 'elemental' || !(ctx.amount > 0)) return;
             burn(t);
           }, { owner: unit });
-          // T2 footprints: a burn burst on an enemy leaves its tile burning for field_duration s.
+          // T2 footprints: a burn burst opens a 5 s trail window on that enemy (PRTS 备注); every new tile it enters on
+          // passable ground gets a `field_duration` s footprint (max 25). Each footprint ticks every `field_interval` s
+          // for `field_atk_scale` × ATK Arts to ground enemies standing on it. The field cannot select an untargetable,
+          // 隐匿 or flying enemy (canTargetEnemy); a sleeping enemy still takes the DoT (PRTS lists only the first three).
           const scale = num(t2.field_atk_scale, 0.15), tick = num(t2.field_interval, 0.3);
           const life = num(t2.field_duration, 4), maxCount = num(t2.max_count, 25);
-          const fields = [];
+          const TRAIL_WINDOW = 5;
+          const fields = new Map(); // "r:c" -> { r, c, until }; insertion order = oldest first
+          const drop = (r, c) => {
+            if (!inRect(battle, r, c) || !battle.grid.groundPassable(r, c)) return;
+            const key = `${r}:${c}`, until = battle.time + life;
+            const old = fields.get(key);
+            if (old) { old.until = until; return; }
+            fields.set(key, { r, c, until });
+            while (fields.size > maxCount) fields.delete(fields.keys().next().value);
+          };
+          const trails = new Map(); // enemy id -> { until, last }
           battle.on('elementBurst', ({ target, element }) => {
             if (element !== 'burn' || !target?.alive || target.side !== 'enemy') return;
             const [r, c] = tileOf(target);
-            if (!inRect(battle, r, c) || !battle.grid.groundPassable(r, c)) return;
-            if (fields.length >= maxCount) fields.shift()?.cancel();
-            let left = Math.max(1, Math.round(life / tick));
-            const sc = battle.every(tick, (b, s) => {
+            drop(r, c);
+            trails.set(target.id, { until: battle.time + TRAIL_WINDOW, last: `${r}:${c}` });
+          }, { owner: unit });
+          battle.every(0.1, (b) => {
+            for (const [id, tr] of trails) {
+              const e = b.unitById(id);
+              if (!e || !e.alive || b.time > tr.until + 1e-9) { trails.delete(id); continue; }
+              const [r, c] = tileOf(e), key = `${r}:${c}`;
+              if (key === tr.last) continue;
+              tr.last = key;
+              drop(r, c);
+            }
+          }, { owner: unit });
+          battle.every(tick, (b) => {
+            for (const [key, f] of fields) {
+              if (b.time + 1e-9 >= f.until) { fields.delete(key); continue; }
               for (const e of b.enemies) {
-                if (!e.alive || e.isFlying) continue;
-                if (Math.abs(e.x - c) <= 0.5 + 1e-9 && Math.abs(e.y - r) <= 0.5 + 1e-9) {
-                  b.dealDamage(unit, e, { amount: unit.s.atk * scale, type: 'arts', isSkill: true, tags: ['talent', 'oxi:foot'] });
-                }
+                if (!e.alive || e.isFlying || !bodyOnTile(e, f.r, f.c)) continue;
+                if (!canTargetEnemy(unit, e, { canHitFly: false, hitSleep: true })) continue;
+                b.dealDamage(unit, e, {
+                  amount: unit.s.atk * scale, type: 'arts', isSkill: true, canDodge: false, ignoreSleep: true,
+                  tags: ['talent', 'oxi:foot', 'dot'],
+                });
               }
-              if (--left <= 0) s.cancel();
-            }, { owner: unit });
-            fields.push(sc);
+            }
           }, { owner: unit });
           // S2's guard: the first damage instance she takes while S2 is ready is reduced by the skill's own
           // `damage_remaining_scale` at the INJURY stage, before the dodge / 庇护 stages (PRTS 备注: the shield the cast
@@ -216,14 +277,16 @@ export default {
             if (dealt > 0) battle.heal(unit, unit, dealt * num(b2.heal_ratio, 0.05), { self: true, tags: ['skill'] });
           }, { owner: unit });
           // Stance: a normal attack also hits every other enemy she blocks, with the same damage (official 攻击所有阻挡).
-          onHitOn(battle, unit, ({ target, dmg }) => {
+          battle.on('hit', (ctx) => {
+            if (ctx.source !== unit) return;
+            const { target, dmg } = ctx;
             if (!isMainHit(dmg) || !unit.findBuff(STANCE) || !target?.alive) return;
             for (const e of battle.blockedTargets(unit, unit.profile)) {
               if (!e.alive || e === target) continue;
               battle.dealDamage(unit, e, { amount: dmg.amount, type: dmg.type, isSkill: false, tags: ['skill', 'oxi:stance'] });
               battle.fx('stance', { x: e.x, y: e.y, id: unit.id, target: e.id });
             }
-          });
+          }, { owner: unit });
         },
       }],
     };
