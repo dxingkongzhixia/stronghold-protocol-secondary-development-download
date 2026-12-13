@@ -61,7 +61,6 @@ const elementDmg = (battle, src, tgt, el, amount, tags = ['skill']) =>
 
 // engine tunables that exist in no table (documented in docs/MATCHMAKING.md §36)
 const CATCH_HALF = 0.55;     // 放逐舱 1.1 × 1.1 capture square (PRTS)
-const CATCH_RADIUS = CATCH_HALF * 2;
 const SPLASH_RADIUS = 1.1;   // S2 attack splash (PRTS collision test)
 const WHIRL_R = 1.5;         // 漩涡 radius (PRTS)
 const WHIRL_LIFE = 5;        // 漩涡 lifetime s (same shape as S3's projectile_life_time) [ASSUMED]
@@ -199,7 +198,8 @@ export default {
             battle.fx('teleport', { x: e.x, y: e.y, fromX, fromY, id: e.id, src: unit.id });
           }
         };
-        battle.fx('zone', { x: cc, y: cr, r: CATCH_RADIUS, dur: CABIN_STEP * steps, kind: 'banishCabin' });
+        // The cabin's official flight (FX_BINDINGS skchr_clemnt_2 anchor): from her tile to the final stop.
+        battle.fx('anchor', { x: cc + fc * steps, y: cr + fr * steps, fromX: cc, fromY: cr, id: unit.id, dur: steps * CABIN_STEP });
         carry();
         let taken = 0;
         const h = battle.every(CABIN_STEP, () => {
@@ -208,7 +208,6 @@ export default {
           if (!battle.grid.inRect(nr, nc) || !battle.grid.groundPassable(nr, nc)) { h.cancel(); stop(); return; }   // path-reachability abort
           cr = nr; cc = nc;
           taken++;
-          battle.fx('zone', { x: cc, y: cr, r: CATCH_RADIUS, dur: CABIN_STEP, kind: 'banishCabin' });
           carry();
           if (taken >= steps) { h.cancel(); stop(); }
         }, { owner: unit });
@@ -219,7 +218,7 @@ export default {
           const slowVal = Math.abs(num(s.bb['attack@move_speed'], -0.7));
           const elAmount = num(s.bb['attack@water_element'], 200);
           const physScale = num(s.bb['attack@physical_atk_scale'], 2.5);
-          battle.fx('zone', { x: cc, y: cr, r: WHIRL_R, dur: WHIRL_LIFE, kind: 'whirlpool' });
+          battle.fx('tide', { x: cc, y: cr, r: WHIRL_R, dur: WHIRL_LIFE, id: unit.id });
           let left = WHIRL_LIFE;
           const wh = battle.every(1, () => {
             const foes = battle.enemiesInRadius(cc, cr, WHIRL_R).filter((e) => canTargetEnemy(unit, e, AIR));

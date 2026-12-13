@@ -1674,6 +1674,24 @@ export const FX_BINDINGS = Object.freeze({
   skchr_clemnt_3: Object.freeze({
     lock: binding({ owner: 'src', projectile: 'projectile_chr_clemnt_s3', at: 'point', hold: 'projectile_life_time', holdS: 5, cover: ['blast'] }),
   }),
+  // 克莱门莎 S2 风暴潮 (op-clemnt.js startCabin / finishCabin): the cabin flies the mode's own bullet (lr for
+  // LEFT/RIGHT, ud for UP/DOWN) from the caster to the kit's stop; the vortex holds
+  // clemnt_skill_02_bullet_range_01 there for the fx's duration (the skill time still left). The skill loop / mark
+  // already play on their own signals, so they are not rebound here. Passengers' 'teleport' stays procedural.
+  skchr_clemnt_2: Object.freeze({
+    anchor: binding({
+      owner: 'id', flight: true, during: true, speed: 2,
+      keys: Object.freeze(['clemnt_skill_02_bullet_01', 'clemnt_skill_02_bullet_02']),
+      facing: Object.freeze({
+        LEFT: 'clemnt_skill_02_bullet_01', RIGHT: 'clemnt_skill_02_bullet_01',
+        UP: 'clemnt_skill_02_bullet_02', DOWN: 'clemnt_skill_02_bullet_02',
+      }),
+    }),
+    tide: binding({
+      owner: 'id', keys: ['clemnt_skill_02_bullet_range_01'], at: 'point', hold: 'fx', holdS: 14, during: true,
+      cover: ['tide'],
+    }),
+  }),
   // 锡人 S1 / S2 (chess_char_2_19-tinman.js: the 'zone' on the struck tile, id = him, dur = the area's time): the client's
   // flask (projectile_chr_tinman_s1 / _s2) lands there — its reached effects are the ring (tinman_skill_0N_range_01,
   // looping), the flask on the ground (_token_01, looping) and the splash (_start_01 / _02)

@@ -107,6 +107,22 @@ const ARRIVAL = new Set(['summonBurst', 'summonStun', 'radiantSword', 'paperDoll
 /** The 驭械术士's kit fx: render/vfx/funnelfx.js decides them (its floating units). */
 const FUNNEL_KINDS = new Set(['drone', 'drones', 'droneLock', 'overload']);
 const lc = (k) => (typeof k === 'string' && k ? k.toLowerCase() : null);
+
+/**
+ * The effect a `flight` binding throws: `facing` maps the owner's dir to an effect key (克莱门莎 S2's cabin:
+ * lr left/right, ud up/down), else `projectile` / the first `keys` entry. A projectile id resolves to its `main`
+ * (older bindings); a dir the map does not name throws nothing — it does not fall through to another facing.
+ */
+function flightEffect(bind, v, idx) {
+  const map = bind?.facing;
+  const hasMap = !!(map && typeof map === 'object');
+  let id = hasMap ? map[String(v?.dir || '').toUpperCase()] : null;
+  if (!id && !hasMap) id = bind?.projectile ?? (Array.isArray(bind?.keys) ? bind.keys[0] : null);
+  let key = lc(id);
+  if (key && idx?.projectiles?.[key]) key = lc(idx.projectiles[key].main);
+  return key;
+}
+
 /** Battle seconds after a release in which a stale energy reading is ignored (the next store takes an attack interval). */
 const RELEASE_GUARD_S = 0.35;
 /** A fx on the unit: its (x, y) within this many tiles (render/fx/simfx.js ANCHOR_SNAP). */
@@ -1130,12 +1146,34 @@ export class SkillFx {
   }
 
   /**
+   * An FX_BINDINGS `flight` entry (克莱门莎 S2's cabin): the fx is a projectile thrown from the caster to its point.
+   * The facing effect flies the distance at the binding's speed (default 2 tiles/s, clamped to 0.04–3 s); it is a
+   * moving handle, not a lasting area. False when the facing effect is not installed (the procedural fx stays).
+   */
+  _flight(U, bind, x, y) {
+    const v = U.v;
+    if (!v || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const key = flightEffect(bind, v, this.w.idx);
+    if (!key || !this.w.ofx.lib.has(key)) return false;
+    const speed = Number(bind.speed) > 0 ? Number(bind.speed) : 2;
+    const dx = x - v.x, dy = y - v.y, len = Math.hypot(dx, dy);
+    const run = Math.min(3, Math.max(0.04, len / speed));
+    const g = this._ground(v.x, v.y, v);
+    const h = this.w.playOn(key, { id: 'fx:point', x: v.x, y: v.y, z: g.z || 0 }, { loop: true, important: true });
+    if (!h) return false;
+    (this.movers ||= []).push({ h, x: v.x, y: v.y, dr: len ? dy / len : 0, dc: len ? dx / len : 0, speed,
+      t0: this.w.ofx.time, until: this.w.ofx.time + run, wave: null });
+    return true;
+  }
+
+  /**
    * An FX_BINDINGS entry: the projectile's reached effects (or its keys) where the fx happens, held as the binding
    * says; a binding's own `keys` at 'target' once on the unit the fx names.
    */
   _bound(U, bind, x, y, extra) {
     const keys = bindingEffects(this.w.idx, bind).filter((k) => this.w.ofx.lib.has(k));
     if (!keys.length) return false;
+    if (bind.flight) return this._flight(U, bind, x, y);
     if (bind.at === 'target') {
       // once on the unit the fx names (泡泡's attacker, 归溟幽灵鲨 S1's ally), else where it happens; turned by the owner's side
       const tv = this.w.view(extra[bind.target || 'target']) || { id: 'fx:point', x, y, z: 0 };
