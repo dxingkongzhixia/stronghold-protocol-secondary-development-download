@@ -74,9 +74,26 @@ export default {
         .filter((a) => a !== unit && a.hp < a.s.maxHp * 0.5 && battle.healTargetable(unit, a));
       if (!hurt.length) return false;
       hurt.sort((a, b) => a.hp / a.s.maxHp - b.hp / b.s.maxHp);
-      // 「改为对其治疗」 replaces the attack: clearing the target list cancels the swing (performAttack filters it).
-      if (ctx) ctx.targets = [];
-      battle.heal(unit, hurt[0], unit.s.atk * healScale, { tags: ['skill'] });
+      // 「改为对其治疗」 keeps the swing: this one attack becomes the official Stand_S1 Heal ability (the client's
+      // Doll_Skill_1_Attack animation + makoto_skill_01_heal_01), aimed at the ally. Cancelling it would leave the
+      // persona standing still with no attack clip, which is not the official behaviour.
+      const prof = ctx?.profile;
+      if (!prof) return false;
+      const saved = { dmgType: prof.dmgType, atkScale: prof.atkScale, healScale: prof.healScale, heal: prof.heal, projectile: prof.projectile };
+      prof.dmgType = 'heal';
+      prof.atkScale = 1;
+      prof.healScale = healScale;
+      prof.heal = { mode: 'single' };
+      prof.projectile = 'none';
+      ctx.targets = [hurt[0]];
+      let restored = false;
+      const restore = () => {
+        if (restored) return;
+        restored = true;
+        Object.assign(prof, saved);
+      };
+      battle.on('attack', (c) => { if (c.attacker === unit) restore(); }, { owner: unit, once: true });
+      battle.after(0, restore, { owner: unit });
       return true;
     };
     // S2 塔纳托斯: an in-range FEARED enemy below kill_atk_scale × ATK is executed (an aura, 0.1 s poll — PRTS 备注)
@@ -126,7 +143,9 @@ export default {
             const sl = num(t0.sluggish, 0);
             if (!(sl > 0)) return;
             for (const e of battle.enemiesInKeys(keys, unit, { canHitFly: true })) battle.applyStatus(e, 'sluggish', { duration: sl, source: unit });
-            fx(battle, 'aoe', unit, { radius: 2.5, skill: 'makoto_sluggish' });
+            // The official switch cue: makoto_change_01 (the `switch2stand_s1/s2/s3_*` abilities' effect).
+            // FX_BINDINGS skchr_makoto_1/2/3 bind this unique kind to that prefab.
+            fx(battle, 'makotoSluggish', unit, { skill: 'makoto_sluggish' });
           }, { owner: unit });
           let on = null;
           battle.every(0.25, () => {
@@ -147,11 +166,14 @@ export default {
             const members = battle.allyUnits.filter((a) => a.kind === 'op' && a.alive && a.deployed && /^(char_4217|char_4218|char_4219|char_4220)_/.test(a.def?.charId || ''));
             const seen = new Set();
             for (const m of (members.length ? members : [unit])) {
+              // The official all-out cue (makoto_talent_chance_01) plays on each S.E.E.S. member. The fx names 结城理
+              // (id) while its point is the member's tile, so FX_BINDINGS resolves her selected skill and places the
+              // prefab on that member.
+              battle.fx('makotoAllout', { x: m.x, y: m.y, id: unit.id, src: unit.id, skill: 'sees_allout' });
               for (const e of battle.foesInRadius(m.x, m.y, 3)) {
                 if (!e.alive || seen.has(e)) continue;
                 seen.add(e);
                 battle.dealDamage(unit, e, { amount: unit.s.atk * dmg, type: 'true', canDodge: false, tags: ['talent', 'sees'] });
-                fx(battle, 'strike', e, { src: unit.id, skill: 'sees_allout' });
               }
             }
           }, { owner: unit });

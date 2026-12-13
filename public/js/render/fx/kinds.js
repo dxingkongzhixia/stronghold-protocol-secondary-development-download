@@ -88,6 +88,10 @@ export const FX_KINDS = Object.freeze({
   // a dollkeeper knocked out as its <替身> (sim professions.js): only its model form goes back to the 本体 for the
   // redeploy — the 替身's death clip already shows the knock-out, nothing is drawn
   dollEnd: { a: 'none', c: 0xd8b0ff },
+  // 结城理's talent cues are bound to the official prefabs (FX_BINDINGS skchr_makoto_1/2/3): the procedural tier
+  // stays silent so an official-art client never draws a second, generic flash over makoto_change_01 / talent_chance_01.
+  makotoSluggish: { a: 'none', c: 0xd8b0ff },
+  makotoAllout: { a: 'none', c: 0xffd45a },
   // A plugin-owned compiled effect: PluginFxPlayer draws it before this table; the procedural layer stays silent.
   plugin: { a: 'none', c: 0xffffff },
   // A content boss's music switch (`b.fx('bgm', { key })`): the audio layer consumes it, nothing is drawn.

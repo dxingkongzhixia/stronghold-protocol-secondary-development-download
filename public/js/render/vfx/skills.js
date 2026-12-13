@@ -1650,6 +1650,19 @@ export const SKILL_PLAN_EXTRA = Object.freeze({
 /** Official flying-trail effect per skill, played while the model travels (予愿 S3). */
 export const TRAVEL_FX = Object.freeze({ skchr_aglna2_3: 'aglna2_skill_03_fly_trail_01' });
 
+/**
+ * 结城理 (chess_char_4217_makoto-makoto.js): the talent's own cue. The 不羁之力 switch ('makotoSluggish') is
+ * `makoto_change_01` — the official `switch2stand_s1/s2/s3_*` abilities' effect; the S.E.E.S.队长 all-out attack
+ * ('makotoAllout') is `makoto_talent_chance_01`, the `switch2normal_allout` ability's end row on its targets. The
+ * client only gets the sim's `dollSwap` / form event here, so these bind the official prefabs where the sim's own
+ * form animation alone would leave the talent cue procedural. The three skills share the table because the talent can
+ * fire under any selected skill (the kit's `fx` names 结城理, so the binding resolves her skill).
+ */
+const MAKOTO_TALENT_FX = Object.freeze({
+  makotoSluggish: binding({ owner: 'id', keys: ['makoto_change_01'], at: 'point', oneshot: true }),
+  makotoAllout: binding({ owner: 'id', keys: ['makoto_talent_chance_01'], at: 'point', oneshot: true }),
+});
+
 export const FX_BINDINGS = Object.freeze({
   // Existing kit event supplies the elimination position (no invented projectile collision or ally trigger).
   skchr_yu_3: Object.freeze({ firewallBlock: binding({ owner: 'id', at: 'point', oneshot: true, keys: ['yu_skill3_annex_01'] }) }),
@@ -1756,6 +1769,10 @@ export const FX_BINDINGS = Object.freeze({
     wave: binding({ owner: 'id', keys: ['oxi_skill_03_trail_01'], at: 'point', move: true, during: true }),
     blast: binding({ owner: 'id', keys: ['oxi_skill_03_hit_01'], at: 'point', oneshot: true, during: true }),
   }),
+  // 结城理: the talent cue shared by the three skills (see MAKOTO_TALENT_FX above)
+  skchr_makoto_1: MAKOTO_TALENT_FX,
+  skchr_makoto_2: MAKOTO_TALENT_FX,
+  skchr_makoto_3: MAKOTO_TALENT_FX,
   // 规程 operators (public/js/render/vfx/regulation-fx.js)
   ...REGULATION_SKILL_BINDINGS,
 });
