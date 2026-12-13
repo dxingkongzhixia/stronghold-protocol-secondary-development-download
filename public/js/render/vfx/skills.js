@@ -679,13 +679,17 @@ export function skillPlan(idx, unitKey, skillId, opts = {}) {
   // official rows the generic uses cannot place (SKILL_PLAN_EXTRA): add them on the owner by role
   const extra = SKILL_PLAN_EXTRA[id];
   if (extra) {
+    // a row moved here is no longer unmapped: the generic uses could not place it, but the extra now does
+    const added = new Set();
     for (const raw of extra.each?.cast || []) plan.each.cast.push({ key: lc(raw) });
     for (const raw of extra.each?.hit || []) plan.each.hit[0].push({ key: lc(raw) });
     for (const role of ['start', 'loop', 'end', 'range']) for (const raw of extra[role] || []) {
       const key = lc(raw);
       if (!key || plan[role].some((e) => lc(e.key) === key)) continue;
       plan[role].push(role === 'loop' || role === 'range' ? { key, hold: 'skill', loop: true } : { key });
+      added.add(key);
     }
+    if (added.size) plan.unmapped = plan.unmapped.filter((e) => !added.has(lc(e.key)));
   }
   return plan;
 }
@@ -1883,6 +1887,12 @@ export const FX_BINDINGS = Object.freeze({
   }),
   skchr_aphris_2: Object.freeze({
     strike: binding({ owner: 'id', keys: ['aphris_skill_02_hit_01'], at: 'point', oneshot: true, during: true }),
+    // the official ChannelingMeleeAttack's path: a world LineRenderer per segment, plus its start / waypoint / end
+    // point loops. The kit re-sends the whole path whenever the beam turns; `line` re-points the same handles.
+    beamPath: binding({ owner: 'id', keys: ['aphris_skill_02_line_01'], at: 'point', line: true, group: 'aphris:beam' }),
+    beamStart: binding({ owner: 'id', keys: ['aphris_skill_02_start_01'], at: 'point', track: true, trackKey: 'aphris:beamStart' }),
+    beamEnd: binding({ owner: 'id', keys: ['aphris_skill_02_line_point_01'], at: 'point', track: true, trackKey: 'aphris:beamEnd' }),
+    beamNode: binding({ owner: 'id', keys: ['token_aphris_pc_skill_02_buff_01'], at: 'point', track: true, trackKey: 'aphris:beamNode' }),
   }),
   // Miss.Christine S2 (ver-christ.js): the skill's ProjectileToTileAbility fires projectile_chr_christ_s2 from her to
   // the chosen tile, then leaves christ_skill_02_range (looping) there for the skill's life. The kit's own periodic

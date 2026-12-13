@@ -338,10 +338,34 @@ export class SkillFx {
   }
 
   _stopLoops(U) {
+    this._stopPath(U);
     for (const h of U.loops) h.stop();
     U.loops = [];
     U.loopsOn = false;
     U.byFlag = false;
+  }
+
+  /** The segment handles of an FX_BINDINGS `line` path (her S2 beam), stopped with the skill's loops. */
+  _stopPath(U) {
+    if (!U.pathFx) return;
+    for (const p of U.pathFx.values()) for (const s of p.segs) s.h.stop();
+    U.pathFx.clear();
+  }
+
+  /**
+   * Point a `line` binding's segment handles along its path. Called every frame: a handle's effect loads
+   * asynchronously, so its LineRenderer may only exist after the fx event that made it.
+   */
+  _linkPaths(U) {
+    if (!U.pathFx || !U.v) return;
+    for (const p of U.pathFx.values()) for (const s of p.segs) {
+      const e = s.h.effect;
+      if (!e || !e.hasLines || typeof e.linkLines !== 'function') continue;
+      const a = this._ground(s.a[0], s.a[1], U.v);
+      const b = this._ground(s.b[0], s.b[1], U.v);
+      e.linkLines(unitPoint(null, null, { x: a.x, y: a.y, z: a.z || 0 }),
+        unitPoint(null, null, { x: b.x, y: b.y, z: b.z || 0 }));
+    }
   }
 
   /** The loops a skill leaves after its end (POST_FX): stopped by the next cast or by the unit's leaving the field. */
@@ -980,6 +1004,7 @@ export class SkillFx {
         for (const h of [...U.loops, ...(U.post || []), ...U.ready, ...U.slotLoops.flat().filter(Boolean), ...(U.ewin ? U.ewin.loops : [])]) h.stop();
         this._stopCond(U);
         U.loops = []; U.post = []; U.ready = []; U.slotLoops = []; U.loopsOn = false; U.readyOn = false; U.passiveOn = false; U.energy = 0; U.quiet = true;
+        U.pathFx?.clear();
         U.ewin = null;
       }
       for (const t of this.tloops.values()) t.h.stop();
@@ -1012,7 +1037,8 @@ export class SkillFx {
       if (!U) continue;
       U.seen = sweep;
       const up = v.alive !== false && !v.destroyed && !v.down;
-      if (!up) { if (U.loopsOn || U.readyOn || U.passiveOn || U.energy || U.ewin || U.post?.length) this._releaseU(U); continue; }
+      if (!up) { if (U.loopsOn || U.readyOn || U.passiveOn || U.energy || U.ewin || U.post?.length || U.pathFx?.size) this._releaseU(U); continue; }
+      if (U.pathFx?.size) this._linkPaths(U);
       if (U.enemy.length) {
         // an enemy's skill window: the snapshot's anim SKILL (the sim's 0.5 s after an ability fires); with no 'cast'
         // slot event, an enemy whose data record has a single skill opens that skill's window on it [ASSUMED]
@@ -1050,7 +1076,7 @@ export class SkillFx {
       U.quiet = false;
     }
     for (const U of this.units.values()) {
-      if (U && U.seen !== sweep && (U.loopsOn || U.readyOn || U.passiveOn || U.energy || U.ewin)) this._releaseU(U);
+      if (U && U.seen !== sweep && (U.loopsOn || U.readyOn || U.passiveOn || U.energy || U.ewin || U.pathFx?.size)) this._releaseU(U);
     }
     for (const [slot, t] of this.tloops) {
       const tv = t.tgt;
@@ -1197,6 +1223,40 @@ export class SkillFx {
   }
 
   /**
+   * An FX_BINDINGS `line` entry (谬因 S2's beam): one looping handle per path segment, its world LineRenderer
+   * linked from the segment's start to its end every frame (`linkLines`). The kit sends the whole path again when
+   * it turns; a path with the same number of segments re-points the same handles, so a moving beam never accumulates
+   * copies. False when the prefab is missing (the procedural fx stays).
+   */
+  _path(U, bind, keys, extra) {
+    const pts = Array.isArray(extra?.points) ? extra.points : null;
+    if (!pts || pts.length < 2 || !keys.length) return false;
+    const n = pts.length - 1;
+    const group = String(extra.group || bind.group || keys.join(','));
+    U.pathFx ||= new Map();
+    let p = U.pathFx.get(group);
+    if (!p || p.segs.length !== n) {
+      if (p) for (const s of p.segs) s.h.stop();
+      const segs = [];
+      for (let i = 0; i < n; i++) {
+        const [x0, y0] = pts[i];
+        const g = this._ground(x0, y0, U.v);
+        const h = this.w.playOn(keys[0], { id: 'fx:point', x: x0, y: y0, z: g.z || 0 },
+          { loop: true, important: true });
+        if (!h) { for (const s of segs) s.h.stop(); return false; }
+        segs.push({ h, a: pts[i], b: pts[i + 1] });
+        U.loops.push(h);
+      }
+      p = { segs };
+      U.pathFx.set(group, p);
+    } else {
+      for (let i = 0; i < n; i++) { p.segs[i].a = pts[i]; p.segs[i].b = pts[i + 1]; }
+    }
+    this._linkPaths(U);
+    return true;
+  }
+
+  /**
    * An FX_BINDINGS entry: the projectile's reached effects (or its keys) where the fx happens, held as the binding
    * says; a binding's own `keys` at 'target' once on the unit the fx names.
    */
@@ -1204,6 +1264,7 @@ export class SkillFx {
     const keys = bindingEffects(this.w.idx, bind).filter((k) => this.w.ofx.lib.has(k));
     if (!keys.length) return false;
     if (bind.flight) return this._flight(U, bind, x, y, extra);
+    if (bind.line) return this._path(U, bind, keys, extra);
     if (bind.at === 'target') {
       // once on the unit the fx names (泡泡's attacker, 归溟幽灵鲨 S1's ally), else where it happens; turned by the owner's side
       const tv = this.w.view(extra[bind.target || 'target']) || { id: 'fx:point', x, y, z: 0 };
@@ -1236,7 +1297,7 @@ export class SkillFx {
     // follows the fx's point and turns with (dr, dc), instead of a new copy per event. Held with the skill's loops so
     // its end / the unit's death stops it; a dead handle (a re-cast) is rebuilt.
     if (bind.track) {
-      const key = bind.trackKey || keys.join(',');
+      const key = String(extra.trackKey || bind.trackKey || keys.join(','));
       U.trackFx ||= new Map();
       let tr = U.trackFx.get(key);
       if (!tr || !tr.h.alive) {

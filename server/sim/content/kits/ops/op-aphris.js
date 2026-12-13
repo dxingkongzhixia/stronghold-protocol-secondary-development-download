@@ -131,9 +131,9 @@ function aphrisPath(battle, unit, beam = false) {
 }
 
 /** Rebuild her range from the path when it changed (the relative grid of the path in her facing-RIGHT frame). */
-function refreshPath(battle, unit) {
+function refreshPath(battle, unit, beamOverride = null) {
   if (!up(unit)) return;
-  const beam = !!(unit.skill && unit.skill.active && unit.skill.id === S2);
+  const beam = beamOverride ?? !!(unit.skill && unit.skill.active && unit.skill.id === S2);
   const p = aphrisPath(battle, unit, beam);
   const sig = p.tiles.map(([r, c]) => r * COLS + c).join(',');
   unit.mem.aphrisPath = p;
@@ -141,6 +141,18 @@ function refreshPath(battle, unit) {
   unit.mem.aphrisSig = sig;
   unit.rangeGrid = p.tiles.map(([r, c]) => toLocal(r - unit.tileR, c - unit.tileC, unit.dir));
   battle.refreshRange(unit);
+  if (beam) {
+    // the official ChannelingMeleeAttack: a world line per segment, and its start / waypoint / end point loops
+    const pts = p.tiles.map(([r, c]) => [c + 0.5, r + 0.5]);
+    const [sx, sy] = pts[0], [ex, ey] = pts[pts.length - 1];
+    battle.fx('beamPath', { points: pts, group: 'aphris:beam', id: unit.id, skill: 'aphris:beam' });
+    battle.fx('beamStart', { x: sx, y: sy, id: unit.id, skill: 'aphris:beam', trackKey: 'aphris:beamStart' });
+    battle.fx('beamEnd', { x: ex, y: ey, id: unit.id, skill: 'aphris:beam', trackKey: 'aphris:beamEnd' });
+    for (const i of p.relays) {
+      const [r, c] = p.tiles[i];
+      battle.fx('beamNode', { x: c + 0.5, y: r + 0.5, id: unit.id, skill: 'aphris:beam', trackKey: `aphris:beamNode:${i}` });
+    }
+  }
 }
 
 /** How many 中继器 her path passed before `e`'s tile (S3 aphris_sk3 "extendTimes"). */
@@ -213,6 +225,9 @@ export default {
             unit.mem.beamAt = 0;
             unit.mem.beamNext = BEAM_FIRST;
             battle.fx('beam', { x: unit.x, y: unit.y, id: unit.id, skill: 'aphris:beam' });
+            // the path turns at relays and allies, so its line is re-sent whenever the path changes
+            unit.mem.aphrisSig = null;
+            refreshPath(battle, unit, true);
           },
           onTick({ battle, unit, skill, dt }) {
             const iv = num(b2.interval, 0.5);

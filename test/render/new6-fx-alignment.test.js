@@ -85,6 +85,7 @@ test('予愿 S3 officially plays its start, weapon loop and range field (SKILL_P
   assert.deepEqual(plan.start.map((e) => e.key), ['aglna2_skill_03_start_01', 'aglna2_skill_03_start_02', 'aglna2_skill_03_combat_start_01']);
   assert.deepEqual(plan.loop.map((e) => e.key), ['aglna2_skill_03_buff_weapon_01']);
   assert.deepEqual(plan.range.map((e) => e.key), ['aglna2_skill_03_range_01', 'aglna2_skill_03_range_line_01']);
+  assert.ok(!plan.unmapped.some((e) => e.key === 'aglna2_skill_03_range_line_01'), 'the extra plan covers the edge line: not an unmapped path');
   assert.deepEqual(plan.each.cast.map((e) => e.key), ['aglna2_skill_03_trail_01']);
   assert.deepEqual(plan.each.hit[0].map((e) => e.key), ['aglna2_skill_03_hit_01']);
   for (const e of [...plan.start, ...plan.loop, ...plan.range]) {

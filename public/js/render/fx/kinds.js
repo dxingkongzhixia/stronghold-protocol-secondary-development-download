@@ -167,6 +167,10 @@ export const FX_KINDS = Object.freeze({
   stance: { a: 'counter', c: 0xffd27a },
   // beams
   beam: { a: 'beam', c: 0xff7a5a }, link: { a: 'beam', c: 0x9ff0dc }, lightning: { a: 'bolt', c: 0xc9a2ff }, tentacle: { a: 'beam', c: 0x5fe0ff },
+  // 谬因 S2's official line / start / waypoint / end: the official layer draws them; the kit's `beam` above is the
+  // fallback when the prefabs are missing or the official layer is off
+  beamPath: { a: 'none', c: 0xff7a5a }, beamStart: { a: 'none', c: 0xffb36a },
+  beamEnd: { a: 'none', c: 0xffb36a }, beamNode: { a: 'none', c: 0xffd08a },
   sandChains: { a: 'beam', c: 0xd8c8a0 }, sandChainsCharged: { a: 'beam', c: 0xffd45a },
   // `strike` (a single-target hit flare) is shared too: 结城理's S.E.E.S. 总攻击 uses the official battle effects; without
   // them this plain procedural flare is the fallback (owner, 2026-10-16).
