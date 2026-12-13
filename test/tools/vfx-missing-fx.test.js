@@ -54,6 +54,15 @@ test('vfx-missing-fx: a POST_FX loop is not reported as official-unmapped', () =
   assert.doesNotMatch(r.stdout, /nasti_skill_01_common_buff_01/, '纳斯提 S1 loop is held by POST_FX');
 });
 
+test('vfx-missing-fx: a kit fx with an officialKey literal is not reported as official-unmapped', () => {
+  const r = spawnSync(process.execPath, [TOOL, '--version', 'act3autochess-v3_1'], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stdout, /token_10030_mlyss_wtrman_c3_to_c0/, '流形 split death plays its officialKey fx');
+  assert.doesNotMatch(r.stdout, /token_10030_mlyss_wtrman_refresh_01/, '流形 refresh plays its officialKey fx');
+  assert.doesNotMatch(r.stdout, /token_10030_mlyss_wtrman_split_start_01/, '流形 split start plays its officialKey fx');
+  assert.match(r.stdout, /vigil_token_skill_02_ready/, 'an unbound token loop is still reported');
+});
+
 test('vfx-missing-fx: an unknown option or version is a usage error', () => {
   for (const args of [['--nope'], ['--version', 'no-such-version']]) {
     const r = spawnSync(process.execPath, [TOOL, ...args], { cwd: ROOT, encoding: 'utf8' });

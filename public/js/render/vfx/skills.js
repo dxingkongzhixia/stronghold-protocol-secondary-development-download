@@ -1901,6 +1901,17 @@ export const FX_BINDINGS = Object.freeze({
     spirit: binding({ owner: 'id', keys: ['christ_skill_02_trail_01'], at: 'point', flight: true, speed: 8, arc: 0.6, during: true }),
     christRange: binding({ owner: 'id', keys: ['christ_skill_02_range'], at: 'point', hold: 'fx', holdS: 10, during: true }),
   }),
+  // 可露希尔 S2/S3 and 机械师 S2: the official buff is a looping owner aura created at ON_BUFF_START. The kits send
+  // one `range` / `aura` cue with the skill's remaining time; the procedural kind is only the art-less fallback.
+  skchr_closur_2: Object.freeze({
+    range: binding({ owner: 'id', keys: ['token_closur_ourbase_range_02_loop'], at: 'point', hold: 'fx', holdS: 20, during: true }),
+  }),
+  skchr_closur_3: Object.freeze({
+    range: binding({ owner: 'id', keys: ['token_closur_ourbase_range_03_loop'], at: 'point', hold: 'fx', holdS: 20, during: true }),
+  }),
+  skchr_mcnist_2: Object.freeze({
+    aura: binding({ owner: 'id', keys: ['mcnist_skill_02_buff_01'], at: 'point', hold: 'fx', holdS: 20, during: true }),
+  }),
   // 结城理: the talent cue shared by the three skills (see MAKOTO_TALENT_FX above)
   // 维什戴尔 S3 (chess_char_4_23-gvial2.js): its bleed buff is created on SKILL_FINISH only when the debt is above 0,
   // so the kit sends `bleed` with the buff's own time; gvial2_skill_3_bleed loops on her until it ends.

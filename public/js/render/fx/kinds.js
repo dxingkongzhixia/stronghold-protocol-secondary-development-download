@@ -42,6 +42,10 @@ export const FX_KINDS = Object.freeze({
   // the official reached range of Miss.Christine's S2: drawn by the official layer; nothing procedural, so the
   // spirit's own blast above remains the fallback when the prefab is missing / official FX are off
   christRange: { a: 'none', c: 0xc9b6ff },
+  // 可露希尔 S2/S3's base range and 机械师 S2's aura: the official owner loops (FX_BINDINGS
+  // skchr_closur_2/3, skchr_mcnist_2) draw them; `none` keeps a plain procedural shape from doubling the art.
+  range: { a: 'none', c: 0xffb36a },
+  aura: { a: 'none', c: 0xb8d8ff },
   explode: { a: 'blast', c: 0xff7a33 }, explosion: { a: 'blast', c: 0xff7a33 },
   // `pt`: always at the event's (x, y) (its `id` is the shooter); `heavy`: debris + scorch
   bombard: { a: 'blast', c: 0xffa04a, r: 1.5, pt: true, heavy: true }, bombardShell: { a: 'shell', c: 0xff5a3a, r: 1.5, pt: true },

@@ -18,7 +18,8 @@ const SKILL = 16; // UF.SKILL
 const LOOPING = new Set(['foo_s1_buff', 'foo_s1_ready', 'foo_s2_burn', 'buff_stun', 'buff_burn', 'foo_s3_loop', 'bar_buff', 'foo_s1_range_l',
   'indigo_attack_charge_02', 'indigo_attack_charge_03', 'indigo_attack_charge_04', 'indigo_attack_charge_05', 'clemnt_skill_03_mark_all_01',
   'once_loop', 'oncep_loop', 'chen3_skill_03_trail_01', 'sbell2_idle', 'nasti_skill_01_common_buff_01', 'gvial2_skill_3_bleed',
-  'aphris_skill_02_line_01', 'aphris_skill_02_start_01', 'token_aphris_pc_skill_02_buff_01', 'aphris_skill_02_line_point_01']);
+  'aphris_skill_02_line_01', 'aphris_skill_02_start_01', 'token_aphris_pc_skill_02_buff_01', 'aphris_skill_02_line_point_01',
+  'token_closur_ourbase_range_02_loop', 'token_closur_ourbase_range_03_loop', 'mcnist_skill_02_buff_01']);
 const KEYS = ['foo_atk_start', 'foo_atk_hit', 'foo_s2_mode_cast', 'foo_s3_mode_cast', 'foo_trail', 'foo_phit', 'foo_s1_buff', 'foo_s1_begin',
   'foo_s1_range', 'foo_s1_range_l', 'foo_s1_end', 'foo_s1_ready', 'foo_s1_trig', 'foo_s2_cast_start', 'foo_s2_cast_spell', 'foo_s2_aim', 'foo_s2_h1',
   'foo_s2_h2', 'foo_s2_burn', 'foo_s2_trail', 'foo_s2_phit', 'foo_s3_loop', 'foo_s3_tick', 'foo_each_hit', 'bar_buff', 'bar_birth',
@@ -27,7 +28,8 @@ const KEYS = ['foo_atk_start', 'foo_atk_hit', 'foo_s2_mode_cast', 'foo_s3_mode_c
   'qux_s1_cast', 'qux_s1_trail', 'qux_mode_cast', 'once_buff', 'once_loop', 'oncep_buff', 'oncep_loop',
   'repl_cast', 'repl_hit', 'repl_mode_cast', 'forced_cast', 'forced_mode_cast', 'tex_start', 'tex_range', 'foo_takeoff', 'foo_land', 'aglna2_skill_03_fly_trail_01', 'chen3_skill_03_trail_01',
   'sbell2_idle', 'nasti_skill_01_common_buff_01', 'gvial2_skill_3_bleed',
-  'aphris_skill_02_line_01', 'aphris_skill_02_start_01', 'token_aphris_pc_skill_02_buff_01', 'aphris_skill_02_line_point_01'];
+  'aphris_skill_02_line_01', 'aphris_skill_02_start_01', 'token_aphris_pc_skill_02_buff_01', 'aphris_skill_02_line_point_01',
+  'token_closur_ourbase_range_02_loop', 'token_closur_ourbase_range_03_loop', 'mcnist_skill_02_buff_01'];
 
 const melee = (k, ev = 2) => ({ effects: [k], oneshot: 1, startEvent: ev, endEvent: 3, directionType: 0 });
 
@@ -105,6 +107,9 @@ function makeIndex() {
     ] },
     skchr_aglna2_3: { mode: 2, projectiles: [], uses: [] },
     skchr_aphris_2: { mode: null, projectiles: [], uses: [] },
+    skchr_closur_2: { mode: null, projectiles: [], uses: [] },
+    skchr_closur_3: { mode: null, projectiles: [], uses: [] },
+    skchr_mcnist_2: { mode: null, projectiles: [], uses: [] },
     skchr_once_2: { mode: null, projectiles: [], uses: [
       { role: 'loop', keys: ['oncep_buff'], from: 'PassiveBuffAbility._buffs', node: 'sk', on: 'owner' },
       { role: 'loop', keys: ['oncep_loop'], from: 'PassiveBuffAbility._buffs', node: 'sk', on: 'owner' },
@@ -141,6 +146,11 @@ function makeIndex() {
       char_1015_aglna2: unit([{ name: 'Default', attack: { class: 'RangedAttack', cast: [], hit: [] } }, { name: 'S2', attack: { class: 'RangedAttack', cast: [], hit: [] } }, { name: 'S3', attack: { class: 'RangedAttack', cast: [], hit: [] } }], ['skchr_aglna2_3']),
       char_4229_aphris: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } },
         { name: 'S2', attack: { class: 'MeleeAttack', cast: [] } }], ['skchr_aphris_2']),
+      char_4228_closur: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } },
+        { name: 'S2', attack: { class: 'MeleeAttack', cast: [] } }, { name: 'S3', attack: { class: 'MeleeAttack', cast: [] } }],
+      ['skchr_closur_2', 'skchr_closur_3']),
+      char_4230_mcnist: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } },
+        { name: 'S2', attack: { class: 'MeleeAttack', cast: [] } }], ['skchr_mcnist_2']),
       char_510_oncep: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } }], ['skchr_once_2']),
       enemy_1: { kind: 'enemy', modes: [{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } }], skills: {} },
     },
@@ -190,6 +200,11 @@ const RECS = {
   char_620_texas: { charId: 'char_620_texas', skill: { skillId: 'skchr_texas_2', index: 0, skillType: 'MANUAL', durationType: 'NONE', duration: 0, bb: {} } },
   char_1015_aglna2: { charId: 'char_1015_aglna2', skill: { skillId: 'skchr_aglna2_3', index: 2, skillType: 'MANUAL', durationType: 'NONE', duration: 10, bb: {} } },
   char_4229_aphris: { charId: 'char_4229_aphris', skill: { skillId: 'skchr_aphris_2', index: 1, skillType: 'MANUAL', durationType: 'NONE', duration: 8, bb: {} } },
+  char_4228_closur: { charId: 'char_4228_closur', skills: [
+    { skillId: 'skchr_closur_2', index: 1, skillType: 'MANUAL', durationType: 'NONE', duration: 20, bb: {} },
+    { skillId: 'skchr_closur_3', index: 2, skillType: 'MANUAL', durationType: 'NONE', duration: 20, bb: {} },
+  ] },
+  char_4230_mcnist: { charId: 'char_4230_mcnist', skill: { skillId: 'skchr_mcnist_2', index: 1, skillType: 'MANUAL', durationType: 'AMMO', duration: 0, bb: {} } },
 };
 
 function fakeOfx(index, { active = true } = {}) {
@@ -677,6 +692,28 @@ describe('kit fx the official effects stand for', () => {
     assert.equal(live(handles, 'token_aphris_pc_skill_02_buff_01').length, 2, 'one handle per relay');
     w.skill(c, false);
     assert.equal(live(handles, 'aphris_skill_02_line_01').length, 0, 'the skill end stops the beam');
+  });
+
+  test('FX_BINDINGS: 可露希尔 S2/S3 and 机械师 S2 hold their official owner loops for the skill', async () => {
+    const { w, handles, view, frame, ofx } = await setup();
+    const s2 = view(1, 'char_4228_closur', 5, { skill: 1 });
+    const s3 = view(2, 'char_4228_closur', 6, { skill: 2 });
+    const mc = view(3, 'char_4230_mcnist', 7, { skill: 1 });
+    frame();
+    w.skill(s2, true);
+    assert.equal(w.simFx('range', 5, 10, { id: 1, dur: 20, skill: 'closur:s2' }), true);
+    assert.equal(live(handles, 'token_closur_ourbase_range_02_loop').length, 1, 'S2 base range loops');
+    w.skill(s3, true);
+    assert.equal(w.simFx('range', 6, 10, { id: 2, dur: 20, skill: 'closur:s3' }), true);
+    assert.equal(live(handles, 'token_closur_ourbase_range_03_loop').length, 1, 'S3 base range loops');
+    w.skill(mc, true);
+    assert.equal(w.simFx('aura', 7, 10, { id: 3, dur: 20, skill: 'mcnist:s2' }), true);
+    assert.equal(live(handles, 'mcnist_skill_02_buff_01').length, 1, 'S2 aura loops');
+    ofx.time += 21;
+    w.tick();
+    assert.equal(live(handles, 'token_closur_ourbase_range_02_loop').length, 0, 'the S2 loop ends with its time');
+    assert.equal(live(handles, 'token_closur_ourbase_range_03_loop').length, 0, 'the S3 loop ends with its time');
+    assert.equal(live(handles, 'mcnist_skill_02_buff_01').length, 0, 'the aura ends with its time');
   });
 
   test('FX_BINDINGS: 赤刃明霄陈 S3 — one tracked dragon follows the wave and turns with it; the skill end stops it', async () => {

@@ -265,6 +265,8 @@ export default {
           onStart({ battle, unit }) {
             grantBarrier(battle, unit, unit, S2_KEY, num(b2.hp_ratio));
             for (const t of grafsOf(battle, unit)) if (up(t)) grantBarrier(battle, unit, t, S2_KEY, num(b2.hp_ratio));
+            const dur = Number.isFinite(unit.skill?.timeLeft) ? unit.skill.timeLeft : 20;
+            battle.fx('aura', { x: unit.x, y: unit.y, id: unit.id, dur, skill: 'mcnist:s2' });
           },
         },
         [S3]: {

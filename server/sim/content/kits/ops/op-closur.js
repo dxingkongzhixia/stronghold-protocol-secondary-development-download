@@ -242,6 +242,8 @@ export default {
             if (cost > 0) { battle.addDp(unit.ownerId, cost); battle.fx('dp', { x: unit.x, y: unit.y, n: cost, id: unit.id }); }
             dpTicker(unit, { total: num(b2.cost_period), step: num(b2['closur_s_2[add_cost_period].cost'], 1), iv: num(b2['closur_s_2[add_cost_period].interval'], 2) });
             unit.mem.closurS2Set = new Set();
+            const dur = Number.isFinite(unit.skill?.timeLeft) ? unit.skill.timeLeft : 20;
+            battle.fx('range', { x: unit.x, y: unit.y, id: unit.id, dur, skill: 'closur:s2' });
           },
           onTick({ battle, unit, dt }) {
             dpTick(battle, unit, dt);
@@ -278,6 +280,8 @@ export default {
             dpTicker(unit, { total: num(b3.cost_period), step: num(b3['closur_s_3[add_cost_period].cost'], 1), iv: num(b3['closur_s_3[add_cost_period].interval'], 1.66) });
             unit.mem.closurS3 = { attacks: 0, extra: 0 };
             battle.removeBuff(unit, S3_KEY);
+            const dur = Number.isFinite(unit.skill?.timeLeft) ? unit.skill.timeLeft : 20;
+            battle.fx('range', { x: unit.x, y: unit.y, id: unit.id, dur, skill: 'closur:s3' });
           },
           onAttack({ battle, unit }) {
             const q = unit.mem.closurS3;

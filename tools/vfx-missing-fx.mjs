@@ -146,8 +146,9 @@ function skillLabel(s) {
  * @param {string} version
  * @param {Map<string, string>} names
  * @param {(key: string) => string} assets
+ * @param {Set<string>} covered keys a kit already plays through `fx('official', { officialKey })`
  */
-export function auditSkill(idx, r, version, names, assets) {
+export function auditSkill(idx, r, version, names, assets, covered = new Set()) {
   const name = names.get(r.id) || r.id;
   const skill = skillLabel(r.skill);
   const base = { name, id: r.id, skill, group: r.group, version };
@@ -179,6 +180,8 @@ export function auditSkill(idx, r, version, names, assets) {
   const boundKeys = new Set(skillId ? bindingKeys(idx, skillId) : []);
   // POST_FX loops (a loop the renderer holds after the skill ends) play these keys with no plan row.
   for (const k of (skillId && POST_FX[skillId]) || []) boundKeys.add(lc(k));
+  // A kit's own `fx('official', { officialKey })` call is a client signal too (e.g. 流形's split/refresh effects).
+  for (const k of covered) boundKeys.add(lc(k));
   if (r.group === 'enemies' && unitKey) for (const k of enemyBindingKeys(idx, unitKey)) boundKeys.add(lc(k));
   for (const key of placedKeys(plan)) {
     if (!key || seen.has(`p:${key}`)) continue;
@@ -279,6 +282,39 @@ function flashCalls(root) {
   return out;
 }
 
+/**
+ * Prefab keys a kit already asks the client to play through `fx('official', { officialKey })`: the renderer's simFx
+ * forwards that key straight to the official layer, so the audit must treat it as covered. The value may be a ternary
+ * of literals (`officialKey: cond ? 'a' : 'b'`), or a local helper's argument (`const off = (u, key) => ... officialKey: key`,
+ * then `off(target, 'some_key')`). Only those arguments count: collecting every literal of the file would hide real gaps.
+ */
+function officialKeys(root) {
+  const out = new Set();
+  const addLiterals = (text) => {
+    for (const q of text.matchAll(/['"]([A-Za-z0-9_]+)['"]/g)) out.add(lc(q[1]));
+  };
+  const dir = path.join(root, 'server/sim');
+  const walk = (d) => {
+    for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, ent.name);
+      if (ent.isDirectory()) walk(p);
+      else if (ent.name.endsWith('.js')) {
+        const text = fs.readFileSync(p, 'utf8');
+        if (!text.includes('officialKey')) continue;
+        // the property's own value, including a ternary of two keys
+        for (const m of text.matchAll(/officialKey\s*:\s*([^\n]{0,300})/g)) addLiterals(m[1]);
+        // local wrappers (`const off = (u, key) => ... officialKey: key, ...`): the keys are their call arguments
+        for (const m of text.matchAll(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\([^)]*\)\s*=>[^;\n]*officialKey/g)) {
+          const h = m[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          for (const call of text.matchAll(new RegExp(`\\b${h}\\s*\\(([^()]*)\\)`, 'g'))) addLiterals(call[1]);
+        }
+      }
+    }
+  };
+  walk(dir);
+  return out;
+}
+
 function merge(rows) {
   const map = new Map();
   for (const r of rows) {
@@ -344,6 +380,7 @@ function main() {
     return cache.get(k);
   };
   const raw = [];
+  const covered = officialKeys(ROOT);
   for (const v of versions) {
     const data = loadRosterData(v.id);
     if (!data) continue;
@@ -351,7 +388,7 @@ function main() {
     const listR = roster(data);
     const seenUnits = new Set();
     for (const r of listR) {
-      try { raw.push(...auditSkill(idx, r, v.id, names, assets)); }
+      try { raw.push(...auditSkill(idx, r, v.id, names, assets, covered)); }
       catch (err) { raw.push({ bucket: 'not-extracted', name: names.get(r.id) || r.id, id: r.id, skill: skillLabel(r.skill), group: r.group, version: v.id, reason: 'audit-error', key: String(err && err.message || err) }); }
       try { raw.push(...auditBody(idx, r.id, r.group, v.id, names, assets, seenUnits)); }
       catch { /* a bad unit still leaves its skill rows */ }
