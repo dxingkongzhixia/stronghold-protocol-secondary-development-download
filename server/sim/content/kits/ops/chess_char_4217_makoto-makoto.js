@@ -2,6 +2,8 @@
 // tools/build-data.mjs CUSTOM_CHESS). Relocated from the pre-0.2.0 kits/tier3.js; kit contract and rules: ../README.md.
 
 import { absoluteRangeKeys } from '../../../targeting.js';
+import { COLS } from '../../../constants.js';
+import { weaknessRetype } from '../../items/battle.js';
 import { normalizeChess, normalizeSkill } from '../../../simdata.js';
 import { batMod } from '../shared/tier1.js';
 
@@ -34,6 +36,11 @@ const fx = (battle, kind, u, extra = {}) => battle.fx(kind, { x: u.x, y: u.y, id
 const copyGrid = (g) => (Array.isArray(g) && g.length ? g.map((p) => [p[0], p[1]]) : null);
 
 const gridKeys = (grid, u, ext = 0) => absoluteRangeKeys(grid || [[0, 0]], u.tileR, u.tileC, u.dir, ext);
+/** Absolute tile-key set of a persona range (the same shape as the engine's `rangeKeySet`). */
+const keySet = (grid, u) => new Set(gridKeys(grid, u));
+/** A deployed friendly body (operator or summon) standing on one of `keys`. */
+const alliesInKeys = (battle, unit, keys) => battle.allyUnits.filter((a) => a.alive && a.deployed && !a.hidden
+  && a.kind !== 'device' && keys.has(a.tileR * COLS + a.tileC));
 
 export default {
   // ---- 3_4217 结城理 · 傀儡师 (custom: tools/build-data.mjs CUSTOM_CHESS). The <替身> machinery is the dollkeeper
@@ -61,11 +68,14 @@ export default {
     // S1 俄耳甫斯: an attack heals instead when a ≤ 50 % friendly stands in range (its `onAttack` replaces the hit)
     const healInstead = (battle, unit, ctx) => {
       if (!(healScale > 0)) return false;
-      // only an ally a heal can actually reach (Battle.healTargetable: no 禁疗 / 无法被友方治疗 one) — the shared rule
-      const hurt = battle.alliesInRadius(unit.x, unit.y, 3, null).filter((a) => a !== unit && a.alive && a.hp < a.s.maxHp * 0.5 && battle.healTargetable(unit, a));
+      // 俄耳甫斯's attack range (the selected skill's x-1), not a 3-tile radius: "范围内" is the persona's range.
+      // Only an ally a heal can actually reach (Battle.healTargetable: no 禁疗 / 无法被友方治疗 one) — the shared rule.
+      const hurt = alliesInKeys(battle, unit, keySet(pRange, unit))
+        .filter((a) => a !== unit && a.hp < a.s.maxHp * 0.5 && battle.healTargetable(unit, a));
       if (!hurt.length) return false;
       hurt.sort((a, b) => a.hp / a.s.maxHp - b.hp / b.s.maxHp);
-      if (ctx) ctx.noAmmo = true;
+      // 「改为对其治疗」 replaces the attack: clearing the target list cancels the swing (performAttack filters it).
+      if (ctx) ctx.targets = [];
       battle.heal(unit, hurt[0], unit.s.atk * healScale, { tags: ['skill'] });
       return true;
     };
@@ -150,9 +160,20 @@ export default {
       // runs under EVERY selected skill: S1's heal-instead, S2's execute, S3's second persona (+block / heal)
       install(battle, unit) {
         if (sid === 'skchr_makoto_1') {
-          battle.on('beforeAttack', (ctx) => { if (ctx.unit === unit) healInstead(battle, unit, ctx); }, { owner: unit });
+          // `beforeAttack` carries the attacker as `attacker` (ai.js performAttack), not `unit`.
+          battle.on('beforeAttack', (ctx) => { if (ctx.attacker === unit) healInstead(battle, unit, ctx); }, { owner: unit });
         }
         if (sid === 'skchr_makoto_2' && killScale > 0) execute(battle, unit);
+        // S3 开辟明日的剑刃: "攻击对至多4名敌人造成…弱点伤害" — her S3 persona attacks pick the better of physical / arts
+        // against the target (the same 弱点伤害 retype as 赤刃明霄陈's T1). Only the S3 attack: the talent's true damage
+        // and her other skills keep their own types.
+        if (sid === 'skchr_makoto_3') {
+          battle.on('hit', (c) => {
+            if (c.source !== unit || !c.target || c.target.side !== 'enemy') return;
+            if (!(unit.skill?.active && unit.skill.id === 'skchr_makoto_3')) return;
+            weaknessRetype(c.dmg, unit, c.target);
+          }, { owner: unit, priority: 5 });
+        }
         // S3's SECOND persona 俄耳甫斯 is a SUPPORT form (PRTS 开辟明日的剑刃): while it is out (dollNo >= 2) 结城理
         // does not attack (`disarm` — the official persona heals instead of hitting), blocks +attack@block_cnt, gives
         // the friendly operators around it attack@prob physical AND arts dodge, and heals up to attack@max_target_heal
@@ -165,14 +186,14 @@ export default {
               battle.addBuff(unit, { key: 'makoto:orpheus', mods: { blockCnt: blockAdd }, flags: { disarm: true }, tags: ['skill'] });
             } else if (!want && unit.findBuff('makoto:orpheus')) battle.removeBuff(unit, 'makoto:orpheus');
             if (!want) return;
-            const around = battle.alliesInRadius(unit.x, unit.y, 3, null).filter((a) => a !== unit && a.alive);
-            // the dodge is a buff, not a heal: every ally around gets it (禁疗 / 无法被友方治疗 included); only the heal
+            // "范围内友方干员" is the persona's attack range (x-1), and it includes 结城理 himself while the persona is out
+            // (owner report, 2026-10-29): he is the one blocking and taking the hits, and the official text does not say
+            // 其他友方 — without him the persona could never recover, and the dodge is his too.
+            const inRange = alliesInKeys(battle, unit, keySet(pRange, unit));
+            // the dodge is a buff, not a heal: every ally in range gets it (禁疗 / 无法被友方治疗 included); only the heal
             // selection applies the shared heal rule (Battle.healTargetable)
-            if (prob > 0) for (const a of around) battle.addBuff(a, { key: 'makoto:orpheusDodge', duration: 0.6, refresh: 'replace', mods: { dodgePhys: prob, dodgeArts: prob }, tags: ['skill'] });
-            // "范围内友方干员" includes 结城理 himself while the persona is out (owner report, 2026-10-29): he is the one
-            // blocking and taking the hits, and the official text does not say 其他友方 — without him the persona could
-            // never recover. The shared heal rule still decides whether a heal can reach him.
-            const hurt = [unit, ...around].filter((a) => a.alive && a.hp < a.s.maxHp && battle.healTargetable(unit, a))
+            if (prob > 0) for (const a of inRange) battle.addBuff(a, { key: 'makoto:orpheusDodge', duration: 0.6, refresh: 'replace', mods: { dodgePhys: prob, dodgeArts: prob }, tags: ['skill'] });
+            const hurt = inRange.filter((a) => a.hp < a.s.maxHp && battle.healTargetable(unit, a))
               .sort((a, b) => a.hp / a.s.maxHp - b.hp / b.s.maxHp);
             healAcc += 0.5;
             if (healAcc >= 1 && healScale > 0 && hurt.length) {
