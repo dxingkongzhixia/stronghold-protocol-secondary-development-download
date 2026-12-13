@@ -278,6 +278,30 @@ test('batch 1–9 numbers: the stat/damage specs carry the blackboard values', (
   assert.equal(spec('char_455_nothin', 1).spec.mods.atkPct, 0.3);
 });
 
+test('Miss.Christine S2 sends the spirit flight and leaves its reached range on the tile', (t) => {
+  setGameData(ACT3);
+  t.after(() => setGameData(null));
+  const ds = new DataSource(ACT3, quiet);
+  const h = makeBattle({
+    data: ds, seed: 5, timeLimit: 20, autoFinish: false,
+    units: [{ uid: 1, chessId: chessId(ACT3, 'char_4198_christ', false), row: 10, col: 5 }],
+    enemies: [{ key: 'enemy_1000_gopro_2', time: 0, pos: [10, 8], mods: { atkMul: 0 } }],
+  });
+  h.step();
+  const u = h.unit(1), e = h.enemies()[0];
+  assert.ok(u.skill.activate('test', { free: true }));
+  const fx = h.eventsOf('fx');
+  const spirit = fx.find((c) => c[1] === 'spirit');
+  assert.ok(spirit, 'the spirit flight cue');
+  assert.equal(spirit[4].fromX, u.x);
+  assert.equal(spirit[4].fromY, u.y);
+  const reached = fx.find((c) => c[1] === 'christRange');
+  assert.ok(reached, 'the reached range cue');
+  assert.ok(Math.abs(reached[2] - e.x) < 0.01, 'the range sits on the target tile');
+  assert.ok(Math.abs(reached[3] - e.y) < 0.01, 'the range sits on the target tile');
+  assert.ok(reached[4].dur > 0, 'the range is held for the skill');
+});
+
 test('暴躁铁皮: S1 cleanses 异常 and swings at allies in range', (t) => {
   setGameData(ACT3);
   t.after(() => setGameData(null));

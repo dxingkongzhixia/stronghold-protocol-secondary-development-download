@@ -13,11 +13,13 @@ const ULPIA_RANGE = 'ulpia_skill_03_range_01';
 const WHEEL = 'bdhkgt_skill_02_trail_01';
 const WHEEL_LOOP = 'bdhkgt_skill_02_loop_01';
 const INES = 'ines_skill_03_label_trail_01';
-const ALL = [ULPIA, ULPIA_RANGE, WHEEL, WHEEL_LOOP, INES];
+const CHRIST = 'christ_skill_02_trail_01';
+const CHRIST_RANGE = 'christ_skill_02_range';
+const ALL = [ULPIA, ULPIA_RANGE, WHEEL, WHEEL_LOOP, INES, CHRIST, CHRIST_RANGE];
 
 function makeIndex(installed = ALL) {
   const prefabs = Object.fromEntries(installed.map((k) => [k, {
-    file: `prefabs/${k}.json`, looping: k === WHEEL || k === WHEEL_LOOP || k === INES,
+    file: `prefabs/${k}.json`, looping: k === WHEEL || k === WHEEL_LOOP || k === INES || k === CHRIST || k === CHRIST_RANGE,
   }]));
   const node = () => ({ mode: 1, projectiles: [], uses: [] });
   const unit = (skillIds) => ({
@@ -29,6 +31,7 @@ function makeIndex(installed = ALL) {
     char_4145_ulpia: unit(['skchr_ulpia_3']),
     char_4078_bdhkgt: unit(['skchr_bdhkgt_2']),
     char_4087_ines: unit(['skchr_ines_3']),
+    char_4198_christ: unit(['skchr_christ_2']),
   };
   return {
     units,
@@ -111,6 +114,35 @@ describe('official projectile trails', () => {
     assert.equal(FX_BINDINGS.skchr_ines_3.beam.flight, true);
     assert.equal(FX_BINDINGS.skchr_ines_3.beam.speed, 10);
     assert.deepEqual([...FX_BINDINGS.skchr_ines_3.beam.keys], [INES]);
+
+    assert.equal(FX_BINDINGS.skchr_christ_2.spirit.flight, true);
+    assert.equal(FX_BINDINGS.skchr_christ_2.spirit.speed, 10);
+    assert.deepEqual([...FX_BINDINGS.skchr_christ_2.spirit.keys], [CHRIST]);
+    assert.equal(FX_BINDINGS.skchr_christ_2.christRange.hold, 'fx');
+    assert.deepEqual([...FX_BINDINGS.skchr_christ_2.christRange.keys], [CHRIST_RANGE]);
+  });
+
+  test('Miss.Christine S2 flies the spirit to the tile, then holds its reached range for the skill', async () => {
+    const { w, ofx, view, handles, keys, frame } = await setup();
+    const her = view('char_4198_christ', 5, 9, { info: { skillId: 'skchr_christ_2', skillIndex: 1 } });
+    w.skill(her, true);
+    assert.equal(w.simFx('spirit', 5, 4, { id: her.id, fromX: 5, fromY: 9, skill: 'christ:s2' }), true);
+    const trail = handles.find((h) => h.key === CHRIST);
+    assert.ok(trail && trail.opts.loop === true, 'the flying spirit trail');
+    const y0 = trail.place.pos[1];
+    frame(0.2);
+    frame(0.2);
+    assert.notEqual(trail.place.pos[1], y0, 'it moves towards the tile');
+
+    const before = ofx.timers.length;
+    assert.equal(w.simFx('christRange', 5, 4, { id: her.id, r: 1.5, dur: 12, skill: 'christ:s2' }), true);
+    const range = handles.find((h) => h.key === CHRIST_RANGE);
+    assert.ok(range && range.opts.loop === true, 'the reached range loops');
+    assert.equal(ofx.timers.length, before + 1);
+    ofx.time += 12;
+    w.tick();
+    assert.ok(range.stopped, 'the range ends with the skill');
+    assert.equal(keys().filter((k) => k === CHRIST_RANGE).length, 1);
   });
 
   test('伊内丝 S3 flies the sentry trail from the sentry tile, not from her', async () => {
@@ -178,6 +210,7 @@ describe('the trails exist in the extracted index', () => {
       ['skchr_ulpia_3', [ULPIA, ULPIA_RANGE]],
       ['skchr_bdhkgt_2', [WHEEL, WHEEL_LOOP]],
       ['skchr_ines_3', [INES]],
+      ['skchr_christ_2', [CHRIST, CHRIST_RANGE]],
     ]) {
       const bound = new Set(bindingKeys(index, skill));
       for (const k of keys) {

@@ -30,7 +30,10 @@ function christ(_bb, chess, def) {
         if (!target) return;
         const x = target.x, y = target.y;
         unit.mem.christX = x; unit.mem.christY = y;
-        battle.fx('spirit', { x, y, id: unit.id });
+        // the official ProjectileToTileAbility: the spirit flies from her to the tile (christ_skill_02_trail_01),
+        // then its reached range loops there for the skill's life (christ_skill_02_range)
+        battle.fx('spirit', { x, y, id: unit.id, fromX: unit.x, fromY: unit.y, skill: 'christ:s2' });
+        battle.fx('christRange', { x, y, id: unit.id, r: radius, dur: rec?.duration, skill: 'christ:s2' });
         battle.every(interval, (b) => {
           if (!up(unit) || !unit.skill?.active || unit.skill.id !== S2) return;
           for (const e of b.enemies) {

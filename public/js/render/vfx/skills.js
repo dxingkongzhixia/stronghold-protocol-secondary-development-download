@@ -1871,6 +1871,13 @@ export const FX_BINDINGS = Object.freeze({
   skchr_aphris_2: Object.freeze({
     strike: binding({ owner: 'id', keys: ['aphris_skill_02_hit_01'], at: 'point', oneshot: true, during: true }),
   }),
+  // Miss.Christine S2 (ver-christ.js): the skill's ProjectileToTileAbility fires projectile_chr_christ_s2 from her to
+  // the chosen tile, then leaves christ_skill_02_range (looping) there for the skill's life. The kit's own periodic
+  // pulses stay unchanged; these two cues are the flight and the reached range.
+  skchr_christ_2: Object.freeze({
+    spirit: binding({ owner: 'id', keys: ['christ_skill_02_trail_01'], at: 'point', flight: true, speed: 10, during: true }),
+    christRange: binding({ owner: 'id', keys: ['christ_skill_02_range'], at: 'point', hold: 'fx', holdS: 10, during: true }),
+  }),
   // 结城理: the talent cue shared by the three skills (see MAKOTO_TALENT_FX above)
   skchr_makoto_1: MAKOTO_TALENT_FX,
   skchr_makoto_2: MAKOTO_TALENT_FX,

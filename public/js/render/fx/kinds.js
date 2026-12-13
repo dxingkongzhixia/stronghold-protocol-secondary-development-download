@@ -39,6 +39,9 @@ export const FX_KINDS = Object.freeze({
   // (ver-christ.js, at the target's position). Plain procedural fallbacks; the official VFX tier may supersede them.
   alchemy: { a: 'zone', c: 0x7fe0b0, dur: 2 },
   spirit: { a: 'blast', c: 0xc9b6ff },
+  // the official reached range of Miss.Christine's S2: drawn by the official layer; nothing procedural, so the
+  // spirit's own blast above remains the fallback when the prefab is missing / official FX are off
+  christRange: { a: 'none', c: 0xc9b6ff },
   explode: { a: 'blast', c: 0xff7a33 }, explosion: { a: 'blast', c: 0xff7a33 },
   // `pt`: always at the event's (x, y) (its `id` is the shooter); `heavy`: debris + scorch
   bombard: { a: 'blast', c: 0xffa04a, r: 1.5, pt: true, heavy: true }, bombardShell: { a: 'shell', c: 0xff5a3a, r: 1.5, pt: true },
