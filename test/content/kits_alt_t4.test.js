@@ -786,7 +786,7 @@ test('缄默德克萨斯 module none: no ATK +10 % when alone (EXE-Y default has
   assert.equal(has('uniequip_003_texas2'), false);
 });
 
-test('星熊 S1 战意 (TAKE_DAMAGE: DEF/ATK up, no thorns) and S3 力之锯 (ATK/DEF up, cuts every enemy in front)', () => {
+test('星熊 S1 战意 (TAKE_DAMAGE: DEF/ATK up, no thorns) and S3 力之锯 (ATK/DEF up, channel cuts the front tile once a second)', () => {
   for (const id of pair('chess_char_4_17_a')) {
     const b1 = D(id, 0).skill.bb, b3 = D(id, 2).skill.bb;
     let h = battle([U(id, 10, 4, 0)], { enemies: { enemy_hitter: dummy({ key: 'enemy_hitter', atk: 300, bat: 1 }) } });
@@ -804,10 +804,15 @@ test('星熊 S1 战意 (TAKE_DAMAGE: DEF/ATK up, no thorns) and S3 力之锯 (AT
     h.step();
     u = h.unit(id);
     const es = [h.spawn('enemy_dummy', { pos: [10, 5] }), h.spawn('enemy_dummy', { pos: [10, 5] }), h.spawn('enemy_dummy', { pos: [10, 5] })];
+    const side = h.spawn('enemy_dummy', { pos: [9, 4] }), behind = h.spawn('enemy_dummy', { pos: [10, 3] });
     assert.ok(u.skill.activate('test', { free: true }));
     approx(u.s.atk, u.base.atk * (1 + b3.atk), 1e-6, 'S3 ATK');
-    assert.ok(h.runUntil(() => h.hooksOf('attack').some((c) => c.attacker === u), 5));
-    assert.equal(h.hooksOf('attack').find((c) => c.attacker === u).targets.length, es.length, 'all enemies in front');
+    h.run(1.15);
+    const saw = dmgBy(h, u, tagged('hsguma:s3'));
+    assert.equal(saw.length, es.length, 'one hit on each enemy of the front tile');
+    for (const c of saw) approx(c.amount, u.s.atk, 1e-6, '100 % ATK per cut');
+    assert.ok(!saw.some((c) => c.target === side || c.target === behind), 'only the front tile');
+    assert.equal(h.hooksOf('attack').filter((c) => c.attacker === u).length, 0, 'the channel replaces her normal attacks');
   }
 });
 
