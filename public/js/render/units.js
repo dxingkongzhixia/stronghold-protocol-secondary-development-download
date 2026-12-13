@@ -1253,6 +1253,21 @@ export class UnitView {
   }
 
   /**
+   * 结城理's S.E.E.S. 总攻击 (S.E.E.S.队长): the official body clip `Skill_AllOutAttack_Loop` → `_End` on the 本体. The
+   * kit's `makotoAllout` fx fires once per S.E.E.S. member; the short guard makes the model animation play once per
+   * cast (one 1.6 s sequence). The official talent prefab is still drawn by its FX_BINDINGS entry.
+   */
+  allOutAttack() {
+    if (!this.alive || !this.actor) return false;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now < (this._allOutUntil ?? 0)) return false;
+    const dur = this.actor.playAllOut?.() ?? 0;
+    if (!(dur > 0)) return false;
+    this._allOutUntil = now + Math.max(1800, dur * 1000);
+    return true;
+  }
+
+  /**
    * 予愿 S3's travel: move the view's tile position to (x, y) at the fx's game duration (2 tiles/s) while the sim's
    * snapshots still carry the old tile. The arrival snapshot (or `endTravel`) clears the travel; a sample that does
    * not reach it within the fallback window also clears it so a cancelled flight cannot strand the body.

@@ -716,6 +716,30 @@ export class SpineActor {
     this.changeUntil = this.clock + this._clipDur(clip);
   }
 
+  /**
+   * 结城理's S.E.E.S. 总攻击: the official `Skill_AllOutAttack_Loop` → `Skill_AllOutAttack_End` sequence on the 本体.
+   * These clips exist on the Front skeleton only; the Back model returns 0 and the caller keeps its normal pose.
+   * Returns the sequence's game seconds (0 when the skeleton has no all-out clip).
+   */
+  playAllOut() {
+    if (this.dead) return 0;
+    const loop = 'Skill_AllOutAttack_Loop';
+    const end = 'Skill_AllOutAttack_End';
+    if (!this.has(end)) return 0;
+    const first = this.has(loop) ? loop : end;
+    this.stunWanted = false;
+    this.frozen = false;
+    this.mode = 'change';
+    this._play(first, false, { fallback: 0.05 });
+    let dur = this._clipDur(first);
+    if (first === loop) {
+      this._queue(end, false, 1, undefined, 0.05);
+      dur += this._clipDur(end);
+    }
+    this.changeUntil = this.clock + dur;
+    return dur;
+  }
+
   has(name) { return !!name && this.names.has(name); }
   dur(name) { const d = this.durations[name]; return typeof d === 'number' && d > 0 ? d : this._durFromData(name); }
 

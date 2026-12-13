@@ -2055,6 +2055,13 @@ export async function createFieldView(host, options = {}) {
           const v = d && d.id != null ? views.get(d.id) : null;
           if (v && v.takeoff) v.takeoff();
         }
+        // 结城理's S.E.E.S. 总攻击: the official body clip on the 本体 (Skill_AllOutAttack_Loop → _End). The same fx's
+        // FX_BINDINGS entry still plays the official makoto_talent_chance_01 prefab on each member below.
+        if (e[1] === 'makotoAllout' && !(LATE.get(e) > 0)) {
+          const d = e[4] && typeof e[4] === 'object' ? e[4] : null;
+          const v = d && d.id != null ? views.get(d.id) : null;
+          if (v && v.allOutAttack) v.allOutAttack();
+        }
         // an enemy's mode change — the `form` of a sim setForm fx (shared/protocol.js fxForm: 掠海漂移体 → 爬行模式, user
         // playtest #5 item 1; 转译基底's forms, a 逐火 ember and its revival, the leaders' 重生, 守墓石像 — user report after
         // 0.1.0) — switches the view's clip set (UnitView.setForm; a kind without a clip set of that skeleton changes

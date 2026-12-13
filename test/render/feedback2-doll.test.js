@@ -381,6 +381,19 @@ describe('结城理\'s <替身> (FORMS doll / doll2 / doll3 / doll3b)', () => {
     assert.notEqual(b.actor.mode, 'attack', 'doll3b: it does not enter attack mode');
   });
 
+  test('allOutAttack plays the official Skill_AllOutAttack_Loop -> Skill_AllOutAttack_End, then the base clip', async () => {
+    const v = await op(MAK, { skillIndex: 2 });
+    assert.equal(clip(v), 'Idle');
+    assert.equal(v.allOutAttack(), true);
+    assert.equal(clip(v), 'Skill_AllOutAttack_Loop', 'the official wind-up loop starts');
+    secs(v, 0.2);
+    assert.equal(clip(v), 'Skill_AllOutAttack_End', 'then the 1.433 s all-out strike');
+    secs(v, 1.6);
+    assert.equal(v.actor.mode, 'base', "back to the 本体's base roles");
+    assert.notEqual(clip(v), 'Skill_AllOutAttack_End', 'the all-out clip is not left held');
+    assert.equal(v.allOutAttack(), false, 'the per-cast guard blocks the next member\'s duplicate event');
+  });
+
   // Report after the S2 fix: the S3 second persona (俄耳甫斯) — the healing support one — collapsed (倒地) while its
   // window was still running. The form's `end` clip (the closing clip timed from the sim fx `dur`, render/units.js
   // setForm) was its DEATH clip Doll_Skill_3_P2_Die. The official prefab's second persona (Stand_S3_2) replaces its
