@@ -1769,6 +1769,13 @@ export const FX_BINDINGS = Object.freeze({
     wave: binding({ owner: 'id', keys: ['oxi_skill_03_trail_01'], at: 'point', move: true, during: true }),
     blast: binding({ owner: 'id', keys: ['oxi_skill_03_hit_01'], at: 'point', oneshot: true, during: true }),
   }),
+  // 赤刃明霄陈 S3 (op-chen3.js): the dragon sword-wave is a kit-managed probe (it turns at high ground / gates), so the
+  // sim sends `chen3Wave` every 0.12 s with its point and heading instead of a projectile. `chen3_skill_03_trail_01`
+  // (the projectile's `main` effect, `projectile_chr_chen3_s3`) is the official long dragon: `track` keeps a single
+  // looping handle that follows the probe and turns with it — a `move` binding would leave a new dragon at every event.
+  skchr_chen3_3: Object.freeze({
+    chen3Wave: binding({ owner: 'id', keys: ['chen3_skill_03_trail_01'], at: 'point', track: true, during: true }),
+  }),
   // 结城理: the talent cue shared by the three skills (see MAKOTO_TALENT_FX above)
   skchr_makoto_1: MAKOTO_TALENT_FX,
   skchr_makoto_2: MAKOTO_TALENT_FX,

@@ -17,14 +17,14 @@ const SKILL = 16; // UF.SKILL
 
 const LOOPING = new Set(['foo_s1_buff', 'foo_s1_ready', 'foo_s2_burn', 'buff_stun', 'buff_burn', 'foo_s3_loop', 'bar_buff', 'foo_s1_range_l',
   'indigo_attack_charge_02', 'indigo_attack_charge_03', 'indigo_attack_charge_04', 'indigo_attack_charge_05', 'clemnt_skill_03_mark_all_01',
-  'once_loop', 'oncep_loop']);
+  'once_loop', 'oncep_loop', 'chen3_skill_03_trail_01']);
 const KEYS = ['foo_atk_start', 'foo_atk_hit', 'foo_s2_mode_cast', 'foo_s3_mode_cast', 'foo_trail', 'foo_phit', 'foo_s1_buff', 'foo_s1_begin',
   'foo_s1_range', 'foo_s1_range_l', 'foo_s1_end', 'foo_s1_ready', 'foo_s1_trig', 'foo_s2_cast_start', 'foo_s2_cast_spell', 'foo_s2_aim', 'foo_s2_h1',
   'foo_s2_h2', 'foo_s2_burn', 'foo_s2_trail', 'foo_s2_phit', 'foo_s3_loop', 'foo_s3_tick', 'foo_each_hit', 'bar_buff', 'bar_birth',
   'indigo_attack_charge_01_start', 'indigo_attack_charge_02', 'indigo_attack_charge_03', 'indigo_attack_charge_04', 'indigo_attack_charge_05',
   'indigo_attack_01_trail', 'indigo_attack_01_hit', 'clemnt_skill_03_mark_all_01', 'buff_stun', 'buff_burn', 'g_hit', 'g_heal', 'g_enemy', 'g_die',
   'qux_s1_cast', 'qux_s1_trail', 'qux_mode_cast', 'once_buff', 'once_loop', 'oncep_buff', 'oncep_loop',
-  'repl_cast', 'repl_hit', 'repl_mode_cast', 'forced_cast', 'forced_mode_cast', 'tex_start', 'tex_range', 'foo_takeoff', 'foo_land', 'aglna2_skill_03_fly_trail_01'];
+  'repl_cast', 'repl_hit', 'repl_mode_cast', 'forced_cast', 'forced_mode_cast', 'tex_start', 'tex_range', 'foo_takeoff', 'foo_land', 'aglna2_skill_03_fly_trail_01', 'chen3_skill_03_trail_01'];
 
 const melee = (k, ev = 2) => ({ effects: [k], oneshot: 1, startEvent: ev, endEvent: 3, directionType: 0 });
 
@@ -69,6 +69,7 @@ function makeIndex() {
       { role: 'start', keys: ['qux_s1_cast'], from: 'UberEffectEmitter._castEffects', node: 'sk', ability: 'RangedAttack', startEvent: 'ON_SPELL_ON', endEvent: 'ON_CAST_END', oneshot: true, list: 'cast' },
     ] },
     skchr_clemnt_3: { mode: 1, projectiles: ['projectile_chr_clemnt_s3'], uses: [] },
+    skchr_chen3_3: { mode: null, projectiles: [], uses: [] },
     // held loops of a skill and a passive: one prefab loops, the other is a one-shot (index.json looping false)
     // a ReplacementSkill whose prefab ability is a MeleeAttack while the sim makes the attack ranged (伊芙利特 S2: her
     // attack is a 'beam'): the root ability is the attack it replaces, so its rows play whatever the kind
@@ -111,6 +112,8 @@ function makeIndex() {
         { name: 'Default', attack: { class: 'MultiChargeRangedAttack', projectileKey: 'projectile_chr_indigo', cast: [] } },
       ], ['skchr_indigo_1'], 'char_469_indigo'),
       char_4231_clemnt: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } }, { name: 'S3', attack: { class: 'MeleeAttack', cast: [] } }], ['skchr_clemnt_3']),
+      char_1050_chen3: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } },
+        { name: 'S3', attack: { class: 'MeleeAttack', cast: [] } }], ['skchr_chen3_3']),
       char_300_qux: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [melee('qux_mode_cast', 4)], hit: [] } }, { name: 'S2', attack: { class: 'MeleeAttack', cast: [] } }], ['skchr_qux_1']),
       char_500_once: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } }], ['skchr_once_1']),
       char_600_repl: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [melee('repl_mode_cast')], hit: [] } }], ['skchr_repl_1']),
@@ -151,6 +154,7 @@ const RECS = {
   char_200_bar: { charId: 'char_200_bar', skill: { skillId: 'skchr_bar_1', index: 0, skillType: 'PASSIVE', durationType: 'NONE', duration: -1, bb: {} } },
   char_469_indigo: { charId: 'char_469_indigo', skill: { skillId: 'skchr_indigo_1', index: 0, skillType: 'MANUAL', duration: 20, bb: {} } },
   char_4231_clemnt: { charId: 'char_4231_clemnt', skill: { skillId: 'skchr_clemnt_3', index: 2, skillType: 'MANUAL', durationType: 'AMMO', duration: 0, bb: { projectile_life_time: 5 } } },
+  char_1050_chen3: { charId: 'char_1050_chen3', skill: { skillId: 'skchr_chen3_3', index: 2, skillType: 'MANUAL', durationType: 'NONE', duration: 20, bb: {} } },
   char_300_qux: { charId: 'char_300_qux', skill: { skillId: 'skchr_qux_1', index: 0, skillType: 'MANUAL', durationType: 'NONE', duration: 10, bb: {} } },
   char_500_once: { charId: 'char_500_once', skill: { skillId: 'skchr_once_1', index: 0, skillType: 'MANUAL', durationType: 'NONE', duration: 20, bb: {} } },
   char_510_oncep: { charId: 'char_510_oncep', skill: { skillId: 'skchr_once_2', index: 0, skillType: 'PASSIVE', durationType: 'NONE', duration: -1, bb: {} } },
@@ -171,7 +175,11 @@ function fakeOfx(index, { active = true } = {}) {
     },
     spawn(key, place, opts) {
       if (!this.active) return null;
-      const h = { key, place, opts, stopped: false, done: false, get alive() { return !this.stopped && !this.done; }, stop() { this.stopped = true; }, kill() { this.stopped = true; } };
+      // FxHandle.place is a method; keep its fields readable on the function too (`h.place.pos` in the tests)
+      const at = place || {};
+      const placeFn = (o = {}) => { Object.assign(at, o); Object.assign(placeFn, at); };
+      Object.assign(placeFn, at);
+      const h = { key, place: placeFn, opts, stopped: false, done: false, get alive() { return !this.stopped && !this.done; }, stop() { this.stopped = true; }, kill() { this.stopped = true; } };
       spawned.push(key); handles.push(h);
       return h;
     },
@@ -579,6 +587,26 @@ describe('kit fx the official effects stand for', () => {
     assert.equal(live(handles, 'clemnt_skill_03_mark_all_01').length, 0, 'cleared with the projectile');
     frame();
     assert.equal(w.simFx('blast', 8, 10, { id: 1, r: 1.5 }), false);
+  });
+
+  test('FX_BINDINGS: 赤刃明霄陈 S3 — one tracked dragon follows the wave and turns with it; the skill end stops it', async () => {
+    const { w, spawned, handles, view, frame } = await setup();
+    const c = view(1, 'char_1050_chen3', 5, { skill: 2 });
+    frame();
+    w.skill(c, true);   // no rows of its own: the layer has nothing to draw at the cast, but the skill is on
+    const ev = (x, y, dr, dc) => ({ x, y, fromX: x - 0.2 * dc, fromY: y - 0.2 * dr, dr, dc, id: 1, skill: 'chen3:wave' });
+    assert.equal(w.simFx('chen3Wave', 5, 10, ev(5, 10, 0, 1)), true);
+    assert.equal(spawned.filter((k) => k === 'chen3_skill_03_trail_01').length, 1, 'the official dragon prefab');
+    const dragon = handles.find((h) => h.key === 'chen3_skill_03_trail_01');
+    assert.equal(dragon.opts.loop, true, 'held as a loop, not a one-shot per event');
+    assert.equal(dragon.place.yaw, 0, 'heading right');
+    const x0 = dragon.place.pos[0];
+    assert.equal(w.simFx('chen3Wave', 8, 10, ev(8, 10, 1, 0)), true);
+    assert.equal(spawned.filter((k) => k === 'chen3_skill_03_trail_01').length, 1, 'the same dragon moves, no copy');
+    assert.ok(dragon.place.pos[0] > x0, 'it follows the wave');
+    assert.equal(dragon.place.yaw, Math.PI / 2, 'and turns up the board');
+    w.skill(c, false);
+    assert.equal(live(handles, 'chen3_skill_03_trail_01').length, 0, 'the skill end stops it');
   });
 });
 

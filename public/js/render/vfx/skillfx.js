@@ -1164,6 +1164,29 @@ export class SkillFx {
       }
       return drew;
     }
+    // A tracked effect (赤刃明霄陈 S3's dragon: the kit sends its position every 0.12 s): one looping handle that
+    // follows the fx's point and turns with (dr, dc), instead of a new copy per event. Held with the skill's loops so
+    // its end / the unit's death stops it; a dead handle (a re-cast) is rebuilt.
+    if (bind.track) {
+      const key = bind.trackKey || keys.join(',');
+      U.trackFx ||= new Map();
+      let tr = U.trackFx.get(key);
+      if (!tr || !tr.h.alive) {
+        tr = { h: null, key };
+        for (const k of keys) {
+          const h = this.w.playOn(k, { id: 'fx:point', x, y, z: at.z || 0 }, { loop: true, important: true });
+          if (h) tr.h = h;
+        }
+        if (!tr.h) return false;
+        U.loops.push(tr.h);
+        U.trackFx.set(key, tr);
+      }
+      const dr = Number(extra.dr) || 0;
+      const dc = Number(extra.dc) || 0;
+      const yaw = Number.isFinite(Number(extra.yaw)) ? Number(extra.yaw) : Math.atan2(dr, dc);
+      tr.h.place({ pos: unitPoint(null, null, { x, y, z: at.z || 0 }), yaw });
+      return true;
+    }
     if (bind.oneshot) {
       let drew = false;
       for (const k of keys) if (this.w.playOn(k, at, { important: true })) drew = true;
