@@ -79,6 +79,8 @@ test('3_02 断崖: 浮游刃 arts hits + blade damage on enemies blocked by adja
     h.run(4);
     const blades = tagged(h, 'ayerBlade', u);
     assert.ok(blades.length >= 2, 'one blade hit per attack');
+    const bladeFx = h.eventsOf('fx').filter((c) => c[1] === 'strike' && c[4]?.skill === 'ayer_2');
+    assert.ok(bladeFx.length >= 2, 'each blade hit gets the official fx');
     for (const c of blades) { assert.equal(c.type, 'arts'); approx(c.amount, u.s.atk * bb.atk_scale, 1e-6, 'blade'); }
     const main = h.hooksOf('damaged').filter((c) => c.source === u && c.dmg?.isAttack && c.dmg.isSkill);
     assert.ok(main.length && main.every((c) => c.type === 'arts'), 'skill attacks are arts');

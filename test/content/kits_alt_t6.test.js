@@ -1157,6 +1157,8 @@ test('6_19 锏 S2 无声的嘲笑: 2 slashes (3 on blocked enemies) of dot_scale
     assert.ok(h.runUntil(() => started(h, u).length > 0, 5));
     const t0 = started(h, u)[0].t;
     const sl = dealt(h, u, (c) => c.t === t0 && (c.dmg.tags || []).includes('slash'));
+    const hitFx = h.eventsOf('fx').filter((c) => c[1] === 'strike' && c[4]?.skill === 'blkkgt:s2');
+    assert.ok(hitFx.length >= 1, 'each slashed target gets the official hit fx');
     const blocked = h.enemies().filter((e) => e.blockedBy === u);
     assert.ok(blocked.length >= 1);
     for (const e of h.enemies()) {

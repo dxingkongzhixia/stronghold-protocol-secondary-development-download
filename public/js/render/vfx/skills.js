@@ -1851,6 +1851,16 @@ export const FX_BINDINGS = Object.freeze({
   skchr_mostma_2: Object.freeze({
     strike: binding({ owner: 'id', keys: ['mostma_skill_02_hit'], at: 'point', oneshot: true, during: true }),
   }),
+  // 阿米娅 S2's blades, 焰影苇草 S3's kill explosion and 黑键 S2's slashes: hits with no attack row of their own.
+  skchr_ayer_2: Object.freeze({
+    strike: binding({ owner: 'id', keys: ['ayer_skill_02_hit_02'], at: 'point', oneshot: true, during: true }),
+  }),
+  skchr_reed2_3: Object.freeze({
+    scorchBurst: binding({ owner: 'id', keys: ['reed2_debuff_boom_01'], at: 'point', oneshot: true, during: true }),
+  }),
+  skchr_blkkgt_2: Object.freeze({
+    strike: binding({ owner: 'id', keys: ['blkkgt_skill_02_hit_1'], at: 'point', oneshot: true }),
+  }),
   // 结城理: the talent cue shared by the three skills (see MAKOTO_TALENT_FX above)
   skchr_makoto_1: MAKOTO_TALENT_FX,
   skchr_makoto_2: MAKOTO_TALENT_FX,

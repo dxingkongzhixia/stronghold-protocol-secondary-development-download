@@ -55,6 +55,7 @@ function blkkgt(bb, chess, def) {
         const nFree = Math.floor(num(bb['blkkgt_s_2[not_blocked].trig_cnt'], 2)), nBlocked = Math.floor(num(bb['blkkgt_s_2[blocked].trig_cnt'], 3));
         if (v.length) battle.fx('slash', { x: unit.x, y: unit.y, id: unit.id, n: v.length });
         for (const e of v) {
+          battle.fx('strike', { x: e.x, y: e.y, id: unit.id, skill: 'blkkgt:s2' });
           const n = e.blockedBy ? nBlocked : nFree;
           for (let i = 0; i < n && e.alive; i++) battle.dealDamage(unit, e, { amount: unit.s.atk * num(bb.dot_scale, 1), type: 'phys', isSkill: true, tags: ['skill', 'slash'] });
         }
