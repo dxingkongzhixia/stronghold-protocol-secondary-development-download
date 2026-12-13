@@ -243,6 +243,7 @@ export default {
             dpTicker(unit, { total: num(b2.cost_period), step: num(b2['closur_s_2[add_cost_period].cost'], 1), iv: num(b2['closur_s_2[add_cost_period].interval'], 2) });
             unit.mem.closurS2Set = new Set();
             const dur = Number.isFinite(unit.skill?.timeLeft) ? unit.skill.timeLeft : 20;
+            battle.fx('charge', { x: unit.x, y: unit.y, id: unit.id, skill: 'closur:charge' });
             battle.fx('range', { x: unit.x, y: unit.y, id: unit.id, dur, skill: 'closur:s2' });
           },
           onTick({ battle, unit, dt }) {

@@ -210,6 +210,8 @@ test('S2 模型扩展: +cost DP at once and 15 one per 2 s; ATK +atk, 2 targets;
     const atk0 = u.s.atk, yakDef = yak.s.def, yakBlock = yak.s.blockCnt;
     u.skill.gainSp(999);
     assert.ok(h.runUntil(() => u.skill.active, 1));
+    const chargeFx = h.eventsOf('fx').filter((c) => c[1] === 'charge' && c[4]?.skill === 'closur:charge');
+    assert.equal(chargeFx.length, 1, `${label(f)}: one charge-start fx`);
     const t0 = h.b.time;
     approx(dpOf(h), sk.bb.cost, `${label(f)}: +${sk.bb.cost} at once`);
     approx(u.s.atk, atk0 * (1 + sk.bb.atk + (u.findBuff(RHODES_KEY)?.mods.atkPct ?? 0)) / (1 + (u.findBuff(RHODES_KEY)?.mods.atkPct ?? 0)), `${label(f)}: ATK +${sk.bb.atk * 100} %`, 1e-3);

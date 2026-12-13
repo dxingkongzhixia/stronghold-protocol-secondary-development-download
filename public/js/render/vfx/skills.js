@@ -1905,12 +1905,21 @@ export const FX_BINDINGS = Object.freeze({
   // one `range` / `aura` cue with the skill's remaining time; the procedural kind is only the art-less fallback.
   skchr_closur_2: Object.freeze({
     range: binding({ owner: 'id', keys: ['token_closur_ourbase_range_02_loop'], at: 'point', hold: 'fx', holdS: 20, during: true }),
+    charge: binding({ owner: 'id', keys: ['common_charge_cost_start_01'], at: 'point', oneshot: true, during: true }),
   }),
   skchr_closur_3: Object.freeze({
     range: binding({ owner: 'id', keys: ['token_closur_ourbase_range_03_loop'], at: 'point', hold: 'fx', holdS: 20, during: true }),
   }),
   skchr_mcnist_2: Object.freeze({
     aura: binding({ owner: 'id', keys: ['mcnist_skill_02_buff_01'], at: 'point', hold: 'fx', holdS: 20, during: true }),
+  }),
+  // 黍 S2's pull (chess_char_6_03-yu.js): each ground enemy dragged onto his tile plays the official warp.
+  skchr_yu_2: Object.freeze({
+    teleport: binding({ owner: 'id', keys: ['yu_skill2_teleport_02'], at: 'point', oneshot: true, during: true }),
+  }),
+  // 崩坏止颂 S3's 高台 (op-headb2.js): the official tile effect on every high ground that takes effect.
+  skchr_headb2_3: Object.freeze({
+    highland: binding({ owner: 'id', keys: ['headb2_highground'], at: 'point', oneshot: true, during: true }),
   }),
   // 结城理: the talent cue shared by the three skills (see MAKOTO_TALENT_FX above)
   // 维什戴尔 S3 (chess_char_4_23-gvial2.js): its bleed buff is created on SKILL_FINISH only when the debt is above 0,

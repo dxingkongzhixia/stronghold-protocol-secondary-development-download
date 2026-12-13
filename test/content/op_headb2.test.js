@@ -275,6 +275,8 @@ test('S3 无可抵挡 (MANUAL, data CUSTOM_RANGE): five hammers on the Skill_3 c
     const t0 = h.hooksOf('skillStart').find((c) => c.unit === u).t;
     approx(u.skill.timeLeft, SKILL3_T - (h.b.time - t0), `T${tier}: the clip's 277 frames`, 0.01);
     h.runUntil(() => !u.skill.active, 12);
+    const highFx = h.eventsOf('fx').filter((c) => c[1] === 'highland' && c[4]?.skill === 'headb2:highland');
+    assert.equal(highFx.length, 14, `T${tier}: one official high-ground fx per 高台 trigger`);
     approx(h.b.time - t0, SKILL3_T, `T${tier}: over with the clip`, 0.02);
     assert.equal(h.hooksOf('attack').filter((c) => c.attacker === u && c.t > t0 && c.t < t0 + SKILL3_T - 0.1).length, 0, `T${tier}: no normal attack`);
     const atkK = (k) => u.base.atk * (1 + sk.bb.atk_base + 0.36 + sk.bb.atk_step * (k - 1));
