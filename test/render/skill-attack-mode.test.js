@@ -208,3 +208,14 @@ test('enemy abilities and token controllers keep their no-event skill clips', as
     } finally { v.destroy(); }
   }
 });
+
+test('予愿 S3 uses the combat clip while she blocks, else keeps its skill role', () => {
+  const index = { units: { char_1015_aglna2: { modes: [
+    { name: 'Default', attack: { animKey: 'Attack' } },
+    { name: 'S2', attack: { animKey: 'Skill_2_Loop' } },
+    { name: 'S3', attack: { animKey: 'Attack' }, combat: { animKey: 'Skill_3_Combat' } },
+  ], skills: { skchr_aglna2_3: { mode: 2, uses: [] } } } } };
+  const info = { spine: 'char_1015_aglna2' };
+  assert.deepEqual(skillAttackMode(index, { info, skillIndex: 2, blocked: true }), { animKey: 'Skill_3_Combat' });
+  assert.deepEqual(skillAttackMode(index, { info, skillIndex: 2, blocked: false }), { preserve: true });
+});

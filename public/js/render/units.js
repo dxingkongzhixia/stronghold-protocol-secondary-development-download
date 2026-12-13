@@ -118,7 +118,7 @@ const TRAVEL_CLIPS = Object.freeze({
 /** Official takeoff clips a skill's `S<n>_TakeOff` uses beyond the generic Skill Begin (予愿 S2 has its own trio). */
 const TAKEOFF_CLIPS = Object.freeze({
   char_1015_aglna2: Object.freeze({
-    1: Object.freeze({ begin: 'Skill_2_Takeoff_Begin', loop: 'Skill_2_Takeoff_Loop' }),
+    1: Object.freeze({ begin: 'Skill_2_Takeoff_Begin', loop: 'Skill_2_Takeoff_Loop', end: 'Skill_2_Takeoff_End' }),
   }),
 });
 /** Deploy direction of an ally from a UnitInfo / piece: `dir` (any case), else the legacy `facing` sign. */
@@ -910,6 +910,7 @@ export class UnitView {
           if (this.info.kind !== 'op') return { preserve: true };
           const mode = skillAttackMode(this.ctx.skillAttackIndex?.(), {
             info: this.info, rec: this.ctx.lookupDef?.(this.info), skillIndex: this.skillIndex, localModel: !!entry.local,
+            blocked: !!(this.flags & UF.BLOCKED),
           });
           return mode ? { ...mode, down: this.dir === 'DOWN' } : null;
         };

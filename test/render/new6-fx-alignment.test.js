@@ -82,9 +82,11 @@ test('mark statuses drive the auras index.json carries on an ability target', { 
 test('予愿 S3 officially plays its start, weapon loop and range field (SKILL_PLAN_EXTRA)', { skip }, () => {
   const idx = JSON.parse(fs.readFileSync(IDX, 'utf8'));
   const plan = skillPlan(idx, 'char_1015_aglna2', 'skchr_aglna2_3');
-  assert.deepEqual(plan.start.map((e) => e.key), ['aglna2_skill_03_start_01', 'aglna2_skill_03_start_02']);
+  assert.deepEqual(plan.start.map((e) => e.key), ['aglna2_skill_03_start_01', 'aglna2_skill_03_start_02', 'aglna2_skill_03_combat_start_01']);
   assert.deepEqual(plan.loop.map((e) => e.key), ['aglna2_skill_03_buff_weapon_01']);
-  assert.deepEqual(plan.range.map((e) => e.key), ['aglna2_skill_03_range_01']);
+  assert.deepEqual(plan.range.map((e) => e.key), ['aglna2_skill_03_range_01', 'aglna2_skill_03_range_line_01']);
+  assert.deepEqual(plan.each.cast.map((e) => e.key), ['aglna2_skill_03_trail_01']);
+  assert.deepEqual(plan.each.hit[0].map((e) => e.key), ['aglna2_skill_03_hit_01']);
   for (const e of [...plan.start, ...plan.loop, ...plan.range]) {
     const entry = idx.prefabs?.[e.key];
     assert.ok(entry?.file, e.key);

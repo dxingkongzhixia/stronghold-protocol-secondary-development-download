@@ -539,7 +539,7 @@ describe('S2 official takeoff transition', () => {
     const calls = [];
     v.actor = { setTakeoff: (c) => calls.push(c), setSkill() {}, setBase() {} };
     v.takeoff();
-    assert.deepEqual(calls[0], { begin: 'Skill_2_Takeoff_Begin', loop: 'Skill_2_Takeoff_Loop' });
+    assert.deepEqual(calls[0], { begin: 'Skill_2_Takeoff_Begin', loop: 'Skill_2_Takeoff_Loop', end: 'Skill_2_Takeoff_End' });
     const other = view({ defId: 'char_1015_aglna2', spine: 'char_1015_aglna2', skillIndex: 2 });
     other.actor = { setTakeoff: (c) => calls.push(c), setSkill() {}, setBase() {} };
     other.takeoff();

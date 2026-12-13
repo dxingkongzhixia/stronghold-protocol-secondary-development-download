@@ -679,6 +679,8 @@ export function skillPlan(idx, unitKey, skillId, opts = {}) {
   // official rows the generic uses cannot place (SKILL_PLAN_EXTRA): add them on the owner by role
   const extra = SKILL_PLAN_EXTRA[id];
   if (extra) {
+    for (const raw of extra.each?.cast || []) plan.each.cast.push({ key: lc(raw) });
+    for (const raw of extra.each?.hit || []) plan.each.hit[0].push({ key: lc(raw) });
     for (const role of ['start', 'loop', 'end', 'range']) for (const raw of extra[role] || []) {
       const key = lc(raw);
       if (!key || plan[role].some((e) => lc(e.key) === key)) continue;
@@ -1635,9 +1637,10 @@ export const ATTACK_ROW_WHEN_START = Object.freeze({
  */
 export const SKILL_PLAN_EXTRA = Object.freeze({
   skchr_aglna2_3: Object.freeze({
-    start: Object.freeze(['aglna2_skill_03_start_01', 'aglna2_skill_03_start_02']),
+    start: Object.freeze(['aglna2_skill_03_start_01', 'aglna2_skill_03_start_02', 'aglna2_skill_03_combat_start_01']),
     loop: Object.freeze(['aglna2_skill_03_buff_weapon_01']),
-    range: Object.freeze(['aglna2_skill_03_range_01']),
+    range: Object.freeze(['aglna2_skill_03_range_01', 'aglna2_skill_03_range_line_01']),
+    each: Object.freeze({ cast: Object.freeze(['aglna2_skill_03_trail_01']), hit: Object.freeze(['aglna2_skill_03_hit_01']) }),
   }),
 });
 

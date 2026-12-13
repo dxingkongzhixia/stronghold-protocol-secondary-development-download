@@ -31,7 +31,7 @@ const NORMAL_ATTACK_SKILLS = {
  * This function does no I/O; a missing index also uses the verified S2 mapping, since her cast DOES have
  * OnAttack (manifest hits.Skill_2 = [0.5]) and cannot be distinguished by the no-event heuristic.
  */
-export function skillAttackMode(index, { info = null, rec = null, skillIndex, localModel = false } = {}) {
+export function skillAttackMode(index, { info = null, rec = null, skillIndex, localModel = false, blocked = false } = {}) {
   const charId = info?.diy?.charId || info?.spine || rec?.charId;
   if (!charId || info?.form) return null;
   const slot = Number.isInteger(skillIndex) ? skillIndex
@@ -49,6 +49,12 @@ export function skillAttackMode(index, { info = null, rec = null, skillIndex, lo
   }
   const unit = index?.units?.[charId];
   const resolved = unit ? resolveSkill(index, { info, rec, unitKey: charId, skillIndex: slot }) : null;
+  // 予愿 S3's combat mode is a separate attack role (Skill_3_Combat); it plays while she blocks a flyer, the
+  // condition the fx wiring already uses for the mode's `combat` rows.
+  if (charId === 'char_1015_aglna2' && slot === 2 && blocked && resolved?.skill && Number.isInteger(resolved.skill.mode)) {
+    const mode = unit.modes?.[resolved.skill.mode];
+    if (typeof mode?.combat?.animKey === 'string' && mode.combat.animKey) return { animKey: mode.combat.animKey };
+  }
   // A model the local client supplied (a version-only operator: 规程's roster) has no legacy role to preserve, and its
   // charpack mode table is the official one: play the skill mode's own attack role. An empty animKey = the official
   // attack animator, which shows the model's normal attack (the same reading NORMAL_ATTACK_SKILLS uses for Texas).

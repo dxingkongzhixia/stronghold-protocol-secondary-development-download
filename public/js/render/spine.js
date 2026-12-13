@@ -475,6 +475,8 @@ export class SpineActor {
     this.beginUsed = false;
     this.travelClips = opts.travelClips || null;   // { move, return } official clips for a flying move (予愿 S3)
     this.travelOn = false;
+    this.takeoffClips = null;
+    this.takeoffAt = null; this.takeoffEndUntil = null; this.takeoffLoopUntil = null;
     this.lastAttackAt = -Infinity;
     // Presentation accents (contact hold / pose pop / recoil) are NOT official; they are opt-in for A/B comparison.
     this.impactAccents = typeof opts.impactAccents === 'function' ? opts.impactAccents : () => opts.impactAccents === true;
@@ -1300,9 +1302,12 @@ export class SpineActor {
    */
   setTakeoff(clips) {
     if (!clips || this.dead || !this.has(clips.begin)) return;
-    this.mode = 'takeoff';
+    this.takeoffClips = clips;
+    this.mode = 'takeoffBegin';
     this._play(clips.begin, false, { fallback: 0.1 });
-    if (clips.loop && this.has(clips.loop)) this._queue(clips.loop, true, 1, undefined, 0.08);
+    this.takeoffAt = this.clock + this._clipDur(clips.begin);
+    this.takeoffLoopUntil = null;
+    this.takeoffEndUntil = null;
   }
 
   /**
@@ -1459,6 +1464,34 @@ export class SpineActor {
             // clip (the loop, or the skill's own idle) needs no play here — it is already on the track
             this._play(this._baseName(), true);
           }
+        }
+        break;
+      case 'takeoffBegin':
+        if (this.clock >= this.takeoffAt) {
+          const c = this.takeoffClips;
+          if (c?.loop && this.has(c.loop)) {
+            this.mode = 'takeoffLoop';
+            this._play(c.loop, true, { fallback: 0.1 });
+            this.takeoffLoopUntil = this.clock + this._clipDur(c.loop);
+          } else { this.mode = 'base'; this._play(this._baseName(), true); }
+        }
+        break;
+      case 'takeoffLoop':
+        if (this.takeoffLoopUntil != null && this.clock >= this.takeoffLoopUntil) {
+          const c = this.takeoffClips;
+          if (c?.end && this.has(c.end)) {
+            this.mode = 'takeoffEnd';
+            this._play(c.end, false, { fallback: 0.1 });
+            this.takeoffEndUntil = this.clock + this._clipDur(c.end);
+          } else { this.mode = 'base'; this._play(this._baseName(), true); }
+        }
+        break;
+      case 'takeoffEnd':
+        if (this.clock >= this.takeoffEndUntil) {
+          const sk = this.roles.skill;
+          const next = this._skillIdle() || (this.has(sk?.loop) ? sk.loop : null);
+          this.mode = next ? 'skill' : 'base';
+          this._play(next || this._baseName(), true, { fallback: 0.12 });
         }
         break;
       case 'skillEnd':
