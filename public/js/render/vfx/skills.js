@@ -1921,6 +1921,17 @@ export const FX_BINDINGS = Object.freeze({
   skchr_headb2_3: Object.freeze({
     highland: binding({ owner: 'id', keys: ['headb2_highground'], at: 'point', oneshot: true, during: true }),
   }),
+  // 司霆 S1 and 耀骑士临光 S3: official ON_BUFF_START owner loops; the kits send one `aura` cue.
+  skchr_leizi2_1: Object.freeze({
+    aura: binding({
+      owner: 'id',
+      keys: ['leizi2_skill_01_buff_01', 'leizi2_skill_01_buff_02', 'leizi2_skill_01_buff_03'],
+      at: 'point', hold: 'fx', holdS: 0.5, during: true,
+    }),
+  }),
+  skchr_nearl2_3: Object.freeze({
+    aura: binding({ owner: 'id', keys: ['nearl2_buff_01_start'], at: 'point', hold: 'fx', holdS: 20, during: true }),
+  }),
   // 结城理: the talent cue shared by the three skills (see MAKOTO_TALENT_FX above)
   // 维什戴尔 S3 (chess_char_4_23-gvial2.js): its bleed buff is created on SKILL_FINISH only when the debt is above 0,
   // so the kit sends `bleed` with the buff's own time; gvial2_skill_3_bleed loops on her until it ends.

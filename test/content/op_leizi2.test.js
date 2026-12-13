@@ -234,6 +234,8 @@ test('S1 浩气长存 (MANUAL, 3 charges, data ACTIVE_RANGE — the SEARCH row o
     const diag = h.spawn('enemy_dummy', { pos: [11, 6] }), fly = h.spawn('enemy_fly', { pos: [11, 5] });
     h.b.removeBuff(u, 'test:silence');
     assert.ok(h.runUntil(() => u.skill.active, 1), `T${tier}: cast`);
+    const aura = h.eventsOf('fx').filter((c) => c[1] === 'aura' && c[4]?.skill === 'leizi2:s1');
+    assert.equal(aura.length, 1, `T${tier}: one official S1 aura`);
     const t0 = h.b.time;
     assert.deepEqual(u.liveRangeGrid, sk.rangeGrid, `T${tier}: the 3-19`);
     h.runUntil(() => !u.skill.active, 1);

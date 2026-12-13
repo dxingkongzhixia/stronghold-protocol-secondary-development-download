@@ -1,0 +1,30 @@
+// The conditional ON_BUFF_START owner loops of 司霆 S1 and 耀骑士临光 S3: each kit sends one `aura` cue with the
+// loop's own time, and FX_BINDINGS plays the official buff prefabs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { FX_BINDINGS } from '../../public/js/render/vfx/skills.js';
+
+const INDEX = JSON.parse(fs.readFileSync(new URL('../../public/assets/local/fx/index.json', import.meta.url)));
+
+test('司霆 S1 and 耀骑士临光 S3: the official owner loops are bound point effects', () => {
+  const leizi = FX_BINDINGS.skchr_leizi2_1?.aura;
+  assert.ok(leizi, 'skchr_leizi2_1.aura');
+  assert.deepEqual(leizi.keys, ['leizi2_skill_01_buff_01', 'leizi2_skill_01_buff_02', 'leizi2_skill_01_buff_03']);
+  assert.equal(leizi.at, 'point');
+  assert.equal(leizi.hold, 'fx');
+  assert.equal(leizi.holdS, 0.5);
+  assert.equal(leizi.during, true);
+
+  const nearl = FX_BINDINGS.skchr_nearl2_3?.aura;
+  assert.ok(nearl, 'skchr_nearl2_3.aura');
+  assert.deepEqual(nearl.keys, ['nearl2_buff_01_start']);
+  assert.equal(nearl.at, 'point');
+  assert.equal(nearl.hold, 'fx');
+  assert.equal(nearl.holdS, 20);
+  assert.equal(nearl.during, true);
+
+  for (const key of [...leizi.keys, ...nearl.keys]) {
+    assert.ok(INDEX.prefabs[key]?.file, `${key} is extracted`);
+  }
+});

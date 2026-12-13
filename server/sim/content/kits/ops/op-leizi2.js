@@ -187,6 +187,7 @@ export default {
           attack: { noAttack: true },     // the three attacks below are the skill's
           onStart({ battle, unit, skill }) {
             const seq = unit.deploySeq, act = skill.activations;
+            battle.fx('aura', { x: unit.x, y: unit.y, id: unit.id, dur: S1_TIME, skill: 'leizi2:s1' });
             battle.after(S1_STRIKE_AT, () => {
               if (!up(unit) || unit.deploySeq !== seq || skill.activations !== act) return;
               battle.fx('aoe', { x: unit.x, y: unit.y, radius: 3, id: unit.id, skill: 'leizi2:s1' });

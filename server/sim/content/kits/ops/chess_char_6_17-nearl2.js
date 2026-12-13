@@ -107,6 +107,10 @@ function nearl2(bb, chess, def) {
         const tile = bestTile(battle, freeTiles(battle, unit, N4));
         const sword = tile ? battle.spawnToken(unit, tokId, tile[0], tile[1], { duration: skill.timeLeft }) : null;
         unit.mem.sun = sword;
+        battle.fx('aura', {
+          x: unit.x, y: unit.y, id: unit.id,
+          dur: Math.max(0.1, num(skill.timeLeft, 20)), skill: 'nearl2:s3',
+        });
         if (sword) battle.fx('summon', { x: sword.x, y: sword.y, id: sword.id, src: unit.id });
         // the token kit (content/tokens.js) performs the appear burst; without it (or without a free tile) do it here
         if (!sword || !sword.kit?.fromTokens) {
