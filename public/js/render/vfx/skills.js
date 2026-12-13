@@ -1715,7 +1715,10 @@ export const FX_BINDINGS = Object.freeze({
     beam: binding({ owner: 'id', flight: true, during: true, speed: 10, keys: ['ines_skill_03_label_trail_01'], cover: ['beam'] }),
   }),
   skchr_tinman_1: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_tinman_s1', at: 'point', hold: 'fx', holdS: 8, during: true, cover: ['zone'] }) }),
-  skchr_tinman_2: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_tinman_s2', at: 'point', hold: 'fx', holdS: 8, during: true, cover: ['zone'] }) }),
+  skchr_tinman_2: Object.freeze({
+    zone: binding({ owner: 'id', projectile: 'projectile_chr_tinman_s2', at: 'point', hold: 'fx', holdS: 8, during: true, cover: ['zone'] }),
+    strike: binding({ owner: 'id', keys: ['tinman_skill_02_hit_01'], at: 'point', oneshot: true, during: true }),
+  }),
   // 引星棘刺 S1 / S3 (chess_char_5_15-thorn2.js: a 'zone' on each chosen ally's tile, id = her, duration): the unit she
   // throws (projectile_chr_thorn2_s1 / _s3) lands there — thorn2_token_start, the unit (thorn2_skill_0N_token, looping),
   // S1's ring (thorn2_skill_01_range). S2's unit drifts (its zone re-sent every second): not bound — the procedural area
@@ -1860,6 +1863,13 @@ export const FX_BINDINGS = Object.freeze({
   }),
   skchr_blkkgt_2: Object.freeze({
     strike: binding({ owner: 'id', keys: ['blkkgt_skill_02_hit_1'], at: 'point', oneshot: true }),
+  }),
+  // branch S2's tremble, tinman S2's alchemy pulses and aphris S2's beam: each target hit with no attack row.
+  skchr_branch_2: Object.freeze({
+    strike: binding({ owner: 'id', keys: ['branch_skill_02_hit_01'], at: 'point', oneshot: true, during: true }),
+  }),
+  skchr_aphris_2: Object.freeze({
+    strike: binding({ owner: 'id', keys: ['aphris_skill_02_hit_01'], at: 'point', oneshot: true, during: true }),
   }),
   // 结城理: the talent cue shared by the three skills (see MAKOTO_TALENT_FX above)
   skchr_makoto_1: MAKOTO_TALENT_FX,

@@ -221,6 +221,7 @@ export default {
             while (t >= unit.mem.beamNext - 1e-6 && skill.active && unit.alive) {
               unit.mem.beamNext += iv;
               for (const e of battle.enemiesInKeys(unit.rangeKeys, unit, unit.profile)) {
+                battle.fx('strike', { x: e.x, y: e.y, id: unit.id, skill: 'aphris:beam' });
                 battle.dealDamage(unit, e, { amount: unit.s.atk * num(b2.atk_scale), type: 'arts', isSkill: true, tags: ['skill', 'aphris:beam'] });
               }
             }

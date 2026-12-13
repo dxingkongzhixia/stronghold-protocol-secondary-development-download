@@ -36,6 +36,7 @@ export function tinmanKit(bb, chess, def) {
           x, y, radius, duration: dur, skill: 'tinman', onPulse(b) {
             for (const e of b.foesInRadius(x, y, radius)) {
               if (e.isFlying || e.s.flags.untargetable) continue;
+              b.fx('strike', { x: e.x, y: e.y, id: unit.id, skill: 'tinman:s2' });
               if (wither > 1) b.addBuff(e, { key: witherKey, duration: 1.05, data: { mul: wither }, source: unit });
               b.dealDamage(unit, e, { amount: atk * dmgScale, type: 'arts', isSkill: true, canDodge: false, tags: ['dot', 'zone'] });
             }

@@ -12,6 +12,9 @@ const CASES = [
   ['char_294_ayer', 'skchr_ayer_2', 'strike', 'ayer_skill_02_hit_02'],
   ['char_1020_reed2', 'skchr_reed2_3', 'scorchBurst', 'reed2_debuff_boom_01'],
   ['char_4116_blkkgt', 'skchr_blkkgt_2', 'strike', 'blkkgt_skill_02_hit_1'],
+  ['char_4207_branch', 'skchr_branch_2', 'strike', 'branch_skill_02_hit_01'],
+  ['char_4151_tinman', 'skchr_tinman_2', 'strike', 'tinman_skill_02_hit_01'],
+  ['char_4229_aphris', 'skchr_aphris_2', 'strike', 'aphris_skill_02_hit_01'],
 ];
 const ALL = CASES.map((c) => c[3]);
 

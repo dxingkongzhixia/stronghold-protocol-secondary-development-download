@@ -189,6 +189,8 @@ test('S2 临界瞬爆 (MANUAL, data DEFAULT, 8 s): no normal attack; from 0.167 
     h.runUntil(() => !u.skill.active, 10);
     const endT = h.hooksOf('skillEnd').at(-1).t;
     const beam = tagged(h, u, 'aphris:beam');
+    const beamFx = h.eventsOf('fx').filter((c) => c[1] === 'strike' && c[4]?.skill === 'aphris:beam');
+    assert.equal(beamFx.length, beam.length, `T${tier}: a hit fx per beam hit`);
     approx(beam[0].t - cast, 0.167, `T${tier}: the first hit after the Begin clip (0.167 s)`, 0.2);
     approx(beam.filter((c) => c.target === inPath)[1].t - beam[0].t, 0.5, `T${tier}: then every 0.5 s`, 0.07);
     for (const e of [inPath, afterOp]) {
