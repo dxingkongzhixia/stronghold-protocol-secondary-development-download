@@ -12,6 +12,7 @@ import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.
 import { DataSource, getDefaultSource } from '../../server/sim/simdata.js';
 import { KITS, KITTED_CHARS, VERSION_KITS } from '../../server/sim/content/kits/index.js';
 import { diyPool } from '../../shared/diy.js';
+import { COLS } from '../../server/sim/constants.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const VROOT = `${ROOT}data/versions/act3autochess-v3_1_1/`;
@@ -119,6 +120,43 @@ test('碰碰撞圆舞曲: a 卡尔顿 hit adds permanent 【圆舞曲】 stacks;
   DONE(h);
 });
 
+test('碰碰撞圆舞曲: the 12-tile x-1 ring, normal arts damage, and a forced knock-down collides twice', () => {
+  const { h, u } = field({ skill: 0 });
+  killAt(h, [10, 7]);
+  h.run(0.2);
+  const t = tokenOf(h, u);
+  const inRing = highAt(h, [10, 9]);   // dc = 2, on the x-1 ring
+  const outRing = highAt(h, [10, 10]); // dc = 3, outside
+  h.b.dealDamage(u, t, { amount: 1e9, type: 'arts', ignoreSleep: true, tags: ['skill', 'morphs:s1'] });
+  h.run(0.7);
+  const hitsIn = h.hooksOf('damaged').filter((c) => c.target === inRing && c.dmg?.tags?.includes('morphs:collision'));
+  const hitsOut = h.hooksOf('damaged').filter((c) => c.target === outRing && c.dmg?.tags?.includes('morphs:collision'));
+  assert.ok(hitsIn.length >= 5, `the x-1 ring is hit: ${hitsIn.length}`);
+  assert.equal(hitsOut.length, 0, 'a tile outside x-1 is not');
+  assert.equal(hitsIn[0].dmg.isSkill, false, '法术普通伤害, not skill damage');
+  assert.equal(hitsIn[0].dmg.ignoreSleep, true, 'it can damage a sleeper');
+  DONE(h);
+});
+
+test('碰碰撞圆舞曲: a forced knock-down (deploying on its tile) triggers the random collision twice', () => {
+  const { h, u } = field({ skill: 0 });
+  killAt(h, [10, 7]);
+  h.run(0.2);
+  const t = tokenOf(h, u);
+  const a = highAt(h, [10, 6]);
+  const b = highAt(h, [10, 8]);
+  const order = [a, b];
+  let pick = 0;
+  const oldPick = h.b.rng.pick;
+  h.b.rng.pick = (arr) => (arr.length === 2 && arr.includes(a) && arr.includes(b) ? order[pick++ % 2] : oldPick.call(h.b.rng, arr));
+  const before = h.eventsOf('fx').filter((e) => e[1] === 'aoe' && e[4]?.skill === 'morphs:t2').length;
+  h.b.kill(t, null);
+  h.b.rng.pick = oldPick;
+  const after = h.eventsOf('fx').filter((e) => e[1] === 'aoe' && e[4]?.skill === 'morphs:t2').length;
+  assert.equal(after - before, 2, 'two independent random collisions');
+  DONE(h);
+});
+
 test('群星高高挂: a 卡尔顿 lethal attempt gives a stack; the cast consumes it (×1 + 0.15 × stacks) on enemies and her 卡尔顿', () => {
   const { h, u } = field({ skill: 0 });
   killAt(h, [10, 7]);
@@ -163,6 +201,81 @@ test('闹钟静悄悄: 4 targets / 噩梦 priority, 20 % 噩梦 on her and 卡�
   DONE(h);
 });
 
+test('闹钟静悄悄: the wake uses the ATK recorded at nightmare entry, in a 1.0 radius', () => {
+  const { h, u } = field({ skill: 1 });
+  const e = highAt(h, [10, 8]);
+  u.skill.gainSp(99);
+  assert.equal(u.skill.activate('test'), true);
+  h.step();
+  h.b.emit('beforeStatus', { status: 'sleep', target: e, cancel: false, source: u });
+  h.step();
+  const buff = e.findBuff('morphs:nightmare');
+  assert.ok(buff, 'the sleep became a 噩梦');
+  const atk0 = u.s.atk;
+  h.b.addBuff(u, { key: 'test:atk', mods: { atkPct: 1 } });
+  h.step();
+  assert.ok(u.s.atk > atk0, 'her ATK changed after the nightmare entry');
+  const near = highAt(h, [10, 9]);   // 1.0 from the target: inside
+  const far = highAt(h, [10, 11]);   // 3.0: outside
+  h.b.dealDamage(u, e, { amount: e.s.maxHp * 0.4, type: 'arts', ignoreSleep: true });
+  h.step();
+  const wakes = h.hooksOf('damaged').filter((c) => c.dmg?.tags?.includes('morphs:wake'));
+  const nearWake = wakes.find((c) => c.target === near);
+  assert.ok(nearWake, 'the 1.0 radius hits the adjacent enemy');
+  assert.ok(!wakes.some((c) => c.target === far), 'it does not reach 3.0');
+  approx(nearWake.amount, atk0 * 3, 'the wake uses the ATK recorded at entry');
+  DONE(h);
+});
+
+test('闹钟静悄悄: entering a 噩梦 outside her range still summons a 卡尔顿 at the nightmare', () => {
+  const { h, u } = field({ skill: 1 });
+  u.skill.gainSp(99);
+  assert.equal(u.skill.activate('test'), true);
+  h.step();
+  const inRange = new Set(u.rangeKeys);
+  let pos = null;
+  for (let r = 0; r < 20 && !pos; r++) for (let c = 0; c < COLS; c++) {
+    if (inRange.has(r * COLS + c)) continue;
+    if (!h.b.grid.inRect(r, c) || !h.b.grid.canStand(r, c, { ranged: false }) || h.b.isReservedTile(r, c)) continue;
+    const adj = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dr, dc]) => h.b.grid.inRect(r + dr, c + dc)
+      && h.b.grid.canStand(r + dr, c + dc, { ranged: false }) && !h.b.isReservedTile(r + dr, c + dc));
+    if (adj) pos = [r, c];
+  }
+  assert.ok(pos, 'found a free melee tile outside her range');
+  const e = highAt(h, pos);
+  h.b.emit('beforeStatus', { status: 'sleep', target: e, cancel: false, source: u });
+  h.step();
+  assert.ok(e.findBuff('morphs:nightmare'), 'the sleep became a 噩梦');
+  h.run(0.3);
+  const near = ghosts(h, u).find((g) => Math.hypot(g.x - pos[1], g.y - pos[0]) <= 2);
+  assert.ok(near, 'a 卡尔顿 appeared at the nightmare, outside her attack range');
+  DONE(h);
+});
+
+test('美梦无尽时: the separate 卡尔顿 splash uses the same 1.5 radius (a 2.0 tile away is safe)', () => {
+  const { h, u } = field({ skill: 2 });
+  u.skill.gainSp(99);
+  assert.equal(u.skill.activate('test'), true);
+  const list = ghosts(h, u).slice(0, 2);
+  // Pick an attack tile of the S3 range that is within 1.5 of one 卡尔顿 and at least 2.0 from the other.
+  let pos = null;
+  for (const k of u.rangeKeys) {
+    const r = Math.floor(k / COLS), c = k % COLS;
+    const ds = list.map((g) => Math.hypot(g.x - c, g.y - r));
+    if (ds.every((d) => d > 0) && ds.some((d) => d <= 1.5) && ds.some((d) => d >= 2.0)) { pos = [r, c]; break; }
+  }
+  assert.ok(pos, 'found a tile that separates the two 卡尔顿 by the splash radius');
+  highAt(h, pos);
+  const near = list.find((g) => Math.hypot(g.x - pos[1], g.y - pos[0]) <= 1.5);
+  const far = list.find((g) => Math.hypot(g.x - pos[1], g.y - pos[0]) >= 2.0);
+  h.run(2);
+  const splashNear = h.hooksOf('damaged').filter((c) => c.target === near && c.dmg?.tags?.includes('morphs:s3splash'));
+  const splashFar = h.hooksOf('damaged').filter((c) => c.target === far && c.dmg?.tags?.includes('morphs:s3splash'));
+  assert.ok(splashNear.length > 0, 'the 1.5 splash hits the adjacent 卡尔顿');
+  assert.equal(splashFar.length, 0, 'a 2.0 tile away is outside the splash');
+  DONE(h);
+});
+
 test('美梦无尽时: 3-21, four 卡尔顿 immediately, target splash, and 90 % of physical damage goes to the lowest-HP 卡尔顿', () => {
   const { h, u } = field({ skill: 2 });
   const e = highAt(h, [10, 8]);
@@ -182,11 +295,24 @@ test('美梦无尽时: 3-21, four 卡尔顿 immediately, target splash, and 90 %
   h.step();
   assert.ok(u.hp < before && before - u.hp < 200, `90 % transferred: ${before - u.hp}`);
   const transfer = h.hooksOf('damaged').filter((c) => c.dmg?.tags?.includes('morphs:transfer')).at(-1);
-  assert.ok(transfer, 'the transferred true damage');
-  assert.equal(transfer.source, e, 'the original enemy keeps the credit / source');
+  assert.ok(transfer, 'the transferred life loss');
+  assert.equal(transfer.source, null, 'a 无来源 life loss: hooks see no source');
+  assert.equal(transfer.credit, u, 'but the kill is still credited to 莫菲丝');
+  assert.equal(transfer.dmg.sourceless, true, 'the loss is marked sourceless');
   assert.ok(transfer.target?.defId === GHOST, 'a 卡尔顿 took it');
   u.skill.end('test');
   assert.ok(!u.profile.hitSleep);
+  DONE(h);
+});
+
+test('低语时光: the 115 % ATK trait applies to every hit, not only to a 卡尔顿-blocked target', () => {
+  const { h, u } = field({ skill: 0, elite: true, mod: X });
+  const e = highAt(h, [10, 9]);
+  h.b.dealDamage(u, e, { amount: 100, type: 'arts' });
+  h.step();
+  const hit = h.hooksOf('damaged').filter((c) => c.target === e && c.source === u).at(-1);
+  assert.ok(hit, 'the hit landed');
+  approx(hit.amount, 115, '100 × 1.15 on an unblocked enemy');
   DONE(h);
 });
 
