@@ -46,6 +46,7 @@ byte-for-byte mirror and no junctioned asset directory any more (the old desktop
 | **AI agent operating manual** (workflow, recipes, traps) | [`docs/AI-AGENT.md`](docs/AI-AGENT.md) |
 | **human developer handbook** | [`docs/DEVELOPER.md`](docs/DEVELOPER.md) |
 | **game rules entry** | [`docs/RULES.md`](docs/RULES.md) |
+| **officialize / audit an operator's mechanics, FX, animation, audio** | [`docs/OPERATOR-OFFICIALIZATION.md`](docs/OPERATOR-OFFICIALIZATION.md) |
 | **plugin development entry** | [`docs/PLUGIN-DEV-GUIDE.md`](docs/PLUGIN-DEV-GUIDE.md) |
 | the documentation system / authority | [`docs/README.md`](docs/README.md) |
 | topic → doc → code lookup | [`docs/QUERY-INDEX.md`](docs/QUERY-INDEX.md) · [`docs/MODULE-INDEX.md`](docs/MODULE-INDEX.md)（模块 → 文档链） |

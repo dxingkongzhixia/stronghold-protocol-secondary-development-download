@@ -41,6 +41,7 @@
 | [`docs/MOBILE-UI.md`](MOBILE-UI.md) | 手机端视觉优化（MOBILE-UI） | reference | current |
 | [`docs/MODULE-INDEX.md`](MODULE-INDEX.md) | 模块文档链索引 / Module documentation chains | entry | current |
 | [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md) | 新增干员流程（自造干员） | reference | current |
+| [`docs/OPERATOR-OFFICIALIZATION.md`](OPERATOR-OFFICIALIZATION.md) | 干员官方化流程（审计与修复已上场干员） | guide | current |
 | [`docs/OUR-FEATURES.md`](OUR-FEATURES.md) | Our fork-only mechanisms (merge-critical) | decision | current |
 | [`docs/PACKS.md`](PACKS.md) | PACKS.md — content packs | reference | current |
 | [`docs/PERFORMANCE.md`](PERFORMANCE.md) | 性能与加载（PERFORMANCE） | ops | current |

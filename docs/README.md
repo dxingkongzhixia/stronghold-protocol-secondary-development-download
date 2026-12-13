@@ -25,7 +25,7 @@
 | **第一次接手项目** | [`DEVELOPER.md`](DEVELOPER.md) | [`PROJECT-STATE.md`](PROJECT-STATE.md) → [`ARCHITECTURE.md`](ARCHITECTURE.md) | [`DEVELOPMENT.md`](DEVELOPMENT.md) · [`DEV-GUIDE-ZH.md`](DEV-GUIDE-ZH.md) · [`HANDOVER.md`](HANDOVER.md) |
 | **改规则 / 数值** | [`RULES.md`](RULES.md) | [`DESIGN.md`](DESIGN.md) → [`design/`](design/) | [`SIM.md`](SIM.md) / [`META.md`](META.md) / [`DATA.md`](DATA.md) · [`history/`](history/) |
 | **改引擎 / 对局流程** | [`ARCHITECTURE.md`](ARCHITECTURE.md) | [`SIM.md`](SIM.md) / [`META.md`](META.md) | [`DATA.md`](DATA.md) · [`BALANCE.md`](BALANCE.md) |
-| **做内容（干员 / 盟约 / 敌人）** | [`CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) | [`NEW-OPERATOR.md`](NEW-OPERATOR.md) | [`DATA.md`](DATA.md) · [`PLAYING.md`](PLAYING.md) |
+| **做内容（干员 / 盟约 / 敌人）** | [`CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) | [`NEW-OPERATOR.md`](NEW-OPERATOR.md) · [`OPERATOR-OFFICIALIZATION.md`](OPERATOR-OFFICIALIZATION.md)（已上场干员官方化） | [`DATA.md`](DATA.md) · [`PLAYING.md`](PLAYING.md) |
 | **做插件（不写代码）** | [`PLUGIN-GUIDE.md`](PLUGIN-GUIDE.md) | [`keel/FEATURES.md`](keel/FEATURES.md) | [`PLUGINS.md`](PLUGINS.md)（v2 兼容参考） |
 | **做插件（写代码 / Keel）** | [`keel/QUICKSTART.md`](keel/QUICKSTART.md) | [`keel/FEATURES.md`](keel/FEATURES.md) → [`keel/MANIFEST-V3.md`](keel/MANIFEST-V3.md) | [`keel/MODULES.md`](keel/MODULES.md) → [`keel/CONTRACTS.md`](keel/CONTRACTS.md) → [`keel/RUNTIME.md`](keel/RUNTIME.md) |
 | **改前端 / 手机端** | [`MOBILE-UI.md`](MOBILE-UI.md) | [`UI-HUB.md`](UI-HUB.md) | `public/css/devices.css` · [`SPECIAL-UI.md`](SPECIAL-UI.md) |
@@ -76,6 +76,7 @@
 | 仓库地图 / 数据·素材流水线 / 测试运行 | [`DEVELOPMENT.md`](DEVELOPMENT.md) · [`DEV-GUIDE-ZH.md`](DEV-GUIDE-ZH.md)（中文长文） |
 | 工具集（抽取 / 数据来源 / 本地客户端 / provenance） | [`TOOLKIT.md`](TOOLKIT.md) |
 | 战斗引擎（单位 / buff / 伤害 / 技能 / 职业） | [`SIM.md`](SIM.md) |
+| 已上场干员的机制 / 特效 / 动画 / 音频官方化 | [`OPERATOR-OFFICIALIZATION.md`](OPERATOR-OFFICIALIZATION.md) |
 | 对局与匹配引擎（回合 / 联防 / 视图） | [`META.md`](META.md) |
 | 性能 / 加载 / 帧率 / 启动 / bot CPU | [`PERFORMANCE.md`](PERFORMANCE.md) |
 | 数据生成与字段 | [`DATA.md`](DATA.md) |
@@ -199,6 +200,7 @@
 | **AI 怎么打** | [`BOT-STRATEGIES.md`](BOT-STRATEGIES.md)（实现） | [`AI-STRATEGY.md`](AI-STRATEGY.md)（示例打法）· [`EXTERNAL-AI.md`](EXTERNAL-AI.md)（外部 LLM） | [`MATCHMAKING.md`](MATCHMAKING.md) |
 | **手机 / 触屏 / 安全区怎么改** | [`MOBILE-UI.md`](MOBILE-UI.md)（清单与验收） | `devices.css`、`js/ui/device.js`、`test/mobile/*` | — |
 | **难度数值** | [`BALANCE.md`](BALANCE.md) + `data/tuning.json` | — | — |
+| **已上场干员与官方不一致 / 怎么官方化** | [`OPERATOR-OFFICIALIZATION.md`](OPERATOR-OFFICIALIZATION.md) | [`NEW-OPERATOR.md`](NEW-OPERATOR.md)（只负责新增） | — |
 | **文档系统本身怎么改** | 本页 | [`QUERY-INDEX.md`](QUERY-INDEX.md)（查话题） | — |
 
 ---

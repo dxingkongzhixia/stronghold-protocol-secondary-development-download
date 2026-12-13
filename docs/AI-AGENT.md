@@ -152,6 +152,7 @@ node --test test/docs/docs-links.test.js test/docs/docs-consistency.test.js test
 - 归一化、伤害、buff、目标选择在 `server/sim/`；内容在 `server/sim/content/`。
 - 技能 kit 的字段与官方数据在 `docs/SIM.md`、`docs/DATA.md`、`docs/design/engine.md`。
 - 新干员端到端配方：[`NEW-OPERATOR.md`](NEW-OPERATOR.md)。
+- **已上场干员的审计 / 官方化**（机制、FX、动画、音频）：[`OPERATOR-OFFICIALIZATION.md`](OPERATOR-OFFICIALIZATION.md)（先判生效套件，再一次一个干员）。
 - 必跑：`node tools/kit-coverage.mjs --missing` + 对应 `test/sim/**` / `test/content/**` + golden。
 
 ### 5.3 改大厅 / 对局 / 账号 / 通知
@@ -214,6 +215,7 @@ node --test test/docs/docs-links.test.js test/docs/docs-consistency.test.js test
 | 改动 | 必须同步 |
 |---|---|
 | 游戏规则 / 数值 / 机制 | `docs/design/*`（当前规则）、相关测试；必要时 `SIM.md` / `META.md` / `DATA.md` |
+| 干员官方化修复 / 审计 | `docs/OPERATOR-OFFICIALIZATION.md`（流程与陷阱）、对应 kit、`test/content/`、render FX/Spine/audio 测试 |
 | 游玩方式 / 玩家可见行为 | `PLAYING.md`、`README.md`、`CHANGELOG.md` |
 | 服务器 / 协议 / 数据流 | `ARCHITECTURE.md`、`docs/design/network.md`、`shared/protocol.js` 注释 |
 | 数据字段 / 生成 | `DATA.md`、`tools/build-data.mjs` |

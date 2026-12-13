@@ -115,6 +115,7 @@ Orientation first: [`AGENTS.md`](../AGENTS.md) / [`AI-AGENT.md`](AI-AGENT.md) (A
 | every `data/*.json` field and how it is generated | [`docs/DATA.md`](DATA.md) |
 | the generator (incl. `CUSTOM_CHESS`, the 20 shop entries: 8 self-designed + 12 official records) | `tools/build-data.mjs` |
 | add a **custom operator** end-to-end (中文) | [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md) |
+| **audit / officialize an already-fielded operator** (mechanics, FX, animation, audio) | [`docs/OPERATOR-OFFICIALIZATION.md`](OPERATOR-OFFICIALIZATION.md) |
 | author a **bond / strategy (band) / bounty enemy / 3D theme** | [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) |
 | draw a **strategy card / avatar** in the community generator's style | [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) §3.4 → `tools/card-avatar.ps1` (web: <https://kurumiwww.github.io/stronghold-protocol-avatar/>) |
 | **玻利瓦尔国家盟约**（初设：成员 / 战功机制 / 实现清单） | [`docs/BOND-BOLIVAR.md`](BOND-BOLIVAR.md) |
