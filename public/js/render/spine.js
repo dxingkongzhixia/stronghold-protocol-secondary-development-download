@@ -473,6 +473,8 @@ export class SpineActor {
     // Official normal attacks play their wind-up Begin only on the first attack of an engagement (_onlyPlayBeginAnimWhenFirstAttack).
     this.beginOnce = opts.beginOnce === true;
     this.beginUsed = false;
+    this.travelClips = opts.travelClips || null;   // { move, return } official clips for a flying move (予愿 S3)
+    this.travelOn = false;
     this.lastAttackAt = -Infinity;
     // Presentation accents (contact hold / pose pop / recoil) are NOT official; they are opt-in for A/B comparison.
     this.impactAccents = typeof opts.impactAccents === 'function' ? opts.impactAccents : () => opts.impactAccents === true;
@@ -1290,6 +1292,43 @@ export class SpineActor {
         this._play(this._baseName(), true);
       }
     }
+  }
+
+  /**
+   * A skill's official takeoff transition (予愿 S2: `Skill_2_Takeoff_Begin` then `Skill_2_Takeoff_Loop`), played when
+   * the takeoff fx fires after its chant. The next attack / skill end takes the actor back through its normal modes.
+   */
+  setTakeoff(clips) {
+    if (!clips || this.dead || !this.has(clips.begin)) return;
+    this.mode = 'takeoff';
+    this._play(clips.begin, false, { fallback: 0.1 });
+    if (clips.loop && this.has(clips.loop)) this._queue(clips.loop, true, 1, undefined, 0.08);
+  }
+
+  /**
+   * A flying move's official clip (予愿 S3: `Skill_3_Move` outbound, `Skill_3_Restart_Begin` on the way back). The
+   * view keeps its tile; only the body travels. `off` returns to the skill's own loop (or the base clip when the skill
+   * has ended).
+   */
+  setTravel(on, kind = 'move') {
+    if (!this.travelClips || this.dead) return;
+    if (on) {
+      const clip = kind === 'return' ? this.travelClips.return : this.travelClips.move;
+      if (!clip || !this.has(clip)) return;
+      this.travelOn = true;
+      this.mode = 'travel';
+      if (kind === 'return') {
+        this._play(clip, false, { fallback: 0.1 });
+        if (this.has(this.travelClips.move)) this._queue(this.travelClips.move, true, 1, undefined, 0.08);
+      } else this._play(clip, true, { fallback: 0.1 });
+      return;
+    }
+    if (!this.travelOn) return;
+    this.travelOn = false;
+    if (!this.skillOn) { this.mode = 'base'; this._play(this._baseName(), true); return; }
+    const sk = this.roles.skill;
+    const next = this._skillIdle() || (this.has(sk?.loop) ? sk.loop : null);
+    if (next) { this.mode = 'skill'; this._play(next, true, { fallback: 0.15 }); }
   }
 
   deploy(timeScale = 1) {

@@ -94,9 +94,9 @@ const bbOf = (chess, id) => skillRec(chess, id)?.bb ?? {};
 const skillOn = (unit, id) => !!(unit.skill && unit.skill.active && unit.skill.id === id);
 const keyOf = (r, c) => `${r},${c}`;
 
-function takeOff(battle, unit) {
+function takeOff(battle, unit, visual = true) {
   battle.releaseBlocked(unit);   // 起飞 "不阻挡地面敌人": the ground enemies she held walk on
-  battle.fx('takeoff', { x: unit.x, y: unit.y, id: unit.id });
+  if (visual) battle.fx('takeoff', { x: unit.x, y: unit.y, id: unit.id });
 }
 function land(battle, unit) { battle.releaseBlocked(unit); }   // the flyers she held
 
@@ -231,9 +231,10 @@ export default {
           targeting: { rangeGrid: r2?.rangeGrid ?? null, maxTargets: Math.max(1, Math.floor(num(b2['attack@max_target'], 1))) },
           attack: { dmgType: 'arts' },
           onStart({ battle, unit }) {
-            takeOff(battle, unit);
+            // the 2.5 s chant is still on the ground visually: the takeoff fx and the S2 takeoff clip wait for its end
+            takeOff(battle, unit, false);
             const chant = num(b2.chant_duration);
-            const sweep = () => { if (skillOn(unit, S2) && up(unit)) glide(battle, unit, num(b2.buff_duration_levitate), num(b2.buff_duration_ground_bound)); };
+            const sweep = () => { if (skillOn(unit, S2) && up(unit)) { takeOff(battle, unit, true); glide(battle, unit, num(b2.buff_duration_levitate), num(b2.buff_duration_ground_bound)); } };
             if (chant > 0) {
               // PRTS 备注: the 2.5 s chant is 0 block (不是技能期间) — she must not hold a flyer before the glide starts.
               battle.addBuff(unit, { key: CHANT_KEY, duration: chant, flags: { disarm: true, invulnerable: true, noBlock: true, chant: true }, tags: ['skill'] });
@@ -269,7 +270,7 @@ export default {
               if (battle.moveRedeploy(unit, st.r0, st.c0)) {
                 // the return is a 移动 at 2 tiles/s too: the body travels from where it stands, while the snapshots
                 // already carry the home tile (the arrival sample clears the display travel)
-                battle.fx('travel', { x: from.x, y: from.y, id: unit.id, tx: st.c0, ty: st.r0, t: dist / MOVE_SPEED });
+                battle.fx('travel', { x: from.x, y: from.y, id: unit.id, tx: st.c0, ty: st.r0, t: dist / MOVE_SPEED, kind: 'return' });
                 battle.fx('blink', { x: unit.x, y: unit.y, id: unit.id, fx: from.x, fy: from.y });
               }
             }
@@ -378,7 +379,7 @@ export default {
           battle.releaseBlocked(unit);
           battle.addBuff(unit, { key: MOVE_KEY, duration: dur + 1, flags: { disarm: true, invulnerable: true, noHeal: true, noBlock: true }, tags: ['skill'] });
           // display-only: the model travels to the target at 2 tiles/s; the tile changes only on arrival (moveRedeploy)
-          battle.fx('travel', { x: unit.x, y: unit.y, id: unit.id, tx: tgt.c, ty: tgt.r, t: dur });
+          battle.fx('travel', { x: unit.x, y: unit.y, id: unit.id, tx: tgt.c, ty: tgt.r, t: dur, kind: 'move' });
           battle.fx('dash', { x: unit.x, y: unit.y, id: unit.id, tx: tgt.c, ty: tgt.r, t: dur });
           battle.after(dur, () => {
             battle.removeBuff(unit, MOVE_KEY);

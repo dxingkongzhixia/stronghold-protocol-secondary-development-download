@@ -111,6 +111,16 @@ const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 /** A one-clip animation role (the manifold form's combat override). */
 const loop = (name) => Object.freeze({ begin: null, loop: name, end: null });
 const DIRS = ['UP', 'RIGHT', 'DOWN', 'LEFT'];
+/** Official clips while a unit is travelling in 飞行 / 滑翔 (S3's outbound and return flights). */
+const TRAVEL_CLIPS = Object.freeze({
+  char_1015_aglna2: Object.freeze({ move: 'Skill_3_Move', return: 'Skill_3_Restart_Begin' }),
+});
+/** Official takeoff clips a skill's `S<n>_TakeOff` uses beyond the generic Skill Begin (予愿 S2 has its own trio). */
+const TAKEOFF_CLIPS = Object.freeze({
+  char_1015_aglna2: Object.freeze({
+    1: Object.freeze({ begin: 'Skill_2_Takeoff_Begin', loop: 'Skill_2_Takeoff_Loop' }),
+  }),
+});
 /** Deploy direction of an ally from a UnitInfo / piece: `dir` (any case), else the legacy `facing` sign. */
 export function unitDir(info) {
   const d = typeof info?.dir === 'string' ? info.dir.toUpperCase() : null;
@@ -886,6 +896,8 @@ export class UnitView {
           beginOnce: this.info.kind === 'op' && !this.isEnemy,
           // non-official presentation accents (contact hold) stay off unless explicitly enabled for A/B
           impactAccents: () => this.ctx.settings?.spineImpactAccents === true,
+          // a unit with official travel clips (予愿 S3: Skill_3_Move / Skill_3_Restart_Begin)
+          travelClips: TRAVEL_CLIPS[this.info.spine] || null,
         });
         // a local-client operator's entry was resolved from the skeleton (spineRoles.js): the view reads the same
         // roles / clip durations (the deploy Start length, dieClipDur) from here
@@ -1231,16 +1243,26 @@ export class UnitView {
   }
 
   /**
+   * 予愿 S2's official takeoff transition (`Skill_2_Takeoff_Begin` → `Skill_2_Takeoff_Loop`): the `takeoff` fx now
+   * fires when the 2.5 s chant ends, not at the cast. Other units keep their skill Begin clip.
+   */
+  takeoff() {
+    const c = Number.isInteger(this.skillIndex) ? TAKEOFF_CLIPS[this.info.spine]?.[this.skillIndex] : null;
+    if (c) this.actor?.setTakeoff?.(c);
+  }
+
+  /**
    * 予愿 S3's travel: move the view's tile position to (x, y) at the fx's game duration (2 tiles/s) while the sim's
    * snapshots still carry the old tile. The arrival snapshot (or `endTravel`) clears the travel; a sample that does
    * not reach it within the fallback window also clears it so a cancelled flight cannot strand the body.
    */
-  travelTo(x, y, dur, now) {
+  travelTo(x, y, dur, now, kind = 'move') {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     const rate = this.ctx.animRate?.() || 1;
     const T = Math.max(0.05, (Number(dur) > 0 ? Number(dur) : 0.5) / rate);
-    this.travel = { x0: this.x, y0: this.y, x1: x, y1: y, t: 0, dur: T, done: false,
+    this.travel = { x0: this.x, y0: this.y, x1: x, y1: y, t: 0, dur: T, done: false, kind,
       endAt: (Number.isFinite(now) ? now : 0) + T + 1.5 };
+    this.actor?.setTravel?.(true, kind);
   }
 
   /** Finish a travel now (a deploy / removal): the body sits on the destination, then the next sample takes over. */
@@ -1248,6 +1270,7 @@ export class UnitView {
     if (!this.travel) return;
     this.x = this.travel.x1; this.y = this.travel.y1;
     this.travel = null;
+    this.actor?.setTravel?.(false);
   }
 
   /**
@@ -1262,6 +1285,7 @@ export class UnitView {
       // the flight is drawn between tiles; snapshots still name the old tile until moveRedeploy
       if ((tr.done && Math.abs(s.x - tr.x1) < 1e-3 && Math.abs(s.y - tr.y1) < 1e-3) || t > tr.endAt) {
         this.travel = null;
+        this.actor?.setTravel?.(false);
         this.x = s.x; this.y = s.y;
       }
       return;
@@ -2200,7 +2224,7 @@ export class UnitView {
   /** @param {number} dt real seconds @param {any} cam camera @param {number} t real clock */
   update(dt, cam, t) {
     if (this.destroyed) return;
-    if (!this.alive && this.travel) this.travel = null;   // a knocked-out traveler falls where it is
+    if (!this.alive && this.travel) { this.travel = null; this.actor?.setTravel?.(false); }   // a knocked-out traveler falls where it is
     this._syncMotes(dt);
     if (this._pendingDeployElapsed != null) this._pendingDeployElapsed += dt * (this.ctx.animRate?.() || 1);
     // a displacement's slide (slideTo): held where it stood until the snapshot with the destination is shown, then

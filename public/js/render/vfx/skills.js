@@ -676,6 +676,15 @@ export function skillPlan(idx, unitKey, skillId, opts = {}) {
   }
   if (isObj(opts.rec)) tagCasts(plan, skill);
   if (ATTACK_ROW_WHEN_START[id]) for (const a of plan.attacks) a.when = 'start';
+  // official rows the generic uses cannot place (SKILL_PLAN_EXTRA): add them on the owner by role
+  const extra = SKILL_PLAN_EXTRA[id];
+  if (extra) {
+    for (const role of ['start', 'loop', 'end', 'range']) for (const raw of extra[role] || []) {
+      const key = lc(raw);
+      if (!key || plan[role].some((e) => lc(e.key) === key)) continue;
+      plan[role].push(role === 'loop' || role === 'range' ? { key, hold: 'skill', loop: true } : { key });
+    }
+  }
   return plan;
 }
 
@@ -1616,6 +1625,22 @@ export const ATTACK_ROW_WHEN_START = Object.freeze({
   skchr_ulpia_1: true,
 });
 
+/**
+ * Official effects whose index rows the generic planner cannot place (a buff template's `targets` loop, a range-line
+ * path emitter) but which the client visibly plays on the owner: added to the plan by role. Keys are lower-cased and
+ * checked against index.json before use. `loop` / `range` entries are held for the skill; `start` ones one-shot.
+ *
+ * 予愿安洁莉娜 S3: the blue attack-range field and the weapon glow are `ActiveBuffAbility._buffs` loops on her, and the
+ * mode's two start casts are not attack rows (the skill's own MoveLikeRespawnByProjectileBehaviour has no attack row).
+ */
+export const SKILL_PLAN_EXTRA = Object.freeze({
+  skchr_aglna2_3: Object.freeze({
+    start: Object.freeze(['aglna2_skill_03_start_01', 'aglna2_skill_03_start_02']),
+    loop: Object.freeze(['aglna2_skill_03_buff_weapon_01']),
+    range: Object.freeze(['aglna2_skill_03_range_01']),
+  }),
+});
+
 export const FX_BINDINGS = Object.freeze({
   // Existing kit event supplies the elimination position (no invented projectile collision or ally trigger).
   skchr_yu_3: Object.freeze({ firewallBlock: binding({ owner: 'id', at: 'point', oneshot: true, keys: ['yu_skill3_annex_01'] }) }),
@@ -1832,7 +1857,12 @@ export const FX_COVER = Object.freeze({
   //    already draws — each entry names the official key its kind matched. Only kinds whose official keys name the
   //    same visual (range / hit / fly / tornado …) are covered; a cue whose official keys name something else (a buff
   //    loop, a weapon glow) stays, because covering it would leave the moment without any shape.
+  skchr_aglna2_1: Object.freeze(['takeoff']),  // S1_TakeOff: aglna2_birth_type_02_01
   skchr_aglna2_2: Object.freeze(['takeoff']),  // aglna2_skill_02_fly_end_01, aglna2_skill_02_fly_end_02
+  skchr_ctrail_1: Object.freeze(['takeoff']),  // S1_TakeOff: ctrail_takeoff_f
+  skchr_ctrail_2: Object.freeze(['takeoff']),  // S2_TakeOff: ctrail_takeoff_f
+  skchr_tippi_1: Object.freeze(['takeoff']),   // S1_TakeOff: tippi_takeoff_f
+  skchr_tippi_2: Object.freeze(['takeoff']),   // S2_TakeOff: tippi_takeoff_f
   skchr_ascln_1: Object.freeze(['aoe']),  // ascln_skill_01_hit_01, ascln_skill_01_hit_02
   skchr_ascln_2: Object.freeze(['aoe']),  // ascln_skill_02_range_01
   skchr_blaze2_3: Object.freeze(['aoe']),  // blaze2_skill_03_range

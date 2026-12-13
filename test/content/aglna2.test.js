@@ -31,6 +31,7 @@ test('S3 flies to an unblocked flyer in her original 3-9, blocks it, leaves the 
   const tr = h.eventsOf('fx').find((x) => x[1] === 'travel');
   assert.ok(tr, 'a display-only travel event carries the body to the flyer tile');
   assert.deepEqual([tr[4].tx, tr[4].ty], [8, 10]);
+  assert.equal(tr[4].kind, 'move');
   assert.ok(tr[4].t > 0, 'over the 2 tiles/s flight');
   const marker = h.b.allyUnits.find((a) => a.defId === MARKER);
   assert.ok(marker && marker.tileR === 10 && marker.tileC === 4, '一会儿见！ stays on her deployment tile');
@@ -39,6 +40,7 @@ test('S3 flies to an unblocked flyer in her original 3-9, blocks it, leaves the 
   assert.ok(h.runUntil(() => u.tileR === 10 && u.tileC === 4, 3), 'moves back home at the end');
   const back = h.eventsOf('fx').filter((x) => x[1] === 'travel').at(-1);
   assert.deepEqual([back[4].tx, back[4].ty], [4, 10], 'the return is a display travel to the deployment tile');
+  assert.equal(back[4].kind, 'return');
   assert.ok(back[4].t > 0);
   assert.ok(!u.hasBuff('aglna2:s3'), 'the display buff ends with the skill');
   assert.equal(marker.alive, false, 'the marker leaves (retreated from the field)');
@@ -108,9 +110,11 @@ test('S2’s 2.5 s chant has 0 block and does not sweep; the glide starts after 
   assert.equal(u.blocking.length, 0, '0 block during the chant');
   assert.equal(air.blockedBy, null, 'the flyer is not held yet');
   assert.ok(!air.s.flags.groundbind && !ground.s.flags.levitate, 'no sweep during the chant');
+  assert.equal(h.eventsOf('fx').filter((e) => e[1] === 'takeoff').length, 0, 'no takeoff before the chant ends');
   h.run(1.5);
   assert.equal(u.findBuff('aglna2:chant'), null, 'the chant ended');
   assert.equal(flagsOf(u) & UF.CHANT, 0, 'the grey bar ends with the chant');
+  assert.ok(h.runUntil(() => h.eventsOf('fx').some((e) => e[1] === 'takeoff'), 1), 'the takeoff fx fires after the chant');
   assert.ok(h.runUntil(() => !!air.s.flags.groundbind, 1), 'the glide grounds the flyer');
   assert.ok(h.runUntil(() => !!ground.s.flags.levitate, 1), 'and levitates the ground enemy');
   const g = h.eventsOf('fx').find((e) => e[1] === 'glide');

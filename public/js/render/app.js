@@ -2045,8 +2045,14 @@ export async function createFieldView(host, options = {}) {
         if (e[1] === 'travel') {
           const d = e[4] && typeof e[4] === 'object' ? e[4] : null;
           const v = d && d.id != null ? views.get(d.id) : null;
-          if (v && v.travelTo) v.travelTo(Number(d.tx), Number(d.ty), Number(d.t), now);
+          if (v && v.travelTo) v.travelTo(Number(d.tx), Number(d.ty), Number(d.t), now, d.kind === 'return' ? 'return' : 'move');
           break;
+        }
+        // a takeoff transition's official clip (予愿 S2: Skill_2_Takeoff_Begin/Loop)
+        if (e[1] === 'takeoff') {
+          const d = e[4] && typeof e[4] === 'object' ? e[4] : null;
+          const v = d && d.id != null ? views.get(d.id) : null;
+          if (v && v.takeoff) v.takeoff();
         }
         // an enemy's mode change — the `form` of a sim setForm fx (shared/protocol.js fxForm: 掠海漂移体 → 爬行模式, user
         // playtest #5 item 1; 转译基底's forms, a 逐火 ember and its revival, the leaders' 重生, 守墓石像 — user report after

@@ -516,8 +516,11 @@ describe('a pre-cast chant drives a grey skill bar, then the normal skill bar', 
 describe('S3 model travel to the target tile', () => {
   test('old snapshots are ignored during the flight; the arrival snapshot clears it', () => {
     const v = view({ defId: 'char_1015_aglna2', skillIndex: 2 });
+    const calls = [];
+    v.actor = { setTravel: (on, kind) => calls.push([on, kind]), setSkill() {}, setBase() {} };
     const sample = (x, y) => ({ x, y, hp: 100, maxHp: 1000, sp: 0, spMax: 0, flags: UF.SKILL, anim: 1, vx: 0 });
-    v.travelTo(9, 12, 0.5, 0);
+    v.travelTo(9, 12, 0.5, 0, 'return');
+    assert.deepEqual(calls[0], [true, 'return'], 'the official return clip is requested');
     let t = 0;
     for (let i = 0; i < 60; i++) { v.sync(sample(5, 12), t); v.update(1 / 60, cam(), t); t += 1 / 60; }
     assert.ok(Math.abs(v.x - 9) < 1e-6 && v.y === 12, 'the drawn body reached the target');
@@ -525,7 +528,22 @@ describe('S3 model travel to the target tile', () => {
     assert.ok(Math.abs(v.screen.x - cam().project(9, 12, 0).x) < 1e-6, 'the screen position is the target');
     v.sync(sample(9, 12), t);
     assert.equal(v.travel, null, 'the arrival sample clears the travel');
+    assert.equal(calls.at(-1)?.[0], false, 'and the travel clip is released');
     assert.equal(v.x, 9);
+  });
+});
+
+describe('S2 official takeoff transition', () => {
+  test('the view asks the actor for Skill_2_Takeoff_Begin / Loop, only for 予愿 S2', () => {
+    const v = view({ defId: 'char_1015_aglna2', spine: 'char_1015_aglna2', skillIndex: 1 });
+    const calls = [];
+    v.actor = { setTakeoff: (c) => calls.push(c), setSkill() {}, setBase() {} };
+    v.takeoff();
+    assert.deepEqual(calls[0], { begin: 'Skill_2_Takeoff_Begin', loop: 'Skill_2_Takeoff_Loop' });
+    const other = view({ defId: 'char_1015_aglna2', spine: 'char_1015_aglna2', skillIndex: 2 });
+    other.actor = { setTakeoff: (c) => calls.push(c), setSkill() {}, setBase() {} };
+    other.takeoff();
+    assert.equal(calls.length, 1, 'S3 has no 起飞 transition here');
   });
 });
 

@@ -78,3 +78,16 @@ test('mark statuses drive the auras index.json carries on an ability target', { 
   assert.ok(plan.unmapped.some((e) => e.key === 'tocka_skill_02_buff_02' && e.reason === 'bound'), 'carried by the mark status');
   assert.deepEqual(STATUS_CARRIED.skchr_tocka_2, ['tocka_skill_02_buff_02']);
 });
+
+test('予愿 S3 officially plays its start, weapon loop and range field (SKILL_PLAN_EXTRA)', { skip }, () => {
+  const idx = JSON.parse(fs.readFileSync(IDX, 'utf8'));
+  const plan = skillPlan(idx, 'char_1015_aglna2', 'skchr_aglna2_3');
+  assert.deepEqual(plan.start.map((e) => e.key), ['aglna2_skill_03_start_01', 'aglna2_skill_03_start_02']);
+  assert.deepEqual(plan.loop.map((e) => e.key), ['aglna2_skill_03_buff_weapon_01']);
+  assert.deepEqual(plan.range.map((e) => e.key), ['aglna2_skill_03_range_01']);
+  for (const e of [...plan.start, ...plan.loop, ...plan.range]) {
+    const entry = idx.prefabs?.[e.key];
+    assert.ok(entry?.file, e.key);
+    assert.ok(fs.existsSync(path.join(ROOT, 'public', 'assets', 'local', 'fx', entry.file)), e.key);
+  }
+});

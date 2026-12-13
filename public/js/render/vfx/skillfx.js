@@ -377,11 +377,40 @@ export class SkillFx {
 
   // ---- the skill events -------------------------------------------------------------------------------------------
 
+  /**
+   * The official transition mode of a skill: `S<n>_TakeOff` on its start, `S<n>_Landing` on its end (index.json modes,
+   * e.g. 云迹 / 蒂比 `ctrail_takeoff_f` / `ctrail_land_f`, 予愿 S1's `aglna2_birth_type_02_01`). These modes are not
+   * attack modes, so the generic plan never places their `cast` rows. Returns true when one was drawn.
+   */
+  _transition(v, on) {
+    if (!v || !v.info || v.info.kind !== 'op' || !Number.isInteger(v.info.skillIndex)) return false;
+    const U = this.of(v);
+    if (!U) return false;
+    const modes = this.w.idx?.units?.[U.key]?.modes || [];
+    const mode = modes.find((m) => m.name === `S${v.info.skillIndex + 1}_${on ? 'TakeOff' : 'Landing'}`);
+    if (!mode) return false;
+    const rows = [];
+    if (on && mode.overrideStartEffect) rows.push(mode.overrideStartEffect);
+    for (const r of mode.attack?.cast || []) for (const k of r.effects || []) rows.push(k);
+    let drew = false;
+    for (const raw of rows) {
+      const key = lc(raw);
+      if (!key) continue;
+      const def = this.w.ofx.lib.def(key);
+      const e = { key, ...(def && (def.isLoop || def.loops) ? { hold: 'cast' } : {}) };
+      const h = this._play(e, v);
+      if (h) { drew = true; this._keep(U, e, h); }
+    }
+    if (drew) U.transitionDrawn = true;
+    return drew;
+  }
+
   /** b.ev ['skill', id, on] (module header). Returns true when the official layer shows this skill. */
   skill(v, on) {
     const U = this.of(v);
     if (!U || !U.plan) return false;
     const live = this.active();
+    const tr = live ? this._transition(v, !!on) : false;
     if (U.plan.kind === 'passive') {
       // a passive: its loops follow the deployment (the sim's 1 / 0 frame its 0.5 s clip) — unless the kit runs it as a
       // timed skill (UF.SKILL seen: `timed`), whose 0 ends it
@@ -389,13 +418,13 @@ export class SkillFx {
       // a passive with nothing official to draw at that 1 (普罗旺斯 S1, 琳琅诗怀雅 S1: no cast rows) shows no procedural
       // burst either, as an active skill's cast does (R10, _noBurst) — the sim's 0.5 s window of a passive without a
       // duration is no cast in the client
-      if (on) { U.passiveDone = false; return live ? (this._passive(U, v, true) || this._noBurst(U)) : false; }
+      if (on) { U.passiveDone = false; return live ? (this._passive(U, v, true) || tr || this._noBurst(U)) : false; }
       if (U.timed) {
         U.passiveDone = true;
         U.passiveOn = false;
         if (live) { this._stopLoops(U); for (const e of uniq(U.plan.end)) this._keep(U, e, this._play(e, v)); }
       }
-      return live && U.passiveDraws;
+      return live && (U.passiveDraws || tr);
     }
     if (on) {
       U.on = true;
@@ -416,7 +445,7 @@ export class SkillFx {
       // an instant skill: what its kit hits in this frame without an attack are its attack's hits (kit hits)
       if (U.plan.kind === 'instant' && perAttack(U.plan).attacks.length) this._open(U, null, true);
       U.loopsOn = true;
-      return drew || U.drawsStart || this._noBurst(U);
+      return drew || tr || U.drawsStart || this._noBurst(U);
     }
     const was = U.on === true;
     U.on = false;
@@ -433,7 +462,7 @@ export class SkillFx {
     if (was) this._endCast(U, v);
     this._stopLoops(U);
     for (const e of uniq(U.plan.end)) this._keep(U, e, this._play(e, v));
-    return U.drawsStart;
+    return U.drawsStart || tr;
   }
 
   // ---- the skill's own casts and the kit's hits (history §32.14.43) ------------------------------------------------
@@ -564,6 +593,7 @@ export class SkillFx {
 
   /** The skill's plan has installed effects (FX_COVER: they stand for the kit fx only when they are drawn). */
   _planDrawn(U) {
+    if (U.transitionDrawn) return true;
     if (U.planOk === undefined) U.planOk = !!U.plan && planKeys(U.plan).some((k) => this.w.ofx.lib.has(k));
     return U.planOk;
   }

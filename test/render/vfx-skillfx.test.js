@@ -24,7 +24,7 @@ const KEYS = ['foo_atk_start', 'foo_atk_hit', 'foo_s2_mode_cast', 'foo_s3_mode_c
   'indigo_attack_charge_01_start', 'indigo_attack_charge_02', 'indigo_attack_charge_03', 'indigo_attack_charge_04', 'indigo_attack_charge_05',
   'indigo_attack_01_trail', 'indigo_attack_01_hit', 'clemnt_skill_03_mark_all_01', 'buff_stun', 'buff_burn', 'g_hit', 'g_heal', 'g_enemy', 'g_die',
   'qux_s1_cast', 'qux_s1_trail', 'qux_mode_cast', 'once_buff', 'once_loop', 'oncep_buff', 'oncep_loop',
-  'repl_cast', 'repl_hit', 'repl_mode_cast', 'forced_cast', 'forced_mode_cast', 'tex_start', 'tex_range'];
+  'repl_cast', 'repl_hit', 'repl_mode_cast', 'forced_cast', 'forced_mode_cast', 'tex_start', 'tex_range', 'foo_takeoff', 'foo_land'];
 
 const melee = (k, ev = 2) => ({ effects: [k], oneshot: 1, startEvent: ev, endEvent: 3, directionType: 0 });
 
@@ -102,6 +102,8 @@ function makeIndex() {
         { name: 'Default', attack: { class: 'MeleeAttack', cast: [melee('foo_atk_start')], hit: [{ effects: ['foo_atk_hit'], directionType: 0 }] } },
         { name: 'S2', attack: { class: 'RangedAttack', projectileKey: 'proj_foo', cast: [melee('foo_s2_mode_cast', 4)] } },
         { name: 'S3', attack: { class: 'MeleeAttack', cast: [melee('foo_s3_mode_cast')] } },
+        { name: 'S1_TakeOff', attack: { class: 'EmptyAnimatedAbility', cast: [melee('foo_takeoff')] } },
+        { name: 'S1_Landing', attack: { class: 'EmptyAnimatedAbility', cast: [melee('foo_land')] } },
       ], ['skchr_foo_1', 'skchr_foo_2', 'skchr_foo_3'], 'char_100_foo'),
       char_200_bar: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } }], ['skchr_bar_1']),
       char_469_indigo: unit([
@@ -211,6 +213,16 @@ describe('skill events', () => {
     assert.equal(live(handles, 'foo_s1_buff').length, 0, 'the loop stops (with its own fade)');
     assert.equal(live(handles, 'foo_s1_range_l').length, 0, 'a looping range is held for the skill');
     assert.ok(spawned.includes('foo_s1_end'));
+  });
+
+  test('the official takeoff / landing transition modes play at the skill edges', async () => {
+    const { w, spawned, view, frame } = await setup();
+    const u = view(1, 'char_100_foo', 5, { skill: 0 });
+    frame();
+    w.skill(u, true);
+    assert.ok(spawned.includes('foo_takeoff'), 'S1_TakeOff mode cast on the skill start');
+    w.skill(u, false);
+    assert.ok(spawned.includes('foo_land'), 'S1_Landing mode cast on the skill end');
   });
 
   test('a view built mid-battle starts the loops from UF.SKILL (no start one-shots) and stops them when the flag clears', async () => {
