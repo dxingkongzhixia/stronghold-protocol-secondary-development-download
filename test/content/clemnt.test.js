@@ -7,6 +7,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
 import { getDefaultSource } from '../../server/sim/simdata.js';
+import { flagsOf } from '../../server/sim/snapshot.js';
+import { UF } from '../../shared/constants.js';
 
 const CLEM = 'chess_char_4231_clemnt_a';
 const ds = getDefaultSource();
@@ -225,6 +227,57 @@ test('风暴潮 S2: the 放逐舱 leaves hidden and teleport-immune enemies behi
   checkInvariants(h.b);
 });
 
+test('风暴潮 S2: the 放逐舱 never takes a 巨型单位, even at weight 0 with the whole load free', () => {
+  const h = makeBattle({
+    units: [{ chessId: CLEM, row: 10, col: 5, skillIndex: IDX(CLEM, 'skchr_clemnt_2'), dir: 'RIGHT', potential: 6 }],
+    defs: { enemies: { enemy_normal: dummy('enemy_normal', { mass: 0 }), enemy_huge: dummy('enemy_huge', { mass: 0 }) } },
+    enemies: [{ key: 'enemy_normal', pos: [10, 6] }, { key: 'enemy_huge', pos: [10, 6] }],
+    autoFinish: false,
+  });
+  h.step();
+  const normal = h.enemy('enemy_normal'), huge = h.enemy('enemy_huge');
+  huge.hitArea = { w: 2.95, h: 2.95, dx: 0, dy: 0 };
+  assert.ok(h.unit(CLEM).skill.activate('test', { free: true }));
+  h.run(0.7);
+  assert.ok(normal.findBuff('banish'), 'the ordinary enemy boards');
+  assert.equal(huge.findBuff('banish'), null, 'the 巨型单位 stays behind');
+  checkInvariants(h.b);
+});
+
+test('风暴潮 S2: the 放逐舱 spends its eight load once across the ride', () => {
+  const h = makeBattle({
+    units: [{ chessId: CLEM, row: 10, col: 5, skillIndex: IDX(CLEM, 'skchr_clemnt_2'), dir: 'RIGHT', potential: 6 }],
+    defs: { enemies: { enemy_five: dummy('enemy_five', { mass: 5 }), enemy_mid: dummy('enemy_mid', { mass: 4 }) } },
+    enemies: [{ key: 'enemy_five', pos: [10, 6] }, { key: 'enemy_mid', pos: [10, 6] }],
+    autoFinish: false,
+  });
+  h.step();
+  assert.ok(h.unit(CLEM).skill.activate('test', { free: true }));
+  h.run(1.0);
+  assert.ok(h.enemy('enemy_five').findBuff('banish'), 'the five boards and leaves three');
+  assert.equal(h.enemy('enemy_mid').findBuff('banish'), null, 'the four cannot fit the remaining three');
+  checkInvariants(h.b);
+});
+
+test('风暴潮 S2: the 放逐舱 moves a rider only once it has passed it', () => {
+  const h = makeBattle({
+    units: [{ chessId: CLEM, row: 10, col: 5, skillIndex: IDX(CLEM, 'skchr_clemnt_2'), dir: 'RIGHT', potential: 6 }],
+    defs: { enemies: { enemy_rider: dummy('enemy_rider', { mass: 3 }) } },
+    enemies: [{ key: 'enemy_rider', pos: [10, 6] }],
+    autoFinish: false,
+  });
+  h.step();
+  const rider = h.enemy('enemy_rider');
+  rider.x = 6.4; // inside the square once the cabin reaches x = 6, still ahead of it
+  assert.ok(h.unit(CLEM).skill.activate('test', { free: true }));
+  h.run(0.6);
+  assert.ok(rider.findBuff('banish'), 'boarded');
+  assert.ok(Math.abs(rider.x - 6.4) < 1e-6, 'ahead of the cabin: not moved');
+  h.run(0.5);
+  assert.ok(rider.x > 6.4, 'behind it now: carried');
+  checkInvariants(h.b);
+});
+
 test('风暴潮 S2: the 放逐舱 captures in a 1.1 × 1.1 square from her own tile', () => {
   const h = makeBattle({
     units: [{ chessId: CLEM, row: 10, col: 5, skillIndex: IDX(CLEM, 'skchr_clemnt_2'), dir: 'RIGHT', potential: 6 }],
@@ -314,6 +367,9 @@ test('engine 放逐: banishGroup teleports under a weight budget, applies 无敌
   assert.equal(moved[0], e);
   assert.equal(Math.round(e.y), 9); assert.equal(Math.round(e.x), 5);
   assert.ok(e.findBuff('banish'), '放逐 (无敌) applied');
+  assert.ok(e.s.flags.exile && e.s.flags.invulnerable && e.s.flags.untargetable, '放逐 = 无法行动 + 无敌 + 不可阻挡');
+  assert.equal(e.canAct, false, '放逐 stops action');
+  assert.equal(flagsOf(e) & UF.STUNNED, 0, 'PRTS 无法行动 has no 晕眩 icon');
   assert.ok(e.findBuff('disarmForce'), '强制缴械 applied');
   // off the field: refused
   assert.deepEqual(h.b.banishGroup([n], 99, 99, { duration: 1 }), []);

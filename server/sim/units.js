@@ -197,7 +197,7 @@ export class Unit {
       shield,
       flags: flags || EMPTY,
     };
-    s.flags.stun = !!(flags.stun || flags.freeze || flags.sleep || flags.levitate);
+    s.flags.stun = !!(flags.stun || flags.freeze || flags.sleep || flags.levitate || flags.exile);
     // the renderer's pacing hint (battle/events.js _emitRateChanges): this unit's own attack interval moved, so a
     // ['rate', id, seconds] tuple has to go out — raised here, where the interval is computed, so a tick without a
     // stat change costs one comparison per unit (the heavy-field performance test does not move)

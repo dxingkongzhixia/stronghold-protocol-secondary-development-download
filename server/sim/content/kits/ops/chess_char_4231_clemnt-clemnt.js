@@ -21,7 +21,7 @@
 
 import { COLS } from '../../../constants.js';
 import { hasHp } from '../../../damage.js';
-import { bodyInKeys, hitRect } from '../../../body.js';
+import { bodyInKeys } from '../../../body.js';
 import { canTargetEnemy } from '../../../targeting.js';
 import { normalizeChess, normalizeSkill } from '../../../simdata.js';
 
@@ -35,10 +35,10 @@ const talentBb = (d, i) => d?.talents?.[i]?.bb ?? {};
 const selectedId = (chess, d) => d?.skill?.id ?? chess?.skill?.skillId ?? null;
 const alive = (u) => !!(u && u.alive && u.deployed);
 const copyGrid = (g) => (Array.isArray(g) && g.length ? g.map((p) => [p[0], p[1]]) : null);
-// Learned from the official Clementia kit: the cabin leaves hidden/self-bound and teleport-immune
-// enemies behind instead of carrying them (dead/removed enemies are filtered by banishGroup).
+// PRTS S2 备注: the cabin leaves hidden, vanished, self-bound, teleport-immune and 巨型单位 (a hit rectangle) enemies
+// behind instead of carrying them (dead/removed enemies are filtered by banishGroup).
 const immunity = (e) => e?.def?.raw?.stats?.otherImmunities ?? [];
-const cannotCarry = (e) => !!e && (e.hidden || e.s?.flags?.selfBound
+const cannotCarry = (e) => !!e && (e.hidden || !!e.hitArea || e.s?.flags?.selfBound
   || e.def?.immune?.has?.('exile') || e.def?.immune?.has?.('teleport')
   || immunity(e).some((s) => /teleport|transmit|exile/i.test(String(s))));
 
@@ -67,11 +67,9 @@ const WHIRL_R = 1.5;         // 漩涡 radius (PRTS)
 const WHIRL_LIFE = 5;        // 漩涡 lifetime s (same shape as S3's projectile_life_time) [ASSUMED]
 const CABIN_STEP = 0.5;      // s per carried tile (2.0 tiles/s) [ASSUMED]
 
-/** The cabin's 1.1 × 1.1 collision square; huge bodies use the engine hit rectangle. */
+/** The cabin's 1.1 × 1.1 collision square (a 巨型单位 never rides, so the enemy's position decides). */
 function touches(e, x, y) {
-  const r = hitRect(e);
-  return r ? r.x1 >= x - CATCH_HALF && r.x0 <= x + CATCH_HALF && r.y1 >= y - CATCH_HALF && r.y0 <= y + CATCH_HALF
-    : Math.abs(e.x - x) <= CATCH_HALF + 1e-9 && Math.abs(e.y - y) <= CATCH_HALF + 1e-9;
+  return Math.abs(e.x - x) <= CATCH_HALF + 1e-9 && Math.abs(e.y - y) <= CATCH_HALF + 1e-9;
 }
 
 export default {
@@ -167,12 +165,39 @@ export default {
         const maxWeight = num(s.bb['attack@max_passenger_mass'], 8);
         const maxCount = num(s.bb['attack@max_passenger_cnt'], 15);
         const banishDur = CABIN_STEP * 1.6;
+        // The cabin keeps its own passenger list: the weight budget is spent once per rider, not once per step, and only
+        // a rider the cabin has passed is moved onto it (PRTS "落后"; the official kit's cabin has the same rules).
+        const load = new Map();
+        let mass = maxWeight;
         const carry = () => {
-          const foes = battle.enemies.filter((e) => e.alive && e.deployed && !e.isFlying
-            && !cannotCarry(e) && touches(e, cc, cr));
-          battle.banishGroup(foes, cr, cc, {
-            maxWeight, maxCount, duration: banishDur, source: unit,
-          });
+          for (const [e, w] of load) {
+            if (e.alive && e.deployed && !e.hidden && !cannotCarry(e)) continue;
+            battle.removeBuff(e, 'banish');
+            mass += w;
+            load.delete(e);
+          }
+          if (load.size < maxCount) {
+            const foes = battle.enemies.filter((e) => e.alive && e.deployed && !e.isFlying
+              && !cannotCarry(e) && !load.has(e) && touches(e, cc, cr));
+            for (const e of foes) {
+              if (load.size >= maxCount) break;
+              const w = Math.max(0, e.weight ?? e.blockWeight ?? 1);
+              if (mass + 1e-9 < w) continue;
+              mass -= w;
+              load.set(e, w);
+              battle._unblock(e);
+              battle.applyStatus(e, 'banish', { duration: banishDur, source: unit });
+            }
+          }
+          for (const e of load.keys()) {
+            if (!e.alive) continue;
+            battle.applyStatus(e, 'banish', { duration: banishDur, source: unit });
+            if ((e.x - cc) * fc + (e.y - cr) * fr >= 0) continue;
+            const fromX = e.x, fromY = e.y;
+            e.x = cc; e.y = cr;
+            if (e.route) e.route.pts = null;
+            battle.fx('teleport', { x: e.x, y: e.y, fromX, fromY, id: e.id, src: unit.id });
+          }
         };
         battle.fx('zone', { x: cc, y: cr, r: CATCH_RADIUS, dur: CABIN_STEP * steps, kind: 'banishCabin' });
         carry();
@@ -188,6 +213,8 @@ export default {
           if (taken >= steps) { h.cancel(); stop(); }
         }, { owner: unit });
         function stop() {
+          for (const e of load.keys()) battle.removeBuff(e, 'banish');
+          load.clear();
           // 漩涡 at the cabin's last tile: slows −attack@move_speed and ticks water_element 侵蚀 + physical_atk_scale × ATK/s
           const slowVal = Math.abs(num(s.bb['attack@move_speed'], -0.7));
           const elAmount = num(s.bb['attack@water_element'], 200);

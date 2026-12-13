@@ -115,7 +115,7 @@ export function flagsOf(u) {
   const f = u.s.flags;
   let bits = 0;
   if (u.side === 'enemy' ? !!u.blockedBy : u.blocking.length > 0) bits |= UF.BLOCKED;
-  if (f.stun && !f.freeze && !f.sleep) bits |= UF.STUNNED;
+  if (f.stun && !f.freeze && !f.sleep && !f.exile) bits |= UF.STUNNED;
   if (f.freeze) bits |= UF.FROZEN;
   // 隐匿 and 迷彩 are separate bits: the client plays a different official loop for each (common_stealth vs
   // common_buff_micai_*), and 迷彩 is not 隐匿 for talents / targeting. An ally keeps 迷彩 while blocking (targeting.js

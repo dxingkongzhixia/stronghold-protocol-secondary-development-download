@@ -7,7 +7,7 @@
 // their own timers, at most maxStacks alive — the oldest is dropped), 'keep' (ignore when already present).
 // Additive mod keys scale with stacks (value × stacks); *Mul keys multiply (value ^ stacks).
 
-import { COLD_ASPD, COLD_FREEZE_DURATION, FREEZE_RES_DOWN, RESIST_DEFAULT, RESIST_PALSY_DECAY } from './constants.js';
+import { COLD_ASPD, FREEZE_RES_DOWN, RESIST_DEFAULT, RESIST_PALSY_DECAY } from './constants.js';
 import { powi } from './detmath.js';
 
 /** 抵抗: "麻痹等状态每5秒流失1层" — tick of the resist buff. */
@@ -46,6 +46,9 @@ export const FLAG_KEYS = Object.freeze([
   // 自缚 (the unit's own immobility: 守墓石像's 转换模式, the 自缚 leaders) beside its `noMove` — 束缚 sets noMove too, and
   // only 自缚 makes a unit "不视为可达目标" for 余 S2's teleport (PRTS 余 S2 备注)
   'selfBound', 'healFree', 'stealthOff',
+  // 放逐 (PRTS 异常效果 ISOLATE, 克莱门莎 S2's cabin): its 无法行动 part — the unit derives `stun` (units.js), while the
+  // renderer draws no 晕眩 icon for it (snapshot.js flagsOf; PRTS gives 无法行动 no icon)
+  'exile',
   // 缚地: a flying unit forced onto the ground — our custom 予愿安洁莉娜 uses the `grounded` flag, the official
   // status (ba.groundbind) the `groundbind` one; `Unit.isFlying` reads both
   'grounded', 'groundbind',
@@ -102,10 +105,10 @@ export const STATUS = Object.freeze({
   // 强制缴械 (ba.disarmedCombat): like 缴械 but not an 异常状态 — no 抵抗 / cleanse, and nothing clears it but its own
   // duration. Only the normal attack is blocked (ai.js); skills may still cast (PRTS: "无法进行普通攻击").
   disarmForce: { flags: { disarmForce: true } },
-  // 放逐 (克莱门莎's 放逐舱): 无敌 while banished (the cabin carries the enemy forward); the carrier is unblockable and held
-  // in place between the teleports. Not a control status: no 抵抗, no immunity; `Battle.banishGroup` teleports the unit to
-  // the cabin and the kit refreshes this short state.
-  banish: { flags: { banish: true, invulnerable: true, unblockable: true, noMove: true } },
+  // 放逐 (PRTS ISOLATE, 克莱门莎's cabin): 无法行动 + 无敌 + 不可阻挡. `exile` stops walking, attacks and skills (units.js
+  // derives `stun`, snapshot.js draws no 晕眩 icon); the carrier is unblockable and held in place between teleports.
+  // Not a control status: no 抵抗, no immunity; `Battle.banishGroup` teleports the unit and the kit refreshes this short state.
+  banish: { flags: { banish: true, exile: true, invulnerable: true, untargetable: true, unblockable: true, noMove: true } },
   // 隐匿 (ba.invisible): 不阻挡时不成为敌方攻击的目标 (an ally: only the enemy it blocks attacks it — targeting.js)
   stealth: { flags: { stealth: true } },
   // 迷彩 (ba.camou): "不阻挡时不成为敌方普通攻击的目标（无法躲避溅射类攻击）" — an ally's camouflage keeps the enemies off
