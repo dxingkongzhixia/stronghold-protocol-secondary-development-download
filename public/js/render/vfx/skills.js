@@ -1642,7 +1642,13 @@ export const SKILL_PLAN_EXTRA = Object.freeze({
     range: Object.freeze(['aglna2_skill_03_range_01', 'aglna2_skill_03_range_line_01']),
     each: Object.freeze({ cast: Object.freeze(['aglna2_skill_03_trail_01']), hit: Object.freeze(['aglna2_skill_03_hit_01']) }),
   }),
+  // 云迹's airborne idle loop: the S1/S2 takeoff modes' own idle effect (ctrail_idle_f), held while the skill runs.
+  skchr_ctrail_1: Object.freeze({ loop: Object.freeze(['ctrail_idle_f']) }),
+  skchr_ctrail_2: Object.freeze({ loop: Object.freeze(['ctrail_idle_f']) }),
 });
+
+/** Official flying-trail effect per skill, played while the model travels (予愿 S3). */
+export const TRAVEL_FX = Object.freeze({ skchr_aglna2_3: 'aglna2_skill_03_fly_trail_01' });
 
 export const FX_BINDINGS = Object.freeze({
   // Existing kit event supplies the elimination position (no invented projectile collision or ally trigger).

@@ -1603,6 +1603,12 @@ export class FxWiring {
     return drew;
   }
 
+  /** A model travel on / off (予愿 S3's official flying trail). */
+  travel(v, on) {
+    if (!v || !this.idx) return false;
+    return this.skills.travel(v, !!on);
+  }
+
   /** b.ev ['cast', id, slot, dur?] (an enemy's skill slot, SkillFx.cast): that skill's window. */
   enemyCast(v, slot, dur = 0) {
     if (!v || !this.idx || !Number.isInteger(slot)) return false;

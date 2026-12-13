@@ -1264,6 +1264,7 @@ export class UnitView {
     this.travel = { x0: this.x, y0: this.y, x1: x, y1: y, t: 0, dur: T, done: false, kind,
       endAt: (Number.isFinite(now) ? now : 0) + T + 1.5 };
     this.actor?.setTravel?.(true, kind);
+    this.ctx.onTravel?.(this, true);
   }
 
   /** Finish a travel now (a deploy / removal): the body sits on the destination, then the next sample takes over. */
@@ -1272,6 +1273,7 @@ export class UnitView {
     this.x = this.travel.x1; this.y = this.travel.y1;
     this.travel = null;
     this.actor?.setTravel?.(false);
+    this.ctx.onTravel?.(this, false);
   }
 
   /**
@@ -1287,6 +1289,7 @@ export class UnitView {
       if ((tr.done && Math.abs(s.x - tr.x1) < 1e-3 && Math.abs(s.y - tr.y1) < 1e-3) || t > tr.endAt) {
         this.travel = null;
         this.actor?.setTravel?.(false);
+        this.ctx.onTravel?.(this, false);
         this.x = s.x; this.y = s.y;
       }
       return;
@@ -2225,7 +2228,7 @@ export class UnitView {
   /** @param {number} dt real seconds @param {any} cam camera @param {number} t real clock */
   update(dt, cam, t) {
     if (this.destroyed) return;
-    if (!this.alive && this.travel) { this.travel = null; this.actor?.setTravel?.(false); }   // a knocked-out traveler falls where it is
+    if (!this.alive && this.travel) { this.travel = null; this.actor?.setTravel?.(false); this.ctx.onTravel?.(this, false); }   // a knocked-out traveler falls where it is
     this._syncMotes(dt);
     if (this._pendingDeployElapsed != null) this._pendingDeployElapsed += dt * (this.ctx.animRate?.() || 1);
     // a displacement's slide (slideTo): held where it stood until the snapshot with the destination is shown, then

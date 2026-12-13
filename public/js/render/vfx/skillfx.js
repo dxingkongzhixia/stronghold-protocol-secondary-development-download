@@ -85,7 +85,7 @@
 // stop after SKILL_CAST_S; at most one trigger effect per frame; a release's projectiles leave together with the shot;
 // the start-flash and loop-cover archetypes; COVER_AFTER_S.
 
-import {
+import { TRAVEL_FX,
   planFor, skillPlan, attackFx as planAttack, slotKey, planKeys, chargeKeys, chargeStep, skillProjectile, targetsOf, buffDuration,
   eventNum, FX_BINDINGS, bindingEffects, bindingKeys, lifeOf, COND_BUFFS, condState, BOUND_BY_SKILL, coverOf,
   ENEMY_FX_BINDINGS, ENEMY_FX_KINDS, OWNER_NEAR, auraTargets, enemyBindingKeys, modeLoopKeys,
@@ -403,6 +403,21 @@ export class SkillFx {
     }
     if (drew) U.transitionDrawn = true;
     return drew;
+  }
+
+  /** The official flying trail while the model travels (予愿 S3: aglna2_skill_03_fly_trail_01). */
+  travel(v, on) {
+    const U = this.of(v);
+    if (!U || !U.plan || !this.active()) return false;
+    const key = TRAVEL_FX[lc(U.skillId)];
+    if (!key || !this.w.ofx.lib.has(key)) return false;
+    if (on) {
+      if (U.travelFx) return true;
+      U.travelFx = this.w.playOn(key, v, { follow: true, loop: true, important: true });
+      return !!U.travelFx;
+    }
+    if (U.travelFx) { U.travelFx.stop(); U.travelFx = null; }
+    return true;
   }
 
   /** b.ev ['skill', id, on] (module header). Returns true when the official layer shows this skill. */
@@ -1408,6 +1423,7 @@ export class SkillFx {
 
   /** Battle reset: forget every unit (the effects themselves are cleared by OfficialFx.clear). */
   clear() {
+    for (const U of this.units.values()) U?.travelFx?.stop?.();
     this.units.clear();
     this.tloops.clear();
     this.marks = [];

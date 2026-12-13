@@ -24,7 +24,7 @@ const KEYS = ['foo_atk_start', 'foo_atk_hit', 'foo_s2_mode_cast', 'foo_s3_mode_c
   'indigo_attack_charge_01_start', 'indigo_attack_charge_02', 'indigo_attack_charge_03', 'indigo_attack_charge_04', 'indigo_attack_charge_05',
   'indigo_attack_01_trail', 'indigo_attack_01_hit', 'clemnt_skill_03_mark_all_01', 'buff_stun', 'buff_burn', 'g_hit', 'g_heal', 'g_enemy', 'g_die',
   'qux_s1_cast', 'qux_s1_trail', 'qux_mode_cast', 'once_buff', 'once_loop', 'oncep_buff', 'oncep_loop',
-  'repl_cast', 'repl_hit', 'repl_mode_cast', 'forced_cast', 'forced_mode_cast', 'tex_start', 'tex_range', 'foo_takeoff', 'foo_land'];
+  'repl_cast', 'repl_hit', 'repl_mode_cast', 'forced_cast', 'forced_mode_cast', 'tex_start', 'tex_range', 'foo_takeoff', 'foo_land', 'aglna2_skill_03_fly_trail_01'];
 
 const melee = (k, ev = 2) => ({ effects: [k], oneshot: 1, startEvent: ev, endEvent: 3, directionType: 0 });
 
@@ -90,6 +90,7 @@ function makeIndex() {
       { role: 'loop', keys: ['once_buff'], from: 'BuffDuringSkill._buffs', node: 'sk', on: 'owner' },
       { role: 'loop', keys: ['once_loop'], from: 'BuffDuringSkill._buffs', node: 'sk', on: 'owner' },
     ] },
+    skchr_aglna2_3: { mode: 2, projectiles: [], uses: [] },
     skchr_once_2: { mode: null, projectiles: [], uses: [
       { role: 'loop', keys: ['oncep_buff'], from: 'PassiveBuffAbility._buffs', node: 'sk', on: 'owner' },
       { role: 'loop', keys: ['oncep_loop'], from: 'PassiveBuffAbility._buffs', node: 'sk', on: 'owner' },
@@ -115,6 +116,7 @@ function makeIndex() {
       char_600_repl: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [melee('repl_mode_cast')], hit: [] } }], ['skchr_repl_1']),
       char_610_forced: unit([{ name: 'Default', attack: { class: 'RangedAttack', cast: [melee('forced_mode_cast')], hit: [] } }], ['skchr_thorns_2']),
       char_620_texas: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } }], ['skchr_texas_2']),
+      char_1015_aglna2: unit([{ name: 'Default', attack: { class: 'RangedAttack', cast: [], hit: [] } }, { name: 'S2', attack: { class: 'RangedAttack', cast: [], hit: [] } }, { name: 'S3', attack: { class: 'RangedAttack', cast: [], hit: [] } }], ['skchr_aglna2_3']),
       char_510_oncep: unit([{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } }], ['skchr_once_2']),
       enemy_1: { kind: 'enemy', modes: [{ name: 'Default', attack: { class: 'MeleeAttack', cast: [], hit: [] } }], skills: {} },
     },
@@ -155,6 +157,7 @@ const RECS = {
   char_600_repl: { charId: 'char_600_repl', skill: { skillId: 'skchr_repl_1', index: 0, skillType: 'MANUAL', durationType: 'NONE', duration: 10, bb: {} } },
   char_610_forced: { charId: 'char_610_forced', skill: { skillId: 'skchr_thorns_2', index: 0, skillType: 'MANUAL', durationType: 'NONE', duration: 10, bb: {} } },
   char_620_texas: { charId: 'char_620_texas', skill: { skillId: 'skchr_texas_2', index: 0, skillType: 'MANUAL', durationType: 'NONE', duration: 0, bb: {} } },
+  char_1015_aglna2: { charId: 'char_1015_aglna2', skill: { skillId: 'skchr_aglna2_3', index: 2, skillType: 'MANUAL', durationType: 'NONE', duration: 10, bb: {} } },
 };
 
 function fakeOfx(index, { active = true } = {}) {
@@ -649,4 +652,14 @@ describe('skills.js helpers of Phase 3b', () => {
     assert.equal(FX_BINDINGS.skchr_clemnt_3.lock.owner, 'src');
     assert.ok(FLASH.has('blast') && !FLASH.has('reticle'));
   });
+});
+
+test('予愿 S3 travel starts and stops the official flying trail', async () => {
+  const { w, spawned, handles, view } = await setup();
+  const u = view(1, 'char_1015_aglna2', 5, { skill: 2 });
+  assert.equal(w.travel(u, true), true);
+  assert.ok(spawned.includes('aglna2_skill_03_fly_trail_01'));
+  assert.equal(handles.find((h) => h.key === 'aglna2_skill_03_fly_trail_01').opts.loop, true);
+  w.travel(u, false);
+  assert.equal(live(handles, 'aglna2_skill_03_fly_trail_01').length, 0, 'the trail stops with the travel');
 });

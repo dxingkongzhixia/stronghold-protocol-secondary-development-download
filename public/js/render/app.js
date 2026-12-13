@@ -560,6 +560,7 @@ export async function createFieldView(host, options = {}) {
   ctx.onBuffFx = (v, key, on) => wiring.status(v, key, on);
   // A talent loop keyed to a snapshot flag (ENEMY_FLAG_FX: 守墓石像's shield, render/units.js sync).
   ctx.onFlagFx = (v, name, on) => wiring.flagFx(v, name, on);
+  ctx.onTravel = (v, on) => wiring.travel(v, on);
   // Read the index only after the existing effects path loads it; role selection never calls ready()/index().
   ctx.skillAttackIndex = () => wiring.index;
   const pluginFx = new PluginFxPlayer({ P, layer: layers.vfxOver, assets, cam: () => cam, enabled: () => settings.officialFx !== 'off',
