@@ -1,30 +1,53 @@
 // server/sim/content/kits/ops/ver-hbound.js — 旅骨 (char_4232_hbound), a version kit keyed by charId
-// (kits/index.js VERSION_KIT_FILES). S1 an alchemy unit for 8 s: ground enemies around it move 30 % slower and take
-// 40 % of ATK as arts a second. S2 for 31 s: 14 % a second, heavy enemies (massLevel ≥ 3) 60 % slower and an extra
-// 120 %; the talent lowers ground enemies' physical/arts hit rate there by 10 % (15 % heavy).
+// (kits/index.js VERSION_KIT_FILES). S1 is an alchemy unit for 9 s: ground enemies within 1.5 tiles move 40 %
+// slower and take 60 % of ATK as arts damage a second. S2 lasts 32 s: within 2.0 tiles every ground enemy takes
+// 17 % of ATK a second; heavy enemies (massLevel >= 3) move 70 % slower and take an extra 150 %. The talent lowers
+// ground enemies' physical/arts hit rate in the cloud by 10 % (15 % for heavy enemies) and, like the cloud itself,
+// keeps working after 旅骨 leaves the field (PRTS: the alchemy unit is the source).
 import { hypot } from '../../../detmath.js';
-import { num, up } from '../shared/tier1.js';
+import { enemiesInGrid, num } from '../shared/tier1.js';
 import { kitSkills } from '../shared/version.js';
 
 const S1 = 'skchr_hbound_1';
 const S2 = 'skchr_hbound_2';
-const RADIUS = 1.5;
 
-function placeCloud(battle, unit, x, y, { dur, scale, heavyScale, slow, heavySlow, hitDown, heavyHitDown, heavyMass }) {
+let cloudSeq = 0;
+
+function placeCloud(battle, unit, x, y, {
+  dur, radius, atk, scale, heavyExtra, slow, heavySlow, hitDown, heavyHitDown, heavyMass,
+}) {
   const until = battle.time + dur;
-  battle.every(1, (b) => {
-    if (!up(unit) || b.time > until + 1e-9) return;
+  const id = ++cloudSeq;
+  const slowKey = `hbound:slow:${id}`;
+  battle.every(1, (b, sc) => {
+    if (b.time > until + 1e-9) { sc.cancel(); return; }
     for (const e of b.enemies) {
-      if (!e.alive || e.side !== 'enemy' || !e.ground) continue;
-      if (hypot(e.x - x, e.y - y) > RADIUS) continue;
+      if (!e.alive || e.side !== 'enemy' || e.isFlying) continue;
+      if (hypot(e.x - x, e.y - y) > radius) continue;
       const heavy = (e.s.massLevel ?? 0) >= heavyMass;
-      const dmgScale = heavy ? heavyScale : scale;
-      if (dmgScale > 0) b.dealDamage(unit, e, { amount: unit.s.atk * dmgScale, type: 'arts', isSkill: true, tags: ['skill', 'alchemy'] });
+      const dmgScale = scale + (heavy ? heavyExtra : 0);
+      if (dmgScale > 0) {
+        b.dealDamage(unit, e, {
+          amount: atk * dmgScale, type: 'arts', isSkill: true, canDodge: false,
+          tags: ['skill', 'alchemy', 'dot'],
+        });
+      }
       const slowV = heavy ? heavySlow : slow;
-      const hitV = heavy ? heavyHitDown : hitDown;
+      if (slowV < 0) {
+        b.addBuff(e, {
+          key: slowKey, duration: 1.2, refresh: 'replace', source: unit, visible: true,
+          mods: { moveMul: Math.max(0.05, 1 + slowV) },
+        });
+      } else {
+        b.removeBuff(e, slowKey);
+      }
+      // The talent's hit-rate cut does not stack across alchemy units: keep the strongest reduction.
+      const cur = e.findBuff('hbound:hit');
+      const prev = cur ? Math.max(0, -(cur.mods?.hitRatePhys ?? 0)) : 0;
+      const best = Math.max(prev, heavy ? heavyHitDown : hitDown);
       b.addBuff(e, {
-        key: `hbound:cloud:${unit.id}`, duration: 1.2, refresh: 'replace', source: unit, visible: true,
-        mods: { ...(slowV < 0 ? { moveMul: Math.max(0.05, 1 + slowV) } : {}), ...(hitV > 0 ? { hitRatePhys: -hitV, hitRateArts: -hitV } : {}) },
+        key: 'hbound:hit', duration: 1.2, refresh: 'replace', source: unit, visible: true,
+        mods: { hitRatePhys: -best, hitRateArts: -best },
       });
     }
   }, { owner: unit });
@@ -32,32 +55,30 @@ function placeCloud(battle, unit, x, y, { dur, scale, heavyScale, slow, heavySlo
 
 function hbound(_bb, chess, def) {
   const t0 = chess?.talents?.[0]?.bb ?? {};
-  const hitDown = num(t0.hitrate, 0.1), heavyHitDown = num(t0.heavy_hitrate, 0.15), heavyMass = num(t0.value, 3);
+  const hitDown = Math.abs(num(t0.hitrate, 0.1));
+  const heavyHitDown = Math.abs(num(t0.heavy_hitrate, 0.15));
+  const heavyMass = num(t0.value, 3);
   const b1 = chess?.skills?.find((s) => s.skillId === S1)?.bb ?? {};
-  const cast = (battle, unit, sbb) => {
-    const target = battle.enemies.filter((e) => e.alive && e.side === 'enemy').sort((a, b) => b.hp - a.hp)[0];
+  const pickTarget = (battle, unit) => enemiesInGrid(battle, unit, null, { n: 1, groundOnly: true })[0]
+    ?? enemiesInGrid(battle, unit, null, { n: 1 })[0];
+  const cast = (battle, unit, sbb, s2) => {
+    const target = pickTarget(battle, unit);
     if (!target) return;
     placeCloud(battle, unit, target.x, target.y, {
-      dur: num(sbb.projectile_delay_time, 8),
-      scale: num(sbb.atk_scale, 0.4), heavyScale: num(sbb.heavy_atk_scale, 0),
-      slow: num(sbb.move_speed, -0.3), heavySlow: num(sbb.move_speed, -0.3),
+      dur: num(sbb.projectile_delay_time, s2 ? 32 : 9),
+      radius: num(sbb.projectile_range, s2 ? 2 : 1.5),
+      atk: unit.s.atk,
+      scale: num(sbb.atk_scale, s2 ? 0.17 : 0.6),
+      heavyExtra: s2 ? num(sbb.heavy_atk_scale, 1.5) : 0,
+      slow: s2 ? 0 : num(sbb.move_speed, -0.4),
+      heavySlow: s2 ? num(sbb.move_speed, -0.7) : num(sbb.move_speed, -0.4),
       hitDown, heavyHitDown, heavyMass,
     });
     battle.fx('alchemy', { x: target.x, y: target.y, id: unit.id });
   };
   const { skills, skill } = kitSkills(chess, def, (id, rec, sbb) => {
-    if (id === S2) return { kind: 'instant', onStart: ({ battle, unit }) => {
-      const target = battle.enemies.filter((e) => e.alive && e.side === 'enemy').sort((a, b) => b.hp - a.hp)[0];
-      if (!target) return;
-      placeCloud(battle, unit, target.x, target.y, {
-        dur: num(sbb.projectile_delay_time, 31),
-        scale: num(sbb.atk_scale, 0.14), heavyScale: num(sbb.heavy_atk_scale, 1.2),
-        slow: num(sbb.move_speed, -0.6), heavySlow: num(sbb.move_speed, -0.6),
-        hitDown, heavyHitDown, heavyMass,
-      });
-      battle.fx('alchemy', { x: target.x, y: target.y, id: unit.id });
-    } };
-    return { kind: 'instant', onStart: ({ battle, unit }) => cast(battle, unit, b1) };
+    if (id === S2) return { kind: 'instant', onStart: ({ battle, unit }) => cast(battle, unit, sbb, true) };
+    return { kind: 'instant', onStart: ({ battle, unit }) => cast(battle, unit, b1, false) };
   });
   return { skills, skill };
 }
