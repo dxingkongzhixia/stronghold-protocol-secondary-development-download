@@ -1813,6 +1813,34 @@ export const FX_BINDINGS = Object.freeze({
   skchr_chen3_3: Object.freeze({
     chen3Wave: binding({ owner: 'id', keys: ['chen3_skill_03_trail_01'], at: 'point', track: true, during: true }),
   }),
+  // Periodic skill ticks the client draws as an effect on each target (the official `Ticks` rows the plan has no event
+  // for). 斩业星熊 S2's shield pulse, 斥罪 S2's atonement, 缇缇 S3's wake burst, 流明 S1's rain, 乌啾 S2's regen,
+  // 死芒 S2's links and 旅骨 S1/S2's alchemy ticks: the kit already sends one fx per pulse/target, so a one-shot
+  // binding there plays the official hit instead of the procedural shape.
+  skchr_hsgma2_2: Object.freeze({
+    strike: binding({ owner: 'id', keys: ['hsgma2_skill_02_hit_04'], at: 'point', oneshot: true, during: true }),
+  }),
+  skchr_judge_2: Object.freeze({
+    aoe: binding({ owner: 'id', keys: ['judge_skill_02_hit_01', 'judge_skill_02_weapon_hit_01'], at: 'point', oneshot: true, during: true }),
+  }),
+  skchr_titi_3: Object.freeze({
+    wake: binding({ owner: 'id', keys: ['titi_skill_03_hit_02'], at: 'point', oneshot: true, during: true }),
+  }),
+  skchr_lumen_1: Object.freeze({
+    heal: binding({ owner: 'id', keys: ['lumen_skill_01_hit'], at: 'point', oneshot: true }),
+  }),
+  skchr_turdus_2: Object.freeze({
+    heal: binding({ owner: 'id', keys: ['turdus_skill_02_hit_01'], at: 'point', oneshot: true, during: true }),
+  }),
+  skchr_necras_2: Object.freeze({
+    strike: binding({ owner: 'id', keys: ['necras_skill_02_hit_01'], at: 'point', oneshot: true, during: true }),
+  }),
+  skchr_hbound_1: Object.freeze({
+    strike: binding({ owner: 'id', keys: ['hbound_skill1_hit_01'], at: 'point', oneshot: true }),
+  }),
+  skchr_hbound_2: Object.freeze({
+    strike: binding({ owner: 'id', keys: ['hbound_skill2_hit_01'], at: 'point', oneshot: true }),
+  }),
   // 结城理: the talent cue shared by the three skills (see MAKOTO_TALENT_FX above)
   skchr_makoto_1: MAKOTO_TALENT_FX,
   skchr_makoto_2: MAKOTO_TALENT_FX,

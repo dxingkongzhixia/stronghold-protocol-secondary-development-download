@@ -91,6 +91,9 @@ test('旅骨 S1: the alchemy cloud hits and slows an ordinary ground enemy', () 
   const totals = cloudDamage(h, [e]);
 
   approx(totals.get(e), atk * scale, 'S1 damage is atk_scale × ATK', 1e-6);
+  const hits = h.eventsOf('fx').filter((ev) => ev[1] === 'strike' && ev[4]?.skill === 'hbound:s1');
+  assert.ok(hits.length > 0, 'each cloud tick asks the client for its official hit effect');
+  assert.equal(hits[0][4].id, u.id, 'the hit effect belongs to 旅骨');
   assert.ok(slowBuff(e), 'S1 slows the enemy inside its 1.5 radius');
   approx(slowBuff(e).mods.moveMul, Math.max(0.05, 1 + slow), 'S1 move multiplier');
   assert.ok(e.findBuff('hbound:hit'), 'S1 also carries the talent hit-rate debuff');

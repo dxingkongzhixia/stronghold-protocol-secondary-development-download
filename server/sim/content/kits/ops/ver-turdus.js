@@ -43,7 +43,12 @@ function turdus(_bb, chess, def) {
         if (!t?.alive) return;
         battle.addBuff(t, {
           key: `turdus:regen:${unit.id}`, duration: buffDur, interval: 1, refresh: 'replace', source: unit, visible: true,
-          onTick({ battle: b, unit: u }) { if (u.alive) b.heal(unit, u, unit.s.atk * regenScale); },
+          onTick({ battle: b, unit: u }) {
+            if (!u.alive) return;
+            if (b.heal(unit, u, unit.s.atk * regenScale) > 0) {
+              b.fx('heal', { x: u.x, y: u.y, id: unit.id, skill: 'turdus:regen' });
+            }
+          },
         });
         battle.applyStatus(t, 'camou', { duration: buffDur, source: unit });
       }, { owner: unit });

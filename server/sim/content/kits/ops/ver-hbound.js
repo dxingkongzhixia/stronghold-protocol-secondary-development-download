@@ -14,7 +14,7 @@ const S2 = 'skchr_hbound_2';
 let cloudSeq = 0;
 
 function placeCloud(battle, unit, x, y, {
-  dur, radius, atk, scale, heavyExtra, slow, heavySlow, hitDown, heavyHitDown, heavyMass,
+  dur, radius, atk, scale, heavyExtra, slow, heavySlow, hitDown, heavyHitDown, heavyMass, fxSkill,
 }) {
   const until = battle.time + dur;
   const id = ++cloudSeq;
@@ -27,6 +27,7 @@ function placeCloud(battle, unit, x, y, {
       const heavy = (e.s.massLevel ?? 0) >= heavyMass;
       const dmgScale = scale + (heavy ? heavyExtra : 0);
       if (dmgScale > 0) {
+        b.fx('strike', { x: e.x, y: e.y, id: unit.id, skill: fxSkill });
         b.dealDamage(unit, e, {
           amount: atk * dmgScale, type: 'arts', isSkill: true, canDodge: false,
           tags: ['skill', 'alchemy', 'dot'],
@@ -73,6 +74,7 @@ function hbound(_bb, chess, def) {
       slow: s2 ? 0 : num(sbb.move_speed, -0.4),
       heavySlow: s2 ? num(sbb.move_speed, -0.7) : num(sbb.move_speed, -0.4),
       hitDown, heavyHitDown, heavyMass,
+      fxSkill: s2 ? 'hbound:s2' : 'hbound:s1',
     });
     battle.fx('alchemy', { x: target.x, y: target.y, id: unit.id });
   };
