@@ -526,7 +526,7 @@ function kitLfkght(ab) {
   const sk = ab.sk.AtkDesWeaken;
   return [
     reborn({ dur: tv(ab, 'reborn.duration', 5) }),
-    timed(sk, (b) => {
+    timed(sk, (b, e) => {
       let best = null;
       for (const u of b.allies()) {
         if (!u.alive || u.findBuff('reg:weaken')) continue;
@@ -535,6 +535,7 @@ function kitLfkght(ab) {
           || (u.s.atk === best.s.atk && (u.s.taunt || 0) === (best.s.taunt || 0) && u.id < best.id)) best = u;
       }
       if (!best) return;
+      b.fx('strike', { x: best.x, y: best.y, id: e.id, skill: 'lfkght:weak' });
       b.addBuff(best, { key: 'reg:weaken', duration: bb(sk, 'duration', 25), mods: { atkPct: bb(sk, 'atk', -0.5) } });
     }, { sil: true }),
   ];

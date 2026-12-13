@@ -42,6 +42,29 @@ test('后兽 form2: the timer switch plays the official switch clip, not the pro
   assert.ok(ENEMY_FX_KINDS.phase.includes('enemy_2123_dyjsww'), 'phase is a bound enemy kind');
 });
 
+test('锋盔骑士团学徒: AtkDesWeaken plays enemy_lfkght_skill_01_hit', () => {
+  for (const id of ['enemy_1104_lfkght', 'enemy_1104_lfkght_3']) {
+    const bind = ENEMY_FX_BINDINGS[id]?.strike;
+    assert.ok(bind, `${id}: strike binding`);
+    assert.equal(bind.owner, 'id');
+    assert.deepEqual(bind.keys, ['enemy_lfkght_skill_01_hit']);
+    assert.ok(INDEX.prefabs.enemy_lfkght_skill_01_hit, 'the prefab is extracted');
+    assert.ok(ENEMY_FX_KINDS.strike.includes(id), `${id}: strike is a bound enemy kind`);
+  }
+});
+
+test('假想敌：械: 洪流攻势 plays enemy_acfnc_skill_01_locked_01 on the operator it picks', () => {
+  for (const id of ['enemy_9029_acfnc', 'enemy_9029_acfnc_2']) {
+    const bind = ENEMY_FX_BINDINGS[id]?.lock;
+    assert.ok(bind, `${id}: lock binding`);
+    assert.equal(bind.owner, 'id');
+    assert.deepEqual(bind.keys, ['enemy_acfnc_skill_01_locked_01']);
+    assert.equal(bind.holdS, 2);
+    assert.ok(INDEX.prefabs.enemy_acfnc_skill_01_locked_01, 'the prefab is extracted');
+    assert.ok(ENEMY_FX_KINDS.lock.includes(id), `${id}: lock is a bound enemy kind`);
+  }
+});
+
 test('风丸 S2: the summoned <替身> plays kazema_skill_02_start at its tile', () => {
   const bind = FX_BINDINGS.skchr_kazema_2?.summon;
   assert.ok(bind, 'skchr_kazema_2 summon binding');

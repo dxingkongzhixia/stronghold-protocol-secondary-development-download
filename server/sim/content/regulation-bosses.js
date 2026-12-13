@@ -370,6 +370,8 @@ function kitMech(ab) {
       if (!sides.length) return;
       // "在每个所选单位上、右、下、左侧的四个地块上分别召唤1个量变之械（对应地块不可通行时取消该地块的召唤）"
       for (const ally of sides) {
+        // the official castTarget lock (enemy_acfnc_skill_01_locked_01) on the operator 洪流攻势 picked
+        b.fx('lock', { x: ally.x, y: ally.y, id: e.id, skill: 'acfnc:squad' });
         for (let i = 0; i < squadTiles; i++) {
           const [dr, dc] = SQUAD_DIRS[i];
           const r = ally.tileR + dr, c = ally.tileC + dc;

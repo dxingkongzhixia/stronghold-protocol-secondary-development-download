@@ -2126,6 +2126,15 @@ const NEST_AURA = Object.freeze({
   pulse: ebind({ owner: 'id', talent: 'AOE' }),
 });
 export const ENEMY_FX_BINDINGS = Object.freeze({
+  // 学徒 / 泰特斯·白杨 (content/enemies/regulation-extra.js kitLfkght: the 'strike' of kind 'lfkght:weak' on the
+  // operator its AtkDesWeaken picks): the skill's hit effect is enemy_lfkght_skill_01_hit, once per debuff
+  enemy_1104_lfkght: Object.freeze({ strike: ebind({ owner: 'id', keys: ['enemy_lfkght_skill_01_hit'], once: true }) }),
+  enemy_1104_lfkght_3: Object.freeze({ strike: ebind({ owner: 'id', keys: ['enemy_lfkght_skill_01_hit'], once: true }) }),
+  // 假想敌：械 (regulation-bosses.js kitMech, 洪流攻势): the skill locks onto each highest-block operator and summons
+  // around them; the official castTarget loop is enemy_acfnc_skill_01_locked_01. The kit sends one `lock` cue on the
+  // chosen operator, held for the short cast.
+  enemy_9029_acfnc: Object.freeze({ lock: ebind({ owner: 'id', keys: ['enemy_acfnc_skill_01_locked_01'], holdS: 2 }) }),
+  enemy_9029_acfnc_2: Object.freeze({ lock: ebind({ owner: 'id', keys: ['enemy_acfnc_skill_01_locked_01'], holdS: 2 }) }),
   // 萨卡兹枯朽战士 / 组长 (content/enemies/archetypes.js kitPolluted: the 'zone' of kind 'pollution' where it fell — r =
   // PollutedDie.projectile_range, dur = PollutedDie.projectile_life_time —, after its 'die')
   enemy_1267_nhpbr: POLLUTED_DIE,

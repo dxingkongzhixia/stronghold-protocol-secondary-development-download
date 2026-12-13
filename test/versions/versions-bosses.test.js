@@ -179,6 +179,8 @@ test('假想敌：械 洪流攻势 summons 量变之械 on the four tiles around
   const around = (a) => gears.filter((g) => Math.abs(g.spawnY - a.tileR) + Math.abs(g.spawnX - a.tileC) === 1);
   assert.ok(h.allies().some((a) => around(a).length >= 3),
     `four tiles around a high-block operator (${JSON.stringify(h.allies().map((a) => [a.y, a.x, around(a).length]))} / ${JSON.stringify(gears.map((g) => [g.spawnY, g.spawnX]))})`);
+  const locks = h.eventsOf('fx').filter((c) => c[1] === 'lock' && c[4]?.skill === 'acfnc:squad');
+  assert.ok(locks.length >= 1, 'the chosen operator gets the official lock effect');
 });
 
 test('假想敌：铳 dies → every other 铳 / 碎铳之簧 is killed (PRTS 天赋)', () => {

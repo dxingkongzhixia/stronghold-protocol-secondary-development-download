@@ -38,6 +38,7 @@ function kitLfkght(ab) {
         }
         if (!t) return;
         a.left = cd;
+        b.fx('strike', { x: t.x, y: t.y, id: e.id, skill: 'lfkght:weak' });
         b.addBuff(t, { key: 'ab:lfkght_weak', duration: buffDur, visible: true, source: e, mods: { atkPct: atk } });
       },
     },

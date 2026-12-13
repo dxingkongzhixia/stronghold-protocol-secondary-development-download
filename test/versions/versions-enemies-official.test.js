@@ -47,6 +47,21 @@ test('锋盔骑士团学徒: reborn after five seconds', () => {
   assert.ok(e.hp > 0, 'revived with HP');
 });
 
+test('锋盔骑士团学徒: AtkDesWeaken plays its official hit on the operator it picks', () => {
+  const h = field();
+  h.step(1);
+  const e = h.b.spawnEnemy('enemy_1104_lfkght', { pos: [6, 8] });
+  e.s.moveSpeed = 0; // stand still so its 25 s first cast happens before it reaches the exit
+  h.run(30);
+  const weak = h.allies().filter((u) => u.findBuff('ab:lfkght_weak'));
+  assert.equal(weak.length, 1, 'one operator carries 攻击力弱化');
+  const hits = h.eventsOf('fx').filter((c) => c[1] === 'strike' && c[4]?.skill === 'lfkght:weak');
+  assert.ok(hits.length >= 1, 'the skill plays its official hit');
+  assert.equal(hits[0][4].id, e.id, 'the hit belongs to the caster');
+  assert.ok(Math.abs(hits[0][2] - weak[0].x) < 0.01 && Math.abs(hits[0][3] - weak[0].y) < 0.01,
+    'the hit is on the chosen operator');
+});
+
 test('冰原卫法: death explosion damages and chills the ally next to it', () => {
   const h = field();
   h.step(1);
