@@ -2172,6 +2172,9 @@ const NEST_AURA = Object.freeze({
 export const ENEMY_FX_BINDINGS = Object.freeze({
   // 学徒 / 泰特斯·白杨 (content/enemies/regulation-extra.js kitLfkght: the 'strike' of kind 'lfkght:weak' on the
   // operator its AtkDesWeaken picks): the skill's hit effect is enemy_lfkght_skill_01_hit, once per debuff
+  enemy_10003_trwlpl_2: Object.freeze({
+    vomit: ebind({ owner: 'id', keys: ['enemy_trwlpl_end-vomit_01', 'enemy_trcerb_common_die_01'], once: true }),
+  }),
   enemy_1104_lfkght: Object.freeze({ strike: ebind({ owner: 'id', keys: ['enemy_lfkght_skill_01_hit'], once: true }) }),
   enemy_1104_lfkght_3: Object.freeze({ strike: ebind({ owner: 'id', keys: ['enemy_lfkght_skill_01_hit'], once: true }) }),
   // 假想敌：械 (regulation-bosses.js kitMech, 洪流攻势): the skill locks onto each highest-block operator and summons

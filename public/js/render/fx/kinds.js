@@ -90,6 +90,9 @@ export const FX_KINDS = Object.freeze({
   // 维什戴尔 S3's bleed after the skill (chess_char_4_23-gvial2.js): the official gvial2_skill_3_bleed loops on her
   // through FX_BINDINGS skchr_gvial2_3; this plain red field is the fallback when that prefab is missing / FX are off
   bleed: { a: 'zone', c: 0xd94b6a, dur: 20 },
+  // 吞噬者 S2's death while digesting (enemy_10003_trwlpl_2, `vomit`): the official two prefabs play through
+  // ENEMY_FX_BINDINGS; this mark is the art-less fallback when they are not installed.
+  vomit: { a: 'mark', c: 0xb6d98a },
   shield: { a: 'shield', c: 0xdfe8ff }, catShield: { a: 'shield', c: 0xffe0a8 }, saltWard: { a: 'shield', c: 0xbfeeff }, shell: { a: 'shield', c: 0xc8b890 },
   vest: { a: 'shield', c: 0xdfe8ff }, sleepGuard: { a: 'shield', c: 0xa8b6ff }, truesilver: { a: 'shield', c: 0xfff3b8 }, shieldBreak: { a: 'shatter', c: 0xdfe8ff },
   // arrivals / departures

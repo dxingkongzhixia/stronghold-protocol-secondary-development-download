@@ -304,9 +304,13 @@ test('暴走食人花: it swallows one ally and spits it out when killed during 
   const ally = h.allies().find((u) => u.tileR === 10 && u.tileC === 6);
   assert.ok(h.runUntil(() => !ally.alive, 20), 'swallowed');
   assert.ok(e.findBuff('ab:trwlpl_eat'), 'digesting (self-bound)');
+  const fxBefore = h.eventsOf('fx').length;
   h.b.kill(e, null);
   h.step(0.2);
   assert.equal(ally.alive, true, 'spat out, no redeploy time');
+  const vomit = h.eventsOf('fx').slice(fxBefore)
+    .filter((c) => c[1] === 'vomit' && c[4]?.skill === 'trwlpl:eat' && c[4]?.id === e.id);
+  assert.equal(vomit.length, 1, 'the official death vomit plays once');
 });
 
 test('谢拉格 6 人: battle start summons the 雪山巨人 as an allied token (PRTS bond)', () => {

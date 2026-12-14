@@ -416,6 +416,7 @@ function kitTrwlpl(ab, _e) {
       if (c.reason !== 'killed' || !a.eat || a.eat.alive) return;
       // Spat out: back on the field at once, no redeploy time.
       if (reviveNow(b, { unit: a.eat, reason: 'killed' }, 'trwlpl')) b.fx('revive', { x: e2.x, y: e2.y, id: e2.id, form: 'eat' });
+      b.fx('vomit', { x: e2.x, y: e2.y, id: e2.id, skill: 'trwlpl:eat' });
       a.eat = null;
       a.digest = 0;
     },

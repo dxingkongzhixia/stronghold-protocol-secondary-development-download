@@ -53,6 +53,15 @@ test('锋盔骑士团学徒: AtkDesWeaken plays enemy_lfkght_skill_01_hit', () =
   }
 });
 
+test('暴走食人花: death while digesting plays the official vomit', () => {
+  const bind = ENEMY_FX_BINDINGS.enemy_10003_trwlpl_2?.vomit;
+  assert.ok(bind, 'vomit binding');
+  assert.equal(bind.owner, 'id');
+  assert.deepEqual(bind.keys, ['enemy_trwlpl_end-vomit_01', 'enemy_trcerb_common_die_01']);
+  for (const key of bind.keys) assert.ok(INDEX.prefabs[key], `${key} is extracted`);
+  assert.ok(ENEMY_FX_KINDS.vomit.includes('enemy_10003_trwlpl_2'), 'vomit is a bound enemy kind');
+});
+
 test('假想敌：械: 洪流攻势 plays enemy_acfnc_skill_01_locked_01 on the operator it picks', () => {
   for (const id of ['enemy_9029_acfnc', 'enemy_9029_acfnc_2']) {
     const bind = ENEMY_FX_BINDINGS[id]?.lock;
