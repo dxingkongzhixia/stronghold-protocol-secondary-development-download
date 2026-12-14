@@ -172,7 +172,7 @@ export const FX_BUFF_KEYS = Object.freeze([
   'chen2:s2full', 'chen2:s2half', 'cetsyr:tie:', 'chyue:t1', 'cqbw:t1', 'crow:max',
   'defDown', 'dklord:aura', 'dusk:realm', 'dusk:realmMax', 'flamtl:evade', 'ghost2:abyss', 'gnosis:s2c1', 'gnosis:s2c2', 'horn:overload', 'horn:s2over', 'ines:atkSteal:',
   'leizi2:s1c1', 'leizi2:s1c2', 'leizi2:s1c3', 'lessng:s2block', 'lmlee:guard', 'lumen:s2c1', 'lumen:s2c2', 'malist:s2ready',
-  'monstr:s1c', 'mizuki:slow:', 'nearl2:s3combo', 'nymph:key', 'papyrs:s1', 'pasngr:enhance:', 'pasngr:lone', 'reed2:scorch', 'reg:beastHigh', 'reg:beastLow', 'reg:shield', 'rmixer:s2guard',
+  'mlyss:s3c2', 'monstr:s1c', 'mizuki:slow:', 'nearl2:s3combo', 'nymph:key', 'papyrs:s1', 'pasngr:enhance:', 'pasngr:lone', 'reed2:scorch', 'reg:beastHigh', 'reg:beastLow', 'reg:shield', 'rmixer:s2guard',
   'rmixer:t1', 'rockr:max', 'saga:dying', 'saria:suit', 'skadi2:seabornEye', 'skill:chen3:respawn', 'skill:philae_rage', 'slent2:grave',
   'talent:ascln_shadow', 'talent:crow', 'talent:typhon:fang', 'talent:vvana:shield',
   'talent:demetr:means', 'titi:vigor', 'trait:swire2_module', 'texas2:drizzleDot:', 'udflow:dot:', 'vigil:gift', 'yu:t1',

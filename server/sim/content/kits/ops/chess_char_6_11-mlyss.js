@@ -178,6 +178,8 @@ function mlyss(bb, chess, def) {
         let ranged = false;
         for (const t of battle.allyUnits.filter((x) => isTok(x, tokId, unit) && live(x))) {
           buffManifold(battle, t, skill.timeLeft);
+          // the official S3 buff loop belongs to the melee (c2) waterman
+          if (t.mem.mlyss && !t.mem.mlyss.ranged) battle.addBuff(t, { key: 'mlyss:s3c2', duration: skill.timeLeft, refresh: 'replace' });
           if (t.mem.mlyss?.ranged) ranged = true;
         }
         if (ranged) { // 刷新所有流形: heal the living ones, respawn the destroyed ones now
@@ -188,13 +190,21 @@ function mlyss(bb, chess, def) {
           if (!unit.skill?.active) return;
           for (const t of battle.allyUnits) {
             if (!isTok(t, tokId, unit) || !live(t) || !t.mem.mlyss || t.mem.mlyss.ranged) continue;
+            battle.addBuff(t, {
+              key: 'mlyss:s3c2', refresh: 'replace',
+              duration: Math.max(pulseIv + 0.2, unit.skill?.timeLeft ?? 0),
+            });
             for (const e of battle.unitsInGrid(t, AROUND8, { side: 'enemy' })) pullToward(battle, t, e, num(t.def?.skill?.bb?.force));
             for (const e of t.blocking) if (e.alive) battle.applyStatus(e, 'stun', { duration: pulseIv + 0.1, source: unit });
             battle.fx('pulse', { x: t.x, y: t.y, id: t.id });
           }
         }, { owner: unit, immediate: true });
       },
-      onEnd({ unit }) { if (unit.mem.mlyssPulse) unit.mem.mlyssPulse.cancel(); unit.mem.mlyssPulse = null; },
+      onEnd({ battle, unit }) {
+        if (unit.mem.mlyssPulse) unit.mem.mlyssPulse.cancel();
+        unit.mem.mlyssPulse = null;
+        for (const a of battle.allyUnits) battle.removeBuff(a, 'mlyss:s3c2');
+      },
     },
     talents: [
       { install(battle, unit) { // 净水即生命: 流形 copy / respawn / melee steal / ranged split

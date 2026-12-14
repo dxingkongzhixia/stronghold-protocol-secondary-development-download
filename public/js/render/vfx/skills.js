@@ -1468,6 +1468,8 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'defDown': Object.freeze(['buff_defdown']),
   // 伺夜 S2: the wolf carries vigil:gift until the boosted attack consumes it; the ready loop plays while held
   'vigil:gift': Object.freeze(['vigil_token_skill_02_ready']),
+  // 缪尔赛思 S3: the melee (c2) waterman carries the official S3 buff loop while the skill is active
+  'mlyss:s3c2': Object.freeze(['token_10030_mlyss_wtrman_c2_skill_03_buff_01']),
   // 老鲤's 有备无患 guard: lmlee_t_2[bounce] holds while the guard is affordable / paid (template lmlee_tr); the sim's
   // lmlee:guard is that buff (added on the pay, spent on the first 晕眩 / 冻结)
   'lmlee:guard': Object.freeze(['lmlee_buff_02_start']),
