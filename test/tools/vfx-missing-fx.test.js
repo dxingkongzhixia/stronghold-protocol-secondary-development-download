@@ -60,7 +60,7 @@ test('vfx-missing-fx: a kit fx with an officialKey literal is not reported as of
   assert.doesNotMatch(r.stdout, /token_10030_mlyss_wtrman_c3_to_c0/, '流形 split death plays its officialKey fx');
   assert.doesNotMatch(r.stdout, /token_10030_mlyss_wtrman_refresh_01/, '流形 refresh plays its officialKey fx');
   assert.doesNotMatch(r.stdout, /token_10030_mlyss_wtrman_split_start_01/, '流形 split start plays its officialKey fx');
-  assert.match(r.stdout, /vigil_token_skill_02_ready/, 'an unbound token loop is still reported');
+  assert.match(r.stdout, /enemy_dyjsfg_skill_01/, 'an unbound tick is still reported');
 });
 
 test('vfx-missing-fx: status loops the client already plays are not reported as official-unmapped', () => {

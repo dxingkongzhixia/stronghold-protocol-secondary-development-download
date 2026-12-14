@@ -1466,6 +1466,8 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   'reg:shield': Object.freeze(['enemy_aceel_skill_01_shield_start_loop', 'enemy_aceel_skill_01_shield_buff']),
   // 黑 S1: the defense-down status on the target wears buff_defdown
   'defDown': Object.freeze(['buff_defdown']),
+  // 伺夜 S2: the wolf carries vigil:gift until the boosted attack consumes it; the ready loop plays while held
+  'vigil:gift': Object.freeze(['vigil_token_skill_02_ready']),
   // 老鲤's 有备无患 guard: lmlee_t_2[bounce] holds while the guard is affordable / paid (template lmlee_tr); the sim's
   // lmlee:guard is that buff (added on the pay, spent on the first 晕眩 / 冻结)
   'lmlee:guard': Object.freeze(['lmlee_buff_02_start']),

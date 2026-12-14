@@ -175,6 +175,7 @@ export default {
         if (!w || ctx.attacker !== w || !w.mem.vigilGift) return;
         w.mem.vigilGiftOn = w.mem.vigilGift;
         w.mem.vigilGift = null;
+        battle.removeBuff(w, 'vigil:gift');
       }, { owner: unit, priority: -100 });
       battle.on('hit', (ctx) => {
         const g = ctx.source?.mem?.vigilGiftOn;
@@ -288,6 +289,7 @@ export default {
             const hr = num(s.bb['vigil_wolf_s_2.hp_ratio'], 0);
             if (hr > 0 && w.alive) battle.heal(w, w, w.s.maxHp * hr, { self: true });
             w.mem.vigilGift = { scale: num(s.bb['vigil_wolf_s_2.atk_scale'], 1), dp: num(s.bb['vigil_wolf_s_2.cost'], 0), paid: false };
+            battle.addBuff(w, { key: 'vigil:gift', persist: true });
             fx(battle, 'buff', w, { src: unit.id, skill: 'vigil_2' });
           },
         }),
