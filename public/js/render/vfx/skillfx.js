@@ -87,7 +87,7 @@
 
 import { TRAVEL_FX,
   planFor, skillPlan, attackFx as planAttack, slotKey, planKeys, chargeKeys, chargeStep, skillProjectile, targetsOf, buffDuration,
-  eventNum, FX_BINDINGS, POST_FX, bindingEffects, bindingKeys, lifeOf, COND_BUFFS, condState, BOUND_BY_SKILL, coverOf,
+  eventNum, FX_BINDINGS, POST_FX, SKILL_OWNER_LOOPS, bindingEffects, bindingKeys, lifeOf, COND_BUFFS, condState, BOUND_BY_SKILL, coverOf,
   ENEMY_FX_BINDINGS, ENEMY_FX_KINDS, OWNER_NEAR, auraTargets, enemyBindingKeys, modeLoopKeys,
 } from './skills.js';
 import { fxSpec } from '../fx/kinds.js';
@@ -282,7 +282,7 @@ export class SkillFx {
       id, v: null, key: r.unitKey, skillId: r.skillId, plan, charge: r.charge, srec: r.srec,
       buffS: buffDuration(r.srec), tHit: plan ? targetsOf(idx, plan).hit : [], drawsStart: draws,
       on: null, startFrame: -1, offAt: -Infinity, atkN: 0, attacked: false, byFlag: false, loopsOn: false,
-      loops: [], post: [], ready: [], readyOn: false, passiveOn: false, passiveShots: false, passiveDraws: false, passiveDone: false, timed: false,
+      loops: [], post: [], ownerLoops: [], ready: [], readyOn: false, passiveOn: false, passiveShots: false, passiveDraws: false, passiveDone: false, timed: false,
       energy: 0, slotLoops: [], guardUntil: -Infinity, quiet: false, trigFrame: -1, seen: 0,
       // an enemy's skills by slot (index v2), how many its data record has, its skill window, plans of other modes
       enemy: r.enemy || [], enemySlots: Array.isArray(rec?.skills) ? rec.skills.length : 0, ewin: null, prevAnim: 0, modePlans: new Map(),
@@ -338,6 +338,7 @@ export class SkillFx {
   }
 
   _stopLoops(U) {
+    this._stopOwnerLoops(U);
     this._stopPath(U);
     for (const h of U.loops) h.stop();
     U.loops = [];
@@ -365,6 +366,24 @@ export class SkillFx {
       const b = this._ground(s.b[0], s.b[1], U.v);
       e.linkLines(unitPoint(null, null, { x: a.x, y: a.y, z: a.z || 0 }),
         unitPoint(null, null, { x: b.x, y: b.y, z: b.z || 0 }));
+    }
+  }
+
+  /** Official owner loops for a skill's whole duration (SKILL_OWNER_LOOPS); stopped with the skill's loops. */
+  _stopOwnerLoops(U) {
+    if (!U.ownerLoops) return;
+    for (const h of U.ownerLoops) h.stop();
+    U.ownerLoops = [];
+  }
+
+  _startOwnerLoops(U, v) {
+    this._stopOwnerLoops(U);
+    const keys = SKILL_OWNER_LOOPS[U.skillId];
+    if (!keys || !v) return;
+    for (const k of keys) {
+      if (!this.w.ofx.lib.has(k)) continue;
+      const h = this.w.playOn(k, v, { follow: true, loop: true, important: true });
+      if (h) (U.ownerLoops ||= []).push(h);
     }
   }
 
@@ -405,6 +424,7 @@ export class SkillFx {
     U.loopsOn = true;
     U.byFlag = byFlag;
     for (const e of uniq([...U.plan.start, ...U.plan.range, ...U.plan.loop])) if (isLoop(e) && !e.birth) this._keep(U, e, this._play(e, v));
+    this._startOwnerLoops(U, v);
   }
 
   /** A passive's loops (while deployed) and, once per deployment, its start one-shots (a held one-shot prefab too). */
@@ -508,6 +528,7 @@ export class SkillFx {
       this._stopReady(U);
       this._stopLoops(U);          // a cast while on (onEnd re-cast) starts afresh
       this._stopPost(U);           // a new cast ends what the previous one left behind
+      this._startOwnerLoops(U, v);
       let drew = false;
       for (const e of uniq([...U.plan.start, ...U.plan.range, ...U.plan.loop])) {
         if (e.birth) continue;     // the deploy's (birthOf: FxWiring.deploy plays it)

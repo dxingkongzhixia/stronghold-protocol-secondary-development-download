@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { FX_BINDINGS } from '../../public/js/render/vfx/skills.js';
+import { FX_BINDINGS, SKILL_OWNER_LOOPS } from '../../public/js/render/vfx/skills.js';
 
 const INDEX = JSON.parse(fs.readFileSync(new URL('../../public/assets/local/fx/index.json', import.meta.url)));
 
@@ -54,5 +54,17 @@ test('司霆 S1 and 耀骑士临光 S3: the official owner loops are bound point
 
   for (const key of [...leizi.keys, ...nearl.keys, ...turdus.keys, ...ascln.keys, ...amiya.keys, ...highmo.keys]) {
     assert.ok(INDEX.prefabs[key]?.file, `${key} is extracted`);
+  }
+});
+
+test('SKILL_OWNER_LOOPS: the table-driven skill loops are extracted and looping', () => {
+  assert.deepEqual(SKILL_OWNER_LOOPS.skchr_slent2_3, ['slent2_skill_03_buff_02']);
+  assert.deepEqual(SKILL_OWNER_LOOPS.skchr_lessng_2, ['lessng_skill_02_buff_2']);
+  assert.deepEqual(SKILL_OWNER_LOOPS.skchr_malist_2, ['malist_skill_2_buff', 'malist_skill_2_buff_weapon']);
+  assert.deepEqual(SKILL_OWNER_LOOPS.skchr_varkis_2, ['varkis_skill_02_shield_1']);
+  assert.deepEqual(SKILL_OWNER_LOOPS.skchr_rmixer_2, ['rmixer_skill_02_start_02']);
+  for (const key of Object.values(SKILL_OWNER_LOOPS).flat()) {
+    assert.ok(INDEX.prefabs[key]?.file, `${key} is extracted`);
+    assert.equal(INDEX.prefabs[key].looping, true, `${key} loops`);
   }
 });

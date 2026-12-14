@@ -1680,6 +1680,18 @@ export const POST_FX = Object.freeze({
   skchr_nasti_1: Object.freeze(['nasti_skill_01_common_buff_01']),
 });
 
+/**
+ * Official ON_BUFF_START owner loops that last for the skill's duration. They need no kit signal: the renderer starts
+ * them when the skill starts and stops them with the skill's loops (including a view built mid-skill).
+ */
+export const SKILL_OWNER_LOOPS = Object.freeze({
+  skchr_slent2_3: Object.freeze(['slent2_skill_03_buff_02']),
+  skchr_lessng_2: Object.freeze(['lessng_skill_02_buff_2']),
+  skchr_malist_2: Object.freeze(['malist_skill_2_buff', 'malist_skill_2_buff_weapon']),
+  skchr_varkis_2: Object.freeze(['varkis_skill_02_shield_1']),
+  skchr_rmixer_2: Object.freeze(['rmixer_skill_02_start_02']),
+});
+
 export const FX_BINDINGS = Object.freeze({
   // Existing kit event supplies the elimination position (no invented projectile collision or ally trigger).
   skchr_yu_3: Object.freeze({ firewallBlock: binding({ owner: 'id', at: 'point', oneshot: true, keys: ['yu_skill3_annex_01'] }) }),

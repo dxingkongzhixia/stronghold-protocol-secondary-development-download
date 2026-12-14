@@ -31,7 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FLASH } from '../public/js/render/vfx/skillfx.js';
 import { fxSpec } from '../public/js/render/fx/kinds.js';
-import { resolveSkill, skillPlan, unitKeyOf, UNMAPPED, POST_FX, bindingKeys, enemyBindingKeys } from '../public/js/render/vfx/skills.js';
+import { resolveSkill, skillPlan, unitKeyOf, UNMAPPED, POST_FX, SKILL_OWNER_LOOPS, bindingKeys, enemyBindingKeys } from '../public/js/render/vfx/skills.js';
 import { loadRosterData, resolveVersion, roster } from './vfx-skill-coverage.mjs';
 import { VERSIONS } from '../shared/versions.js';
 
@@ -180,6 +180,8 @@ export function auditSkill(idx, r, version, names, assets, covered = new Set()) 
   const boundKeys = new Set(skillId ? bindingKeys(idx, skillId) : []);
   // POST_FX loops (a loop the renderer holds after the skill ends) play these keys with no plan row.
   for (const k of (skillId && POST_FX[skillId]) || []) boundKeys.add(lc(k));
+  // SKILL_OWNER_LOOPS: the renderer plays these owner loops for the skill's whole duration, again with no kit cue.
+  for (const k of (skillId && SKILL_OWNER_LOOPS[skillId]) || []) boundKeys.add(lc(k));
   // A kit's own `fx('official', { officialKey })` call is a client signal too (e.g. 流形's split/refresh effects).
   for (const k of covered) boundKeys.add(lc(k));
   if (r.group === 'enemies' && unitKey) for (const k of enemyBindingKeys(idx, unitKey)) boundKeys.add(lc(k));
