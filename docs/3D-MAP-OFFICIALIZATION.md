@@ -187,4 +187,24 @@ npx eslint .
 - 文档：`docs/QUERY-INDEX.md`、`docs/TEST-INVENTORY.md`。
 - 逆向工具（本次新增）：`tools/local-extract/inspect_bundle.py`、`tools/board3d-audit.mjs`、`tools/toolkit/registry.json`、`docs/TOOLKIT.md`、`docs/3D-MAP-OFFICIALIZATION.md`。
 
+## 12. 后续：官方 StandardRealtimeShadow 渲染与场景提取 v6（沙地清晰度）
+
+首次官方化后仍发现沙地主题地图（act1/act2/act3 的 `MT_AutochessSand*`）地板花纹发暗、偏金黄、清晰度低于官方截图。原因是旧 `board3d/materials.js` 用的是自写的线性空间近似 shader，而不是客户端的 `Torappu/Scene/StandardRealtimeShadow`。现已从上游 0.4.2 手工移植官方渲染公式，并同步场景提取 v6：
+
+- **`sceneMaterial`（`public/js/render/board3d/materials.js`）**：按客户端 GLES `StandardRealtimeShadow` 公式在 display/gamma 空间计算：
+  - albedo `map`（sRGB）× `_Color`（display 空间，不再 `pow(..., 2.2)`）；
+  - 烘焙 lightmap（`lightEncoding: 'gamma'` 时 `uLmScale = lightRange × indirect`；旧 v1 页面做近似反 gamma）+ key light × 烘焙阴影（`shade = lm.a`），光色不线性化；
+  - 有反射 atlas 时开启 `SCENE_PBS`：normal 贴图在片元里用屏幕导数构造切线（不需要 geometry tangent），`glossMap` R=metallic / A=smoothness，Unity mobile Standard BRDF 常量 `0.779083729` / `0.220916301`，Blinn-Phong key highlight + 预过滤 cubemap 反射（`textureLod(uEnv, ..., rough * (1.7 - 0.7 * rough) * 6.0)`）与 Fresnel；无 env 时退化为 `albedo × (light + key × N·L × shade)`，与完整公式误差约 10%；
+  - 仅当 keywords 含 `_EMISSION` 且 emissionMap 加载时才加 emission（`toDisplay(map) × _EmissionColor`）；Syracuse 地板那种有 map 但无 keyword 的不亮；
+  - **opaque / cutout 片元输出 alpha = 1**，只有 `_ALPHABLEND_ON` / `_ALPHAPREMULTIPLY_ON` 的 `SCENE_BLEND` 才写 `a.a`（修复冰地板等不透明贴图 alpha=0 被当透明度导致地面变黑/消失）；
+  - 最后 `toLinear(clamp(lit, 0, 1)) × focusMask(vWorld.xy)` + `<colorspace_fragment>`；`transparent` / `depthWrite` 按 blend 决定。
+  - `SCENE_LIGHT = { range: 3.0, ambient: 0.5, direct: 1, indirect: 1 }`（官方范围）。
+  - `_HG_VERTEX_COLOR_BLEND_ON` 仍故意不应用：按程序会把地块画成埋在沙里（`mix(albedo, _BlendColor, smoothstep(colour.r) · _BlendStrength)`），客户端运行时按尚未找到的规则揭开；按官方截图验证，应用官方 shader 后沙地花纹已经清晰浅亮，不再需要该混合。
+- **反射探针 `sceneEnvTexture(THREE, image, env)`**：把提取的 `env.png` atlas（六面 × mips）切成 `THREE.CubeTexture`（`NoColorSpace`、`LinearMipmapLinearFilter`、使用 atlas 预过滤 mip，不自动生成）；Node 无 DOM canvas 时返回 null，测试走无 PBS 路径。`scene.js` `_sceneResources` 创建 `res.env`，`_buildScene` 向 `sceneMaterial` 传 `glossMap`（来自 `res.data` 线性数据）、`env`、`envRange`，`_disposeScene` 释放 env。
+- **主题调色**：官方 shader 不再读取 `theme.js` 的旧 `ambient/tint/saturate/sun`（它们是为旧线性近似补偿的手调值），`exposure` 仍设置给 renderer（程序化 fallback）、`gain` 仍作用于本地 `sceneWaterMaterial` / `dynamicWaterTileMaterial`、沙地 `apron` 仍由 `_buildApron` 绘制（只在场地外混合沙色，不盖地板花纹）。
+- **场景提取 v6（`tools/local-extract/scenes.py`、`expected.mjs`）**：`SCENE_EXTRACT_VERSION = 6`，新增 `opaque_albedo(img, info)` / `export_opaque_albedo(info, out_root, manifest)`：对非 water、非 `/Trap/Shadow`、keywords 不含 `_ALPHATEST_ON` / `_ALPHABLEND_ON` / `_ALPHAPREMULTIPLY_ON` 且 RGBA alpha 最小值为 0 的 albedo，生成 lossless RGB companion `<name>_opaque_rgb.png/.webp`（`kind: Texture2D`, `derivedFrom`, `channels: 'RGB'`），并把该材质的 `map` 指向 companion，原共享 RGBA atlas 保留给 cutout/blend 共用。幂等；无 DOM/浏览器丢零 alpha 下 RGB 的问题由此消除。
+  - 本地沙地 albedo（`TX_AutochessSand_A/background_A/shuidi_A` 等）alpha 最小值均为 254，**不需要** companion；本地实际需要的是 `TX_icewild_A`（act3autochess_m09/m11 及 sub 的 `MT_icewild` / `MT_icewild_reflection`），已生成 `public/assets/local/scene/tex/TX_icewild_A_opaque_rgb.png/.webp` 并把 16 个相关材质 map 指向它，随后重跑 `node tools/local-extract/committed-manifest.mjs` 更新提交清单。
+  - `test/local-extract/opaque-albedo.py` 是无 UnityPy 的 CPU 回归测试（用 Pillow，Windows 下不要加 `-I`——本机 Pillow 装在用户 site-packages，`-I` 会屏蔽导致 `ModuleNotFoundError`）。
+- **验证**：`node tools/board3d-audit.mjs --json` 应 `ok: true`；`node --test test/render/board3d-scene.test.js test/tools/setup-local-freshness.test.js test/tools/local-extract-scenes.test.js` 覆盖 shader 常量/alpha=1/emission/env/opaque RGB/版本 6。本地 dev 页 `http://127.0.0.1:3000/dev/render-demo.html?scene=prep&stage=act1autochess_m01&panel=0` 刷新后沙地变淡砂岩色、菱形/花纹砖清晰，接近 PRTS 官方 #01 截图（原图另存 `%TEMP%\prts-map2\m01_1.png` 仅作对照）。
+
 相关文档：[TOOLKIT.md](TOOLKIT.md)（客户端检测、提取、provenance）、[OPERATOR-OFFICIALIZATION.md](OPERATOR-OFFICIALIZATION.md)（干员官方化流程）、[ASSETS.md](ASSETS.md)（素材来源与提交清单）、[CONTENT-AUTHORING.md](CONTENT-AUTHORING.md) §8（3D 主题与棋盘配置）。

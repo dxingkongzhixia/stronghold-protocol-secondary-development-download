@@ -32,7 +32,7 @@ import { surfaceUV } from './atlas.js';
 import {
   focusUniforms, makeTexture, boardMaterial, glassMaterial, decalMaterial, pipeMaterial, unlitMaterial, gateMaterial, glowMaterial,
   waterMaterial, applyWaterParams, mireMaterial, infectionMaterial, smogMaterial, dashTexture, environmentMap, sceneMaterial, sceneWaterMaterial,
-  dynamicWaterTileMaterial, trapMaterial,
+  dynamicWaterTileMaterial, trapMaterial, sceneEnvTexture,
 } from './materials.js';
 import { syncThreeCamera } from '../projection.js';
 import { mergeSceneChunks, sceneMaterialKey, splitSceneProps, isSceneWater } from './load.js';
@@ -430,7 +430,7 @@ export class BoardScene {
     for (const [name, img] of Object.entries(pack.images?.tex || {})) tex[name] = makeTexture(T, img, { aniso, repeat: true, srgb: !linear.has(name) });
     for (const [name, img] of Object.entries(pack.images?.data || {})) data[name] = makeTexture(T, img, { aniso, repeat: true, srgb: false });
     for (const img of pack.images?.lm || []) lm.push(img ? makeTexture(T, img, { srgb: false }) : null);
-    res = { tex, data, lm, env: pack.images?.env || null, mats: new Map() };
+    res = { tex, data, lm, env: sceneEnvTexture(T, pack.images?.env, pack.doc?.env), mats: new Map() };
     this.sceneRes.set(pack.key, res);
     return res;
   }
@@ -491,9 +491,9 @@ export class BoardScene {
               map: res.tex[info?.map] || null, lightMap: c.lightmap >= 0 ? (res.lm[c.lightmap] || null) : null,
               // #658: normal / gloss live in the linear data set; the old extraction keeps them in tex.
               normalMap: res.data[info?.normalMap] || res.tex[info?.normalMap] || null,
-              glossMap: res.data[info?.glossMap] || null,
+              glossMap: res.data[info?.glossMap] || res.tex[info?.glossMap] || null,
               roughnessMap: res.tex[info?.metalGlossMap] || res.tex[info?.roughnessMap] || null,
-              emissionMap: res.tex[info?.emissionMap] || null, info, theme,
+              emissionMap: res.tex[info?.emissionMap] || null, info, theme, env: res.env, envRange: pack.doc?.env?.range,
               light: pack.doc?.light || null, lightRange: pack.doc?.lightRange, lightEncoding: pack.doc?.lightEncoding,
             }, this.focus);
         res.mats.set(mk, mat);

@@ -112,7 +112,7 @@ function auditScene(root, manifest, dirName, issues) {
   const mats = doc.materials && typeof doc.materials === 'object' ? doc.materials : {};
   for (const [name, m] of Object.entries(mats)) {
     if (!m || typeof m !== 'object') continue;
-    for (const slot of ['map', 'normalMap', 'metalGlossMap', 'emissionMap']) {
+    for (const slot of ['map', 'normalMap', 'glossMap', 'metalGlossMap', 'emissionMap']) {
       const tex = m[slot];
       if (!tex) continue;
       const rec = sceneTex[tex];

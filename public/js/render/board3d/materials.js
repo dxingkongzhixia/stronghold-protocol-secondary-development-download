@@ -397,16 +397,38 @@ export function smogMaterial(THREE, tex, focus) {
   });
 }
 
+export const SCENE_LIGHT = Object.freeze({ range: 3.0, ambient: 0.5, direct: 1, indirect: 1 });
+
 /**
- * Tuning of the official scene materials (sceneMaterial). The official shader (Torappu/Scene/StandardRealtimeShadow) is
- * not reproduced: the albedo is lit by the baked indirect light of the scene's lightmap plus the scene's key light
- * masked by its baked shadow, in linear light (Unity's Shadowmask lighting mode). `range` — the linear light a lightmap
- * texel of 1.0 stands for when scene.json has no lightRange; `ambient` — a small neutral fill every material gets (the
- * scene's sky / probe light; it is what lifts the baked ground towards the official's light sandstone instead of the
- * flat albedo); `direct` / `indirect` — gains of the two terms, 1 = the scene's own values (the extractor already
- * applies the lightmap's range, so an indirect gain below 1 just darkens the official bake).
+ * Cube texture of a scene's decoded reflection atlas (scenes.py env_atlas: mip m in the row at y = Σ sizes of the
+ * mips before it, face f at x = f · (size >> m); texels in display values / env.range). The faces keep the client's
+ * layout, so the shader looks it up with the Unity-space direction (board z negated). Null without a DOM canvas.
+ * @param {{ size: number, mips: number }} env  scene.json `env`
  */
-export const SCENE_LIGHT = Object.freeze({ range: 8.0, ambient: 0.12, direct: 1.0, indirect: 1.0, sheen: 0 });
+export function sceneEnvTexture(THREE, image, env) {
+  const size = env && env.size | 0, mips = env && env.mips | 0;
+  if (!image || !(size > 0) || !(mips > 0) || typeof document === 'undefined') return null;
+  const levels = [];
+  for (let m = 0, y = 0; m < mips; m++) {
+    const s = Math.max(1, size >> m), faces = [];
+    for (let f = 0; f < 6; f++) {
+      const cv = document.createElement('canvas');
+      cv.width = s; cv.height = s;
+      cv.getContext('2d').drawImage(image, f * s, y, s, s, 0, 0, s, s);
+      faces.push(cv);
+    }
+    levels.push(faces);
+    y += s;
+  }
+  const t = new THREE.CubeTexture(levels[0]);
+  t.mipmaps = levels.slice(1).map((faces) => ({ image: faces }));   // the client's pre-filtered mips, not generated ones
+  t.colorSpace = THREE.NoColorSpace;
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
 
 const colorOf = (info, key, fallback = [1, 1, 1, 1]) => {
   const c = info && info.colors && Array.isArray(info.colors[key]) ? info.colors[key] : fallback;
@@ -422,169 +444,156 @@ export function sceneBlend(info) {
 }
 
 /**
- * A lit material of an official scene: albedo (`map`, × _Color) × (the lightmap's baked light + key light · N·L ·
- * baked shadow (lightmap A, by _ShadowStrength)), plus the material's normal (`_BumpMap`, a derived RGB map), a sheen
- * from its roughness (`_MetallicGlossMap`, a derived map) and its emission (`_EmissionMap` × _EmissionColor, when
- * `_EMISSION`). Alpha test / blend by the keywords, the focus falloff of the other board materials. `map` /
- * `emissionMap` are sRGB textures, `normalMap` / `roughnessMap` linear data maps; `lightMap` holds
- * (light / lightRange)^(1/2.2) in RGB (no colour space). The `_HG_VERTEX_COLOR_BLEND_ON` tint is NOT applied: the
- * material's `_Color2` is a dark red-brown and blending the field's vertex colours towards it red-shifted the board,
- * where the official's ground is a pale neutral sandstone (the vertex colours are the terrain/AO channel, not a tint).
- * Geometry attributes: position, normal, uv, aLm (lightmap uv), aColor (kept for the client's attribute layout), and —
- * with a normal map — tangent (four.tangents, handedness in w).
- * @param {{ map?: any, lightMap?: any, normalMap?: any, roughnessMap?: any, emissionMap?: any, info?: object,
- *   lightRange?: number, light?: { dir: number[], color: number[], intensity: number } }} o
+ * A lit material of an official scene, lit in display (gamma) space like the client (SCENE_LIGHT has the formula):
+ * albedo `map` × _Color, the lightmap's baked light, the key light masked by the baked shadow (lightmap A), the
+ * reflection of `env`, the normal and metallic-gloss maps, then emission; alpha test / blend by the material's
+ * keywords; the focus falloff of the other board materials. Opaque and cutout fragments write alpha 1:
+ * the albedo alpha is coverage for the cutout test only. Blend (`SCENE_BLEND`) writes that alpha.
+ * Emission (`SCENE_EMIS`) is on only when the material's
+ * `_EMISSION` keyword is on and `emissionMap` loaded: toDisplay(map) * _EmissionColor.rgb, added before the clamp.
+ * A scene.json without those keys, a missing map, or a map whose keyword is off (the Syracuse floor) adds nothing.
+ * Without `env` (a scene extracted before the reflection atlas) the material
+ * is the plain sum albedo × (lightmap + key light · N·L · shadow), which lands within about 10 % of the full formula.
+ * `map` and `emissionMap` are sRGB textures; `normalMap` (RGB = xyz · 0.5 + 0.5), `glossMap` (R = metallic, A = smoothness) and `env`
+ * (sceneEnvTexture, texels / `envRange`) carry no colour space. `lightMap` holds Unity's gamma-space RGBM value
+ * (5 · A · RGB) / lightRange in RGB when `lightEncoding` is 'gamma'; a page of an older extraction holds
+ * (5^2.2 · A^2.2 · RGB / lightRange)^(1/2.2), from which the same value is read back to within a few percent (the
+ * brightest channel of RGB is taken as 1). Geometry attributes: position, normal, uv, aLm (lightmap uv), aColor.
+ * @param {{ map?: any, lightMap?: any, normalMap?: any, glossMap?: any, emissionMap?: any, env?: any, envRange?: number, info?: object, lightRange?: number, lightEncoding?: string, light?: { dir: number[], color: number[], intensity: number } }} o
  */
 export function sceneMaterial(THREE, o, focus) {
   const info = o.info || null;
   const blend = sceneBlend(info);
   const L = o.light || { dir: [0.36, 0.45, 0.82], color: [1, 1, 1], intensity: 1 };
-  const lin = (v) => Math.pow(Math.max(0, v), 2.2);   // the scene's colours are authored in gamma space
+  const k = (Number.isFinite(L.intensity) ? L.intensity : 1) * SCENE_LIGHT.direct;
   const col = colorOf(info, '_Color');
-  // #658: new scene records say how the lightmap page is encoded; the v1 pages this fork shipped are gamma-encoded
-  // display values read with a 2.2 decode below (the theme grading was tuned on them).
   const gamma = o.lightEncoding === 'gamma';
-  const emis = colorOf(info, '_EmissionColor', [0, 0, 0, 0]);
-  const theme = o.theme || null;
-  const tint = theme?.tint || [1, 1, 1];
-  // the scene's key light: its own intensity, × the global direct gain, × the theme's sun gain (the owner's official
-  // boards show a strong sun — bright lit sides against dark shaded ones — so a theme can push the sun term up).
-  const k = (Number.isFinite(L.intensity) ? L.intensity : 1) * SCENE_LIGHT.direct * (Number.isFinite(theme?.sun) ? theme.sun : 1);
-  // A per-theme linear gain on the scene's final colour. The official board renders through the game's own Unity HDR
-  // post FX; our materials do not run three's tone mapping, so `theme.exposure` (renderer.toneMappingExposure) is inert
-  // and the lightmap term dominates. A theme that measured darker than its official screenshot is scaled here instead —
-  // it is a pure multiply, so the shadow/highlight RATIOS stay exactly as measured. Absent = 1: every other theme and
-  // every procedural board is untouched.
-  const gain = Number.isFinite(theme?.gain) && theme.gain > 0 ? theme.gain : 1;
-  const normalMap = o.normalMap || null, roughMap = o.roughnessMap || null, emisMap = o.emissionMap || null;
-  // #658: the raw metallic-gloss map (linear, images.data). Its alpha is smoothness; the old extraction shipped a
-  // pre-derived roughness map the renderer reads as 1 - g.
-  const glossMap = o.glossMap || null;
-  const uniforms = Object.assign({}, THREE.UniformsLib.lights, {
+  const range = o.lightRange > 0 ? o.lightRange : (gamma ? SCENE_LIGHT.range : 8);
+  const pbs = !!o.env;
+  // The client's program samples _EmissionMap only in the _EMISSION variant. Unity's unset colour is black.
+  const emis = hasKeyword(info, '_EMISSION') && !!o.emissionMap;
+  const emisCol = emis ? colorOf(info, '_EmissionColor', [0, 0, 0, 1]) : [0, 0, 0, 1];
+  const uniforms = {
     uMap: { value: o.map || null }, uLm: { value: o.lightMap || null },
-    uColor: { value: new THREE.Vector4(lin(col[0]) * (tint[0] ?? 1), lin(col[1]) * (tint[1] ?? 1), lin(col[2]) * (tint[2] ?? 1), col[3]) },
+    uColor: { value: new THREE.Vector4(col[0], col[1], col[2], col[3]) },   // display values, like the texture's stored ones
     uCutoff: { value: blend === 'cutout' ? floatOf(info, '_Cutoff', 0.5) : 0 },
-    uLmScale: { value: o.lightMap ? (o.lightRange > 0 ? o.lightRange : SCENE_LIGHT.range) * SCENE_LIGHT.indirect : 0 },
-    uAmbient: { value: theme ? theme.ambient : SCENE_LIGHT.ambient },
-    uShadow: { value: floatOf(info, '_ShadowStrength', 1) },
+    uLmScale: { value: o.lightMap ? (gamma ? range : Math.pow(range, 1 / 2.2)) * SCENE_LIGHT.indirect : 0 },
+    uAmbient: { value: o.lightMap ? 0 : SCENE_LIGHT.ambient },
     uLightDir: { value: new THREE.Vector3(...L.dir).normalize() },
-    uLightColor: { value: new THREE.Vector3(lin(L.color[0]) * k, lin(L.color[1]) * k, lin(L.color[2]) * k) },
-    uNormalMap: { value: normalMap }, uNormalScale: { value: floatOf(info, '_BumpScale', 1) },
-    uGlossMap: { value: glossMap }, uGlossScale: { value: floatOf(info, '_GlossMapScale', 1) },
-    uRoughMap: { value: roughMap },
-    uEmisMap: { value: emisMap }, uEmisColor: { value: new THREE.Vector3(lin(emis[0]), lin(emis[1]), lin(emis[2])) },
-    uSaturate: { value: Number.isFinite(theme?.saturate) ? theme.saturate : 1 },
-    uGain: { value: gain },
+    uLightColor: { value: new THREE.Vector3(L.color[0] * k, L.color[1] * k, L.color[2] * k) },
+    uEnv: { value: o.env || null }, uEnvScale: { value: pbs ? (o.envRange > 0 ? o.envRange : 1) : 0 },
+    uNormal: { value: pbs ? o.normalMap || null : null }, uGlossMap: { value: pbs ? o.glossMap || null : null },
+    uEmissionMap: { value: emis ? o.emissionMap : null },
+    uEmissionColor: { value: new THREE.Vector3(emisCol[0], emisCol[1], emisCol[2]) },
+    // _BumpScale, metallic, smoothness (the gloss map's scale with a map, else the material's own two values)
+    uSurface: { value: new THREE.Vector3(floatOf(info, '_BumpScale', 1), floatOf(info, '_Metallic', 0), floatOf(info, o.glossMap ? '_GlossMapScale' : '_Glossiness', o.glossMap ? 1 : 0)) },
     ...focus,
-    // The procedural sheen is off for official scenes (SCENE_LIGHT.sheen): `addFocus` adds `sheen × smoothness²` to a
-    // material as the port's stand-in for the official's baked reflections, but an official scene's lightmap already
-    // carries its gloss — on top, every smooth pixel of its props picked up a bright, slightly cool highlight, which is
-    // the owner's 白线 along the crates' metal straps. The procedural board keeps the sheen.
-    uSheen: { value: new THREE.Vector3().setScalar(SCENE_LIGHT.sheen) },
-  });
-  const defines = {
-    ...(o.map ? { SCENE_MAP: 1 } : {}), ...(o.lightMap ? { SCENE_LM: 1 } : {}),
-    ...(normalMap ? { SCENE_NORMAL: 1 } : {}),
-    ...(roughMap ? { SCENE_ROUGH: 1 } : {}), ...(emisMap ? { SCENE_EMIS: 1 } : {}),
-    ...(glossMap ? { SCENE_GLOSS: 1 } : {}), ...(gamma && o.lightMap ? { SCENE_LM_GAMMA: 1 } : {}),
   };
   const m = new THREE.ShaderMaterial({
     uniforms,
-    defines,
-    lights: true,
+    defines: {
+      ...(o.map ? { SCENE_MAP: 1 } : {}), ...(o.lightMap ? { SCENE_LM: 1 } : {}), ...(o.lightMap && !gamma ? { SCENE_LM_V1: 1 } : {}),
+      ...(pbs ? { SCENE_PBS: 1 } : {}), ...(pbs && o.normalMap ? { SCENE_NORMAL: 1 } : {}), ...(pbs && o.glossMap ? { SCENE_GLOSS: 1 } : {}),
+      ...(emis ? { SCENE_EMIS: 1 } : {}),
+      ...(blend === 'blend' ? { SCENE_BLEND: 1 } : {}),
+    },
     vertexShader: [
-      '#include <common>',
       'attribute vec2 aLm;',
-      '#ifdef SCENE_NORMAL',
-      'attribute vec4 tangent;',
-      '#endif',
       'varying vec2 vUv; varying vec2 vLm; varying vec3 vN; varying vec3 vWorld;',
-      '#ifdef SCENE_NORMAL',
-      'varying vec3 vT; varying vec3 vB;',
-      '#endif',
-      '#include <shadowmap_pars_vertex>',
       'void main() {',
       '  vUv = uv; vLm = aLm;',
-      '  vec3 n = normalize(mat3(modelMatrix) * normal);',
-      '  vN = n;',
-      '#ifdef SCENE_NORMAL',
-      '  vec3 t = normalize(mat3(modelMatrix) * tangent.xyz);',
-      '  vT = t;',
-      '  vB = cross(n, t) * (tangent.w < 0.0 ? -1.0 : 1.0);',
-      '#endif',
+      '  vN = normalize(mat3(modelMatrix) * normal);',
       '  vec4 w = modelMatrix * vec4(position, 1.0);',
       '  vWorld = w.xyz;',
-      '  vec4 worldPosition = w;',
-      '  vec3 transformedNormal = n;',
-      '  #include <shadowmap_vertex>',
       '  gl_Position = projectionMatrix * viewMatrix * w;',
       '}',
     ].join('\n'),
     fragmentShader: [
-      '#include <common>',
-      '#include <packing>',
-      '#include <shadowmap_pars_fragment>',
       'uniform sampler2D uMap; uniform sampler2D uLm; uniform vec4 uColor; uniform float uCutoff;',
-      'uniform float uLmScale; uniform float uAmbient; uniform float uShadow; uniform vec3 uLightDir; uniform vec3 uLightColor;',
-      'uniform sampler2D uNormalMap; uniform float uNormalScale; uniform sampler2D uRoughMap;',
-      'uniform sampler2D uEmisMap; uniform vec3 uEmisColor; uniform sampler2D uGlossMap; uniform float uGlossScale;',
-      'uniform vec3 uSheen; uniform float uSaturate; uniform float uGain;',
+      'uniform float uLmScale; uniform float uAmbient; uniform vec3 uLightDir; uniform vec3 uLightColor;',
+      'uniform samplerCube uEnv; uniform float uEnvScale; uniform sampler2D uNormal; uniform sampler2D uGlossMap; uniform vec3 uSurface;',
+      'uniform sampler2D uEmissionMap; uniform vec3 uEmissionColor;',
       FOCUS_GLSL,
       'varying vec2 vUv; varying vec2 vLm; varying vec3 vN; varying vec3 vWorld;',
-      '#ifdef SCENE_NORMAL',
-      'varying vec3 vT; varying vec3 vB;',
-      '#endif',
+      // linear light ↔ display values (sRGB): the inverses of the texture decode and of <colorspace_fragment>
+      'vec3 toDisplay(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); }',
+      'vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }',
       'void main() {',
       '  vec4 a = uColor;',
       '  #ifdef SCENE_MAP',
-      '    a *= texture2D(uMap, vUv);',
+      '    vec4 t = texture2D(uMap, vUv);',
+      '    a *= vec4(toDisplay(t.rgb), t.a);',
       '  #endif',
       '  if (a.a < uCutoff) discard;',
       '  vec3 light = vec3(uAmbient); float shade = 1.0;',
       '  #ifdef SCENE_LM',
       '    vec4 lm = texture2D(uLm, vLm);',
-      '    #ifdef SCENE_LM_GAMMA',
-      '      light += lm.rgb * uLmScale;',
-      '    #else',
-      '      light += pow(lm.rgb, vec3(2.2)) * uLmScale;',
+      // [ASSUMED] pages of an earlier extraction (linear reading, range 8): an approximate read-back, see SCENE_LIGHT
+      '    #ifdef SCENE_LM_V1',
+      '      float mx = max(max(lm.r, lm.g), max(lm.b, 1e-4));',
+      '      lm.rgb = mx * pow(lm.rgb / mx, vec3(2.2));',
       '    #endif',
-      '    shade = mix(1.0, lm.a, uShadow);',
+      '    light += lm.rgb * uLmScale; shade = lm.a;',
       '  #endif',
-      '  #ifdef SCENE_NORMAL',
-      '    vec3 nm = texture2D(uNormalMap, vUv).rgb * 2.0 - 1.0;',
-      '    nm.xy *= uNormalScale;',
-      '    vec3 n = normalize(vT * nm.x + vB * nm.y + vN * nm.z);',
+      '  vec3 n = normalize(gl_FrontFacing ? vN : -vN);',
+      '  #ifdef SCENE_PBS',
+      '    float metallic = uSurface.y, smoothness = uSurface.z;',
+      '    #ifdef SCENE_GLOSS',
+      '      vec4 mg = texture2D(uGlossMap, vUv);',
+      '      metallic = mg.r; smoothness = mg.a * uSurface.z;',
+      '    #endif',
+      '    #ifdef SCENE_NORMAL',
+      // [ASSUMED] tangent frame from the screen-space derivatives (scene.bin has no tangents): t along +u, b along +v
+      '      vec3 q0 = dFdx(vWorld), q1 = dFdy(vWorld); vec2 s0 = dFdx(vUv), s1 = dFdy(vUv);',
+      '      float det = s0.x * s1.y - s1.x * s0.y;',
+      '      vec3 tu = (q0 * s1.y - q1 * s0.y) * sign(det), bv = (q1 * s0.x - q0 * s1.x) * sign(det);',
+      '      tu -= n * dot(n, tu); bv -= n * dot(n, bv);',
+      '      if (dot(tu, tu) > 0.0 && dot(bv, bv) > 0.0) {',
+      '        vec3 nt = texture2D(uNormal, vUv).xyz * 2.0 - 1.0;',
+      '        nt.xy *= uSurface.x;',
+      '        n = normalize(normalize(tu) * nt.x + normalize(bv) * nt.y + n * nt.z);',
+      '      }',
+      '    #endif',
+      '    float omr = 0.779083729 * (1.0 - metallic);',
+      '    vec3 diff = a.rgb * omr, spec = mix(vec3(0.220916301), a.rgb, metallic);',
+      '    vec3 view = normalize(vWorld - cameraPosition);',
+      '    float rough = 1.0 - smoothness, r2 = rough * rough;',
+      '    vec3 hv = normalize(uLightDir - view);',
+      '    float nl = clamp(dot(n, uLightDir), 0.0, 1.0), nh = clamp(dot(n, hv), 0.0, 1.0);',
+      '    float nv = clamp(dot(n, -view), 0.0, 1.0), lh = clamp(dot(uLightDir, hv), 0.0, 1.0);',
+      '    float d = nh * nh * (r2 * r2 - 1.0) + 1.00001;',
+      '    float highlight = clamp(r2 / (d * max(lh, 0.32) * (r2 + 1.5)) - 1e-4, 0.0, 100.0);',
+      '    vec3 rd = reflect(view, n);',
+      '    vec3 env = textureLod(uEnv, vec3(rd.x, rd.y, -rd.z), rough * (1.7 - 0.7 * rough) * 6.0).rgb * uEnvScale;',
+      '    float fres = 1.0 - nv; fres *= fres; fres *= fres;',
+      '    vec3 lit = (diff + spec * highlight) * uLightColor * (shade * nl) + diff * light',
+      '      + env * (1.0 - 0.28 * r2 * rough) * mix(spec, vec3(clamp(smoothness + 1.0 - omr, 0.0, 1.0)), fres);',
       '  #else',
-      '    vec3 n = normalize(gl_FrontFacing ? vN : -vN);',
+      '    vec3 lit = a.rgb * (light + uLightColor * max(dot(n, uLightDir), 0.0) * shade);',
       '  #endif',
-      '  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0',
-      '    float sceneShadow = getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, 1.0, directionalLightShadows[0].shadowBias, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]);',
-      '  #else',
-      '    float sceneShadow = 1.0;',
-      '  #endif',
-      '  light += uLightColor * max(dot(n, uLightDir), 0.0) * shade * sceneShadow;',
-      '  vec3 c = a.rgb * light;',
-      '  #ifdef SCENE_GLOSS',
-      '    float sm = texture2D(uGlossMap, vUv).a * uGlossScale;',
-      '    c += uSheen * sm * sm;',
-      '  #elif defined(SCENE_ROUGH)',
-      '    float sm = 1.0 - texture2D(uRoughMap, vUv).g;',
-      '    c += uSheen * sm * sm;',
-      '  #endif',
+      // Client GLES, after the BRDF, not × albedo: texture(_EmissionMap).xyz * _EmissionColor.xyz + lit.
+      // [ASSUMED] sRGB → toDisplay, then the existing 0–1 clamp (the client writes the sum unclamped).
       '  #ifdef SCENE_EMIS',
-      '    c += uEmisColor * texture2D(uEmisMap, vUv).rgb;',
+      '    lit += toDisplay(texture2D(uEmissionMap, vUv).rgb) * uEmissionColor;',
       '  #endif',
-      '  c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, uSaturate);',
-      '  gl_FragColor = vec4(c * uGain * focusMask(vWorld.xy), a.a);',
+      '  vec3 c = toLinear(clamp(lit, 0.0, 1.0));',
+      // Opaque / cutout write 1. Only blend keeps the albedo alpha.
+      // [ASSUMED] that channel is not opacity unless an alpha keyword says so. The ice floor
+      // (Standard-Ice, _Mode 0, no alpha keyword) stores ~0 there while the RGB is the snow colour.
+      // Writing it makes a preserveDrawingBuffer readback (thumbnail toDataURL; MSAA resolve with
+      // the renderer's premultipliedAlpha) turn the floor into the clear colour. The match canvas
+      // is alpha:false, so the same fragments stay visible on screen.
+      '  float outAlpha = 1.0;',
+      '  #ifdef SCENE_BLEND',
+      '    outAlpha = a.a;',
+      '  #endif',
+      '  gl_FragColor = vec4(c * focusMask(vWorld.xy), outAlpha);',
       '  #include <colorspace_fragment>',
       '}',
     ].join('\n'),
     transparent: blend === 'blend', depthWrite: blend !== 'blend',
   });
   m.userData.blend = blend;
-  m.userData.normalMap = !!normalMap;
-  m.userData.glossMap = !!glossMap;
-  m.userData.lightEncoding = gamma ? 'gamma' : 'v1';
   return m;
 }
 

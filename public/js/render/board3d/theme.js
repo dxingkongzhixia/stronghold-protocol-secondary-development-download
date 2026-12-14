@@ -3,24 +3,28 @@
 // The official 3D board is Unity HDR lit and shown through the client's post FX, and each battlefield theme was
 // graded differently: the sand battlefields are pale, soft, desaturated sandstone, the city/metro ones are bright
 // sunny daylight, the industrial ones are darker and contrasty. Our port rendered every scene through one global
-// exposure, so the sand read too red/dark and the city too dark/grey. This table carries the per-theme grade; the
-// renderer reads it (BoardScene for the exposure, sceneMaterial for the ambient fill and the albedo tint) instead of
-// hard-coding one value.
+// exposure, so the sand read too red/dark and the city too dark/grey.
+//
+// Land lighting now comes from the client's own StandardRealtimeShadow formula in materials.js (display/gamma
+// space PBS, RGBM lightmap, reflection atlas, key light). That shader no longer applies the old hand-tuned fields
+// ambient/tint/saturate/sun/exposure to land — they remain on the rows for the legacy/fallback path and existing
+// tests. What the 3D board still reads here: `gain` scales the local StylizedWater / DynamicWaterTile material
+// (kxmr/lmz keep their measured brightening), `apron` draws the sand blend band in scene.js `_buildApron`, and
+// `exposure` is still assigned to renderer.toneMappingExposure for the procedural fallback.
 //
 // Values are DERIVED from the owner's official screenshots of each battlefield sampled against our render at the same
 // stage (region → official vs ours), not picked by eye; docs/ASSETS.md records the samples. Add a theme by giving it a
 // row here and, if its albedo is a new one, a marker in THEME_MARKERS.
 //
 //   exposure  renderer.toneMappingExposure (the official's HDR exposure of that theme)
-//   ambient   the neutral ambient/probe fill added to every scene material (0..1, linear)
-//   tint      a multiplier on the material's albedo (a colour grade; [1,1,1] = none)
-//   saturate  the final colour's saturation (<1 = the official's softer, desaturated look)
-//   sun       a gain on the scene's key light (the sun term; default 1)
-//   gain (optional) a linear gain on the scene material's final colour (default 1). The official board renders through
-//             the game's own Unity HDR post FX, which the port does not reproduce: our official-scene materials do not
-//             run three's tone mapping, so `exposure` is inert and the theme's baked lightmap term dominates. A theme
-//             that measures darker than its own official screenshot is scaled here instead. It is a pure multiply, so
-//             the measured shadow/highlight RATIOS are preserved. Absent = 1: nothing else changes.
+//   ambient   legacy theme fill (not applied by the official scene shader)
+//   tint      legacy albedo multiplier (not applied by the official scene shader)
+//   saturate  legacy final colour saturation (not applied by the official scene shader)
+//   sun       legacy key-light gain (not applied by the official scene shader)
+//   gain (optional) a linear gain on the local water / DynamicWaterTile materials' final colour (default 1). The
+//             official board renders through the game's own Unity HDR post FX, which the port does not reproduce;
+//             kxmr/lmz previously measured darker and are scaled here. It is a pure multiply, so the measured
+//             shadow/highlight RATIOS are preserved. Absent = 1: nothing else changes.
 //   apron (optional) the surrounding-sand blend band: { texture?, tint?, uv?, width?, gap?, rings?, alpha?, z? }.
 //             Rendered by scene.js `_buildApron`; `gap` keeps its inner edge clear of the field (never tints the last
 //             playable row). Omitted = none (the metal / procedural board keeps none — the regression baseline).

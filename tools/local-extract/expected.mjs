@@ -189,10 +189,10 @@ export const EXPECTED_LOCAL_GROUPS = Object.freeze([
 
 // Manifest `scene` record version (kind Scene on each scene/<stageId> group). scene.json's mesh version stays 1.
 // An extracted record whose version is not this one is stale: setup asks once (UPSTREAM-MERGES §13.10).
-// 4 removes exact redundant scene renderers (#684); older extracts still contain the source duplicates.
+// 4 removes exact redundant scene renderers (#684); 5 规程 pieces layout; 6 lossless opaque albedo RGB companions.
 // [ASSUMED] A group with no kind:Scene record is not a version problem (the group-key check still applies).
 export const EXPECTED_SCENE = Object.freeze({
-  version: 4,
+  version: 6,
 });
 
 export const EXPECTED_FX = Object.freeze({

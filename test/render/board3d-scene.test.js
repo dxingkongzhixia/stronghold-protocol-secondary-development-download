@@ -17,7 +17,7 @@ import { BoardScene, sceneGroupVisible } from '../../public/js/render/board3d/sc
 import { AREAS } from '../../public/js/render/board3d/layout.js';
 import { resolveUvTable } from '../../public/js/render/board3d/atlas.js';
 import { presetCamera } from '../../public/js/render/projection.js';
-import { sceneMaterial, sceneWaterMaterial, dynamicWaterTileMaterial, waterMaterial, applyWaterParams, sceneBlend, focusUniforms, SCENE_LIGHT } from '../../public/js/render/board3d/materials.js';
+import { sceneMaterial, sceneWaterMaterial, dynamicWaterTileMaterial, waterMaterial, applyWaterParams, sceneBlend, sceneEnvTexture, focusUniforms, SCENE_LIGHT } from '../../public/js/render/board3d/materials.js';
 import { SCENE_THEMES, sceneTheme } from '../../public/js/render/board3d/theme.js';
 import {
   parseSceneChunks, sceneGroupRects, loadScenePack, sceneListed, resetBoardPack, sceneGroup, sceneMaterialKey, mergeSceneChunks, splitSceneProps, isSceneWater,
@@ -141,6 +141,11 @@ function fakePack() {
 
 const sceneMeshes = (board) => Object.entries(board.meshes).filter(([k, m]) => k.startsWith('scene') && m).map(([, m]) => m);
 
+test('opaque albedo keeps hidden RGB, native cutouts and shared texture identity', { skip: !HAS_PIL && 'no Pillow' }, () => {
+  const result = spawnSync(PY, ['-B', path.join(ROOT, 'test/local-extract/opaque-albedo.py')], { encoding: 'utf8', env: ENV });
+  assert.equal(result.status, 0, result.stderr);
+});
+
 describe('scenes.py (no UnityPy needed)', { skip: !PY && 'no python3' }, () => {
   test('scene table: one prebuilt scene per battlefield of data/stages.json, with the theme bundles of its materials', () => {
     const r = spawnSync(PY, [path.join(TOOL, 'extract.py'), '--print-jobs'], { encoding: 'utf8', env: ENV });
@@ -148,7 +153,7 @@ describe('scenes.py (no UnityPy needed)', { skip: !PY && 'no python3' }, () => {
     const { scenes } = JSON.parse(r.stdout);
     assert.equal(scenes.sub, 'scene');
     assert.equal(scenes.tex, SCENE_TEX_GROUP);
-    assert.equal(scenes.version, 4, 'manifest scene-record version; scene.json stays SCENE_VERSION');
+    assert.equal(scenes.version, 6, 'manifest scene-record version; scene.json stays SCENE_VERSION');
     const ids = scenes.stages.map((x) => x.id);
     const battlefields = Object.keys(stages).filter((id) => /^act\dautochess_m\d+$/.test(id)).sort();
     assert.deepEqual([...ids].sort(), battlefields, 'every battlefield has a scene');
@@ -238,7 +243,7 @@ print(json.dumps({'slots': [k for _, k in s.TEX_SLOTS], 'lossless': sorted(s.LOS
   'derivers': sorted(e.DERIVERS)}))`);
     assert.deepEqual(out.slots, ['map', 'normalMap', 'glossMap', 'emissionMap']);
     assert.deepEqual(out.lossless, ['emissionMap', 'glossMap', 'normalMap'], 'data maps and emission are lossless');
-    assert.equal(out.version, 4, 'the scene-record version the freshness check expects');
+    assert.equal(out.version, 6, 'the scene-record version the freshness check expects');
     assert.deepEqual(out.derivers, ['normal_rg', 'rough_from_gloss'], 'extract.py still derives both data maps');
   });
 
@@ -269,7 +274,7 @@ print(json.dumps({
   'lossless': lossless.get('webp'), 'lossy': lossy.get('webp'), 'match': match,
 }))`);
     assert.equal(out.mesh, SCENE_VERSION);
-    assert.equal(out.ver, 4, 'the scene extract version (lossless maps, emission, deduplicated renderers)');
+    assert.equal(out.ver, 6, 'the scene extract version (lossless maps, emission, deduplicated renderers, opaque RGB)');
     assert.deepEqual(out.metro, ['map', 'normalMap', 'glossMap', 'emissionMap']);
     assert.deepEqual(out.floor, ['map', 'normalMap', 'glossMap']);
     assert.deepEqual(out.cut, ['map', 'normalMap', 'glossMap', 'emissionMap']);
@@ -311,9 +316,10 @@ describe('scene themes (theme.js)', () => {
       assert.ok(t.saturate > 0, `${name}.saturate`); // a mix factor (c = mix(grey, c, saturate)); only a theme that measured needs a boost above 1
       assert.ok(t.gain === undefined || t.gain > 0, `${name}.gain`);
     }
-    // `gain` (sceneMaterial's uGain) is the per-theme linear brightening for a battlefield that measured darker than its
-    // own official screenshot. It exists so such a fix cannot leak into the other battlefields: exactly one theme family
-    // carries it, and that family is the theme of exactly one stage (act2autochess_m03's TX_KXMR / TX_LMZ).
+    // `gain` (the local water / DynamicWaterTile material's uGain) is the per-theme linear brightening for a
+    // battlefield that measured darker than its own official screenshot. It exists so such a fix cannot leak into the
+    // other battlefields: exactly one theme family carries it, and that family is the theme of exactly one stage
+    // (act2autochess_m03's TX_KXMR / TX_LMZ).
     assert.equal(SCENE_THEMES.default.gain, undefined, 'no gain by default');
     assert.equal(SCENE_THEMES.sand.gain, undefined, 'the sand theme needs none');
     assert.equal(SCENE_THEMES.city.gain, undefined, 'the city theme needs none');
@@ -326,26 +332,19 @@ describe('scene themes (theme.js)', () => {
     assert.equal(sceneTheme('act1autochess_m01', null), SCENE_THEMES.sand, 'the act falls back when the doc is absent');
   });
 
-  test('sceneMaterial applies the theme ambient/tint/saturate; without a theme it uses SCENE_LIGHT', () => {
+  test('sceneMaterial uses the official display-space grade; sceneWaterMaterial keeps the theme gain', () => {
     const focus = focusUniforms(THREE);
     const plain = sceneMaterial(THREE, { info: { colors: { _Color: [1, 1, 1, 1] } } }, focus);
     assert.equal(plain.uniforms.uAmbient.value, SCENE_LIGHT.ambient);
-    assert.equal(plain.uniforms.uSaturate.value, 1);
-    assert.equal(plain.uniforms.uGain.value, 1, 'no theme gain: the scene output is unscaled');
-    const m = sceneMaterial(THREE, { info: { colors: { _Color: [0.5, 1, 1, 1] } }, theme: { exposure: 2, ambient: 0.4, tint: [0.5, 1, 2], saturate: 0.8 } }, focus);
-    assert.equal(m.uniforms.uAmbient.value, 0.4);
-    assert.equal(m.uniforms.uSaturate.value, 0.8);
-    assert.ok(Math.abs(m.uniforms.uColor.value.x - 0.5 ** 2.2 * 0.5) < 1e-6, 'the theme tint multiplies the linear albedo');
-    // the theme's sun gain multiplies the key light (a bright sun so the lit sides read)
+    assert.equal(plain.uniforms.uSaturate, undefined, 'the old theme grade is retired');
+    assert.equal(plain.uniforms.uGain, undefined, 'the official shader clamps to display range itself');
+    const m = sceneMaterial(THREE, { info: { colors: { _Color: [0.5, 1, 1, 1] } }, theme: { exposure: 2, ambient: 0.4, tint: [0.5, 1, 2], saturate: 0.8, sun: 2 } }, focus);
+    assert.equal(m.uniforms.uAmbient.value, SCENE_LIGHT.ambient, 'the old theme ambient no longer changes the shader');
+    assert.equal(m.uniforms.uColor.value.x, 0.5, 'the tint multiplies display values, as in the gamma-space client');
     const s = sceneMaterial(THREE, { info: { colors: {} }, light: { dir: [0, 0, 1], color: [1, 1, 1], intensity: 1 }, theme: { ambient: 0.1, sun: 2 } }, focus);
-    assert.equal(s.uniforms.uLightColor.value.x, 2, 'uLightColor = the scene intensity × SCENE_LIGHT.direct × theme.sun');
-    assert.equal(s.uniforms.uGain.value, 1, 'a theme without gain leaves the scene unscaled');
-    // the theme gain is a plain multiplier on the finished colour (a linear gain; the official boards' post FX, which our
-    // materials do not run, is what it stands in for) — applied to the land and the water alike.
-    const g = sceneMaterial(THREE, { info: { colors: {} }, theme: { ambient: 0.1, gain: 1.9 } }, focus);
-    assert.equal(g.uniforms.uGain.value, 1.9, 'the theme gain scales the scene output');
+    assert.equal(s.uniforms.uLightColor.value.x, SCENE_LIGHT.direct, 'the old theme sun no longer scales the key light');
     const w = sceneWaterMaterial(THREE, {}, focus, { colors: {} }, { ambient: 0.1, gain: 1.9 });
-    assert.equal(w.uniforms.uGain.value, 1.9, 'and the water with it');
+    assert.equal(w.uniforms.uGain.value, 1.9, 'the water keeps the per-theme gain');
     const w0 = sceneWaterMaterial(THREE, {}, focus, { colors: {} });
     assert.equal(w0.uniforms.uGain.value, 1, 'no theme: the water is unscaled');
   });
@@ -610,57 +609,129 @@ describe('scene materials', () => {
     assert.equal(sceneBlend(null), 'opaque');
   });
 
-  test('sceneMaterial: linear albedo tint, lightmap range, key light, cutoff; unlit fallback without a lightmap page', () => {
+  test('opaque and cutout scene materials write alpha 1; only blend keeps the albedo alpha', () => {
+    const focus = focusUniforms(THREE);
+    const map = new THREE.Texture();
+    const ice = sceneMaterial(THREE, {
+      map,
+      info: { shader: 'Torappu/Scene/Standard-Ice', keywords: ['_EMISSION', '_METALLICGLOSSMAP', '_NORMALMAP'] },
+    }, focus);
+    const cutout = sceneMaterial(THREE, {
+      map,
+      info: { keywords: ['_ALPHATEST_ON'], floats: { _Cutoff: 0.5 } },
+    }, focus);
+    const blend = sceneMaterial(THREE, { map, info: { keywords: ['_ALPHABLEND_ON'] } }, focus);
+    const premul = sceneMaterial(THREE, { map, info: { keywords: ['_ALPHAPREMULTIPLY_ON'] } }, focus);
+    assert.equal(ice.defines.SCENE_BLEND, undefined);
+    assert.equal(cutout.defines.SCENE_BLEND, undefined);
+    assert.equal(ice.transparent, false);
+    assert.equal(cutout.transparent, false);
+    assert.equal(ice.uniforms.uCutoff.value, 0, 'opaque does not discard a zero albedo alpha');
+    assert.equal(cutout.uniforms.uCutoff.value, 0.5);
+    assert.equal(blend.defines.SCENE_BLEND, 1);
+    assert.equal(premul.defines.SCENE_BLEND, 1);
+    assert.equal(blend.transparent, true);
+    assert.equal(premul.transparent, true);
+    const src = ice.fragmentShader;
+    assert.equal(src, cutout.fragmentShader);
+    assert.equal(src, blend.fragmentShader);
+    assert.ok(src.includes('float outAlpha = 1.0;'));
+    assert.ok(src.includes('#ifdef SCENE_BLEND'));
+    assert.ok(src.includes('outAlpha = a.a;'));
+    assert.ok(src.includes('gl_FragColor = vec4(c * focusMask(vWorld.xy), outAlpha);'));
+    assert.ok(!src.includes('gl_FragColor = vec4(c * focusMask(vWorld.xy), a.a);'));
+    const discardAt = src.indexOf('if (a.a < uCutoff) discard;');
+    const writeAt = src.indexOf('float outAlpha = 1.0;');
+    assert.ok(discardAt >= 0 && discardAt < writeAt, 'cutout still discards before the opaque write');
+  });
+
+  test('sceneMaterial: display-space tint, lightmap range by encoding, key light, cutoff; reflection/PBS/env', () => {
     const focus = focusUniforms(THREE);
     const map = new THREE.Texture(), lm = new THREE.Texture();
     const info = { keywords: ['_ALPHATEST_ON'], colors: { _Color: [0.5, 1, 1, 1] }, floats: { _Cutoff: 0.4, _ShadowStrength: 0.9 } };
-    const m = sceneMaterial(THREE, { map, lightMap: lm, info, lightRange: 8, light: { dir: [0, 0, 2], color: [1, 1, 1], intensity: 1.1 } }, focus);
+    const light = { dir: [0, 0, 2], color: [1, 0.5, 1], intensity: 1.1 };
+    const m = sceneMaterial(THREE, { map, lightMap: lm, info, lightRange: 3, lightEncoding: 'gamma', light }, focus);
     assert.equal(m.uniforms.uMap.value, map);
     assert.equal(m.uniforms.uLm.value, lm);
-    assert.ok(Math.abs(m.uniforms.uColor.value.x - 0.5 ** 2.2) < 1e-6, 'authored in gamma space');
+    assert.equal(m.uniforms.uColor.value.x, 0.5, 'the tint multiplies display values, as in the gamma-space client');
     assert.equal(m.uniforms.uCutoff.value, 0.4);
-    assert.equal(m.uniforms.uShadow.value, 0.9);
-    assert.equal(m.uniforms.uLmScale.value, 8 * SCENE_LIGHT.indirect);
+    assert.equal(m.uniforms.uShadow, undefined, '_ShadowStrength scales the realtime shadow map only: the baked shadow is used whole');
+    assert.ok(/shade = lm\.a;/.test(m.fragmentShader));
+    assert.equal(m.uniforms.uLmScale.value, 3 * SCENE_LIGHT.indirect);
     assert.deepEqual(m.uniforms.uLightDir.value.toArray(), [0, 0, 1], 'normalised');
     assert.ok(Math.abs(m.uniforms.uLightColor.value.x - 1.1 * SCENE_LIGHT.direct) < 1e-6);
+    assert.ok(Math.abs(m.uniforms.uLightColor.value.y - 0.55 * SCENE_LIGHT.direct) < 1e-6, 'the light colour is not linearised');
     assert.equal(m.uniforms.uFocus, focus.uFocus, 'the shared focus falloff');
     assert.equal(m.transparent, false);
-    assert.ok(m.defines.SCENE_MAP && m.defines.SCENE_LM);
+    assert.ok(m.defines.SCENE_MAP && m.defines.SCENE_LM && !m.defines.SCENE_LM_V1);
+    assert.ok(!m.defines.SCENE_PBS && !m.defines.SCENE_NORMAL && !m.defines.SCENE_GLOSS && !m.defines.SCENE_EMIS, 'no reflection atlas → the plain sum, and no emission without the keyword');
+    assert.equal(m.uniforms.uEnvScale.value, 0);
+    // with the scene's reflection: the client's BRDF, its maps and the material's surface values
+    const env = new THREE.CubeTexture(), nrm = new THREE.Texture(), gloss = new THREE.Texture();
+    const surf = { ...info, floats: { ...info.floats, _BumpScale: 0.5, _Metallic: 0.25, _Glossiness: 0.3, _GlossMapScale: 0.8 } };
+    const full = sceneMaterial(THREE, { map, lightMap: lm, info: surf, lightRange: 3, lightEncoding: 'gamma', light, env, envRange: 1.5, normalMap: nrm, glossMap: gloss }, focus);
+    assert.ok(full.defines.SCENE_PBS && full.defines.SCENE_NORMAL && full.defines.SCENE_GLOSS);
+    assert.equal(full.uniforms.uEnv.value, env);
+    assert.equal(full.uniforms.uEnvScale.value, 1.5);
+    assert.equal(full.uniforms.uNormal.value, nrm);
+    assert.equal(full.uniforms.uGlossMap.value, gloss);
+    assert.deepEqual(full.uniforms.uSurface.value.toArray(), [0.5, 0.25, 0.8], "bump scale, metallic, the gloss map's scale");
+    const flat = sceneMaterial(THREE, { map, info: surf, env, light }, focus);
+    assert.ok(flat.defines.SCENE_PBS && !flat.defines.SCENE_NORMAL && !flat.defines.SCENE_GLOSS);
+    assert.deepEqual(flat.uniforms.uSurface.value.toArray(), [0.5, 0.25, 0.3], 'without a gloss map: _Metallic / _Glossiness');
+    for (const term of ['0.779083729', '0.220916301', 'textureLod(uEnv', '0.28 * r2 * rough']) assert.ok(full.fragmentShader.includes(term), term);
+    assert.equal(sceneEnvTexture(THREE, {}, { size: 128, mips: 8 }), null, 'no DOM canvas (Node) → no reflection');
+    // a scene extracted before lightEncoding: the page holds (L / 8)^(1/2.2), read back in the shader
+    const old = sceneMaterial(THREE, { map, lightMap: lm, info, lightRange: 8, light }, focus);
+    assert.ok(old.defines.SCENE_LM_V1);
+    assert.ok(Math.abs(old.uniforms.uLmScale.value - 8 ** (1 / 2.2) * SCENE_LIGHT.indirect) < 1e-9);
     const bare = sceneMaterial(THREE, { info: { keywords: ['_ALPHABLEND_ON'] } }, focus);
     assert.equal(bare.uniforms.uLmScale.value, 0);
     assert.equal(bare.uniforms.uAmbient.value, SCENE_LIGHT.ambient);
     assert.equal(bare.uniforms.uCutoff.value, 0);
     assert.equal(bare.transparent, true);
     assert.equal(bare.depthWrite, false);
-    assert.ok(!bare.defines.SCENE_MAP && !bare.defines.SCENE_LM);
+    assert.ok(!bare.defines.SCENE_MAP && !bare.defines.SCENE_LM && !bare.defines.SCENE_EMIS);
+    assert.ok(!full.defines.SCENE_EMIS && !flat.defines.SCENE_EMIS && !old.defines.SCENE_EMIS);
     const w = sceneWaterMaterial(THREE, {}, focus, { colors: { _DeepWaterColor: [0, 0.27, 0.4, 0.67] } });
     assert.deepEqual(w.uniforms.uDeep.value.toArray(), [0, 0.27, 0.4, 0.67]);
     assert.equal(w.transparent, true);
     assert.ok(!w.defines.WATER_MAPS, 'no water maps: a flat tint');
   });
 
-  test('sceneMaterial: the normal / roughness / emission maps; _Color2/the vertex tint is deliberately not applied', () => {
+  test('emission is the client add after the BRDF, and only when the keyword and the map are both present', () => {
     const focus = focusUniforms(THREE);
-    const n = new THREE.Texture(), r = new THREE.Texture(), e = new THREE.Texture();
-    const info = {
-      keywords: ['_NORMALMAP', '_METALLICGLOSSMAP', '_EMISSION', '_HG_VERTEX_COLOR_BLEND_ON'],
-      colors: { _Color: [1, 1, 1, 1], _Color2: [0.5, 0.4, 0.2, 1], _EmissionColor: [1, 0.5, 0.25, 1] },
-      floats: { _BumpScale: 1.5, _ShadowStrength: 0.9 },
-    };
-    const light = { dir: [0, 0, 1], color: [1, 1, 1], intensity: 1 };
-    const m = sceneMaterial(THREE, { map: new THREE.Texture(), lightMap: new THREE.Texture(), normalMap: n, roughnessMap: r, emissionMap: e, info, lightRange: 8, light }, focus);
-    assert.equal(m.uniforms.uNormalMap.value, n);
-    assert.equal(m.uniforms.uRoughMap.value, r);
-    assert.equal(m.uniforms.uEmisMap.value, e);
-    assert.equal(m.uniforms.uNormalScale.value, 1.5);
-    assert.ok(Math.abs(m.uniforms.uEmisColor.value.y - 0.5 ** 2.2) < 1e-6, '_EmissionColor in linear space');
-    assert.equal(m.uniforms.uColor2, undefined, 'the red-shifting _Color2 blend is gone');
-    for (const d of ['SCENE_NORMAL', 'SCENE_ROUGH', 'SCENE_EMIS', 'SCENE_MAP', 'SCENE_LM']) assert.ok(m.defines[d], d);
-    assert.equal(m.defines.SCENE_VCOL, undefined, 'the vertex tint is not applied');
-    assert.equal(m.userData.normalMap, true, 'tangents are needed');
-    const bare = sceneMaterial(THREE, { info: { keywords: [] } }, focus);
-    for (const d of ['SCENE_NORMAL', 'SCENE_ROUGH', 'SCENE_EMIS', 'SCENE_VCOL']) assert.ok(!bare.defines[d], d);
-    assert.equal(bare.userData.normalMap, false, 'no tangents without a normal map');
+    const map = new THREE.Texture();
+    const emis = new THREE.Texture();
+    const env = new THREE.CubeTexture();
+    const info = { keywords: ['_EMISSION'], colors: { _Color: [1, 1, 1, 1], _EmissionColor: [1, 0.6, 0.2, 1] } };
+    const on = sceneMaterial(THREE, { map, emissionMap: emis, info, env }, focus);
+    assert.equal(on.defines.SCENE_EMIS, 1);
+    assert.equal(on.defines.SCENE_PBS, 1);
+    assert.equal(on.uniforms.uEmissionMap.value, emis);
+    assert.deepEqual(on.uniforms.uEmissionColor.value.toArray(), [1, 0.6, 0.2]);
+    const src = on.fragmentShader;
+    const add = src.indexOf('lit += toDisplay(texture2D(uEmissionMap, vUv).rgb) * uEmissionColor;');
+    const clampAt = src.indexOf('clamp(lit, 0.0, 1.0)');
+    const brdf = src.indexOf('0.779083729');
+    assert.ok(brdf >= 0 && add > brdf && clampAt > add, 'added in display space after the BRDF and before the clamp');
+    assert.ok(src.includes('vec3 lit = a.rgb * (light + uLightColor * max(dot(n, uLightDir), 0.0) * shade);'));
+    assert.ok(!src.includes('uEmissionMap, vUv).rgb) * a.rgb'), 'not multiplied by albedo');
+    const floor = sceneMaterial(THREE, {
+      map, emissionMap: emis, env,
+      info: { keywords: ['_NORMALMAP', '_METALLICGLOSSMAP'], colors: { _EmissionColor: [1, 1, 1, 1] } },
+    }, focus);
+    assert.ok(!floor.defines.SCENE_EMIS, 'a map without _EMISSION stays unlit');
+    assert.equal(floor.uniforms.uEmissionMap.value, null);
+    const missing = sceneMaterial(THREE, { map, info, env }, focus);
+    assert.ok(!missing.defines.SCENE_EMIS, 'keyword on, map missing');
+    const black = sceneMaterial(THREE, { map, emissionMap: emis, info: { keywords: ['_EMISSION'] } }, focus);
+    assert.equal(black.defines.SCENE_EMIS, 1);
+    assert.deepEqual(black.uniforms.uEmissionColor.value.toArray(), [0, 0, 0], 'Unity default _EmissionColor is black');
+    const plain = sceneMaterial(THREE, { map, info: { keywords: [] } }, focus);
+    assert.ok(!plain.defines.SCENE_EMIS);
+    assert.ok(plain.fragmentShader.includes('0.779083729'));
+    assert.ok(plain.fragmentShader.includes('0.220916301'));
   });
 
   test('DynamicWaterTile deep-water cell overlay: excluded from surface water and drawn as its own tinted scrolling decal', () => {
@@ -863,25 +934,28 @@ describe('BoardScene with an official scene (stub renderer)', () => {
     board.destroy();
   });
 
-  test('a scene material with a normal / roughness map binds them and gets tangents; the data maps stay linear', () => {
+  test('a scene material loads normal / gloss maps into the linear data set; reflection drives the PBS path', () => {
     const board = new BoardScene(THREE, fakePack(), { renderer: stubRenderer() });
     const { doc, bin } = fakeScene([{ material: 'N', x0: 4, y0: 9, group: 'HIDDEN@1' }]);
     doc.materials.N = {
       shader: 'Torappu/Scene/StandardRealtimeShadow', keywords: ['_NORMALMAP', '_METALLICGLOSSMAP'],
       colors: { _Color: [1, 1, 1, 1] }, floats: { _ShadowStrength: 0.9 }, textures: {},
-      kind: 'lit', map: 'TX_A', normalMap: 'TX_N', metalGlossMap: 'TX_M',
+      kind: 'lit', map: 'TX_A', normalMap: 'TX_N', glossMap: 'TX_M',
     };
     const chunks = parseSceneChunks(doc, bin);
     const img = { width: 4, height: 4 };
-    board.setScenePack(stage.id, { key: 'maps', stage: stage.id, doc, chunks, groups: sceneGroupRects(chunks), images: { tex: { TX_A: img, TX_N: img, TX_M: img }, lm: [img] } });
+    const pack = { key: 'maps', stage: stage.id, doc, chunks, groups: sceneGroupRects(chunks), images: { tex: { TX_A: img }, data: { TX_N: img, TX_M: img }, lm: [img] } };
+    board.setScenePack(stage.id, pack);
     board.setStage(stage);
     const mesh = sceneMeshes(board)[0];
-    assert.ok(mesh.material.defines.SCENE_NORMAL && mesh.material.defines.SCENE_ROUGH);
-    assert.equal(mesh.material.uniforms.uNormalMap.value.colorSpace, THREE.NoColorSpace, 'a normal map is a linear data map');
-    assert.equal(mesh.material.uniforms.uRoughMap.value.colorSpace, THREE.NoColorSpace, 'so is the roughness map');
     assert.equal(mesh.material.uniforms.uMap.value.colorSpace, THREE.SRGBColorSpace, 'albedo stays sRGB');
-    const tangent = mesh.geometry.getAttribute('tangent');
-    assert.ok(tangent && tangent.itemSize === 4, 'tangents computed for the normal map');
+    const res = board.sceneRes.get(pack.key);
+    assert.equal(res.data.TX_N.colorSpace, THREE.NoColorSpace, 'a normal map is a linear data map');
+    assert.equal(res.data.TX_M.colorSpace, THREE.NoColorSpace, 'so is the gloss map');
+    assert.equal(res.env, null, 'no reflection atlas on this pack');
+    assert.ok(!mesh.material.defines.SCENE_PBS && !mesh.material.defines.SCENE_NORMAL && !mesh.material.defines.SCENE_GLOSS, 'no env → plain sum');
+    assert.equal(mesh.material.uniforms.uNormal.value, null, 'the PBS maps are attached only with reflection');
+    assert.equal(mesh.geometry.getAttribute('tangent'), undefined, 'tangents are derived in the fragment shader');
     board.destroy();
   });
 
@@ -961,7 +1035,12 @@ describe('extracted scenes (when scene bundles were extracted here)', { skip: !e
         const buckets = new Map();
         for (const c of shown) { const k = sceneMaterialKey(c, doc.materials[c.material]); const b = buckets.get(k); if (b) b.push(c); else buckets.set(k, [c]); }
         let expect = 0;
-        for (const list of buckets.values()) { const info = doc.materials[list[0].material]; expect += (info?.kind === 'water' || !splitSceneProps(mergeSceneChunks(list)).props) ? 1 : 2; }
+        for (const list of buckets.values()) {
+          const info = doc.materials[list[0].material];
+          const flat = info?.kind === 'water' || (typeof info?.shader === 'string' && info.shader.endsWith('/DynamicWaterTile'))
+            || !splitSceneProps(mergeSceneChunks(list)).props;
+          expect += flat ? 1 : 2;
+        }
         const meshes = sceneMeshes(board);
         assert.equal(meshes.length, expect, `${doc.stage} ${name}: ${shown.length} chunks / ${keys.size} buckets → ${expect} meshes`);
         assert.ok(meshes.length > 0 && meshes.length <= 24, `${doc.stage} ${name}: ${meshes.length} scene draw calls`);
