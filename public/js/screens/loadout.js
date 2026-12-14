@@ -101,13 +101,20 @@ function profGlyphUrl(m, prof) {
 }
 
 /** Skill icon URL for a SkillRecord (assets manifest `skills[iconId]` / `skillsById`), null when absent. */
-function skillIconOf(m, rec) {
+export function skillIconOf(m, rec) {
+  if (!rec) return null;
   const skills = m && typeof m === 'object' ? m.skills : null;
-  if (!skills || !rec) return null;
   const id = rec.iconId || rec.skillId;
-  if (id && typeof skills[id] === 'string') return skills[id];
-  const alt = m.skillsById && rec.skillId ? m.skillsById[rec.skillId] : null;
-  return alt && typeof skills[alt] === 'string' ? skills[alt] : null;
+  const alt = m && m.skillsById && rec.skillId ? m.skillsById[rec.skillId] : null;
+  for (const key of [id, alt]) {
+    if (key && skills && typeof skills[key] === 'string') return skills[key];
+  }
+  for (const key of [id, alt, rec.skillId]) {
+    if (!key) continue;
+    const local = localAsset(`skill/${key}`, key);
+    if (local) return local;
+  }
+  return null;
 }
 
 /**

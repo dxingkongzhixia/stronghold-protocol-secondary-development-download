@@ -12,6 +12,8 @@ import {
   enemyIconUrl, tokenAvatarUrl, factionIconUrl, titleIconUrl, effectIconUrl,
 } from '../../public/js/ui/assetUrls.js';
 import { data } from '../../public/js/data.js';
+import { skillIconOf as classicSkillIconOf } from '../../public/js/screens/loadout.js';
+import { skillIconOf as deckSkillIconOf } from '../../public/js/screens/loadoutDeck.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const load = (f) => JSON.parse(readFileSync(path.join(ROOT, 'data', f), 'utf8'));
@@ -145,7 +147,30 @@ describe('assetUrls', () => {
       data.setContent(null);
     }
   });
-  test('band / bond / item icons fall back to the local client manifest', () => {
+  test('loadout skill icons fall back to the local client manifest and prefer manifest icons', () => {
+  data.setContent({
+    id: 'loadout-local-skill-icon-test',
+    values: { local: { groups: { 'skill/skchr_new_1': { skchr_new_1: { path: '/assets/local/skill/skchr_new_1/skchr_new_1.png' } } } } },
+  });
+  try {
+    for (const fn of [classicSkillIconOf, deckSkillIconOf]) {
+      assert.equal(fn({}, { iconId: 'skchr_new_1', skillId: 'skchr_new_1' }), '/assets/local/skill/skchr_new_1/skchr_new_1.png');
+      assert.equal(fn({}, { skillId: 'skchr_new_1' }), '/assets/local/skill/skchr_new_1/skchr_new_1.png');
+      assert.equal(
+        fn({ skills: { skchr_new_1: '/assets/skill/skchr_new_1.png' }, skillsById: {} }, { iconId: 'skchr_new_1', skillId: 'skchr_new_1' }),
+        '/assets/skill/skchr_new_1.png',
+      );
+      assert.equal(
+        fn({ skills: { skchr_alias_1: '/assets/skill/skchr_alias_1.png' }, skillsById: { skchr_new_1: 'skchr_alias_1' } }, { skillId: 'skchr_new_1' }),
+        '/assets/skill/skchr_alias_1.png',
+      );
+    }
+  } finally {
+    data.setContent(null);
+  }
+});
+
+test('band / bond / item icons fall back to the local client manifest', () => {
     data.setContent({
       id: 'local-icon-test',
       values: { local: { groups: {
