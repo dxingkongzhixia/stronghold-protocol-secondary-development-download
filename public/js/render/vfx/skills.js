@@ -1815,13 +1815,42 @@ export const FX_BINDINGS = Object.freeze({
   // duration): the skill's FlagBuff (RangedAttack) puts projectile_chr_sleach_s2 there — AttachToTarget, AuraHitBehaviour —:
   // its flying effect is the flag (sleach_skill_02_flag_01) and its reached effect the ground (sleach_skill_02_ground_01),
   // both looping for its life (0.3.1)
+  // 流形 S2's ranged copy splits: the official projectile is the split trail from the original to the clone (speed 4, arc 0.8).
+  sktok_mlyss_wtrman_3: Object.freeze({
+    manifoldSplit: binding({
+      owner: 'id', keys: ['token_10030_mlyss_wtrman_split_trail_01'],
+      at: 'point', flight: true, speed: 4, arc: 0.8,
+    }),
+  }),
+  // 魔王's orbiting motes (rendered by render/motes.js from unit.moteRing) hit with the official cetsyr hit prefabs.
+  skchr_cetsyr_1: Object.freeze({
+    mote: binding({ owner: 'src', keys: ['cetsyr_hit_01'], at: 'point', oneshot: true }),
+  }),
+  skchr_cetsyr_2: Object.freeze({
+    mote: binding({ owner: 'src', keys: ['cetsyr_hit_01', 'cetsyr_skill_02_hit_01'], at: 'point', oneshot: true }),
+  }),
+  skchr_cetsyr_3: Object.freeze({
+    mote: binding({ owner: 'src', keys: ['cetsyr_hit_01'], at: 'point', oneshot: true }),
+  }),
+  // 望 S3's stones: the token's blast plays the official token hit (the operator binding declares the same projectile effect)
+  skchr_wang_3: Object.freeze({
+    wangStoneBlast: binding({ owner: 'id', keys: ['token_wang_skill_03_hit_02'], at: 'point', oneshot: true }),
+  }),
+  sktok_wang_3: Object.freeze({
+    wangStoneBlast: binding({ owner: 'id', keys: ['token_wang_skill_03_hit_02'], at: 'point', oneshot: true }),
+  }),
+  // 菲亚梅塔 S2: the shell has no flight prefab (main null); its onReached keys are the explosion and the burning mark.
+  skchr_phenxi_2: Object.freeze({
+    aoe: binding({ owner: 'id', keys: ['phenxi_skill_02_hit'], at: 'point', oneshot: true, during: true, cover: ['aoe'] }),
+    zone: binding({ owner: 'id', keys: ['phenxi_skill_02_hit_buff'], at: 'point', hold: 'fx', holdS: 0.8, during: true, cover: ['zone'] }),
+  }),
   skchr_sleach_2: Object.freeze({ zone: binding({ owner: 'id', keys: ['sleach_skill_02_flag_01', 'sleach_skill_02_ground_01'], at: 'point', hold: 'fx', holdS: 15, during: true, cover: ['zone'] }) }),
   // 琴柳 S3 (the thrown flag's 'zone' on its tile, id = her, dur; its strike 'aoe' there FLAG_FLIGHT s later): the skill's
   // DamageFlag group (AbilityParallelGroup of ProjectileToTileAbility) puts Debuff's projectile_chr_sleach_s3 on the tile —
   // the flag sleach_skill_03_flag_01 and, on the tile as it starts, sleach_skill_03_range_loop_01 / _02 (looping) — and
   // Damage's projectile_chr_sleach_s3_2, whose sleach_skill_03_range_start_01 / _02 (one-shots) are the strike
   skchr_sleach_3: Object.freeze({
-    zone: binding({ owner: 'id', keys: ['sleach_skill_03_flag_01', 'sleach_skill_03_range_loop_01', 'sleach_skill_03_range_loop_02'], at: 'point', hold: 'fx', holdS: 10, during: true, cover: ['zone'] }),
+    zone: binding({ owner: 'id', keys: ['sleach_skill_03_flag_01', 'sleach_skill_03_range_loop_01', 'sleach_skill_03_range_loop_02', 'sleach_buff_01'], at: 'point', hold: 'fx', holdS: 10, during: true, cover: ['zone'] }),
     aoe: binding({ owner: 'id', keys: ['sleach_skill_03_range_start_01', 'sleach_skill_03_range_start_02'], at: 'point', holdS: 7.5, during: true }),
   }),
   // 冻河 S1 (op-tocka.js: the 'mark' on each chosen ally, id = her, target = the ally): the official buff template
@@ -2182,6 +2211,11 @@ export const ENEMY_FX_BINDINGS = Object.freeze({
   // operator its AtkDesWeaken picks): the skill's hit effect is enemy_lfkght_skill_01_hit, once per debuff
   enemy_10003_trwlpl_2: Object.freeze({
     vomit: ebind({ owner: 'id', keys: ['enemy_trwlpl_end-vomit_01', 'enemy_trcerb_common_die_01'], once: true }),
+  }),
+  // 阿利斯泰尔 store/storeA: the official projectile trail flies from him to each collected equipment, then its hit
+  enemy_9032_aclionk: Object.freeze({
+    storeTrail: ebind({ owner: 'id', projectile: 'projectile_enemy_vtlionk_s2', flight: true, speed: 6 }),
+    storeHit: ebind({ owner: 'id', keys: ['enemy_vtlionk_skill_02_hit_01'], once: true }),
   }),
   // 矩兽's CombatAoe (the splash it makes whenever a blocker stops it): one official stomp per block event
   enemy_2124_dyjsfg: Object.freeze({

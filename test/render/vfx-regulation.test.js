@@ -73,6 +73,22 @@ test('假想敌：械: the shield break plays enemy_aceel_skill_01_shield_end', 
   }
 });
 
+test('阿利斯泰尔: store/storeA fire the official projectile trail and hit', () => {
+  const bind = ENEMY_FX_BINDINGS.enemy_9032_aclionk?.storeTrail;
+  assert.ok(bind, 'storeTrail binding');
+  assert.equal(bind.owner, 'id');
+  assert.equal(bind.projectile, 'projectile_enemy_vtlionk_s2');
+  assert.equal(bind.flight, true);
+  assert.equal(bind.speed, 6);
+  const hit = ENEMY_FX_BINDINGS.enemy_9032_aclionk?.storeHit;
+  assert.ok(hit, 'storeHit binding');
+  assert.deepEqual(hit.keys, ['enemy_vtlionk_skill_02_hit_01']);
+  assert.ok(INDEX.prefabs.enemy_vtlionk_skill_02_trail_01, 'the trail prefab is extracted');
+  assert.ok(INDEX.prefabs.enemy_vtlionk_skill_02_hit_01, 'the hit prefab is extracted');
+  assert.ok(ENEMY_FX_KINDS.storeTrail.includes('enemy_9032_aclionk'), 'storeTrail is a bound enemy kind');
+  assert.ok(ENEMY_FX_KINDS.storeHit.includes('enemy_9032_aclionk'), 'storeHit is a bound enemy kind');
+});
+
 test('矩兽: the CombatAoe stomp plays enemy_dyjsfg_skill_01', () => {
   const bind = ENEMY_FX_BINDINGS.enemy_2124_dyjsfg?.stomp;
   assert.ok(bind, 'stomp binding');

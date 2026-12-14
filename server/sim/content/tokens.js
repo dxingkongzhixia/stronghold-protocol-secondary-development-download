@@ -978,7 +978,7 @@ function manifold(bb, raw, def) {
     try { c = battle.spawnToken(unit.ownerUnit ?? unit.ownerId, TOKEN_IDS.manifold, tile[0], tile[1], { duration: splitLife }); } finally { st.spawningClone = false; }
     if (!c) return;
     cloneManifold(battle, c, unit);
-    battle.fx('manifoldSplit', { x: c.x, y: c.y, id: c.id, from: unit.id });
+    battle.fx('manifoldSplit', { x: c.x, y: c.y, id: c.id, from: unit.id, fromX: unit.x, fromY: unit.y });
     // the split summon (SpawnTokenOnTileByIDAbility): the refresh on the existing token, the split start on the clone,
     // and c3 -> c0 when the clone's summon override ends (it expires or dies)
     const off = (u, key) => battle.fx('official', { officialKey: key, x: u.x, y: u.y, id: u.id });

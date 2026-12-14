@@ -218,7 +218,16 @@ export function auditSkill(idx, r, version, names, assets, covered = new Set()) 
     for (const pk of plan.projectiles) {
       if (pk === modeProj) continue;
       const p = idx.projectiles?.[pk];
-      const keys = [pk, p?.main, ...(Array.isArray(p?.onReached) ? p.onReached : []), ...(Array.isArray(p?.onHit) ? p.onHit : [])].map(lc).filter(Boolean);
+      const effectKeys = [
+        p?.main,
+        ...(Array.isArray(p?.onReached) ? p.onReached : []),
+        ...(Array.isArray(p?.onHit) ? p.onHit : []),
+        ...(Array.isArray(p?.onSelect) ? p.onSelect : []),
+      ].map(lc).filter(Boolean);
+      // A projectile with no effect key at all is pure logic (a movement switch, an invisible marker):
+      // there is no official visual to fly, so it is not an unmapped effect.
+      if (p && effectKeys.length === 0) continue;
+      const keys = [pk, ...effectKeys];
       if (keys.some((k) => bound.has(k))) continue;
       idle.push(pk);
     }

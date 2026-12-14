@@ -1143,6 +1143,10 @@ function kitLion(ab, e, b) {
     const sk = P.adv && stA ? stA : st;
     castSlot(b2, e2, sk);   // store / storeA (display only)
     for (const q of equipment(b2).slice(-n)) {
+      const tx = q.x, ty = q.y;
+      const dist = hypot(tx - e2.x, ty - e2.y);
+      b2.fx('storeTrail', { x: tx, y: ty, fromX: e2.x, fromY: e2.y, id: e2.id, skill: 'lion:store' });
+      b2.after(Math.max(0.04, dist / 6), (bb) => bb.fx('storeHit', { x: tx, y: ty, id: e2.id, skill: 'lion:store' }));
       if (q.defId === 'enemy_10028_vtswd') {
         const t = b2.rng.pick(targetsNear(b2, e2, range()));
         if (t) { b2.fx('sword', { x: q.x, y: q.y, from: q.id, to: t.id, officialKey: 'enemy_vtswd_buff_01', officialId: e2.id }); hurt(b2, e2, t, e2.s.atk * ((sk && sk.bb.atk_scale) || 0), 'phys'); }

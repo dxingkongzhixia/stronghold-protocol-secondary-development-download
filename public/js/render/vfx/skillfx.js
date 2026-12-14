@@ -1407,6 +1407,7 @@ export class SkillFx {
       if (bind.endMode) { this._modeEnd(owner); return false; }   // (its procedural cue stays)
       const drew = bind.modeLoops ? this._modeWin(owner, key, bind)
         : bind.talent ? this._aura(owner, key, bind, x, y, extra)
+        : bind.flight ? this._flight({ v: owner }, bind, x, y, extra)
         : this._zone(bind, x, y, extra);
       if (!drew) continue;
       // the kit's own moment stood for an attack-rooted skill of a window: that was its one attack — the enemy's next

@@ -57,6 +57,59 @@ test('司霆 S1 and 耀骑士临光 S3: the official owner loops are bound point
   }
 });
 
+test('菲亚梅塔 S2 and 琴柳 S3: the projectile onReached effects are bound', () => {
+  const aoe = FX_BINDINGS.skchr_phenxi_2?.aoe;
+  assert.ok(aoe, 'skchr_phenxi_2.aoe');
+  assert.deepEqual(aoe.keys, ['phenxi_skill_02_hit']);
+  assert.equal(aoe.at, 'point');
+  assert.equal(aoe.oneshot, true);
+  assert.equal(aoe.during, true);
+
+  const zone = FX_BINDINGS.skchr_phenxi_2?.zone;
+  assert.ok(zone, 'skchr_phenxi_2.zone');
+  assert.deepEqual(zone.keys, ['phenxi_skill_02_hit_buff']);
+  assert.equal(zone.hold, 'fx');
+  assert.equal(zone.holdS, 0.8);
+  assert.equal(zone.during, true);
+
+  const sleach = FX_BINDINGS.skchr_sleach_3?.zone;
+  assert.ok(sleach, 'skchr_sleach_3.zone');
+  assert.ok(sleach.keys.includes('sleach_buff_01'), 'sleach_buff_01 is part of the flag zone');
+
+  assert.equal(INDEX.prefabs.phenxi_skill_02_hit?.looping, false);
+  assert.equal(INDEX.prefabs.phenxi_skill_02_hit_buff?.looping, true);
+  assert.equal(INDEX.prefabs.sleach_buff_01?.looping, true);
+});
+
+test('流形 S2: the split manifold flies the official split trail', () => {
+  const split = FX_BINDINGS.sktok_mlyss_wtrman_3?.manifoldSplit;
+  assert.ok(split, 'sktok_mlyss_wtrman_3.manifoldSplit');
+  assert.deepEqual(split.keys, ['token_10030_mlyss_wtrman_split_trail_01']);
+  assert.equal(split.flight, true);
+  assert.equal(split.speed, 4);
+  assert.equal(split.arc, 0.8);
+  assert.ok(INDEX.prefabs.token_10030_mlyss_wtrman_split_trail_01?.file, 'the split trail prefab is extracted');
+});
+
+test('魔王: the orbiting motes hit with the official cetsyr hit prefabs', () => {
+  for (const [sid, keys] of [
+    ['skchr_cetsyr_1', ['cetsyr_hit_01']],
+    ['skchr_cetsyr_2', ['cetsyr_hit_01', 'cetsyr_skill_02_hit_01']],
+    ['skchr_cetsyr_3', ['cetsyr_hit_01']],
+  ]) {
+    const bind = FX_BINDINGS[sid]?.mote;
+    assert.ok(bind, `${sid}.mote`);
+    assert.equal(bind.owner, 'src');
+    assert.equal(bind.at, 'point');
+    assert.equal(bind.oneshot, true);
+    assert.deepEqual(bind.keys, keys);
+    for (const key of keys) {
+      assert.ok(INDEX.prefabs[key]?.file, `${key} is extracted`);
+      assert.equal(INDEX.prefabs[key].looping, false, `${key} is a one-shot hit`);
+    }
+  }
+});
+
 test('SKILL_OWNER_LOOPS: the table-driven skill loops are extracted and looping', () => {
   assert.deepEqual(SKILL_OWNER_LOOPS.skchr_slent2_3, ['slent2_skill_03_buff_02']);
   assert.deepEqual(SKILL_OWNER_LOOPS.skchr_lessng_2, ['lessng_skill_02_buff_2']);
