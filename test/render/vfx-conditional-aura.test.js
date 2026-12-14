@@ -110,6 +110,25 @@ test('魔王: the orbiting motes hit with the official cetsyr hit prefabs', () =
   }
 });
 
+test('佩德罗 S1 and the act2 望 token S2: the official hit prefabs are bound', () => {
+  const pedro = FX_BINDINGS.skchr_pedro_1?.blast;
+  assert.ok(pedro, 'skchr_pedro_1.blast');
+  assert.equal(pedro.owner, 'id');
+  assert.deepEqual(pedro.keys, ['common_ranger_hit_01']);
+  assert.equal(pedro.at, 'point');
+  assert.equal(pedro.oneshot, true);
+
+  const wang2 = FX_BINDINGS.sktok_wang_2?.wangStoneBlast;
+  assert.ok(wang2, 'sktok_wang_2.wangStoneBlast');
+  assert.equal(wang2.owner, 'id');
+  assert.deepEqual(wang2.keys, ['token_wang_skill_02_hit_02']);
+  assert.equal(wang2.at, 'point');
+  assert.equal(wang2.oneshot, true);
+
+  assert.equal(INDEX.prefabs.common_ranger_hit_01?.file && INDEX.prefabs.common_ranger_hit_01.looping, false);
+  assert.equal(INDEX.prefabs.token_wang_skill_02_hit_02?.file && INDEX.prefabs.token_wang_skill_02_hit_02.looping, false);
+});
+
 test('SKILL_OWNER_LOOPS: the table-driven skill loops are extracted and looping', () => {
   assert.deepEqual(SKILL_OWNER_LOOPS.skchr_slent2_3, ['slent2_skill_03_buff_02']);
   assert.deepEqual(SKILL_OWNER_LOOPS.skchr_lessng_2, ['lessng_skill_02_buff_2']);

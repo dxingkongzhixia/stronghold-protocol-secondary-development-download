@@ -1832,12 +1832,19 @@ export const FX_BINDINGS = Object.freeze({
   skchr_cetsyr_3: Object.freeze({
     mote: binding({ owner: 'src', keys: ['cetsyr_hit_01'], at: 'point', oneshot: true }),
   }),
+  // 佩德罗 S1's marked target bursts when it takes arts damage
+  skchr_pedro_1: Object.freeze({
+    blast: binding({ owner: 'id', keys: ['common_ranger_hit_01'], at: 'point', oneshot: true }),
+  }),
   // 望 S3's stones: the token's blast plays the official token hit (the operator binding declares the same projectile effect)
   skchr_wang_3: Object.freeze({
     wangStoneBlast: binding({ owner: 'id', keys: ['token_wang_skill_03_hit_02'], at: 'point', oneshot: true }),
   }),
   sktok_wang_3: Object.freeze({
     wangStoneBlast: binding({ owner: 'id', keys: ['token_wang_skill_03_hit_02'], at: 'point', oneshot: true }),
+  }),
+  sktok_wang_2: Object.freeze({
+    wangStoneBlast: binding({ owner: 'id', keys: ['token_wang_skill_02_hit_02'], at: 'point', oneshot: true }),
   }),
   // 菲亚梅塔 S2: the shell has no flight prefab (main null); its onReached keys are the explosion and the burning mark.
   skchr_phenxi_2: Object.freeze({
