@@ -31,7 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FLASH } from '../public/js/render/vfx/skillfx.js';
 import { fxSpec } from '../public/js/render/fx/kinds.js';
-import { resolveSkill, skillPlan, unitKeyOf, UNMAPPED, POST_FX, SKILL_OWNER_LOOPS, bindingKeys, enemyBindingKeys } from '../public/js/render/vfx/skills.js';
+import { resolveSkill, skillPlan, unitKeyOf, UNMAPPED, POST_FX, SKILL_OWNER_LOOPS, FACING_LOOPS, EXTRA_STATUS_LOOPS, bindingKeys, enemyBindingKeys } from '../public/js/render/vfx/skills.js';
 import { loadRosterData, resolveVersion, roster } from './vfx-skill-coverage.mjs';
 import { VERSIONS } from '../shared/versions.js';
 
@@ -383,6 +383,12 @@ function main() {
   };
   const raw = [];
   const covered = officialKeys(ROOT);
+  // Status / facing loops the renderer already plays from the snapshot's fxbuffs (wiring.status).
+  for (const table of [FACING_LOOPS, EXTRA_STATUS_LOOPS]) {
+    for (const v of Object.values(table)) {
+      for (const k of Array.isArray(v) ? v : [v]) if (typeof k === 'string') covered.add(lc(k));
+    }
+  }
   for (const v of versions) {
     const data = loadRosterData(v.id);
     if (!data) continue;

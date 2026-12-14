@@ -63,6 +63,17 @@ test('vfx-missing-fx: a kit fx with an officialKey literal is not reported as of
   assert.match(r.stdout, /vigil_token_skill_02_ready/, 'an unbound token loop is still reported');
 });
 
+test('vfx-missing-fx: status loops the client already plays are not reported as official-unmapped', () => {
+  const r = spawnSync(process.execPath, [TOOL, '--version', 'act3autochess-v3_1'], {
+    cwd: ROOT, encoding: 'utf8', timeout: 120000,
+  });
+  assert.equal(r.status, 0, r.stderr);
+  for (const key of ['gnosis_skill_02_buff_01', 'lumen_skill_02_buff', 'monstr_skill_01_buff']) {
+    assert.doesNotMatch(r.stdout, new RegExp(key), `${key} is played by EXTRA_STATUS_LOOPS`);
+  }
+  assert.match(r.stdout, /enemy_dyjsfg_skill_01/, 'an unbound tick is still reported');
+});
+
 test('vfx-missing-fx: an unknown option or version is a usage error', () => {
   for (const args of [['--nope'], ['--version', 'no-such-version']]) {
     const r = spawnSync(process.execPath, [TOOL, ...args], { cwd: ROOT, encoding: 'utf8' });
