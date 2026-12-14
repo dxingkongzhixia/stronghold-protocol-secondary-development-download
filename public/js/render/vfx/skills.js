@@ -1857,6 +1857,13 @@ export const FX_BINDINGS = Object.freeze({
   skchr_ascln_2: Object.freeze({
     aura: binding({ owner: 'id', keys: ['ascln_buff_01'], at: 'point', hold: 'fx', holdS: 20, during: true }),
   }),
+  // 阿米娅（医疗）S1 and 高模 S2: owner loops for the duration of the skill.
+  skchr_amiya3_1: Object.freeze({
+    aura: binding({ owner: 'id', keys: ['amiya3_skill_01_range'], at: 'point', hold: 'fx', holdS: 30, during: true }),
+  }),
+  skchr_highmo_2: Object.freeze({
+    aura: binding({ owner: 'id', keys: ['highmo_recover_01'], at: 'point', hold: 'fx', holdS: 20, during: true }),
+  }),
   skchr_necras_2: Object.freeze({
     strike: binding({ owner: 'id', keys: ['necras_skill_02_hit_01'], at: 'point', oneshot: true, during: true }),
   }),

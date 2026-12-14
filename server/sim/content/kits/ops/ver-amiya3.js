@@ -19,6 +19,12 @@ function amiya3(_bb, chess, def) {
     if (id === S1) return {
       kind: 'duration', duration: posDur(rec),
       mods: { aspd: num(sbb.attack_speed) },
+      onStart({ battle, unit, skill }) {
+        battle.fx('aura', {
+          x: unit.x, y: unit.y, id: unit.id,
+          dur: Math.max(0.1, num(skill.timeLeft, 30)), skill: 'amiya3:s1',
+        });
+      },
       // PRTS 哀恸共情 备注: "作用范围为周围十二格（碰撞判定）" — the 12 tiles around her (3×3 without the corners plus
       // the four tiles two steps orthogonally), not her attack range and not the skill's range grid. The profession
       // trait heal still happens on its own.

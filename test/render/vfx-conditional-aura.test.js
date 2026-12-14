@@ -38,7 +38,21 @@ test('司霆 S1 and 耀骑士临光 S3: the official owner loops are bound point
   assert.equal(ascln.holdS, 20);
   assert.equal(ascln.during, true);
 
-  for (const key of [...leizi.keys, ...nearl.keys, ...turdus.keys, ...ascln.keys]) {
+  const amiya = FX_BINDINGS.skchr_amiya3_1?.aura;
+  assert.ok(amiya, 'skchr_amiya3_1.aura');
+  assert.deepEqual(amiya.keys, ['amiya3_skill_01_range']);
+  assert.equal(amiya.hold, 'fx');
+  assert.equal(amiya.holdS, 30);
+  assert.equal(amiya.during, true);
+
+  const highmo = FX_BINDINGS.skchr_highmo_2?.aura;
+  assert.ok(highmo, 'skchr_highmo_2.aura');
+  assert.deepEqual(highmo.keys, ['highmo_recover_01']);
+  assert.equal(highmo.hold, 'fx');
+  assert.equal(highmo.holdS, 20);
+  assert.equal(highmo.during, true);
+
+  for (const key of [...leizi.keys, ...nearl.keys, ...turdus.keys, ...ascln.keys, ...amiya.keys, ...highmo.keys]) {
     assert.ok(INDEX.prefabs[key]?.file, `${key} is extracted`);
   }
 });
