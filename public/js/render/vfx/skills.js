@@ -1851,6 +1851,11 @@ export const FX_BINDINGS = Object.freeze({
   }),
   skchr_turdus_2: Object.freeze({
     heal: binding({ owner: 'id', keys: ['turdus_skill_02_hit_01'], at: 'point', oneshot: true, during: true }),
+    aura: binding({ owner: 'id', keys: ['turdus_skill_02_buff_01'], at: 'point', hold: 'fx', holdS: 10, during: true }),
+  }),
+  // 阿斯卡纶 S2: the official ON_BUFF_START owner loop; the kit sends one `aura` cue with the skill's time.
+  skchr_ascln_2: Object.freeze({
+    aura: binding({ owner: 'id', keys: ['ascln_buff_01'], at: 'point', hold: 'fx', holdS: 20, during: true }),
   }),
   skchr_necras_2: Object.freeze({
     strike: binding({ owner: 'id', keys: ['necras_skill_02_hit_01'], at: 'point', oneshot: true, during: true }),

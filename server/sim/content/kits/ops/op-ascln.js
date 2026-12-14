@@ -170,6 +170,12 @@ export default {
         [S2]: {
           kind: 'duration',
           mods: { atkPct: num(b2.atk) },
+          onStart({ battle, unit, skill }) {
+            battle.fx('aura', {
+              x: unit.x, y: unit.y, id: unit.id,
+              dur: Math.max(0.1, num(skill.timeLeft, 20)), skill: 'ascln:s2',
+            });
+          },
         },
         [S3]: {
           kind: 'duration',

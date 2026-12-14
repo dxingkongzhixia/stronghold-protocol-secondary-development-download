@@ -17,6 +17,7 @@ function turdus(_bb, chess, def) {
       onStart({ battle, unit }) {
         if (selfLoss > 0 && unit.alive) battle.loseHp(unit, unit.hp * selfLoss, { source: unit, tags: ['skill'] });
         unit.mem.turdusUntil = battle.time + buffDur;
+        battle.fx('aura', { x: unit.x, y: unit.y, id: unit.id, dur: buffDur, skill: 'turdus:s2' });
       },
     };
     return {
