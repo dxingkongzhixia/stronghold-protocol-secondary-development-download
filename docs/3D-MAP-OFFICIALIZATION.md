@@ -95,24 +95,15 @@ node tools/toolkit.mjs run extract -- --only fx --fx-keys map_promote_01
   - `MT_AutochessSand_water` / `_water2`：`StylizedWater` 水面（`water2` 多在 `HIDDEN@n` 内，用于分区显示）；
   - `MT_Dosshore_UI`：`Torappu/Scene/DynamicWaterTile`，贴图 `fangkuai_06`。
 
-### 5.2 深水格贴花 `DynamicWaterTile` —— 本次最关键的坑
+### 5.2 深水区：`DynamicWaterTile` 辅助格不绘制，池水用 `water2`
 
-提取器把所有 `StylizedWater` / `StandardWater` / `DynamicWaterTile` 都标成 `kind: 'water'`，但两者语义完全不同：
+提取器把 `StylizedWater` / `StandardWater` / `DynamicWaterTile` 都标成 `kind: 'water'`，但它们在客户端里的用途不同。对照 PRTS 官方游戏内截图（盟约下半 #08 涨潮控制 / 旧 #05 深水+独木舟）后确认：
 
-- **`StylizedWater`** 是场景水面，用 `sceneWaterMaterial` 绘制，并给棋盘程序化水格提供水参数。
-- **`DynamicWaterTile`** 是**逐深水格的覆盖贴花**：`MT_Dosshore_UI` 的 chunk 在 `act1autochess_m05` 有 64 个 quad（=64 个 `d` 格）、在 `act2autochess_m04` 有 12 个 quad（=12 个 `d` 格），z=-0.02，UV 每格 0..1，无 lightmap。贴图 `fangkuai_06` 是 128×128 透明底白色网格，由 `_Color` 染成绿色：
-  - `_Color` `[0.243137, 1, 0.403922, 0.478431]`、`_TintColor` `[0.243137, 1, 0.403922, 0.392157]`
-  - `_MainTex` ST scale `[0.9, 0.9]` offset `[0.05, 0.05]`
-  - `_IntensityU = 0.03`、`_IntensityV = 0.03`（UV 滚动）
-  - `_EmissionIntensity = 3`、`_ZTest = 4`、`_ZWrite = 1`、`_SrcBlend = 1`、`_DstBlend = 0`
-
-旧代码在 `scene.js _buildScene` 用 `info?.kind === 'water'` 分流，于是把 `MT_Dosshore_UI` 误当水面套上 `sceneWaterMaterial`，深水格绿色网格完全丢失。修复方式：
-
-- `load.js` 的 `isSceneWater(info, name)` 明确排除 `/DynamicWaterTile`；`sceneMaterialKey` 保持用于分桶的键。
-- `scene.js _buildScene` 用 `isSceneWater(info, bucket.name)` 区分水面，另判 `info.shader.endsWith('/DynamicWaterTile')` 走新材质 `dynamicWaterTileMaterial(THREE, map, focus, info, theme)`（`public/js/render/board3d/materials.js`）。
-- `dynamicWaterTileMaterial` 使用 `_Color` × `_EmissionIntensity`（线性空间）、`_Color.a`、`_MainTex` ST、`_IntensityU/V` 滚动、`theme.gain`、focus falloff 和 `#include <colorspace_fragment>`，透明混合、`depthWrite:false`、双面、polygonOffset 防 z-fight。
-- `scene.js` 维护 `this.sceneWaterTiles`，在 `render()` 中与 `sceneWater` 一起更新 `uTime`；`parts` 对水面与深水贴花都不拆 props，且不投影。
-- `scene.json` 里 `kind` 仍是 `water`（兼容旧提取），由渲染端按 shader 分流；若以后改提取器语义，要同步 `load.js` / `scene.js` / 测试。
+- **`StylizedWater`**（`MT_AutochessSand_water` / `_water2` / `MT_church_tower_water`）才是可见水面。`act2autochess_m04` 左侧场地的深水池由 `HIDDEN@1` 里的 `MT_AutochessSand_water2`（3 格、z=-0.141）画在 `MT_AutochessSand_shuidi` 海床之上；官方截图里是一条深青色水池，**没有任何绿色方块网格**。
+- **`DynamicWaterTile`**（`MT_Dosshore_UI`）的 chunk 虽然在 `act1autochess_m05`（64 quad）/ `act2autochess_m04`（12 quad）逐个 `d` 格铺开，z=-0.02，贴图 `fangkuai_06`、`_Color` 绿色 alpha 0.478，但它是客户端运行时的辅助/动态水面物体，普通对局画面**不显示**；把它按材质画出来会在每个深水格（以及当前场地以外的非活动区域）盖一层亮绿色方块。官方 #08 截图的水池和 #05 截图的水面都没有这些绿格。
+- **错误的旧实现（已回滚）**：曾经把 `MT_Dosshore_UI` 当水面/贴花，用 `dynamicWaterTileMaterial` 绘制绿色方块；这导致 `act2autochess_m04` 和 `act1autochess_m05` 明显与官方不符。现在 `scene.js _buildScene` 在分桶前直接跳过 shader 以 `/DynamicWaterTile` 结尾的 chunk（不再需要的 `dynamicWaterTileMaterial` 已删除）；`load.js isSceneWater` 仍排除它，`sceneMaterialKey` 仅用于其他材质分桶。
+- **程序化水格 overlay 也要让位**：`_buildTerrain` 里的 `T.water` 浅水 quad 仅在没有官方场景水面时作为 fallback；当官方场景存在且有水面材质（`this.sceneWater.length > 0`）时跳过，否则那层亮青色程序化水会盖在官方 `water2` 深青色池水上（官方 #08 水池颜色偏暗，正是这一层导致之前偏亮）。
+- `scene.json` 里该材质 `kind` 仍是 `water`（兼容旧提取），由渲染端按 shader 分流；`board3d-audit` 仍会列出这些提取出的 `deepWaterOverlays` 以便确认数据存在，但它们不参与绘制。
 
 ### 5.3 场景校验
 
@@ -199,12 +190,13 @@ npx eslint .
   - **opaque / cutout 片元输出 alpha = 1**，只有 `_ALPHABLEND_ON` / `_ALPHAPREMULTIPLY_ON` 的 `SCENE_BLEND` 才写 `a.a`（修复冰地板等不透明贴图 alpha=0 被当透明度导致地面变黑/消失）；
   - 最后 `toLinear(clamp(lit, 0, 1)) × focusMask(vWorld.xy)` + `<colorspace_fragment>`；`transparent` / `depthWrite` 按 blend 决定。
   - `SCENE_LIGHT = { range: 3.0, ambient: 0.5, direct: 1, indirect: 1 }`（官方范围）。
-  - `_HG_VERTEX_COLOR_BLEND_ON` 仍故意不应用：按程序会把地块画成埋在沙里（`mix(albedo, _BlendColor, smoothstep(colour.r) · _BlendStrength)`），客户端运行时按尚未找到的规则揭开；按官方截图验证，应用官方 shader 后沙地花纹已经清晰浅亮，不再需要该混合。
+  - `_HG_VERTEX_COLOR_BLEND_ON` 仍故意不应用：按程序会把地块画成埋在沙里（`mix(albedo, _BlendColor, smoothstep(colour.r) · _BlendStrength)`），实测客户端提取的顶点色在这些网格上大多为 1，直接套用会把**整块场地所有花纹砖都变成纯黄沙**（与官方截图中“部分黄沙地块 + 部分菱形花纹砖”不符）。官方黄沙风格地板来自 `TX_AutochessSand_A` atlas 里的黄沙贴图图块 + 官方 shader；该顶点色混合是客户端运行时另行揭沙/遮沙的机制，继续留空以免全部黄沙。
 - **反射探针 `sceneEnvTexture(THREE, image, env)`**：把提取的 `env.png` atlas（六面 × mips）切成 `THREE.CubeTexture`（`NoColorSpace`、`LinearMipmapLinearFilter`、使用 atlas 预过滤 mip，不自动生成）；Node 无 DOM canvas 时返回 null，测试走无 PBS 路径。`scene.js` `_sceneResources` 创建 `res.env`，`_buildScene` 向 `sceneMaterial` 传 `glossMap`（来自 `res.data` 线性数据）、`env`、`envRange`，`_disposeScene` 释放 env。
 - **主题调色**：官方 shader 不再读取 `theme.js` 的旧 `ambient/tint/saturate/sun`（它们是为旧线性近似补偿的手调值），`exposure` 仍设置给 renderer（程序化 fallback）、`gain` 仍作用于本地 `sceneWaterMaterial` / `dynamicWaterTileMaterial`、沙地 `apron` 仍由 `_buildApron` 绘制（只在场地外混合沙色，不盖地板花纹）。
 - **场景提取 v6（`tools/local-extract/scenes.py`、`expected.mjs`）**：`SCENE_EXTRACT_VERSION = 6`，新增 `opaque_albedo(img, info)` / `export_opaque_albedo(info, out_root, manifest)`：对非 water、非 `/Trap/Shadow`、keywords 不含 `_ALPHATEST_ON` / `_ALPHABLEND_ON` / `_ALPHAPREMULTIPLY_ON` 且 RGBA alpha 最小值为 0 的 albedo，生成 lossless RGB companion `<name>_opaque_rgb.png/.webp`（`kind: Texture2D`, `derivedFrom`, `channels: 'RGB'`），并把该材质的 `map` 指向 companion，原共享 RGBA atlas 保留给 cutout/blend 共用。幂等；无 DOM/浏览器丢零 alpha 下 RGB 的问题由此消除。
   - 本地沙地 albedo（`TX_AutochessSand_A/background_A/shuidi_A` 等）alpha 最小值均为 254，**不需要** companion；本地实际需要的是 `TX_icewild_A`（act3autochess_m09/m11 及 sub 的 `MT_icewild` / `MT_icewild_reflection`），已生成 `public/assets/local/scene/tex/TX_icewild_A_opaque_rgb.png/.webp` 并把 16 个相关材质 map 指向它，随后重跑 `node tools/local-extract/committed-manifest.mjs` 更新提交清单。
   - `test/local-extract/opaque-albedo.py` 是无 UnityPy 的 CPU 回归测试（用 Pillow，Windows 下不要加 `-I`——本机 Pillow 装在用户 site-packages，`-I` 会屏蔽导致 `ModuleNotFoundError`）。
-- **验证**：`node tools/board3d-audit.mjs --json` 应 `ok: true`；`node --test test/render/board3d-scene.test.js test/tools/setup-local-freshness.test.js test/tools/local-extract-scenes.test.js` 覆盖 shader 常量/alpha=1/emission/env/opaque RGB/版本 6。本地 dev 页 `http://127.0.0.1:3000/dev/render-demo.html?scene=prep&stage=act1autochess_m01&panel=0` 刷新后沙地变淡砂岩色、菱形/花纹砖清晰，接近 PRTS 官方 #01 截图（原图另存 `%TEMP%\prts-map2\m01_1.png` 仅作对照）。
+- **验证**：`node tools/board3d-audit.mjs --json` 应 `ok: true`；`node --test test/render/board3d-scene.test.js test/tools/setup-local-freshness.test.js test/tools/local-extract-scenes.test.js` 覆盖 shader 常量/alpha=1/emission/env/opaque RGB/版本 6。本地 dev 页 `http://127.0.0.1:3000/dev/render-demo.html?scene=prep&stage=act1autochess_m01&panel=0` 刷新后沙地变淡砂岩色、菱形/花纹砖清晰；`act3autochess_m01` 等规程地图直接用 `stage=act3autochess_m01` 打开即可（dev harness 自动加载 `act3autochess-v3_1_1/stages.json` 并选择 `normal.solo.bottom-left` region；服务器未开 `SP_VERSIONS` 时走 dev-only 路由 `/dev/version-data/<slug>/stages.json`），画面与 PRTS 规程 #01 官方截图一致（黄沙图块 + 菱形砖 + 灰石台）。
+- **2026-12-14 修正（深水区/规程预览）**：官方截图对照确认 `DynamicWaterTile` 绿色格不绘制（见 §5.2 更新）；官方场景有水面时不再叠加程序化 `T.water` 青色 quad，`act2autochess_m04` 水池恢复官方暗青色。`_HG_VERTEX_COLOR_BLEND_ON` 实验性应用会让全部地块变黄沙，已回滚并确认保持禁用。`act1autochess_m05` 的 64 个深水格平台来自已绝版/旧赛季的 `trap_040_canoe`，当前本地客户端无此模型，仍以通用平台板（`waterPlatform`）兜底。
 
 相关文档：[TOOLKIT.md](TOOLKIT.md)（客户端检测、提取、provenance）、[OPERATOR-OFFICIALIZATION.md](OPERATOR-OFFICIALIZATION.md)（干员官方化流程）、[ASSETS.md](ASSETS.md)（素材来源与提交清单）、[CONTENT-AUTHORING.md](CONTENT-AUTHORING.md) §8（3D 主题与棋盘配置）。

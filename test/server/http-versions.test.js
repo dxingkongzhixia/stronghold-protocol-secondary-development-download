@@ -60,4 +60,14 @@ test('an enabled version serves its data, its manifest and its bounds; the defau
   const bounds = await (await fetch(`${withVersion.url}/cs/${cs.slice(0, 16)}/bounds/official.json`)).json();
   assert.equal(bounds.v, 1);
   assert.ok(Object.keys(bounds.bb).length > 0);
+
+  // dev render harness: the committed stages/chess tables are previewable even when version switching is off,
+  // while every other file of the version stays hidden behind the enabled-version mount.
+  for (const base of [plain.url, withVersion.url]) {
+    const stages = await fetch(`${base}/dev/version-data/act3autochess-v3_1/stages.json`);
+    assert.equal(stages.status, 200);
+    assert.ok((await stages.json()).act3autochess_m01);
+    assert.equal((await fetch(`${base}/dev/version-data/act3autochess-v3_1/config.json`)).status, 404);
+    assert.equal((await fetch(`${base}/dev/version-data/..%2f..%2fconfig/stages.json`)).status, 404);
+  }
 });

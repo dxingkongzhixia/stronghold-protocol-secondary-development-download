@@ -46,16 +46,27 @@ async function main() {
   if (q.get('panel') === '0') $('panel').classList.add('is-hidden');
   await data.loadAll('chess', 'tokens', 'items', 'enemies', 'stages', 'bonds', 'config');
   // ?version=<data/versions slug> swaps the stage table for an official version's data (规程's maps).
-  const versionSlug = q.get('version');
+  // A 规程 stage URL without ?version picks the latest version automatically, so act3 battlefield ids are not
+  // looked up in the default (盟约-only) stages table and left as an empty black board.
+  // When the server runs with version switching off, /data/versions/<slug>/ is 404; the dev-only
+  // /dev/version-data/<slug>/stages.json route serves the committed table for previewing those battlefields.
+  const requestedStage = q.get('stage') || '';
+  const versionSlug = q.get('version') || (/^act3autochess_/.test(requestedStage) ? 'act3autochess-v3_1_1' : null);
   if (versionSlug) {
-    const stages = await fetch(`/data/versions/${encodeURIComponent(versionSlug)}/stages.json`)
-      .then((r) => (r.ok ? r.json() : null), () => null);
+    const versionJson = async (name) => {
+      const slug = encodeURIComponent(versionSlug);
+      for (const url of [`/dev/version-data/${slug}/${name}`, `/data/versions/${slug}/${name}`]) {
+        const r = await fetch(url).catch(() => null);
+        if (r?.ok) return r.json().catch(() => null);
+      }
+      return null;
+    };
+    const stages = await versionJson('stages.json');
     const values = new Map();
     if (stages) values.set('stages', stages);
     // &vc=1 also loads the version's own chess table (its operators, for a stress / fx scene of the 规程 roster).
     if (q.get('vc') === '1') {
-      const chess = await fetch(`/data/versions/${encodeURIComponent(versionSlug)}/chess.json`)
-        .then((r) => (r.ok ? r.json() : null), () => null);
+      const chess = await versionJson('chess.json');
       if (chess) values.set('chess', chess);
     }
     if (values.size) data.setContent({ id: `dev-${versionSlug}`, values });
@@ -154,9 +165,17 @@ async function main() {
 
 async function prepScene(view, stageId, index = []) {
   const stage = data.lookup('stages', stageId);
+  // Native 规程 battlefields (act3, 36×55 overview with named regions): frame one region like the real prep camera.
+  const region = stage?.layout === 'multiRegion'
+    ? (stage.regions || []).find((r) => r.id === q.get('region'))
+      || (stage.regions || []).find((r) => r.kind === 'normal' && /bottom-left$/.test(r.id || ''))
+      || (stage.regions || []).find((r) => r.kind === 'normal')
+      || null
+    : null;
   view.setStage(stage);
   const fa = q.get('fa');
-  if (fa === 'L' || fa === 'R') view.setCamera('bossPrep', { side: fa });
+  if (region) view.setCamera('prep', { rect: { ...(region.battleRect || region.combatRect) }, side: region.source?.side || 'L', regionId: region.id, fit: true, multiRegion: true });
+  else if (fa === 'L' || fa === 'R') view.setCamera('bossPrep', { side: fa });
   else view.setCamera('prep', { rect: { ...GEO.NORMAL_RECT }, side: 'L' });
   // the enemy preview pen: a recording's round preview (m.private.nextEnemies shape), else a small R4-like wave
   let nextEnemies = [
@@ -177,7 +196,7 @@ async function prepScene(view, stageId, index = []) {
   const items = data.list('items').filter((i) => i.itemType === 'EQUIP' && !i.isGolden);
   let uid = 1;
   const P = (c, extra = {}) => ({ uid: uid++, kind: 'chess', id: c.chessId, golden: !!c.isGolden, tier: c.tier, items: [], ...extra });
-  const deploy = stage?.deployTiles?.normal || { melee: [], rangedOnly: [] };
+  const deploy = region?.deployTiles || stage?.deployTiles?.normal || { melee: [], rangedOnly: [] };
   const meleeTiles = deploy.melee.slice().sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const rangedTiles = [...(deploy.rangedOnly || []), ...meleeTiles.slice().reverse()];
   const state = { hand: Array(10).fill(null), temp: Array(5).fill(null), board: [], nextEnemies };
@@ -268,7 +287,7 @@ async function prepScene(view, stageId, index = []) {
     else if (t.area === 'temp') state.temp[t.idx] = rest;
     else state.board.push({ ...rest, row: t.row, col: t.col });
   };
-  const push = () => view.setPrep(JSON.parse(JSON.stringify(state)), { editable, canPlace, equip: state.equipHand || null });
+  const push = () => view.setPrep(JSON.parse(JSON.stringify(state)), { editable, canPlace, equip: state.equipHand || null, ...(region ? { regionId: region.id } : {}) });
   push();
   const offs = [
     view.on('pieceDrop', (e) => {

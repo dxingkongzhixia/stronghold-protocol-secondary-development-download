@@ -382,6 +382,20 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
       });
       return;
     }
+    // Dev render harness only: read an official version's stage/chess table even when version switching is off
+    // (normally /data/versions/<slug>/ is served only for enabled versions). Only the two committed JSON tables are
+    // exposed, never arbitrary files, so the dev page can preview 规程 battlefields with a default server.
+    if (decoded.startsWith('/dev/version-data/')) {
+      const m = /^\/dev\/version-data\/([a-z0-9_-]+)\/(stages|chess)\.json$/.exec(decoded);
+      const abs = m ? path.join(path.resolve(dataDir), 'versions', m[1], `${m[2]}.json`) : null;
+      const st = abs ? await fsp.stat(abs).catch(() => null) : null;
+      if (!st || !st.isFile()) {
+        sendError(req, res, 404, '页面不存在 · Not found', decoded.length <= 200 ? decoded : '');
+        return;
+      }
+      await serveFile(req, res, abs, st, 'dev-version', [m[1], `${m[2]}.json`], query, gzipCache, log);
+      return;
+    }
     // Language packs (server/plugins/registry.js): the live index, and only the files a lang manifest names
     if (decoded.startsWith(PACKS_URL)) {
       const parts = decoded.slice(PACKS_URL.length).split('/');

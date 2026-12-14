@@ -697,54 +697,6 @@ export function sceneWaterMaterial(THREE, tex, focus, info, theme) {
 }
 
 /**
- * A deep-water cell overlay of an official scene (Torappu/Scene/DynamicWaterTile): the client's own tile decal
- * (`MT_Dosshore_UI` on the shore battlefields, `_MainTex` fangkuai_06 — a white cell frame), tinted by `_Color`
- * (green, alpha 0.478) and scrolled by `_IntensityU` / `_IntensityV` over the material's `_MainTex` ST. It is a
- * transparent decal over the official water surface (not a surface water body: `load.js isSceneWater` excludes it),
- * so it draws after the scene, writes no depth and fades with the focus rect.
- */
-export function dynamicWaterTileMaterial(THREE, map, focus, info, theme) {
-  const gain = Number.isFinite(theme?.gain) && theme.gain > 0 ? theme.gain : 1;
-  const lin = (v) => Math.pow(Math.max(0, v), 2.2);
-  const col = colorOf(info, '_Color');
-  const em = floatOf(info, '_EmissionIntensity', 1);
-  const st = info?.textures?._MainTex || {};
-  const sc = Array.isArray(st.scale) ? st.scale : [1, 1];
-  const off = Array.isArray(st.offset) ? st.offset : [0, 0];
-  const uniforms = {
-    uMap: { value: map || null },
-    uColor: { value: new THREE.Vector4(lin(col[0]) * em, lin(col[1]) * em, lin(col[2]) * em, col[3]) },
-    uTime: { value: 0 },
-    uUvST: { value: new THREE.Vector4(sc[0] ?? 1, sc[1] ?? 1, off[0] ?? 0, off[1] ?? 0) },
-    uScroll: { value: new THREE.Vector2(floatOf(info, '_IntensityU', 0.03), floatOf(info, '_IntensityV', 0.03)) },
-    uGain: { value: gain }, ...focus,
-  };
-  const m = new THREE.ShaderMaterial({
-    uniforms,
-    defines: map ? { DECAL_MAP: 1 } : {},
-    vertexShader: TERRAIN_VERT,
-    fragmentShader: [
-      'uniform sampler2D uMap; uniform vec4 uColor; uniform float uTime; uniform vec4 uUvST; uniform vec2 uScroll; uniform float uGain;',
-      FOCUS_GLSL,
-      'varying vec2 vUv; varying vec3 vWorld;',
-      'void main() {',
-      '  #ifdef DECAL_MAP',
-      '    vec4 t = texture2D(uMap, vUv * uUvST.xy + uUvST.zw + uTime * uScroll);',
-      '  #else',
-      '    vec4 t = vec4(1.0);',
-      '  #endif',
-      '  gl_FragColor = vec4(t.rgb * uColor.rgb * uGain * focusMask(vWorld.xy), t.a * uColor.a);',
-      '  #include <colorspace_fragment>',
-      '}',
-    ].join('\n'),
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-  });
-  m.userData.blend = 'blend';
-  return m;
-}
-
-/**
  * Soft studio environment for image-based light (PMREM of a canvas equirect: bright sky with light panels above the
  * horizon, dark void below): gives the glass hatches, steel and gold frames their sheen and fills the shadows.
  * Y-up equirect — the scene rotates it to the board's z-up (scene.environmentRotation).

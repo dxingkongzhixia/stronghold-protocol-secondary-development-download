@@ -8,7 +8,7 @@
 // Land lighting now comes from the client's own StandardRealtimeShadow formula in materials.js (display/gamma
 // space PBS, RGBM lightmap, reflection atlas, key light). That shader no longer applies the old hand-tuned fields
 // ambient/tint/saturate/sun/exposure to land — they remain on the rows for the legacy/fallback path and existing
-// tests. What the 3D board still reads here: `gain` scales the local StylizedWater / DynamicWaterTile material
+// tests. What the 3D board still reads here: `gain` scales the local StylizedWater material
 // (kxmr/lmz keep their measured brightening), `apron` draws the sand blend band in scene.js `_buildApron`, and
 // `exposure` is still assigned to renderer.toneMappingExposure for the procedural fallback.
 //
@@ -21,7 +21,7 @@
 //   tint      legacy albedo multiplier (not applied by the official scene shader)
 //   saturate  legacy final colour saturation (not applied by the official scene shader)
 //   sun       legacy key-light gain (not applied by the official scene shader)
-//   gain (optional) a linear gain on the local water / DynamicWaterTile materials' final colour (default 1). The
+//   gain (optional) a linear gain on the local StylizedWater material's final colour (default 1). The
 //             official board renders through the game's own Unity HDR post FX, which the port does not reproduce;
 //             kxmr/lmz previously measured darker and are scaled here. It is a pure multiply, so the measured
 //             shadow/highlight RATIOS are preserved. Absent = 1: nothing else changes.
