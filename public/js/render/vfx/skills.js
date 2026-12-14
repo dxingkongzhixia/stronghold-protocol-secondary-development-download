@@ -2181,6 +2181,10 @@ export const ENEMY_FX_BINDINGS = Object.freeze({
   enemy_10003_trwlpl_2: Object.freeze({
     vomit: ebind({ owner: 'id', keys: ['enemy_trwlpl_end-vomit_01', 'enemy_trcerb_common_die_01'], once: true }),
   }),
+  // 矩兽's CombatAoe (the splash it makes whenever a blocker stops it): one official stomp per block event
+  enemy_2124_dyjsfg: Object.freeze({
+    stomp: ebind({ owner: 'id', keys: ['enemy_dyjsfg_skill_01'], once: true }),
+  }),
   enemy_9037_aceel: Object.freeze({
     shieldEnd: ebind({ owner: 'id', keys: ['enemy_aceel_skill_01_shield_end'], once: true }),
   }),

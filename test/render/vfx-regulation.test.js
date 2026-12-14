@@ -73,6 +73,15 @@ test('假想敌：械: the shield break plays enemy_aceel_skill_01_shield_end', 
   }
 });
 
+test('矩兽: the CombatAoe stomp plays enemy_dyjsfg_skill_01', () => {
+  const bind = ENEMY_FX_BINDINGS.enemy_2124_dyjsfg?.stomp;
+  assert.ok(bind, 'stomp binding');
+  assert.equal(bind.owner, 'id');
+  assert.deepEqual(bind.keys, ['enemy_dyjsfg_skill_01']);
+  assert.ok(INDEX.prefabs.enemy_dyjsfg_skill_01, 'the prefab is extracted');
+  assert.ok(ENEMY_FX_KINDS.stomp.includes('enemy_2124_dyjsfg'), 'stomp is a bound enemy kind');
+});
+
 test('假想敌：械: 洪流攻势 plays enemy_acfnc_skill_01_locked_01 on the operator it picks', () => {
   for (const id of ['enemy_9029_acfnc', 'enemy_9029_acfnc_2']) {
     const bind = ENEMY_FX_BINDINGS[id]?.lock;

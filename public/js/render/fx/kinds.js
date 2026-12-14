@@ -95,6 +95,8 @@ export const FX_KINDS = Object.freeze({
   vomit: { a: 'mark', c: 0xb6d98a },
   // 假想敌：械 ShieldGen's shield break: the official enemy_aceel_skill_01_shield_end is the art; no procedural fallback
   shieldEnd: { a: 'none', c: 0x9ecbff },
+  // 矩兽's blocked CombatAoe: the official enemy_dyjsfg_skill_01 ground burst, nothing procedural
+  stomp: { a: 'none', c: 0xffb36a },
   shield: { a: 'shield', c: 0xdfe8ff }, catShield: { a: 'shield', c: 0xffe0a8 }, saltWard: { a: 'shield', c: 0xbfeeff }, shell: { a: 'shield', c: 0xc8b890 },
   vest: { a: 'shield', c: 0xdfe8ff }, sleepGuard: { a: 'shield', c: 0xa8b6ff }, truesilver: { a: 'shield', c: 0xfff3b8 }, shieldBreak: { a: 'shatter', c: 0xdfe8ff },
   // arrivals / departures

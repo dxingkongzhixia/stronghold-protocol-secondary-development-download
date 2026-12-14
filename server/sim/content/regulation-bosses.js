@@ -766,6 +766,7 @@ function kitBeast(ab) {
       blocked(c, b, e) {
         const r = bb(combat, 'range_radius', 1.6);
         const scale = bb(combat, 'combat_atk_scale', 2);
+        b.fx('stomp', { x: e.x, y: e.y, id: e.id, r, skill: 'dyjsfg:combat' });
         for (const u of areaAllies(b, e, e.x, e.y, r)) hurt(b, e, u, e.s.atk * scale, 'phys', { tags: ['splash'] });
       },
     },
