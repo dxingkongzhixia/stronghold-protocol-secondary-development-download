@@ -216,6 +216,7 @@ node --test test/docs/docs-links.test.js test/docs/docs-consistency.test.js test
 |---|---|
 | 游戏规则 / 数值 / 机制 | `docs/design/*`（当前规则）、相关测试；必要时 `SIM.md` / `META.md` / `DATA.md` |
 | 干员官方化修复 / 审计 | `docs/OPERATOR-OFFICIALIZATION.md`（流程与陷阱）、对应 kit、`test/content/`、render FX/Spine/audio 测试 |
+| 3D 地图官方化 / 审计 | `docs/3D-MAP-OFFICIALIZATION.md`（流程与陷阱）、对应场景/材质/渲染测试 |
 | 游玩方式 / 玩家可见行为 | `PLAYING.md`、`README.md`、`CHANGELOG.md` |
 | 服务器 / 协议 / 数据流 | `ARCHITECTURE.md`、`docs/design/network.md`、`shared/protocol.js` 注释 |
 | 数据字段 / 生成 | `DATA.md`、`tools/build-data.mjs` |

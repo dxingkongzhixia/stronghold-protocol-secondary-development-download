@@ -1,0 +1,190 @@
+# 3D 地图官方化：箱子 / 深水区 / 源石地板 / 官方场景
+
+<!-- doc: role=guide status=current -->
+
+这份文档记录 2026-12 对 3D 棋盘进行官方化时总结出的流程、工具、数据位置与踩坑，面向后续“把某个地形/装置/场景效果换成官方版本”的任务。目标不是重写渲染器，而是**先确认官方客户端到底画了什么**，再把同一份资源或参数接到现有 `board3d` 渲染链上，并保留无本地素材时的 fallback。
+
+参考实现：commit `7e465afe2 feat(3d): use official crate model, deep-water tile decal and originium tile FX`。
+
+## 1. 总体流程
+
+1. **找本地客户端**：`node tools/toolkit.mjs client` 找到 AB 根；本机 B站客户端更新最全，JP 客户端可能是 off-season（缺少 `ui/autochess` 等目录）。
+2. **用工具检查客户端**：`node tools/toolkit.mjs run inspect-bundle -- ...` 搜 bundle、列对象、dump prefab / MonoBehaviour 字段，不再临时写 UnityPy 片段。
+3. **确认游戏数据引用什么**：
+   - 装置模型 → `battle/prefabs/[uc]tiles.ab`、`arts/maps/common/trap/trap_110.ab`；
+   - 地形效果 → `tile_*` 的 `_effect` → `battle/prefabs/effects/map.ab` 等；
+   - 场景几何 / 材质 → 已提取的 `public/assets/local/scene/<stageId>/scene.json` + `scene.bin`，或直接 `extract.py --only scene`。
+4. **提取官方资源**：`extract.py --only mesh/trap_110`、`extract.py --only fx --fx-keys <key>`；改 `tools/local-extract/fx.py` 的 `FX_GENERIC` 让 tile effect 进入官方索引。
+5. **接入渲染并保留 fallback**：官方资源存在时使用；缺失或本地客户端未提取时仍走原有程序化实现。
+6. **对照外部资料**：PRTS 战场一览 / `prts.luzi66.de` 游戏内截图 / BWIKI 地形页确认视觉与机制。
+7. **更新清单与验证**：`node tools/local-extract/committed-manifest.mjs`（仅提交 `source=committed` 的清单），跑 `board3d-audit`、相关测试、typecheck、eslint、docs:check。
+
+## 2. 本地客户端与环境
+
+- 默认客户端根由 `tools/toolkit/registry.json` 的 `client.defaultRoots` 检测；也可用 `SP_CLIENT_ROOT` 或 `node tools/toolkit.mjs client --root <dir>` 覆盖。
+- 本机示例（仅本机路径，**不要提交到仓库**）：
+  - B站：`D:\本地网络游戏中心\B站鹰角启动器\Arknights bilibili`（当前热更较新，含 autochess 资源）；
+  - JP：`D:\本地网络游戏中心\鹰角启动器\YostarGames\Arknights_JP`（off-season 时可能缺少 `ui/autochess`、`arts/maps/map_autochess` 等）。
+- Python：必须有可用的 `UnityPy` + `lz4` + `Pillow`。系统 Python 3.8 可能装上不兼容的新版 UnityPy（`functools.cache` 缺失）；本机可用 `C:\Users\31273\AppData\Local\Python\bin\python.exe`（3.14）。项目内 `.venv-extract` 由 `node tools/setup.mjs --local` 创建。
+- 读取包含中文的客户端路径时，PowerShell 向 native 程序传参可能乱码；可在 `.cache/` 建 ASCII junction 后传给 `--game`（`.cache/` 不提交）。
+- Python 输出中文时可设 `PYTHONIOENCODING=utf-8`。
+- `extract.py` / `inspect_bundle.py` 中延迟 `import aklz4` 以注册 LZ4AK 解压；打开的 bundle 路径应是 `bundles.client_bundles(...)` 合并热更与打包索引后的 hashed 文件（`find_bundle` 解析 `<name>.<hash>.ab`）。
+
+## 3. 逆向工具
+
+### 3.1 `inspect-bundle`（`tools/local-extract/inspect_bundle.py`）
+
+```bash
+node tools/toolkit.mjs run inspect-bundle -- --find "autochess|tiles|effect"
+node tools/toolkit.mjs run inspect-bundle -- --bundle "battle/prefabs/[uc]tiles.ab" --type MonoBehaviour --json
+node tools/toolkit.mjs run inspect-bundle -- --bundle "battle/prefabs/[uc]tiles.ab" --name "tile_infection" --dump
+node tools/toolkit.mjs run inspect-bundle -- --bundle "battle/prefabs/effects/map.ab" --name "map_promote" --json
+```
+
+- `--find <regex>`：只读客户端 `hot_update_list.json`（打包与 `PersistentData/Bundles` 热更）的 `abInfos[].name`，列出匹配的逻辑 bundle 名、热更/打包来源、`presentBase`/`presentHot`；不需要 UnityPy。
+- `--bundle <rel>`：加载一个逻辑 bundle（自动走热更覆盖），列出对象类型、名称、容器源；`--type` 可重复过滤（如 `MonoBehaviour`、`Material`、`Texture2D`、`GameObject`），`--name <regex>` 过滤，`--limit` 限制数量，`--json` 输出结构化结果。
+- `--dump`：输出匹配对象的关键字段（MonoBehaviour 的 typetree、prefab 节点、材质/贴图概要），用来读 tile 的 `_tileKey` / `_effect`、材质参数与贴图名。
+- 无 UnityPy / 无本地客户端时 `--find` 仍可用；bundle 检查需要依赖与客户端。
+
+### 3.2 `board3d-audit`（`tools/board3d-audit.mjs`）
+
+```bash
+node tools/toolkit.mjs run board3d-audit -- --json
+node tools/toolkit.mjs run board3d-audit
+```
+
+审计已提取的 3D 棋盘资源与提交清单是否一致：
+
+- **crate**：`mesh/trap_110` 是否包含 `trap_1105_accrate` / `trap_1106_achplat` 与对应贴图，以及 `materials.json` / `prefab.json` 落盘；
+- **scene**：每个 `public/assets/local/scene/*/scene.json` 的 chunks/materials/groups、水面材质、深水格 `DynamicWaterTile` overlay（材质、chunk 数、quad 数、贴图）、`shuidi` 水底材质、scene/bin/lightmap/贴图的清单与磁盘存在性；
+- **tileFx**：`public/assets/local/fx/index.json` 的 `generic.tile`（`duelGrass`、`infection`）是否在 `prefabs` 中，prefab 文件、prefab 引用的 `textures` 与 `textures.json` / 文件 / half 文件是否存在。
+
+返回 `{ ok, issues, crate, scenes, deepWater, tileFx }`；`issues` 非空时退出码为 1，适合接入回归检查。不依赖浏览器；`isSurfaceWater` 规则与 `public/js/render/board3d/load.js` 的 `isSceneWater` 保持一致（见 §5）。
+
+## 4. 实战：地形 tile 效果怎么找
+
+`battle/prefabs/[uc]tiles.ab` 中每个 tile 是一个带 `Tile*` 脚本的 MonoBehaviour，关键字段 `_tileKey`、`_effect`。用 `inspect-bundle --bundle "battle/prefabs/[uc]tiles.ab" --type MonoBehaviour --dump` 得到（本次客户端 26-12-04）：
+
+| `_tileKey` | `_effect` | 说明 |
+|---|---|---|
+| `tile_infection` | `map_promote_01` | 活性源石地板官方效果 |
+| `tile_deepsea` | `''` | 深水区；没有 tile effect，视觉来自官方场景水面 + `DynamicWaterTile` 深水格贴花 |
+| `tile_mire` | `mapeff_mud_ground_01` | 沼泽（尚未接入，可留作后续） |
+| `tile_smog` | `tile_smog` | 排气格栅（尚未接入，可留作后续） |
+| `tile_duel_grassland` | `mapeff_079_dikuai_01` | 隐匿地块；已用于 规程 MAP09 |
+
+找到 `_effect` 后，在 `tools/local-extract/fx.py` 的 `FX_GENERIC['tile']` 登记（例如本次新增 `infection: 'map_promote_01'`），再增量提取：
+
+```bash
+node tools/toolkit.mjs run extract -- --only fx --fx-keys map_promote_01
+```
+
+`--fx-keys` 会读取已有的 `public/assets/local/fx/index.json`、`textures.json` 和 `data/local-fx.json`，把新 prefab / 贴图合并进去并保留原集合。`data/local-fx.json` 是机器本地的 fx 清单（被 `.gitignore` 忽略）；提交的是 `public/assets/local/fx/**` 与 `data/local-assets.committed.json`（由 `committed-manifest.mjs` 生成）。若 `FX_GENERIC` 新增了 key，务必重跑 `--fx-keys`，让 `generic.tile` 和 `generic.keys` 写入索引。
+
+## 5. 实战：官方场景与深水区
+
+### 5.1 场景文件结构
+
+`public/assets/local/scene/<stageId>/scene.json` 顶层字段：`version, stage, bundle, light, lightmaps, lightRange, lightEncoding, env, materials, groups, chunks, binBytes`。
+
+- `materials[name]`：shader、keywords、textures、floats、colors；提取器补充 `kind`（`lit` / `water`）和 `map`、`normalMap`、`glossMap`、`emissionMap`。
+- `chunks[]`：`material, lightmap, group, verts, tris, offset, index32, bounds`；`scene.bin` 中按 offset 读取顶点数据。
+- `groups`：`HIDDEN@1..n` 等动态子图；`scene.js` 的 `sceneGroupVisible(rect, areas)` 用 group bounds 中心点是否落在当前 `area` 决定显示。例如 `act2autochess_m04` 的三个 HIDDEN 组分别覆盖左/右 normal 场与 boss 场。
+- 水面/水底（act1 m04/m05、act2 m02/m04 等）常见材质：
+  - `MT_AutochessSand_shuidi`：水底 `StandardRealtimeShadow`，贴图 `TX_AutochessSand_shuidi_A/_N`，大块海床几何；
+  - `MT_AutochessSand_water` / `_water2`：`StylizedWater` 水面（`water2` 多在 `HIDDEN@n` 内，用于分区显示）；
+  - `MT_Dosshore_UI`：`Torappu/Scene/DynamicWaterTile`，贴图 `fangkuai_06`。
+
+### 5.2 深水格贴花 `DynamicWaterTile` —— 本次最关键的坑
+
+提取器把所有 `StylizedWater` / `StandardWater` / `DynamicWaterTile` 都标成 `kind: 'water'`，但两者语义完全不同：
+
+- **`StylizedWater`** 是场景水面，用 `sceneWaterMaterial` 绘制，并给棋盘程序化水格提供水参数。
+- **`DynamicWaterTile`** 是**逐深水格的覆盖贴花**：`MT_Dosshore_UI` 的 chunk 在 `act1autochess_m05` 有 64 个 quad（=64 个 `d` 格）、在 `act2autochess_m04` 有 12 个 quad（=12 个 `d` 格），z=-0.02，UV 每格 0..1，无 lightmap。贴图 `fangkuai_06` 是 128×128 透明底白色网格，由 `_Color` 染成绿色：
+  - `_Color` `[0.243137, 1, 0.403922, 0.478431]`、`_TintColor` `[0.243137, 1, 0.403922, 0.392157]`
+  - `_MainTex` ST scale `[0.9, 0.9]` offset `[0.05, 0.05]`
+  - `_IntensityU = 0.03`、`_IntensityV = 0.03`（UV 滚动）
+  - `_EmissionIntensity = 3`、`_ZTest = 4`、`_ZWrite = 1`、`_SrcBlend = 1`、`_DstBlend = 0`
+
+旧代码在 `scene.js _buildScene` 用 `info?.kind === 'water'` 分流，于是把 `MT_Dosshore_UI` 误当水面套上 `sceneWaterMaterial`，深水格绿色网格完全丢失。修复方式：
+
+- `load.js` 的 `isSceneWater(info, name)` 明确排除 `/DynamicWaterTile`；`sceneMaterialKey` 保持用于分桶的键。
+- `scene.js _buildScene` 用 `isSceneWater(info, bucket.name)` 区分水面，另判 `info.shader.endsWith('/DynamicWaterTile')` 走新材质 `dynamicWaterTileMaterial(THREE, map, focus, info, theme)`（`public/js/render/board3d/materials.js`）。
+- `dynamicWaterTileMaterial` 使用 `_Color` × `_EmissionIntensity`（线性空间）、`_Color.a`、`_MainTex` ST、`_IntensityU/V` 滚动、`theme.gain`、focus falloff 和 `#include <colorspace_fragment>`，透明混合、`depthWrite:false`、双面、polygonOffset 防 z-fight。
+- `scene.js` 维护 `this.sceneWaterTiles`，在 `render()` 中与 `sceneWater` 一起更新 `uTime`；`parts` 对水面与深水贴花都不拆 props，且不投影。
+- `scene.json` 里 `kind` 仍是 `water`（兼容旧提取），由渲染端按 shader 分流；若以后改提取器语义，要同步 `load.js` / `scene.js` / 测试。
+
+### 5.3 场景校验
+
+`node tools/board3d-audit.mjs --json` 的 `deepWater` 应报告 `act1autochess_m05`（64 quad）与 `act2autochess_m04`（12 quad）的 `MT_Dosshore_UI` overlay 且 `hasShuidi: true`；`scenes[*].surfaceWater` 只应列 `StylizedWater` 类材质。用 `node --test test/render/board3d-scene.test.js` 校验 `isSceneWater` 与 `dynamicWaterTileMaterial` 参数。
+
+## 6. 实战：箱子（阻隔工事）
+
+- 客户端 bundle：`arts/maps/common/trap/trap_110.ab` 同时包含 `trap_1106_achplat`（射击台）与 `trap_1105_accrate`（阻隔工事 / 箱子）。
+- 提取 job 已在 `tools/local-extract/extract.py` 配置 `--only mesh/trap_110`，输出到 `public/assets/local/mesh/trap_110/`：模型 `.obj`、贴图 `.png/.webp`、`prefab.json`、`materials.json`。
+- 本次发现仓库只提交了 `trap_1106_achplat`，缺少 `trap_1105_accrate`；用 `node tools/toolkit.mjs run extract -- --only mesh/trap_110` 重新提取后补齐，`prefab.json` 与 `materials.json` 各含两条记录。
+- `trap_1105_accrate` 规格：636 顶点 / 344 三角形，bounds 约 1.01×1.02 tile、高 0.84 tile；prefab scale `0.01`；材质 `MT_trap_1105_accrate`（`Torappu/Scene/Trap/Shadow`，`_Ambient 0.809`、`_Diffuse 0.271`）。
+- 渲染端无需新逻辑：`board3d/load.js` 加载 `mesh/trap_110` 的 `crate` mesh / texture / materials；`scene.js` 的 `clientCrateGeometry()`、`crateSpec()`、`mat.crate` 会自动使用官方模型，缺失时才回退 atlas 盒。
+- 静态箱子与战斗中的箱子走同一模型：`_rebuildCrates()` 画静态（不在 battle rect 内）的箱子，战斗内的由 sim `DeviceView`/`createDevice()` 按 `crateSpec()` 尺寸绘制。
+- 提取后运行 `node tools/local-extract/committed-manifest.mjs` 更新 `data/local-assets.committed.json`，并用 `test/render/board3d-crate.test.js`（含 obj 顶点/三角形/尺寸断言）验证。
+
+## 7. 实战：源石地板（活性源石 / tile_infection）
+
+PRTS/游戏内截图（`#04` 场地 1）显示：**底砖仍是普通地面，没有变暗的源石壳或橙色裂纹**；叠加的是半透明红色竖直光幕与蓝紫斜线。旧 3D 的 `infectionMaterial`（程序化深色源石壳 + 橙色脉）是错误替代，2D 的 `originiumOverlay` 同样只是兜底。
+
+官方效果 `map_promote_01`（`battle/prefabs/effects/map.ab`，客户端 `map.56f809.ab`）：
+
+- prefab：root `map_promote_01`（`MapEffect`）→ `static_offset` → `fixed`，下挂 4 个 `builtin:Quad`（`Quad`、`Quad (1)`、`Quad (2)`、`Quad (3)`，旋转成竖直交叉光幕），一个禁用的 ParticleSystem；`duration 7`、`looping false`。
+- 材质 `map_promote_04`：`Torappu/Particles/Dissolve/Dissolve(CustomData)`（现有 `public/js/render/vfx/materials.js` 已映射为 `dissolveCd`，shader 在 `vfx/glsl.js`）；`_MainColor = _TintColor = [0.963235, 0.119574, 0.0637435, 1]`（红橙）；`_MainTex = flow_26`（ST `[0.27, 1]` offset `[-1.22594, 0]`）、`_DissolveTex = mask_123`；`_MainUSpeed = 0.5`、`_DissolveIntensity = 0.044`、`_BorderWidth = 0.409`、`_UseDissolveTex = 1`；透明队列，`SrcBlend=One` / `DstBlend=OneMinusSrcAlpha`（预乘 alpha 混合），`ZWrite off`、`Cull off`。
+- tile 引用的 `_effect` 通过 `FX_GENERIC['tile']` 的 `infection: 'map_promote_01'` 进入 `fx/index.json`。`public/js/render/app.js` 的 `syncGrassFx` 已泛化为 `syncTileFx()`：
+  - `TILE_FX` 同时覆盖 `duelGrass → mapeff_079_dikuai_01` 与 `infection → map_promote_01`；
+  - 每帧在 prep/battle 中同步 `board3d.board.terrain.duelGrass` / `terrain.infection` 每格的循环特效（`ofx.spawn(key, { pos: boardToUnity(c,r,z), groundZ: -z }, { loop: true, important: true })`）；特效播放完毕或 stage/tier 变化时清理重建；
+  - 当 `infection` 官方特效激活时，隐藏 3D 程序化覆盖 `board3d.meshes.infection`；若官方特效关闭/未提取，仍显示旧 `infectionMaterial` 作为 fallback。
+
+新增一张活性源石地图或换一个 tile effect 时，检查：
+
+1. `inspect-bundle --bundle "battle/prefabs/[uc]tiles.ab" --name "tile_infection" --dump` 确认 `_effect` 是否仍是 `map_promote_01`；
+2. `tools/local-extract/fx.py` 的 `FX_GENERIC['tile']` 是否登记，`public/assets/local/fx/index.json` 的 `generic.tile` 与 `prefabs` 是否有该 key；
+3. `board3d-audit --json` 的 `tileFx.entries.infection` 无缺失；
+4. PRTS 对照截图确认底砖/光幕表现。
+
+## 8. 外部资料对照
+
+- PRTS 战场一览（盟约/规程）给出每张地图的特殊地形、装置与游戏内截图；`prts.luzi66.de/regulation-s1/maps/mXX/` 直接提供各场地截图（如 `https://prts.luzi66.de/img/map/map_act3autochess_m04_1.webp`）。
+- BWIKI 地形页列出 `tile_infection`（活性源石）、`tile_deepsea` / `tile_shallowwater`、`tile_mire` 等地形参数。
+- 机制数值（当前数据）：活性源石上单位 5 分钟内每秒受 70 真实伤害、ATK +20%、ASPD +20；深水区敌方每秒受 40 伤害、攻速 -60%、移速 ×0.6；箱子=阻隔工事（改变敌人行进路线，阻挡时被敌人破坏）；涨潮控制的深水区规则与之对应。
+
+## 9. 常见坑
+
+- **不要用 `detail.kind === 'water'` 判断水面**：提取器把 `DynamicWaterTile` 也标成 `water`；必须用 `isSceneWater`（或 shader 判断）排除。
+- **`scene.json` 里 `HIDDEN@n` 是分区子图**，不要合并进常显网格；调试某场地区块时先看 `sceneGroupRects` 与当前 `area`。
+- **fx 增量提取**先登记 `FX_GENERIC` 再跑 `--fx-keys`，否则新 prefab 虽然写入了，但 `generic.tile` 引用不会进索引。
+- **`data/local-fx.json` 不提交**（`.gitignore`）；`data/local-assets.committed.json` 由 `committed-manifest.mjs` 生成，不要手改生成的 `data/*.json` 业务数据。
+- **本地提取物仅本机使用**；不要把 `.cache/`、`.venv-extract/`、客户端路径或提取出的临时文件提交进仓库。
+- **PowerShell 写中文文档**会带 BOM/乱码；新增或修改中文文档用 UTF-8 无 BOM（write/edit 或 Node），读取时若乱码优先用 read 工具或设置 UTF-8 输出。
+- **Python 版本**：UnityPy 新版需要较新的 Python；若 `import UnityPy` 报 `functools.cache` / LZHAM，检查解释器与 `aklz4` 是否已导入。
+- **视觉兜底**：任何官方资源都可能在本机/精简包缺失；渲染端必须保留程序化 fallback（箱子 atlas 盒、程序化感染覆盖等），不要让缺资源导致棋盘空白。
+
+## 10. 验证清单
+
+```bash
+node tools/toolkit.mjs run board3d-audit -- --json
+node tools/toolkit.mjs run inspect-bundle -- --find "trap_110|tiles|map_promote"
+node tools/toolkit.mjs run inspect-bundle -- --bundle "battle/prefabs/[uc]tiles.ab" --type MonoBehaviour --dump
+node --test test/render/board3d-crate.test.js test/render/board3d-scene.test.js test/render/board3d.test.js
+node --test test/tools/toolkit.test.js test/tools/board3d-audit.test.js test/tools/local-extract-inspect.test.js
+node tools/docs-index.mjs
+npm run docs:check
+npm run typecheck
+npx eslint .
+```
+
+## 11. 本次改动文件索引（commit `7e465afe2`）
+
+- 箱子：`public/assets/local/mesh/trap_110/trap_1105_accrate.obj`、`TX_trap_1105_accrate.png/.webp`、`prefab.json`、`materials.json`、`data/local-assets.committed.json`。
+- 深水：`public/js/render/board3d/materials.js`（`dynamicWaterTileMaterial`）、`scene.js`（`_buildScene` 分流、`sceneWaterTiles`、`uTime`）、`load.js`（`isSceneWater` 注释）、`test/render/board3d-scene.test.js`。
+- 源石：`tools/local-extract/fx.py`（`FX_GENERIC['tile'].infection`）、`public/assets/local/fx/index.json`、`public/assets/local/fx/prefabs/map_promote_01.json`、`public/js/render/app.js`（`syncTileFx`）、`public/js/render/style.js`。
+- 文档：`docs/QUERY-INDEX.md`、`docs/TEST-INVENTORY.md`。
+- 逆向工具（本次新增）：`tools/local-extract/inspect_bundle.py`、`tools/board3d-audit.mjs`、`tools/toolkit/registry.json`、`docs/TOOLKIT.md`、`docs/3D-MAP-OFFICIALIZATION.md`。
+
+相关文档：[TOOLKIT.md](TOOLKIT.md)（客户端检测、提取、provenance）、[OPERATOR-OFFICIALIZATION.md](OPERATOR-OFFICIALIZATION.md)（干员官方化流程）、[ASSETS.md](ASSETS.md)（素材来源与提交清单）、[CONTENT-AUTHORING.md](CONTENT-AUTHORING.md) §8（3D 主题与棋盘配置）。

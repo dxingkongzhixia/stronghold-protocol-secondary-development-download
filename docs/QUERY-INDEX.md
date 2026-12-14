@@ -116,6 +116,7 @@ Orientation first: [`AGENTS.md`](../AGENTS.md) / [`AI-AGENT.md`](AI-AGENT.md) (A
 | the generator (incl. `CUSTOM_CHESS`, the 20 shop entries: 8 self-designed + 12 official records) | `tools/build-data.mjs` |
 | add a **custom operator** end-to-end (中文) | [`docs/NEW-OPERATOR.md`](NEW-OPERATOR.md) |
 | **audit / officialize an already-fielded operator** (mechanics, FX, animation, audio) | [`docs/OPERATOR-OFFICIALIZATION.md`](OPERATOR-OFFICIALIZATION.md) |
+| **officialize / audit a 3D map tile / crate / deep-water decal / official scene** | [`docs/3D-MAP-OFFICIALIZATION.md`](3D-MAP-OFFICIALIZATION.md) |
 | author a **bond / strategy (band) / bounty enemy / 3D theme** | [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) |
 | draw a **strategy card / avatar** in the community generator's style | [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) §3.4 → `tools/card-avatar.ps1` (web: <https://kurumiwww.github.io/stronghold-protocol-avatar/>) |
 | **玻利瓦尔国家盟约**（初设：成员 / 战功机制 / 实现清单） | [`docs/BOND-BOLIVAR.md`](BOND-BOLIVAR.md) |
@@ -128,7 +129,7 @@ Orientation first: [`AGENTS.md`](../AGENTS.md) / [`AI-AGENT.md`](AI-AGENT.md) (A
 | subject | doc / file |
 |---|---|
 | client architecture | [`docs/design/client.md`](design/client.md) |
-| 3D board (official scenes, 高台, props, shadows) | `public/js/render/board3d/`, [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) §8 |
+| 3D board (official scenes, 高台, props, shadows) | `public/js/render/board3d/`, [`docs/CONTENT-AUTHORING.md`](CONTENT-AUTHORING.md) §8, [`docs/3D-MAP-OFFICIALIZATION.md`](3D-MAP-OFFICIALIZATION.md) |
 | battle FX — **官方特效优先**（运行时 + 提取 + dev 查看器），**然后是**本项目的两层兜底（白名单 / 开关 / 尺寸上限） | [`docs/ASSETS.md`](ASSETS.md)「Battle effects」+「The committed manifest…」, [`docs/HANDOVER.md`](HANDOVER.md) §6, [`docs/OUR-FEATURES.md`](OUR-FEATURES.md) §2, [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §0；代码 `public/js/render/vfx/**`（`wiring.js` / `skillfx.js` / `talentfx.js` / `funnelfx.js` / `flight.js` + `effect.js` / `library.js`）、`public/js/render/fx/**`、`tools/local-extract/fx.py`、`data/local-fx.json`、`public/dev/fx-viewer.html`、`test/render/vfx-*.test.js` |
 | 敌人特效 / 隐匿 / 元素损伤的官方化进度、覆盖缺口与下一批 | [`docs/research/16-enemy-status-fx.md`](research/16-enemy-status-fx.md)（`EFFECT_USE_OVERRIDES`、`FX_GENERIC.element` / `elementBurst`、flag 驱动的 `common_stealth`） |
 | 剩余敌人特效 / 状态项的资料与方案（checker 字段、targets-only、元素 HUD / 爆条、shader 提取） | [`docs/research/17-remaining-fx-research.md`](research/17-remaining-fx-research.md) |
@@ -177,6 +178,7 @@ The decision record for all of this is [`docs/MATCHMAKING.md`](MATCHMAKING.md) �
 | languages: UI strings, game texts, server messages, adding a language | [`docs/I18N.md`](I18N.md) |
 | content-pack format | [`docs/PACKS.md`](PACKS.md) |
 | local-client extraction (official art/voice/Spine) | `tools/local-extract/`, [`docs/ASSETS.md`](ASSETS.md) |
+| 3D map official assets (crate / deep-water tile overlay / tile FX) | [`docs/3D-MAP-OFFICIALIZATION.md`](3D-MAP-OFFICIALIZATION.md) + [`docs/TOOLKIT.md`](TOOLKIT.md) |
 
 ## 9.1 Plugin development and operations
 
@@ -212,6 +214,7 @@ The decision record for all of this is [`docs/MATCHMAKING.md`](MATCHMAKING.md) �
 | what the operations page (`/admin`) covers | accounts / rooms / online / notices / reports / 插件与内容 / 测速 / 来源配置; 插件与内容 has second-level 商城插件 / 本机插件 / 服务策略 / 诊断与内容 / 运行指标 / 版本锁, [`docs/MATCHMAKING.md`](MATCHMAKING.md) §12, [`docs/PLUGIN-MARKET.md`](PLUGIN-MARKET.md) |
 | plugin marketplace / admin plugin management | `server/market.js`, `server/plugins/lock.js`, `server/admin.js`, `server/index.js` (`/market/api/*`, `/admin/api/market`, `/admin/api/market/import`, `/admin/api/market/keys`, `/admin/api/plugins/stats`, `/admin/api/plugins/lock`, `/admin/api/plugins/ai`), `public/market/**`, `public/js/market.js`, [`docs/PLUGIN-MARKET.md`](PLUGIN-MARKET.md) |
 | plugin downloads / relay / mirrors | `var/plugin-market/mirrors.json`, `tools/push-plugin-market.mjs`, `public/js/market.js`, [`docs/PLUGIN-MARKET.md`](PLUGIN-MARKET.md) |
+| reverse-inspect client bundles / audit 3D map assets | `node tools/toolkit.mjs run inspect-bundle -- --find autochess` · `node tools/toolkit.mjs run board3d-audit -- --json` |
 | plugin signatures / key registry | `var/plugin-market/keys.json`, `server/market.js` (`verifySignature`, `publicKeys`, `setSignaturePolicy`), `/admin/api/market/keys`, [`docs/PLUGIN-MARKET.md`](PLUGIN-MARKET.md) |
 | plugin compatibility (this fork vs mainline 0.3.x) | `shared/plugins/manifest.js` (`appVersionCompatible`, `PLUGIN_COMPAT_APP`, `PLUGIN_COMPAT_CLASSES`), [`docs/PLUGIN-REVIEW.md`](PLUGIN-REVIEW.md) §7 |
 | plugin ordering / related bindings / import | `server/market.js` (`move`, `related`, `upload`), `/admin/api/market` `move` + `edit.related`, `/admin/api/market/import`, [`docs/PLUGIN-MARKET.md`](PLUGIN-MARKET.md) |

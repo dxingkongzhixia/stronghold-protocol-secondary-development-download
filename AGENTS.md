@@ -47,6 +47,7 @@ byte-for-byte mirror and no junctioned asset directory any more (the old desktop
 | **human developer handbook** | [`docs/DEVELOPER.md`](docs/DEVELOPER.md) |
 | **game rules entry** | [`docs/RULES.md`](docs/RULES.md) |
 | **officialize / audit an operator's mechanics, FX, animation, audio** | [`docs/OPERATOR-OFFICIALIZATION.md`](docs/OPERATOR-OFFICIALIZATION.md) |
+| **officialize a 3D map (crate / deep-water / originium floor / official scene)** | [`docs/3D-MAP-OFFICIALIZATION.md`](docs/3D-MAP-OFFICIALIZATION.md) |
 | **plugin development entry** | [`docs/PLUGIN-DEV-GUIDE.md`](docs/PLUGIN-DEV-GUIDE.md) |
 | the documentation system / authority | [`docs/README.md`](docs/README.md) |
 | topic → doc → code lookup | [`docs/QUERY-INDEX.md`](docs/QUERY-INDEX.md) · [`docs/MODULE-INDEX.md`](docs/MODULE-INDEX.md)（模块 → 文档链） |

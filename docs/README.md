@@ -77,6 +77,7 @@
 | 工具集（抽取 / 数据来源 / 本地客户端 / provenance） | [`TOOLKIT.md`](TOOLKIT.md) |
 | 战斗引擎（单位 / buff / 伤害 / 技能 / 职业） | [`SIM.md`](SIM.md) |
 | 已上场干员的机制 / 特效 / 动画 / 音频官方化 | [`OPERATOR-OFFICIALIZATION.md`](OPERATOR-OFFICIALIZATION.md) |
+| 3D 地图官方化（箱子 / 深水 / 源石地板 / 官方场景） | [`3D-MAP-OFFICIALIZATION.md`](3D-MAP-OFFICIALIZATION.md) |
 | 对局与匹配引擎（回合 / 联防 / 视图） | [`META.md`](META.md) |
 | 性能 / 加载 / 帧率 / 启动 / bot CPU | [`PERFORMANCE.md`](PERFORMANCE.md) |
 | 数据生成与字段 | [`DATA.md`](DATA.md) |
@@ -201,6 +202,7 @@
 | **手机 / 触屏 / 安全区怎么改** | [`MOBILE-UI.md`](MOBILE-UI.md)（清单与验收） | `devices.css`、`js/ui/device.js`、`test/mobile/*` | — |
 | **难度数值** | [`BALANCE.md`](BALANCE.md) + `data/tuning.json` | — | — |
 | **已上场干员与官方不一致 / 怎么官方化** | [`OPERATOR-OFFICIALIZATION.md`](OPERATOR-OFFICIALIZATION.md) | [`NEW-OPERATOR.md`](NEW-OPERATOR.md)（只负责新增） | — |
+| **3D 地图与官方场景 / 箱子 / 深水 / 源石地板怎么官方化** | [`3D-MAP-OFFICIALIZATION.md`](3D-MAP-OFFICIALIZATION.md) | [`TOOLKIT.md`](TOOLKIT.md)（inspect-bundle / board3d-audit） | — |
 | **文档系统本身怎么改** | 本页 | [`QUERY-INDEX.md`](QUERY-INDEX.md)（查话题） | — |
 
 ---

@@ -12,6 +12,7 @@
 | [`NOTICE.md`](../NOTICE.md) | 版权与使用声明（NOTICE） | reference | reference |
 | [`README.md`](../README.md) | 卫戍协议：盟约 · Stronghold Protocol: Alliance | entry | current |
 | [`THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md) | Third-party notices（第三方组件声明） | reference | reference |
+| [`docs/3D-MAP-OFFICIALIZATION.md`](3D-MAP-OFFICIALIZATION.md) | 3D 地图官方化：箱子 / 深水区 / 源石地板 / 官方场景 | guide | current |
 | [`docs/AGENT-SEATS.md`](AGENT-SEATS.md) | Agent 席位（内部接入：AI 通过房间接管 bot） | reference | current |
 | [`docs/AI-AGENT.md`](AI-AGENT.md) | AI Agent 项目开发手册 | guide | current |
 | [`docs/AI-STRATEGY.md`](AI-STRATEGY.md) | AI 打法与顾问策略（AI-STRATEGY） | reference | current |

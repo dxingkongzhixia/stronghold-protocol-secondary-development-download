@@ -625,6 +625,41 @@
       "sources": [
         "localClient"
       ]
+    },
+    {
+      "id": "inspect-bundle",
+      "category": "reverse",
+      "kind": "cli",
+      "runtime": "python",
+      "script": "tools/local-extract/inspect_bundle.py",
+      "summary": "Inspect local-client AssetBundles: find logical bundle names, list objects, dump prefab / MonoBehaviour fields and materials without ad-hoc UnityPy snippets.",
+      "needs": [
+        "local-client",
+        "python"
+      ],
+      "defaults": {
+        "--game": "{client.ab}"
+      },
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run inspect-bundle -- --find autochess"
+    },
+    {
+      "id": "board3d-audit",
+      "category": "reverse",
+      "kind": "cli",
+      "runtime": "node",
+      "script": "tools/board3d-audit.mjs",
+      "summary": "Audit the extracted 3D board assets: official crate model, scene chunks / deep-water overlays and official tile effects against the committed manifests.",
+      "needs": [],
+      "defaults": {},
+      "outputs": [],
+      "sources": [
+        "localClient"
+      ],
+      "example": "node tools/toolkit.mjs run board3d-audit -- --json"
     }
   ]
 }

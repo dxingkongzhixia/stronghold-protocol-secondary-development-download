@@ -14,6 +14,8 @@ node tools/toolkit.mjs list --category reverse  # 只看客户端逆向/解包�
 node tools/toolkit.mjs client                   # 自动找本地客户端，打印 AB / Bundles / PersistentData
 node tools/toolkit.mjs sources --check          # 资料来源 + 在线探测（HEAD）
 node tools/toolkit.mjs run extract -- --only map/autochess --print-jobs
+node tools/toolkit.mjs run inspect-bundle -- --find autochess
+node tools/toolkit.mjs run board3d-audit -- --json
 node tools/toolkit.mjs run fetch-assets -- --dry-run
 node tools/toolkit.mjs provenance --tail 20     # 最近 20 次执行的来源与结果
 ```
@@ -58,7 +60,7 @@ node tools/toolkit.mjs client --root "D:\...\Arknights bilibili" --json
 
 当前工具（`node tools/toolkit.mjs list` 为准）：
 
-`build-data` · `fetch-assets` · `extract` · `extract-voice` · `illust` · `sfx` · `music` · `skins` · `fetch-scenes` · `plugin-art`
+`build-data` · `fetch-assets` · `extract` · `extract-voice` · `illust` · `sfx` · `music` · `skins` · `fetch-scenes` · `plugin-art` · `inspect-bundle` · `board3d-audit`
 
 ### 3.1 客户端逆向 / 解包（资源级）
 
@@ -78,6 +80,8 @@ node tools/toolkit.mjs client --root "D:\...\Arknights bilibili" --json
 | `enemy-model-offsets` / `enemy-scales` | 敌人模型位移 / 缩放 |
 | `committed-manifest` | 写出提交用的本地提取清单 |
 | `season-entry` | 规程赛季入场屏（prefab + legacy clip） |
+| `inspect-bundle` | 查客户端热更/打包 bundle：按正则找 bundle、列对象/字段、看 prefab 层级/材质（tile `_effect`、MonoBehaviour 字段等） |
+| `board3d-audit` | 审计 3D 棋盘资源：官方场景/深水贴花/箱子模型/官方地块特效与清单文件一致性 |
 
 库模块（`kind: module`，不能 `run`，按 `via` 调用）：
 
@@ -96,6 +100,8 @@ node tools/toolkit.mjs client --root "D:\...\Arknights bilibili" --json
 ```bash
 node tools/toolkit.mjs list --category reverse
 node tools/toolkit.mjs run enemy-prefab-anim -- --only enemy_1305_mhslim
+node tools/toolkit.mjs run inspect-bundle -- --find autochess
+node tools/toolkit.mjs run board3d-audit -- --json
 ```
 
 ## 4. 新增一个工具 / 来源
@@ -151,3 +157,4 @@ node tools/toolkit.mjs run enemy-prefab-anim -- --only enemy_1305_mhslim
 - [`docs/DATA.md`](DATA.md)：`build-data` 的输入/输出与官方快照 provenance
 - [`docs/DEVELOPMENT.md`](DEVELOPMENT.md)：本地提取与素材流水线
 - [`docs/MODULE-INDEX.md`](MODULE-INDEX.md)：按模块找文档
+- [`docs/3D-MAP-OFFICIALIZATION.md`](3D-MAP-OFFICIALIZATION.md)：3D 地图官方化经验（箱子 / 深水贴花 / 源石地板特效 / 官方场景）
