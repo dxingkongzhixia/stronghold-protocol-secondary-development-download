@@ -2,7 +2,7 @@
 
 <!-- doc: role=ops status=current -->
 
-> 给「新会话 / 新接手的人」看的一页纸。**最后核对：2026-12-11**（单树检出 + 线上实测；旧的双树布局记录保留为历史）。
+> 给「新会话 / 新接手的人」看的一页纸。**最后核对：2026-12-15**（单树检出 + 线上实测；旧的双树布局记录保留为历史）。
 > 插件 / Forge / studio / 控制台见 [`docs/PLUGINS.md`](PLUGINS.md) 与 [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §13.10。
 > 文档入口（2026-10-25 重新梳理）：人类 [`DEVELOPER.md`](DEVELOPER.md)、AI [`AI-AGENT.md`](AI-AGENT.md)、
 > 规则 [`RULES.md`](RULES.md)、插件 [`PLUGIN-DEV-GUIDE.md`](PLUGIN-DEV-GUIDE.md)。
@@ -15,10 +15,10 @@
 |---|---|
 | HEAD | 以 store 的 `git log -1` 为准（本页随文档重构一起更新；工作树应干净） |
 | 版本 | `0.4.0`（`package.json` / README 徽章 / `APP_VERSION` 一致；`test/docs/docs-facts.test.js` 把关） |
-| 生产 | build **`d5981527c21a`**（2026-12-11 11:00 重启，`cb0c2400c`；`/healthz` == 磁盘 `computeBuildTag()`） |
+| 生产 | build **`74fdeb7f40c6`**（2026-12-15 00:09 重启，`c002fa45e`；`/healthz` == 磁盘 `computeBuildTag()`） |
 | 中继 / GitHub / Gitee | 中继与 GitHub `master` 同源；Gitee 是 code-only 快照 |
 | 测试 | `npm test` 全量绿（数量见输出，不写死）；`npm run test:fast` ≤2 分钟；`npm run test:browser:smoke` 无需素材常开；CI 会跑**完整** golden |
-| 本轮主题 | 规程 boss / 护卫敌人 PRTS 修正、主题包、showtag、选中范围斜纹、设置分类与搜索、测试系统（golden 全量 CI / 快速档 / lint 预算 180）；随后：bosshp 86 s 用例改为确定性构造（1.8 s）、CI browser smoke job、`test/studio/` 安全与上传校验单测 |
+| 本轮主题 | 3D 战场官方化：官方 `StandardRealtimeShadow` 场景 shader + opaque albedo v6、官方箱子/源石地块特效、深海 `water2` 池（去掉 `DynamicWaterTile` 辅助网格与程序化水面覆盖）；act3 规程 dev 预览（自动加载 V3_1_1 stages / 原生 region） |
 | 交接 | 待办与延后项见 [`HANDOFF-2026-11-19.md`](archive/HANDOFF-2026-11-19.md)（§0、§7.6）；部署日志见 [`DEPLOYS.md`](DEPLOYS.md) |
 
 > §1–§3 是项目长期结构；当前线上版本只看本表，历史部署细节在 [`DEPLOYS.md`](DEPLOYS.md)。
@@ -61,6 +61,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-15 3D 地图官方化 + 深水池修正（**已部署**，build `74fdeb7f40c6`，重启） | 官方场景 shader 切到客户端 `StandardRealtimeShadow`（`_EMISSION`、RGBM lightmap、gloss/env、opaque albedo v6，新增 `TX_icewild_A_opaque_rgb.png/.webp` 并重导 m09/m11 场景）；官方箱子 `trap_1105_accrate`、源石地块 `map_promote_01`、`trap_110` 素材入库。深海池不再绘制运行时辅助网格 `DynamicWaterTile`（`MT_Dosshore_UI`/`fangkuai_06`），官方场景有 `water2` 水面时不再叠程序化 `T.water`；`_HG_VERTEX_COLOR_BLEND_ON` 试过后回退（会把整场花纹砖盖成黄沙）。dev 预览页自动加载 `act3autochess-v3_1_1` stages 并按原生 region 取景，新增 dev-only `/dev/version-data/<slug>/{stages,chess}.json` 路由。m05 旧平台 `trap_040_canoe` 不在当前客户端，保留通用 `waterPlatform` 兜底。详见 `docs/3D-MAP-OFFICIALIZATION.md`。 |
 | 2026-12-11 备战→战斗视图接管（**已部署**，静态热更，build 不变 `d5981527c21a`） | 开战不再 `clearViews()` + 逐个重建：`takeOverPrepViews`（`render/app/info.js`）只接管**真实战斗**中自己棋盘上 uid / 身体 / 星级 / 时装都匹配的棋子，`UnitView.adoptBattle` 把同一个视图（连同 SpineActor）改挂到战斗 id，补齐 HP / 朝向 / 技能槽 / 攻速并保持 `fadeIn = 1`；其余视图照旧重建。侦察板、队友（uid 会重复）、飞行 / 形态单位不接管。消除开战一帧内构造十几个 SpineActor 的卡顿；慢客户端“干员消失”的补齐重建路径保留。`test/render/prep-adopt.test.js`。 |
 | 2026-12-11 部分设备开战干员消失（**已部署**，静态热更） | 慢网络下先收到 units 为空的战斗 meta（清掉备战视图），带单位的 meta 被同场次跳过分支只 addInfo；若快照已消费则干员无视图。现在空 meta 仍跳过，带单位的 meta 仅在视图缺失/unknown 时完整重建。 |
 | 2026-12-11 官方化尾巴收尾（TD-3，**已部署**，build `d5981527c21a`） | TD-3 最后三条可达项：① 沸血骑士团精锐 `enemy_1103_wdkght_2` 手写 kit——任意敌方单位死亡 +1 层 ATK+10 %/ASPD+5（上限 10），显示 loop `enemy_wdkght_skill_01_buff` / 满层 `_start_03`；② 萨卡兹骸骨拷打者 `ab:torture` → `enemy_spnaxe_2_buff_1`；③ 假想敌：蚀蛛死亡特效按 `ON_OWNER_KILLED_BY_MAIN_TARGET` 触发（伤害层新增只读标记 `_lastHitMain`）。TD-2 剩余 34 行、TD-6 逐 buff 音效、TD-3 剩余 7 行（源石地块/载具链接/指挥官 buff）在 `docs/research/18-tech-debt.md` §0 标记为 closed/blocked。golden 已归因（默认 + act3 v3_1/v3_1_1）并单独提交。**需重启才生效**。 |
@@ -162,7 +163,7 @@
 | 2026-11-17 01:05 规程 UI/插件隔离/素材修复（增量 2.5 MB，已重启） | 站内通知（`sign: d星空之下`）→ relay `push-assets-relay` → 备份 `/root/sp-backup-code-20261117-0103.tgz`（12 MB）→ 上传 `/root/sp-deploy-20261117.tgz`（2.5 MB / 56 文件：`server` + `shared` + `public/js` + `public/css` + `data/local-assets.committed.json` + 40 张 `public/assets/local/char/illust`）→ 暂存 `/root/sp-stage-20261117` → 解包 `chown -R www:www` → 等对局结束后 `bash /root/restart.sh`。`/healthz` build **`dc7040b6de23`** == 磁盘 `computeBuildTag()`；`versions.enabled` 仍为盟约 + 规程；`/data/local-assets.json` 的 `scene/act3autochess_*` 10 组与 `char/illust/*` 40 组已出现；新立绘 URL 200；`/shared/uiTheme.js` 主题注册表为空（规程用盟约外观），`/js/screens/hub/lobby.js` 不再含 `proto-opts`。 |
 | 2026-11-16 23:45 规程上线（全量代码/数据 + 本地素材 + 版本开关，已重启） | 站内通知（`sign: d星空之下`）→ 备份 `/root/sp-backup-code-20261116-2331.tgz`（11 MB）→ 上传 `/root/sp-deploy.tgz`（439 MB：`server shared data public/js public/css public/i18n public/index.html public/assets/local package.json`）→ 解包 `chown -R www:www` → 第一次重启 → 启动脚本备份 `/root/server.sh.bak-20261116-2340`，加入 `SP_VERSIONS=all` → 第二次重启。`/healthz` build **`6e06ed134215`** == 磁盘 `computeBuildTag()`；`versions.enabled = ['act2autochess','act3autochess@V3_1']`，默认盟约；`/data/versions/act3autochess-v3_1/bonds.json` 与新增 `/assets/local/enemy/icon/enemy_9024_acsgnt.png` 均 200；重启时 `matches=0`。 |
 | 2026-11-14 21:38 技能特效修复（静态 + 21:55 重启） | 抽查 221 人特效时发现并修复 7 个技能的特效不播放：**伊芙利特 S2**（`342ab4d79`）、**棘刺 S2**（`03138940d`）、**德克萨斯 S2 / 莱恩哈特 S2 / 松果 S1 / 乌尔比安 S1**（`9880b99af`）、**灵知 S2**（`a211aafee`）；另 `8a7a00d22` 更正 char_373_lionhd 的名字。只改 `public/js/render/vfx/{skills,skillfx}.js`。顺序：通知（`sign: d星空之下`，说明无需重启）→ 30 s → 备份 `/root/sp-backup-vfx-20261114-213748.tgz`（61 KB）→ 增量上传解包 → `chown www:www` → **未重启**，校验磁盘 sha1 == 本地（`skills.js ac06d16f…`、`skillfx.js 3aae54c5…`）与公网文件含 `ATTACK_ROW_WHEN_START` / `forceAttackRows`。随后 owner 批准 **重启**（4 场对局被中断）：再通知 → 30 s → `bash /root/restart.sh` → `/healthz` build **`23d5ea4b7306`** == 磁盘 `computeBuildTag()`，`uptimeSec` 归零，公网 `https://strongholdprotocolcsym.top:10785/healthz` 同 build。 |
-| 版本 | `app 0.4.0`；**已上线进程的 build `d5981527c21a`**（2026-12-11；完整历史见 [`DEPLOYS.md`](DEPLOYS.md)）；以 `/healthz` 的 `build` 为准（`BUILD_INPUTS` 不含 `docs/`；只上传不重启会停在旧值）。 |
+| 版本 | `app 0.4.0`；**已上线进程的 build `74fdeb7f40c6`**（2026-12-15；完整历史见 [`DEPLOYS.md`](DEPLOYS.md)）；以 `/healthz` 的 `build` 为准（`BUILD_INPUTS` 不含 `docs/`；只上传不重启会停在旧值）。 |
 | 2026-11-07 12:31 界面 / 匹配 / 成就上线（含 agent 服务端修复，已重启） | 客户端：选策略页（本局信息移入顶栏胶囊、详情面板、SELECTED 角标）、成就弹窗表盘复用统计页 `TitleHexagon`、匹配搜索页（搜寻中 / 扫描小机器人 / 停止搜寻 / 队列条与按钮同宽 + 查看返回）、按钮改「搜寻队友」、多人匹配仅原版；服务端：`a8c9a2965`（插件房间 agent 内容）、`7bf50eacf`（重刷默认同意 / infoReady / setupRevision / 乐队列表）。顺序：中继 `push-assets-relay` → 通知 4 人（`sign: d星空之下`）→ 备份 `/root/sp-backup-code-20261107-123009.tgz`（4.2 MB）→ 增量 `/root/sp-delta-20261107.tgz`（1.8 MB：`public/js`、`public/css`、`public/i18n`、`public/index.html` + 3 个 server 文件）→ 解包 `chown -R www:www` → `bash /root/restart.sh` → `/healthz` build **`3820c2321f13`** == 磁盘 `computeBuildTag()`（旧 `e8c7dc8230b0`）；公网 `183.66.27.19:20522` 同 build；抽查 `/js/screens/hub/lobby.js`（`function Scout`）、`/css/screens/hub.css`（`mm-scout` 11 处）、`/js/ui/titleHexagonView.js` 200、`i18n/en.json`（Find Teammates）；日志无报错，重启后已开新房。`test/ui` 1172（1160 通过 / 12 跳过 / 0 失败） || 2026-11-06 21:17 修整期特效修复（纯静态，未重启） | 观战/看队友阵地时，上一局的帧尾 `b.ev` 会落到准备看板：战斗与准备共用 `fieldId n:<playerId>`，棋子 uid 与战斗单位 id 同号，`['skill', id, 1]` 因此在修整期干员脚下留下**持续整个准备阶段的金色技能光环**（`status`/`deploy`/伤害帧同理）。修复：准备看板显式标记（自己的准备 + 侦察看板），**丢弃全部 `b.snap`/`b.ev`**，且不重放缓冲的战斗事件/快照。只改 `public/js/screens/game.js`（sha256 前 16 `cb2e572e44e8ee7b`）→ 通知 9 人 → 备份 `/root/sp-backup-static-20261106-211730.tgz` → 增量 41 KB 解包（**未重启**）→ 线上校验 `prepShownRef` 6 处、`early` 过滤 2 处、公共端口 `/js/screens/game.js` 为新内容、磁盘 sha 与本地一致；`/healthz` build 仍 `e8c7dc8230b0`（预期）。`test/ui` 1170（1158 通过 / 12 跳过 / 0 失败），含新增 `test/ui/prep-frames.test.js` |
 | 2026-11-05 19:44 邀请 AI 弹窗改版（纯静态，未重启） | 玩家路径与开发路径分开：弹窗只给 token + 「**复制给 AI**」（复制一段可直接粘给 AI 的自然语言，说明服务器地址/座位/有效期；**不需要 API key**）；`tools/agent/llm.mjs` 的启动命令保留在**折叠的开发者块**里，只在 `localhost` 或 `?dev=1` 时渲染。改动 4 个运行文件（`public/js/screens/room.js`、`public/css/screens/room.css`、`public/i18n/en.json`、`docs/AGENT-SEATS.md`）→ 通知 10 人 → 备份 `/root/sp-backup-static-20261105-194426.tgz` → 增量 81 KB 解包（**未重启**，`public/**` 静态生效）→ 线上校验 `room.js` 含 `copyText(agentInviteMessage)`/`has('dev')`、`room.css` 含 `agent-invite__dev`、`en.json` 含 `Copy for your AI`、公共端口 `/js/screens/room.js` 与 `/css/screens/room.css` 均为新内容。因为没重启，`/healthz` 的 `build` 仍是 `e8c7dc8230b0`（预期，不代表旧代码）。UI 测试 1168（1156 通过 / 12 跳过 / 0 失败） |
 | 2026-11-05 18:10 AI 席位（Agent Seat）上线 | **邀请 AI 入座**：任意真人玩家给 bot 座位发一次性邀请（`room.agentInvite`/`agent.claim`），agent 通过普通 WS 会话接管，`Match.takeOver` 保留棋盘/资金/装备；**规则 B**：邀请者离开立即交还、掉线 30 秒交还；**主人教练**（`agent.coach`/`agent.directive`）；**规则索引 + 按需检索**、角色/聊天/表情 briefing、棋子/乐队公开元数据、底层 bot 打法参考；**LLM 客户端** `tools/agent/llm.mjs`（OpenAI 兼容 + Anthropic，key 只在 agent 机器）；`SP_AGENT_SEATS=on`、`/healthz.agents`、`/admin`「AI 席位」页。通知两轮（更新前 4 人 / 完成 3 人）→ 备份 `/root/sp-backup-ai-20261105-180636.tgz`（846 MB，含 server/shared/public/docs/data）+ `/root/server.sh.bak-20261105-180636` → 中继已推 → 增量 37 文件 / 470 KB 解包 → 重启 → `/healthz` build `e8c7dc8230b0` == 磁盘、`content.vanilla` `8f1bb1eb…`、`agents.enabled=true`；线上烟测：建房→邀请→agent claim→座位 `agent:true/agentOwner` 成功；日志无 error/refused。全量本地 8843/8835/8（8 个均为既有本机数据/环境失败，与本次无关） |
@@ -194,7 +195,7 @@
 | 项 | 值 |
 |---|---|
 | 地址 | **https://play.strongholdprotocolcsym.top:10785/**（官方 HTTPS；NAT：内网 3000 → 外网 20522；旧的 `http://183.66.27.19:20522` 仍可访问，但会收到“改用官方地址”的普通通知） |
-| 版本 | `app 0.4.0`；**已上线进程的 build `d5981527c21a`**（2026-12-11；完整历史见 [`DEPLOYS.md`](DEPLOYS.md)）；以 `/healthz` 的 `build` 为准（`BUILD_INPUTS` 不含 `docs/`；只上传不重启会停在旧值）。 |
+| 版本 | `app 0.4.0`；**已上线进程的 build `74fdeb7f40c6`**（2026-12-15；完整历史见 [`DEPLOYS.md`](DEPLOYS.md)）；以 `/healthz` 的 `build` 为准（`BUILD_INPUTS` 不含 `docs/`；只上传不重启会停在旧值）。 |
 | 主机 | RainYun Debian KVM；SSH `root@183.66.27.19 -p 45217` |
 | 面板 | 宝塔 `https://183.66.27.19:32467/rainy`（用户 `rainyun`） |
 | 项目 | `/www/wwwroot/Stronghold-Protocol`，跑在 `www` 用户，`npm run start` |
