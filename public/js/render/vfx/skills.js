@@ -1462,6 +1462,10 @@ export const EXTRA_STATUS_LOOPS = Object.freeze({
   // 矩兽 (enemy_2124_dyjsfg): the two Huge resistance states (moving = high, blocked/stopped = low)
   'reg:beastHigh': Object.freeze(['enemy_dyjsfg_buff_01']),
   'reg:beastLow': Object.freeze(['enemy_dyjsfg_buff_02']),
+  // 假想敌：械 ShieldGen: the official shield loops while the sim's reg:shield is held; shieldEnd plays when it breaks
+  'reg:shield': Object.freeze(['enemy_aceel_skill_01_shield_start_loop', 'enemy_aceel_skill_01_shield_buff']),
+  // 黑 S1: the defense-down status on the target wears buff_defdown
+  'defDown': Object.freeze(['buff_defdown']),
   // 老鲤's 有备无患 guard: lmlee_t_2[bounce] holds while the guard is affordable / paid (template lmlee_tr); the sim's
   // lmlee:guard is that buff (added on the pay, spent on the first 晕眩 / 冻结)
   'lmlee:guard': Object.freeze(['lmlee_buff_02_start']),
@@ -2174,6 +2178,12 @@ export const ENEMY_FX_BINDINGS = Object.freeze({
   // operator its AtkDesWeaken picks): the skill's hit effect is enemy_lfkght_skill_01_hit, once per debuff
   enemy_10003_trwlpl_2: Object.freeze({
     vomit: ebind({ owner: 'id', keys: ['enemy_trwlpl_end-vomit_01', 'enemy_trcerb_common_die_01'], once: true }),
+  }),
+  enemy_9037_aceel: Object.freeze({
+    shieldEnd: ebind({ owner: 'id', keys: ['enemy_aceel_skill_01_shield_end'], once: true }),
+  }),
+  enemy_9037_aceel_2: Object.freeze({
+    shieldEnd: ebind({ owner: 'id', keys: ['enemy_aceel_skill_01_shield_end'], once: true }),
   }),
   enemy_1104_lfkght: Object.freeze({ strike: ebind({ owner: 'id', keys: ['enemy_lfkght_skill_01_hit'], once: true }) }),
   enemy_1104_lfkght_3: Object.freeze({ strike: ebind({ owner: 'id', keys: ['enemy_lfkght_skill_01_hit'], once: true }) }),

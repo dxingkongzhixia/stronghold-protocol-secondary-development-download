@@ -591,6 +591,7 @@ function kitEel(ab) {
         if (e2.blockedBy) {
           if (e2.findBuff('reg:shield')) {
             b.removeBuff(e2, 'reg:shield');
+            b.fx('shieldEnd', { x: e2.x, y: e2.y, id: e2.id, skill: 'aceel:shield' });
             a.boost = true;
           }
         } else if (!e2.findBuff('reg:shield')) {

@@ -62,6 +62,17 @@ test('暴走食人花: death while digesting plays the official vomit', () => {
   assert.ok(ENEMY_FX_KINDS.vomit.includes('enemy_10003_trwlpl_2'), 'vomit is a bound enemy kind');
 });
 
+test('假想敌：械: the shield break plays enemy_aceel_skill_01_shield_end', () => {
+  for (const id of ['enemy_9037_aceel', 'enemy_9037_aceel_2']) {
+    const bind = ENEMY_FX_BINDINGS[id]?.shieldEnd;
+    assert.ok(bind, `${id}: shieldEnd binding`);
+    assert.equal(bind.owner, 'id');
+    assert.deepEqual(bind.keys, ['enemy_aceel_skill_01_shield_end']);
+    assert.ok(INDEX.prefabs.enemy_aceel_skill_01_shield_end, 'the prefab is extracted');
+    assert.ok(ENEMY_FX_KINDS.shieldEnd.includes(id), `${id}: shieldEnd is a bound enemy kind`);
+  }
+});
+
 test('假想敌：械: 洪流攻势 plays enemy_acfnc_skill_01_locked_01 on the operator it picks', () => {
   for (const id of ['enemy_9029_acfnc', 'enemy_9029_acfnc_2']) {
     const bind = ENEMY_FX_BINDINGS[id]?.lock;

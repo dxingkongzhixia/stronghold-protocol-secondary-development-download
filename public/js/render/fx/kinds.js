@@ -93,6 +93,8 @@ export const FX_KINDS = Object.freeze({
   // 吞噬者 S2's death while digesting (enemy_10003_trwlpl_2, `vomit`): the official two prefabs play through
   // ENEMY_FX_BINDINGS; this mark is the art-less fallback when they are not installed.
   vomit: { a: 'mark', c: 0xb6d98a },
+  // 假想敌：械 ShieldGen's shield break: the official enemy_aceel_skill_01_shield_end is the art; no procedural fallback
+  shieldEnd: { a: 'none', c: 0x9ecbff },
   shield: { a: 'shield', c: 0xdfe8ff }, catShield: { a: 'shield', c: 0xffe0a8 }, saltWard: { a: 'shield', c: 0xbfeeff }, shell: { a: 'shield', c: 0xc8b890 },
   vest: { a: 'shield', c: 0xdfe8ff }, sleepGuard: { a: 'shield', c: 0xa8b6ff }, truesilver: { a: 'shield', c: 0xfff3b8 }, shieldBreak: { a: 'shatter', c: 0xdfe8ff },
   // arrivals / departures
