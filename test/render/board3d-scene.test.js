@@ -17,10 +17,10 @@ import { BoardScene, sceneGroupVisible } from '../../public/js/render/board3d/sc
 import { AREAS } from '../../public/js/render/board3d/layout.js';
 import { resolveUvTable } from '../../public/js/render/board3d/atlas.js';
 import { presetCamera } from '../../public/js/render/projection.js';
-import { sceneMaterial, sceneWaterMaterial, waterMaterial, applyWaterParams, sceneBlend, focusUniforms, SCENE_LIGHT } from '../../public/js/render/board3d/materials.js';
+import { sceneMaterial, sceneWaterMaterial, dynamicWaterTileMaterial, waterMaterial, applyWaterParams, sceneBlend, focusUniforms, SCENE_LIGHT } from '../../public/js/render/board3d/materials.js';
 import { SCENE_THEMES, sceneTheme } from '../../public/js/render/board3d/theme.js';
 import {
-  parseSceneChunks, sceneGroupRects, loadScenePack, sceneListed, resetBoardPack, sceneGroup, sceneMaterialKey, mergeSceneChunks, splitSceneProps,
+  parseSceneChunks, sceneGroupRects, loadScenePack, sceneListed, resetBoardPack, sceneGroup, sceneMaterialKey, mergeSceneChunks, splitSceneProps, isSceneWater,
   SCENE_TEX_GROUP, SCENE_VERSION, SCENE_VERTEX_BYTES,
 } from '../../public/js/render/board3d/load.js';
 
@@ -661,6 +661,30 @@ describe('scene materials', () => {
     const bare = sceneMaterial(THREE, { info: { keywords: [] } }, focus);
     for (const d of ['SCENE_NORMAL', 'SCENE_ROUGH', 'SCENE_EMIS', 'SCENE_VCOL']) assert.ok(!bare.defines[d], d);
     assert.equal(bare.userData.normalMap, false, 'no tangents without a normal map');
+  });
+
+  test('DynamicWaterTile deep-water cell overlay: excluded from surface water and drawn as its own tinted scrolling decal', () => {
+    const focus = focusUniforms(THREE);
+    const info = {
+      shader: 'Torappu/Scene/DynamicWaterTile', kind: 'water',
+      textures: { _MainTex: { texture: 'fangkuai_06', scale: [0.9, 0.9], offset: [0.05, 0.05] } },
+      floats: { _IntensityU: 0.03, _IntensityV: 0.02, _EmissionIntensity: 3 },
+      colors: { _Color: [0.243137, 1, 0.403922, 0.478431] },
+    };
+    assert.equal(isSceneWater(info, 'MT_Dosshore_UI'), false, 'the tile overlay is not a water surface');
+    assert.equal(isSceneWater({ shader: 'Torappu/Scene/StylizedWater' }, 'MT_AutochessSand_water'), true);
+    const map = new THREE.Texture();
+    const m = dynamicWaterTileMaterial(THREE, map, focus, info, { gain: 1 });
+    assert.equal(m.uniforms.uMap.value, map);
+    assert.equal(m.transparent, true);
+    assert.equal(m.depthWrite, false);
+    assert.equal(m.userData.blend, 'blend');
+    assert.deepEqual(m.uniforms.uUvST.value.toArray(), [0.9, 0.9, 0.05, 0.05]);
+    assert.deepEqual(m.uniforms.uScroll.value.toArray(), [0.03, 0.02]);
+    assert.ok(Math.abs(m.uniforms.uColor.value.x - 0.243137 ** 2.2 * 3) < 1e-6, 'gamma-space colour × emission intensity');
+    assert.ok(Math.abs(m.uniforms.uColor.value.w - 0.478431) < 1e-6, 'alpha');
+    assert.equal(m.uniforms.uFocus, focus.uFocus, 'the shared focus falloff');
+    assert.ok(m.defines.DECAL_MAP);
   });
 });
 

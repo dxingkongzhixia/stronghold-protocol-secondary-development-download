@@ -142,7 +142,7 @@ Orientation first: [`AGENTS.md`](../AGENTS.md) / [`AI-AGENT.md`](AI-AGENT.md) (A
 | 特殊 UI 版本（ark-proto 访问终端 / PRTS gate 静态快照） | [`docs/SPECIAL-UI.md`](SPECIAL-UI.md), `docs/special-ui/ark-proto-gate/` |
 | local interface theme packs (spTheme/1: colours, image slots, 9-slice, character/voice, Spine, zip) | [`docs/examples/theme-pack/README.md`](examples/theme-pack/README.md); `shared/themePack.js`, `public/js/themePacks.js`, `public/js/zip.js`, `public/js/ui/themeCharacter.js`, `public/css/theme-pack.css`; settings `public/js/ui/settings.js`; official pack extractor `tools/local-extract/autochess_themes.py` |
 | official `{showtag_value_N}` live numbers | `server/match/showTags.js`, `shared/garrisonUpgrades.js`, `public/js/ui/showTags.js`, `server/match/player/views.js` (pieceView), `public/js/ui/gameComponents.js` (RichText) |
-| MAP09 隐匿地块官方地块特效 | `public/js/render/app.js` (`syncGrassFx`), `public/js/render/board3d/layout.js` (`terrain.duelGrass`), `public/js/render/style.js` (`w`), `tools/local-extract/fx.py` (`tile.duelGrass`) |
+| 官方地块特效（MAP09 隐匿地块 `mapeff_079_dikuai_01`、活性源石 `map_promote_01`） | `public/js/render/app.js` (`syncTileFx`), `public/js/render/board3d/layout.js` (`terrain.duelGrass` / `terrain.infection`), `public/js/render/style.js` (`w` / `i`), `tools/local-extract/fx.py` (`FX_GENERIC['tile']`) |
 | per-character voice overrides (语音语言) | `public/js/voicePrefs.js` |
 | 文字大小 (text-size) and 弹药数量 (ammo count) settings | `public/js/ui/gameLogic/settings.js`, `public/css/theme.css` (`--t`), `public/js/render/app.js` (`ammoCount`) |
 | device slabs on official scenes (#569) | `public/js/render/board3d/scene.js` (`M.raised`) |

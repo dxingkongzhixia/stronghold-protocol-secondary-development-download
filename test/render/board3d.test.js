@@ -169,7 +169,7 @@ describe('board geometry (layout.js)', () => {
     assert.ok(buildBoard(stages.act2autochess_m02).terrain.mire.length > 0);
     assert.ok(buildBoard(stages.act2autochess_m03).terrain.smog.length > 0);
     assert.ok(buildBoard(stages.act1autochess_m04).terrain.infection.length > 0);
-    // 规程 MAP09 隐匿地块: 'w' (tile_duel_grassland) is terrain.duelGrass, played by render/app.js syncGrassFx
+    // 规程 MAP09 隐匿地块: 'w' (tile_duel_grassland) is terrain.duelGrass, played by render/app.js syncTileFx
     {
       const rows = Array.from({ length: ROWS }, (_, r) => (r === 10 ? 'w'.repeat(COLS) : '#'.repeat(COLS)));
       assert.equal(classifyStage({ rows })[10][5].glyph, 'w');

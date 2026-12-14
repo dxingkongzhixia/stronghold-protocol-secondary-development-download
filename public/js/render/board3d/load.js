@@ -263,7 +263,7 @@ export function sceneMaterialKey(chunk, info) {
   return `${chunk?.material}|${info?.kind === 'water' || isSceneWater(info, chunk?.material) ? '' : chunk?.lightmap}`;
 }
 
-/** Surface water, not the DynamicWaterTile platform decal (both were extracted as kind: water). */
+/** Surface water, not the DynamicWaterTile deep-water cell overlay (both are extracted as kind: water). */
 export function isSceneWater(info, name = '') {
   if (!isObj(info)) return false;
   const shader = typeof info.shader === 'string' ? info.shader : '';

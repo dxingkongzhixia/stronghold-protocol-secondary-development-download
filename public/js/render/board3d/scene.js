@@ -32,10 +32,10 @@ import { surfaceUV } from './atlas.js';
 import {
   focusUniforms, makeTexture, boardMaterial, glassMaterial, decalMaterial, pipeMaterial, unlitMaterial, gateMaterial, glowMaterial,
   waterMaterial, applyWaterParams, mireMaterial, infectionMaterial, smogMaterial, dashTexture, environmentMap, sceneMaterial, sceneWaterMaterial,
-  trapMaterial,
+  dynamicWaterTileMaterial, trapMaterial,
 } from './materials.js';
 import { syncThreeCamera } from '../projection.js';
-import { mergeSceneChunks, sceneMaterialKey, splitSceneProps } from './load.js';
+import { mergeSceneChunks, sceneMaterialKey, splitSceneProps, isSceneWater } from './load.js';
 import { sceneInstanceVisible } from './act3SceneTransforms.js';
 import { sceneTheme } from './theme.js';
 
@@ -457,6 +457,7 @@ export class BoardScene {
     const theme = this.theme = sceneTheme(pack.stage, pack.doc);
     this.renderer.toneMappingExposure = theme.exposure;
     this.sceneWater = [];
+    this.sceneWaterTiles = [];
     const buckets = new Map();
     for (const c of pack.chunks || []) {
       // A composed native ACT3 scene carries one prefab instance per overview region (`instanceRects`): keep only
@@ -467,14 +468,15 @@ export class BoardScene {
       const info = infos[c.material] || null;
       const mk = sceneMaterialKey(c, info);
       let bucket = buckets.get(mk);
-      if (!bucket) { bucket = { info, chunks: [] }; buckets.set(mk, bucket); }
+      if (!bucket) { bucket = { info, name: c.material, chunks: [] }; buckets.set(mk, bucket); }
       bucket.chunks.push(c);
     }
     let n = 0;
     for (const [mk, bucket] of buckets) {
       const c = mergeSceneChunks(bucket.chunks);
       const info = bucket.info;
-      const water = info?.kind === 'water';
+      const water = isSceneWater(info, bucket.name);
+      const waterTile = typeof info?.shader === 'string' && info.shader.endsWith('/DynamicWaterTile');
       // The board's own water tiles follow the official scene's water parameters (upstream 0.3.0: "棋盘上的水格和场景的
       // 水面用同一种水"). applyWaterParams only ever nudges an existing material, so a board with no scene record — or a
       // record without water values — renders exactly as before.
@@ -483,28 +485,31 @@ export class BoardScene {
       if (!mat) {
         mat = water
           ? sceneWaterMaterial(T, this.tex, this.focus, info, theme)
-          : sceneMaterial(T, {
-            map: res.tex[info?.map] || null, lightMap: c.lightmap >= 0 ? (res.lm[c.lightmap] || null) : null,
-            // #658: normal / gloss live in the linear data set; the old extraction keeps them in tex.
-            normalMap: res.data[info?.normalMap] || res.tex[info?.normalMap] || null,
-            glossMap: res.data[info?.glossMap] || null,
-            roughnessMap: res.tex[info?.metalGlossMap] || res.tex[info?.roughnessMap] || null,
-            emissionMap: res.tex[info?.emissionMap] || null, info, theme,
-            light: pack.doc?.light || null, lightRange: pack.doc?.lightRange, lightEncoding: pack.doc?.lightEncoding,
-          }, this.focus);
+          : waterTile
+            ? dynamicWaterTileMaterial(T, res.tex[info?.map] || null, this.focus, info, theme)
+            : sceneMaterial(T, {
+              map: res.tex[info?.map] || null, lightMap: c.lightmap >= 0 ? (res.lm[c.lightmap] || null) : null,
+              // #658: normal / gloss live in the linear data set; the old extraction keeps them in tex.
+              normalMap: res.data[info?.normalMap] || res.tex[info?.normalMap] || null,
+              glossMap: res.data[info?.glossMap] || null,
+              roughnessMap: res.tex[info?.metalGlossMap] || res.tex[info?.roughnessMap] || null,
+              emissionMap: res.tex[info?.emissionMap] || null, info, theme,
+              light: pack.doc?.light || null, lightRange: pack.doc?.lightRange, lightEncoding: pack.doc?.lightEncoding,
+            }, this.focus);
         res.mats.set(mk, mat);
       }
       if (water) this.sceneWater.push(mat);
+      else if (waterTile) this.sceneWaterTiles.push(mat);
       const order = water ? 1 : mat.userData.blend === 'blend' ? 2 : mat.userData.blend === 'cutout' ? -3 : -4;
       // Terrain stays merged (the draw-call win); the standing props of a bucket (rocks / crates / cacti / tufts) split
       // into their own mesh, so a chunk whose ground and props share a material no longer fuses them into one island.
       // The terrain does NOT cast the realtime shadow: its shadow is already in the lightmap's baked shadowmask, and
       // re-casting it shadow-acnes the whole field and cancels the sun. Only the props cast — that is exactly the crisp
       // prop-on-ground shadow the bake is too low-res to hold. Everything still receives.
-      const parts = (water || this.splitProps === false) ? { ground: c, props: null } : splitSceneProps(c, this.propSplit || undefined);
+      const parts = (water || waterTile || this.splitProps === false) ? { ground: c, props: null } : splitSceneProps(c, this.propSplit || undefined);
       for (const [part, cast] of [[parts.ground, false], [parts.props, true]]) {
         if (!part || !part.index || part.index.length === 0) continue;
-        const mesh = this._sceneMesh(part, mat, order, water ? false : cast);
+        const mesh = this._sceneMesh(part, mat, order, water || waterTile ? false : cast);
         this.root.add(mesh);
         this.meshes[`scene${n++}`] = mesh;
       }
@@ -963,7 +968,10 @@ export class BoardScene {
     for (let i = this.flashes.length - 1; i >= 0; i--) { const f = this.flashes[i]; f.t += dt; if (f.t > 1.2) this.flashes.splice(i, 1); else flash = Math.max(flash, 1 - f.t / 1.2); }
     for (const m of [this.mat.gateEndAdd, this.mat.gateEndAb]) if (m) m.uniforms.uFlash.value.setRGB(flash, flash * 0.12, flash * 0.1);
     for (const k of ['water', 'mire', 'infection', 'smog']) this.mat[k].uniforms.uTime.value = t;
-    if (this.official) for (const m of this.sceneWater || []) m.uniforms.uTime.value = t;
+    if (this.official) {
+      for (const m of this.sceneWater || []) m.uniforms.uTime.value = t;
+      for (const m of this.sceneWaterTiles || []) m.uniforms.uTime.value = t;
+    }
     this.renderer.render(this.scene, this.camera);
     this.frames++;
     if (t0) this.lastMs = this.lastMs * 0.9 + ((typeof performance !== 'undefined' ? performance.now() : t0) - t0) * 0.1;

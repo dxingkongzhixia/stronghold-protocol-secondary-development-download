@@ -40,7 +40,7 @@ export const GLYPH = Object.freeze({
   g: { mat: 'smog', h: null },
   d: { mat: 'deepsea', h: null },
   i: { mat: 'infection', h: null },
-  // 规程 MAP09 隐匿地块: an ordinary ground tile whose official tile effect is played by render/app.js (syncGrassFx)
+  // 规程 MAP09 隐匿地块: an ordinary ground tile whose official tile effect is played by render/app.js (syncTileFx)
   w: { mat: 'road', h: null },
 });
 

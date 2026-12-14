@@ -573,26 +573,40 @@ export async function createFieldView(host, options = {}) {
   }
   ofx.lib.onLoad(() => { if (!destroyed) syncOfficialFx(); });
   ofx.init().then((ok) => { if (!destroyed && ok) { syncOfficialFx(); wiring.ready(); } }, () => {});
-  // 规程 MAP09 隐匿地块: the client's own tile effect mapeff_079_dikuai_01 (FX_GENERIC tile.duelGrass) loops on every
-  // concealment tile, in prep and in battle, while the 3D board and the official effects are on. A clear (battle start /
-  // end) drops the loops; they are spawned again on the next frame.
-  const GRASS_FX = 'mapeff_079_dikuai_01';
-  let grassFx = [];
-  let grassKey = '';
-  const grassAlive = (h) => !!h && !h.cancelled && (ofx.pending.includes(h) || (!!h.effect && ofx.effects.includes(h.effect)));
-  function syncGrassFx() {
-    const cells = board3d?.board?.terrain?.duelGrass || [];
-    const on = !!board3d && ofx.active && cells.length > 0 && ofx.lib.has(GRASS_FX);
-    const key = on ? `${board3d.stageKey}|${ofx.tier}` : '';
-    if (key === grassKey && (!on || grassFx.every(grassAlive))) return;
-    for (const h of grassFx) h?.kill?.();
-    grassFx = [];
-    grassKey = key;
-    if (!on) return;
-    for (const [r, c] of cells) {
-      const z = heightAt(r, c) || 0;
-      const h = ofx.spawn(GRASS_FX, { pos: boardToUnity(c, r, z), groundZ: -z }, { loop: true, important: true });
-      if (h) grassFx.push(h);
+  // 地块官方特效（FX_GENERIC tile）: the client's own loops on the 3D board, in prep and in battle, while the official
+  // effects are on — 规程 MAP09 隐匿地块 mapeff_079_dikuai_01 (hidden grass) and 活性源石 map_promote_01 (the red-orange
+  // vertical light curtains / dissolving flow over every infection tile). The procedural infection overlay stays as
+  // the fallback only when the official tile effect is off or missing. A clear (battle start / end) drops the loops;
+  // they are spawned again on the next frame.
+  const TILE_FX = [
+    { cells: 'duelGrass', key: 'mapeff_079_dikuai_01' },
+    { cells: 'infection', key: 'map_promote_01' },
+  ];
+  let tileFx = [];
+  let tileFxKey = '';
+  const tileAlive = (h) => !!h && !h.cancelled && (ofx.pending.includes(h) || (!!h.effect && ofx.effects.includes(h.effect)));
+  function syncTileFx() {
+    const terrain = board3d?.board?.terrain || null;
+    const active = TILE_FX.map(({ cells, key }) => {
+      const list = terrain?.[cells] || [];
+      const on = !!board3d && ofx.active && list.length > 0 && ofx.lib.has(key);
+      return { cells, key, list, on };
+    });
+    // fall back to the procedural crust only while the official infection effect does not draw
+    if (board3d?.meshes?.infection) board3d.meshes.infection.visible = !active[1].on;
+    const key = active.some((t) => t.on) ? `${board3d.stageKey}|${ofx.tier}|${active.map((t) => (t.on ? 1 : 0)).join('')}` : '';
+    if (key === tileFxKey && (!key || tileFx.every(tileAlive))) return;
+    for (const h of tileFx) h?.kill?.();
+    tileFx = [];
+    tileFxKey = key;
+    if (!key) return;
+    for (const t of active) {
+      if (!t.on) continue;
+      for (const [r, c] of t.list) {
+        const z = heightAt(r, c) || 0;
+        const h = ofx.spawn(t.key, { pos: boardToUnity(c, r, z), groundZ: -z }, { loop: true, important: true });
+        if (h) tileFx.push(h);
+      }
     }
   }
   // battle devices (crates / turrets as sim units): the official crate mesh in the 3D scene, else a Pixi box
@@ -2295,7 +2309,7 @@ export async function createFieldView(host, options = {}) {
       }
       tiles.project(cam);
       updateBackdrop(clock);
-      syncGrassFx();
+      syncTileFx();
       if (mode === 'battle') {
         const renderT = interp.update(now / 1000);
         if (Number.isFinite(renderT)) {
@@ -2318,8 +2332,8 @@ export async function createFieldView(host, options = {}) {
           }
         }
       } else if (mode === 'prep') {
-        // the concealment tiles' loops are the only official effects in prep: run them on the frame clock
-        if (ofx.active && grassFx.length) ofx.update(Math.min(0.25, dt));
+        // the terrain tiles' loops are the only official effects in prep: run them on the frame clock
+        if (ofx.active && tileFx.length) ofx.update(Math.min(0.25, dt));
         for (const [key, pd] of pending) {
           if (now - pd.t > DROP_PENDING_MS) {
             pending.delete(key);

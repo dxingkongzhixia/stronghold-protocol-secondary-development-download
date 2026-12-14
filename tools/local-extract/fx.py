@@ -132,8 +132,9 @@ FX_GENERIC = {
     'elementBurst': {'burn': 'common_firedamage_hit', 'erosion': 'common_waterElementExplosion',
                      'neural': 'common_darkdamage_hit', 'apoptosis': 'common_maniadamage_hit',
                      'necrosis': 'common_maniadamage_hit'},
-    # the terrain loops the client plays on a tile (render/app.js syncGrassFx): 规程 MAP09's 隐匿地块
-    'tile': {'duelGrass': 'mapeff_079_dikuai_01'},
+    # the terrain loops the client plays on a tile (render/app.js syncTileFx; the tiles.ab _tileKey `_effect`):
+    # 规程 MAP09's 隐匿地块 duelGrass, and tile_infection (活性源石) → map_promote_01
+    'tile': {'duelGrass': 'mapeff_079_dikuai_01', 'infection': 'map_promote_01'},
     'status': {'stun': 'buff_stun', 'freeze': 'buff_autochess_frozen', 'cold': 'buff_cold', 'sleep': 'buff_sleep',
                'burn': 'buff_burn', 'silence': 'buff_silence', 'slow': 'buff_slowdown', 'sluggish': 'buff_sluggish',
                'fear': 'common_buff_fear', 'levitate': 'common_levitate_01', 'bind': 'common_root_01',
