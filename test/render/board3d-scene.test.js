@@ -1051,6 +1051,22 @@ describe('extracted scenes (when scene bundles were extracted here)', { skip: !e
   });
 });
 
+test('every act3 native sub scene carries its extracted reflection env in the committed manifest', () => {
+  const committed = JSON.parse(readFileSync(path.join(ROOT, 'data/local-assets.committed.json'), 'utf8'));
+  const groups = Object.entries(committed.groups || {}).filter(([k]) => /^scene\/act3autochess_.*_sub_0[123]$/.test(k));
+  assert.equal(groups.length, 30, 'ten act3 stages x three native sub scenes');
+  for (const [g, entry] of groups) {
+    const doc = JSON.parse(readFileSync(path.join(ROOT, 'public', entry.scene.path.replace(/^\//, '')), 'utf8'));
+    assert.equal(doc.env?.size, 128, `${g}: reflection cubemap size`);
+    assert.equal(doc.env?.mips, 8, `${g}: mip count`);
+    assert.ok(doc.env?.range > 0, `${g}: RGBM range`);
+    assert.equal(entry.env?.kind, 'Texture2D', `${g}: env listed in the committed manifest`);
+    assert.equal(entry.env?.w, 768, `${g}: env atlas width`);
+    assert.equal(entry.env?.h, 255, `${g}: env atlas height`);
+    assert.ok(existsSync(path.join(ROOT, 'public', entry.env.path.replace(/^\//, ''))), `${g}: env.png on disk`);
+  }
+});
+
 test("the board water tiles take the official scene's own water parameters (applyWaterParams, upstream 0.3.0)", () => {
   const focus = focusUniforms(THREE);
   const m = waterMaterial(THREE, {}, focus);

@@ -208,4 +208,13 @@ npx eslint .
 - **`style.js` / `tiles.js`**：`TILE_H.platform` 0.26 → 0.465（`46.527 × 0.01` 的官方模型顶面），`DEVICE_BOX.platform.height` 跟随；影响 `DEVICE_H.platform`、`TileField` 的 `devH` / `heightAt` 站位。
 - **验证**：`test/render/board3d-platform.test.js` 覆盖官方模型放置/材质/UV、跳过平板、素材缺失兜底、高度与 `deviceSpec`、真实提取 OBJ（460 顶点 / 238 面、1.0526 格、高 0.4653）；dev 预览 `?stage=act3autochess_m03&region=normal.solo.bottom-left` 的 4 个高台 [3,3]/[3,4]/[4,7]/[4,8] 与官方截图位置、模型、站位一致（官方截图就是规程 `act3autochess_m03`，不是 m01；该图高台来自 active 装置）。旧 `theme.platforms` 方案仍保持禁用。
 
+### 13.1 规程场景反射 env 补全（2026-12-15，颜色修复）
+
+高台模型正常后，预览的规程地图颜色被反馈“不如上一版”：发灰、过饱和、明暗偏硬。原因不是高台模型，而是 30 个规程原生子场景包（`act3autochess_{m01..m06,m09..m12}_sub_0{1,2,3}`）的 `scene.json` 都缺少 `env`。`sceneMaterial` 在没有反射 atlas 时走非 PBS 退化路径（不采样 normal/gloss/env），所以只有 act3 地图出现明显色差，而 act1/act2 有 env 的地图正常。
+
+- **官方客户端依据**：每个规程子 prefab bundle 内都嵌了一个 128×128、8 mip、6 面的 DXT5（`m_TextureFormat=12`）cubemap `ReflectionProbe-0`（m05 还有显式探针 `ReflectionProbe-1`），由 prefab 根 MonoBehaviour 的 `m_DefaultReflection` PPtr 引用；主场景 `RenderSettings.m_ReflectionIntensity = 0.79`。
+- **提取**：`tools/local-extract/scenes.py` 的 `ENV_BLOCK_BYTES` 增加 `'DXT5': 16`；新增 `tools/local-extract/act3_env.py`：按 `scene.json.bundle` 在本地客户端找到子 prefab bundle，读取 `m_DefaultReflection` 对应 Cubemap 的外部 `.resS` 流切片，用 `env_atlas` 生成 `env.png`（768×255 RGBM atlas），并把 `env: { size, mips, range, source: 'default' }` 写回 `scene.json`；最后跑 `node tools/local-extract/committed-manifest.mjs` 更新提交清单（6021 files / 810 groups）。
+- **各图 range**：m01–m04、m06 → 1.49；m05 → 1.15；m09、m11 → 1.69；m10、m12 → 1.10。`composeAct3ScenePack` 使用 `sub_01` 的 env（同一关三个子场景 range 相同）。
+- **运行期**：无需改 JS；只要 `scene.json` 有 `env` 且提交清单登记了 `env.png`，`loadScenePackSingle` 就会加载它，`_sceneResources` 生成 `CubeTexture`，`sceneMaterial` 自动启用 `SCENE_PBS` / normal / gloss / 环境反射。dev 预览 m03（`?v=env2`）恢复为较柔和的淡色调，田野区域饱和度从旧 0.335 降到 0.282（官方截图约 0.378），不再偏黄/过饱和；m05 城市图同样正常加载。注意：新增 `env.png` 后必须先跑 `committed-manifest.mjs`，否则 `assets.localUrl` 解析不到该文件，浏览器会静默不启用 env。
+
 相关文档：[TOOLKIT.md](TOOLKIT.md)（客户端检测、提取、provenance）、[OPERATOR-OFFICIALIZATION.md](OPERATOR-OFFICIALIZATION.md)（干员官方化流程）、[ASSETS.md](ASSETS.md)（素材来源与提交清单）、[CONTENT-AUTHORING.md](CONTENT-AUTHORING.md) §8（3D 主题与棋盘配置）。

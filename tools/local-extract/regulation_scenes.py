@@ -60,8 +60,9 @@ m_RendererInfo stores lightmapIndex and lightmapOffsetScale per renderer, and th
 Lightmap-0_comp_light plus a shadowmask. Many ground tiles have UV0 and no UV1; the lightmap scale on those
 is about ten times a tile that does have UV1, which is what you get when the baker's only UV island is the
 albedo UV. [ASSUMED] UV1 is the lightmap channel when present, otherwise UV0, then the offset/scale — the
-same fallback scenes.py uses. There is no reflection probe in the prefab, so scene.json has no env and the
-client uses its no-cubemap formula. The key light is the prefab's directional Mainlight.
+same fallback scenes.py uses. This legacy composed exporter leaves env empty (the client uses its
+no-cubemap formula); the native act3 sub packs get their reflection env from tools/local-extract/act3_env.py
+(the prefab root's m_DefaultReflection cubemap). The key light is the prefab's directional Mainlight.
 
 Materials are not all in the sand theme. STAGE_DEPS is the bundle each stage's material fileID names
 (m01–m04 and m06 sand, m05 Syracuse metro, m09/m11 icewild, m10/m12 ltny2) plus the one external mesh.

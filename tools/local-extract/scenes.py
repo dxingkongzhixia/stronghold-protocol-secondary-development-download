@@ -79,7 +79,7 @@ LOSSLESS_MAPS = frozenset({'normalMap', 'glossMap', 'emissionMap'})
 # RGBM range of a reflection cubemap in gamma colour space (the same 5 as the lightmap pages)
 ENV_RGBM = 5.0
 # bytes of one 4 × 4 block of the cubemap formats the scenes use
-ENV_BLOCK_BYTES = {'ETC2_RGBA8': 16}
+ENV_BLOCK_BYTES = {'ETC2_RGBA8': 16, 'DXT5': 16}
 HIDDEN_NAME = re.compile(r'^[A-Z_]+@\d+$')
 WATER_SHADERS = ('StylizedWater', 'StandardWater', 'DynamicWaterTile')
 # [ASSUMED] Maintainer decision, 2026-10-17 (#684, UPSTREAM-MERGES §13.10): correct exact source-scene duplicates,
