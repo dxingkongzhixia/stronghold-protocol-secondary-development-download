@@ -83,6 +83,7 @@ export class MatchMessaging {
       }
     }
     if (this._pubDirty || forcePublic) this._maybeSendPublic(forcePublic);
+    try { this._flushPeek(); } catch (e) { this.reportError('peek', e); }
   }
 
   _sendPrivate(ps, force) {

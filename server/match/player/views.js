@@ -121,6 +121,8 @@ export class PlayerViews {
     const free = this.shop.freeRefreshes > 0;
     const board = [];
     for (const { r, c, piece } of boardOrder(this.board)) board.push(this.pieceView(piece, [r, c]));
+    // the own on-field roster for the team flyout (同一形状 as m.peek): board chess only, `{ id, golden?, eq? }`
+    const boardOps = typeof this.m._boardOps === 'function' ? this.m._boardOps(this) : [];
     // a boss round's prep: the partner's board on its half of the boss field (Match.bossMateView, item 51)
     const bossMate = typeof this.m.bossMateView === 'function' ? this.m.bossMateView(this) : null;
     return {
@@ -175,6 +177,7 @@ export class PlayerViews {
       equipHand: this.equipHand.map((p) => (p ? this.pieceView(p) : null)),
       temp: this.temp.map((p) => (p ? this.pieceView(p) : null)),
       board,
+      boardOps,
       // The stage's 外勤医疗 reserve medic is present during prep, but is not a draggable board piece.
       prepMapChars: this.m.prepMapChars(this),
       // 寻宝人: the 模拟宝藏 tiles of this prep; absent unless a treasure mark exists (the default view is unchanged)

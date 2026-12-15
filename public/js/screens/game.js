@@ -85,10 +85,11 @@ import { TopBar, liveLp, ownLeaks, uniteRemaining, tempInfo, tempReadyReason } f
 import { PluginHud } from '../ui/pluginHud.js';
 import { useUiTheme } from '../uiTheme.js';
 import { BondStrip, BondPopup } from '../ui/bondStrip.js';
-import { TeamPanel } from '../ui/teamPanel.js';
+import { TeamPanel, flyOpsFor, flyOpChessId, mergeFlyOps } from '../ui/teamPanel.js';
 import { ShopBar } from '../ui/shopBar.js';
 import { EquipRow, EquipPicker, equipItemOf } from '../ui/equipRow.js';
 import { BandSkill } from '../ui/bandSkill.js';
+import { BandViewer } from '../ui/bandViewer.js';
 import { selectedBondTimers } from '../ui/bondTimers.js';
 import { DetailPanel, resolveDetail } from '../ui/detailPanel.js';
 import { RewardOverlay } from '../ui/rewardOverlay.js';
@@ -244,6 +245,8 @@ function MatchScreen() {
   const pub = useStore((s) => s.match.public);
   const priv = useStore((s) => s.match.private);
   const field = useStore((s) => s.match.field);
+  // the team flyout's roster channel (m.peek): teammates' on-field operators, merged under the field on screen
+  const peek = useStore((s) => s.match.peek);
   const myId = useStore((s) => s.me.playerId);
   const conn = useStore((s) => s.connection, shallowEqual);
   const emotes = useStore((s) => s.emotes);
@@ -1442,7 +1445,7 @@ function MatchScreen() {
     const onDown = (e) => {
       const t = e.target;
       const el = t instanceof Element ? t : null;
-      if (bondOpen && !el?.closest('.bpop, .bstrip, .dpanel')) setBondOpen(null);
+      if (bondOpen && !el?.closest('.bpop, .bstrip, .dpanel, .team')) setBondOpen(null);
       if (detail && !el?.closest('.dpanel, .bpop, .uframe, .fwheel, .modal, .guide, .spov')) { setDetail(null); setSel(null); }
       if (drawer && !el?.closest('.edrawer, .gtop__iconbtn')) setDrawer(null);
     };
@@ -1773,6 +1776,14 @@ function MatchScreen() {
   const popOps = cc && battleRunner && field?.local && bondOpen && bondOpen.ownerId !== myId ? battleRunner.ownerOps(bondOpen.ownerId, field.fieldId) : null;
   const bondPop = popupView({ open: bondOpen, pub, priv, myId, field, units: popOps, live: liveLayers });
   const openBond = (id, ownerId, from) => { setBondOpen((b) => toggleBond(b, id, ownerId, from)); audio.sfx('click', { volume: 0.4 }); };
+  // 「同盟盟约速查」 (ui/teamPanel.js): each seat's live bonds (as the bond popup reads them) and on-field operators —
+  // the own m.private.boardOps first, then the field on screen, then the peek channel's roster for the other seats
+  const flyBonds = Object.fromEntries(players.filter((p) => p && typeof p.playerId === 'string' && p.alive !== false)
+    .map((p) => [p.playerId, playerBonds({ pub, priv, myId, ownerId: p.playerId, live: liveLayers })]));
+  const flyOps = mergeFlyOps(flyOpsFor({ myId, priv, field, players: pub?.players, cc, runner: battleRunner }), peek);
+  // the right-hand official strategy widget: your own picked band (or the checked teammate's while scouting)
+  const ownBandId = priv?.bandId || players.find((p) => p.playerId === myId)?.bandId || null;
+  const viewerBandId = (scoutPid && scoutBandId) || ownBandId;
   const watchingNow = combat ? (watching || field?.fieldId || home) : watching;
   const shopOpen = showShop && !barCollapsed;
   const ufShown = !!(selEntry && editable && !facing && !drag && showPrep && ufGeo);
@@ -1873,6 +1884,10 @@ function MatchScreen() {
         spectators=${specFacts.list} myId=${myId} isHost=${specFacts.isHost} onRemoveSpectator=${removeSpectator} room=${modRoom} native=${nativeOn}
         />
 
+      ${viewerBandId && pub?.phase !== PHASE.RESULT ? html`<${BandViewer} bandId=${viewerBandId}
+        bandSkill=${spectator || watchingOther ? null : priv?.bandSkill} funds=${priv?.funds ?? 0}
+        phase=${pub?.phase} round=${pub?.round} />` : null}
+
       <${PluginHud} pub=${pub} hud=${hud} slot="overlay" />
       <${PluginHud} pub=${pub} hud=${hud} slot="right" />
       <${PluginHud} pub=${pub} hud=${hud} slot="boss" />
@@ -1886,7 +1901,10 @@ function MatchScreen() {
         <${TeamPanel} pub=${pub} myId=${myId} watching=${watchingNow} bubbles=${bubbles} chat=${chatBubbles} onWatch=${watchPlayer} cap=${gd.config?.lpCapPerRound ?? 10} uniteLocal=${uniteLocal} onShareHp=${shareHp}
           spMarks=${sp ? spMarks(sp, { solo }) : null}
           self=${Number.isFinite(priv?.lp) ? { lp: priv.lp, pending: liveLpNow.pending, unite: liveLpNow.unite, left: liveLpNow.left } : null}
-          observe=${cc ? { canObserve: (p) => observeTarget(p, pub, myId, { observing: watchingOther, ownDone: localDone }), observing: watchingOther, onBack: backHome } : null} />
+          observe=${cc ? { canObserve: (p) => observeTarget(p, pub, myId, { observing: watchingOther, ownDone: localDone }), observing: watchingOther, onBack: backHome } : null}
+          flyOps=${flyOps} seatBonds=${flyBonds} onBond=${(id, ownerId) => openBond(id, ownerId, 'fly')} layersDisabled=${layersDisabled}
+          onFlyToggle=${spectator ? null : actions.peek} online=${conn.status === 'online'}
+          onOp=${(u, p) => { const id = flyOpChessId(u); if (id) setDetail({ kind: 'chess', id, foreign: p?.playerId !== myId, owner: p?.playerId ?? null, tap: ++cardTap.current }); }} />
         ${(spectator || tookOver) ? html`<${SpecDock} room=${room} pub=${pub} myId=${myId} spectator=${spectator} canRelease=${tookOver} panel=${true} chat=${chatBubbles} />` : null}
       </div>
 

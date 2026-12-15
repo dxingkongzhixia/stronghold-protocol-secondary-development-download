@@ -266,6 +266,7 @@ export class MatchPlatform {
       if (this.clientCombat) this._authorityLost(ps, 'disconnect');
       // a rehearsal this host was running falls back to the server (DESIGN §14; a no-op without tasks)
       this._rehearsalHostChanged();
+      this._peekForget(playerId);
       this.markPublic();
     });
   }
@@ -315,6 +316,7 @@ export class MatchPlatform {
       ps.connected = false;
       ps.autoplay = false;
       this.watchers.delete(playerId);
+      this._peekForget(playerId);
       if (this.ended) return;
       this._resume();
       if (this.clientCombat) this._authorityLost(ps, 'left');

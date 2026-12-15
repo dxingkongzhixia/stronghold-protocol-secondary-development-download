@@ -140,26 +140,46 @@ export function usePrefabPack(groups, themeId, opts = {}) {
   return useMemo(() => (url && doc ? makePack(groups, group, doc) : null), [url, doc, groups, group]);
 }
 
+/**
+ * A prefab pack file's URL: an on-server `/assets/local/<group>/…` path (officialAssetUrl validates the group), or a
+ * CDN-mirrored URL the art manifest was rewritten to by js/assetMirror.js (`https://mirror/assets/local/<group>/…`).
+ * The mirror keeps the same `/assets/local/<group>/` pathname and moves the content hash to `?h=`; a plain
+ * officialAssetUrl call rejects the absolute URL, which left the top bar with text but no sprites on mirror hosts.
+ * @param {string} group @param {any} entry
+ */
+export function packFileUrl(group, entry) {
+  const raw = entry && typeof entry === 'object' ? entry.path : entry;
+  if (typeof raw === 'string' && /^https?:\/\//i.test(raw)) {
+    try {
+      const u = new URL(raw);
+      const prefix = `/assets/local/${group}/`;
+      if (!group || group.includes('..') || u.pathname.includes('..') || u.pathname.includes('\\')) return '';
+      return u.pathname.startsWith(prefix) ? raw : '';
+    } catch { return ''; }
+  }
+  return officialAssetUrl(group, entry) || '';
+}
+
 /** @param {any} groups @param {string} group @param {any} doc */
 export function makePack(groups, group, doc) {
   /** An image's file: the extractor's own (same-name sprites, prefabs.json image.file), else sprites/<name>.webp. */
   const sprite = (name, file = null) => {
     if (!name) return '';
     const entry = (file && groups?.[group]?.[file]) || groups?.[group]?.[`sprites/${name}.webp`];
-    return entry ? officialAssetUrl(group, entry) || '' : '';
+    return entry ? packFileUrl(group, entry) : '';
   };
   /** An effect material's texture (prefabs.json `textures`: sprites/tex_<name>.webp, or the sprite of that name). */
   const texture = (name) => {
     const rec = name ? doc?.textures?.[name] : null;
     const entry = rec?.file ? groups?.[group]?.[rec.file] : null;
-    return entry ? officialAssetUrl(group, entry) || '' : '';
+    return entry ? packFileUrl(group, entry) : '';
   };
   /** @type {Record<string, any>} */
   const fonts = {};
   for (const f of Array.isArray(doc?.fonts) ? doc.fonts : []) {
     if (!f?.name || !Array.isArray(f.glyphs) || !f.glyphs.length || !f.file) continue;
     const entry = groups?.[group]?.[f.file];
-    const url = entry ? officialAssetUrl(group, entry) : '';
+    const url = entry ? packFileUrl(group, entry) : '';
     if (!url) continue;
     const glyphs = new Map(f.glyphs.map((g) => [g.char, g]));
     const lineH = Math.max(...f.glyphs.map((g) => Math.abs(num(g.vert?.[3]))));

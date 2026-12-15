@@ -394,8 +394,22 @@ function wireNet() {
     const known = Object.hasOwn(CLOSE_REASON, String(msg.reason)) ? CLOSE_REASON[msg.reason] : null;
     toast(known ? t(known) : typeof msg.reason === 'string' && msg.reason.length < 60 ? t('同盟已关闭：{reason}', { reason: msg.reason }) : t('同盟已关闭'), 'warn');
   });
-  net.on('m.public', (msg) => { matchAt = Date.now(); store.patch('match', { public: payload(msg) }); maybeFinishRestore(); });
+  net.on('m.public', (msg) => {
+    matchAt = Date.now();
+    const prev = store.get().match.public;
+    const pub = payload(msg);
+    // a new round / phase closes the team flyout's peek subscription on the server too: drop the old rosters here
+    const rollover = !!prev && (prev.phase !== pub.phase || prev.round !== pub.round);
+    store.patch('match', { public: pub, ...(rollover ? { peek: null } : {}) });
+    maybeFinishRestore();
+  });
   net.on('m.private', (msg) => { matchAt = Date.now(); store.patch('match', { private: payload(msg) }); });
+  // the team flyout's roster channel: a whole snapshot (no seat) or one changed seat (MatchPeek._flushPeek)
+  net.on('m.peek', (msg) => {
+    const prev = store.get().match.peek || {};
+    if (typeof msg.seat === 'string') store.patch('match', { peek: { ...prev, [msg.seat]: Array.isArray(msg.ops) ? msg.ops : [] } });
+    else store.patch('match', { peek: msg.ops && typeof msg.ops === 'object' ? { ...msg.ops } : {} });
+  });
   net.on('m.layer', (msg) => {
     const s = store.get();
     if (selectRoute(s) === 'game' && msg.playerId === s.me?.playerId) audio.layerGain(msg.bondId, msg.add);

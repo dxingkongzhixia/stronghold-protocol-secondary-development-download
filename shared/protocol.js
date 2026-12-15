@@ -643,6 +643,8 @@ export const C2S = {
   // playerId: the player tapped in the team panel (a 联防 / boss pair field shows two) — what an eliminated viewer or a
   // spectator seat follows from then on (Match.watchPref; community report of 2026-10-06, item 56)
   'g.watch': { fieldId: (v) => isStr(v, 32), playerId: isId, $optional: ['playerId'] },
+  // team flyout (同盟盟约速查): open / close the roster-only peek subscription; answered by m.peek (match/peek.js)
+  'g.peek': { open: isBool },
   'g.autoplay': { on: isBool },
   // solo pause (official PauseUp / ResumeUp, DESIGN §14): freezes the running battle (field clock, deadlines, the
   // browser's local runner) — solo matches only (co-op ⇒ WRONG_PHASE), only while a battle runs; m.public.paused
@@ -717,6 +719,9 @@ export const S2C = [
   'm.layer',
   // m.unitStats { seq, round, units: [unitStatsEntry] } — the answer to g.unitStats (the requester only)
   'm.unitStats',
+  // m.peek { seq, ops: { [pid]: ops[] } } (snapshot) / { seq, seat, ops } (one seat changed) — the answer to g.peek
+  // (team flyout; roster only, unicast to the subscriber)
+  'm.peek',
   // match statistics (server/stats.js, docs/MATCHMAKING.md §40): stats.records { scope: 'self'|'other',
   // owner: { name, role, guest }, records: [normalized records], limit } — the answer to stats.list / stats.view.
   // `records` are the already-public in-game fields; no account id / email / token is ever included.

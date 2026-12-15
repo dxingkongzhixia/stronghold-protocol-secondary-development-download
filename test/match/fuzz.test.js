@@ -41,6 +41,8 @@ function randomIntent(rng, m, ps) {
     case 'g.emote': return { t, id: rng.pick(EMOTES) };
     case 'g.shareHp': return { t, target: rng() < 0.8 && ps ? rng.pick([...m.players.keys()]) : 'nobody' };
     case 'g.watch': return { t, fieldId: rng.pick(['n:p_0', 'n:p_1', 'n:ai_0', 'u', 'b1', 'b2', 'zz', '']) };
+    // 同盟盟约速查：浮窗展开 / 收起；对局回一次快照或丢弃订阅
+    case 'g.peek': return { t, open: rng() < 0.5 };
     case 'g.autoplay': return { t, on: rng() < 0.05 };
     case 'g.pause': return { t, on: rng() < 0.5 };
     default: return { t };

@@ -119,6 +119,25 @@ for (const rel of [...files].sort((a, b) => {
   const w = (p) => (p.toLowerCase().endsWith('.webp') ? 1 : 0);
   return w(a) - w(b) || (a < b ? -1 : 1);
 })) {
+  // Theme packs are one manifest group per theme, keyed by the file's path inside it (`prefabs.json`,
+  // `sprites/<name>.webp`, `spine/<name>.atlas`) exactly as tools/local-extract/autochess_themes.py lists them:
+  // ui/prefab/view.js looks `sprites/<name>.webp` up under `themes/<id>` (not under a `sprites/` subgroup).
+  const tm = /^themes\/([^/]+)\/(.+)$/.exec(rel);
+  if (tm) {
+    const tgroup = `themes/${tm[1]}`;
+    const tname = tm[2];
+    const entry = { path: `/assets/local/${rel}`, kind: tname.toLowerCase().endsWith('.json') ? 'TextAsset' : kindOf(tname) };
+    if (tname.toLowerCase().endsWith('.png')) {
+      try {
+        const size = pngSize(readFileSync(path.join(localDir, rel)));
+        if (size) { entry.w = size.w; entry.h = size.h; }
+      } catch { /* a broken PNG only loses its size */ }
+    }
+    const g = groups[tgroup] || (groups[tgroup] = {});
+    if (!g[tname]) count++;
+    g[tname] = entry;
+    continue;
+  }
   const slash = rel.lastIndexOf('/');
   const group = slash < 0 ? '' : rel.slice(0, slash);
   const name = slash < 0 ? rel : rel.slice(slash + 1);
@@ -146,6 +165,14 @@ for (const rel of [...files].sort((a, b) => {
       const size = pngSize(readFileSync(path.join(localDir, rel)));
       if (size) { entry.w = size.w; entry.h = size.h; }
     } catch { /* a broken PNG only loses its size */ }
+  }
+  // Theme prefab documents keep their full file name as the key: the prefab pack reader asks for `prefabs.json`
+  // (ui/prefab/view.js prefabPackUrl) and the season film reader for the same key (ui/regulationFilm.js).
+  if (name === 'prefabs.json') {
+    const g = groups[group] || (groups[group] = {});
+    if (!g[name]) count++;
+    g[name] = { path: `/assets/local/${rel}`, kind: 'TextAsset' };
+    continue;
   }
   // only the extract jobs' materials.json / prefab.json are manifest entries; a hand-added table (map/autochess/
   // tiles.json, read through its own URL by render/boardArt.js) is not a `localUrl` name and stays out.

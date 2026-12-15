@@ -225,6 +225,21 @@ export class GameData {
 
   chess(id) { return own(this._chess, id); }
   item(id) { return own(this._items, id); }
+  /**
+   * The fused (二合一) item ids of the loaded content: every `canFuse` record's `fuseResult` (the flyout's `eq` flags
+   * use this, as do the server's boardOps / m.peek).
+   * @returns {Set<string>}
+   */
+  fusedItemIds() {
+    if (!this._fusedItemIds) {
+      const set = new Set();
+      for (const it of Object.values(this._items)) {
+        if (it && it.canFuse === true && typeof it.fuseResult === 'string') set.add(it.fuseResult);
+      }
+      this._fusedItemIds = set;
+    }
+    return this._fusedItemIds;
+  }
   bond(id) { return own(this._bonds, id); }
   band(id) { return own(this.raw.bands, id); }
   garrison(id) { return own(this.raw.garrisons, id); }

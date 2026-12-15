@@ -453,6 +453,29 @@ export class MatchViews {
   }
 
   /**
+   * The on-field roster of a player for the team flyout (同盟盟约速查; m.private.boardOps / m.peek): board chess only,
+   * shaped `{ id, golden?, eq? }` — the field record's char id (or the chess id when it has no field record), the elite
+   * bit, and one `eq` flag per carried item (0 normal, 1 fused 二合一). No hand / temp / equipment ids / summons / coords.
+   * @param {any} ps
+   * @returns {Array<{ id: string, golden?: 1, eq?: number[] }>}
+   */
+  _boardOps(ps) {
+    const ops = [];
+    if (!ps || ps.alive === false) return ops;
+    const gd = ps.gd || this.gd;
+    const fused = typeof gd.fusedItemIds === 'function' ? gd.fusedItemIds() : null;
+    for (const { piece } of boardOrder(ps.board)) {
+      if (!piece || piece.kind !== 'chess') continue;
+      const chess = gd.chess(piece.id);
+      const rec = chess ? ps.fieldRecord(chess) : null;
+      const items = Array.isArray(piece.items) ? piece.items : [];
+      const eq = items.map((it) => (fused && it && fused.has(it.id) ? 1 : 0));
+      ops.push({ id: (rec && rec.charId) || piece.id, ...(rec && rec.isGolden ? { golden: 1 } : {}), ...(eq.length ? { eq } : {}) });
+    }
+    return ops;
+  }
+
+  /**
    * A boss round's prep (最终攻势 / 隐秘核心: the pairing planned, no field up yet): the other player of `ps`'s pair as
    * { mate: PlayerState, side: its half 'L' | 'R' }, else null (a lone player, any other phase).
    */

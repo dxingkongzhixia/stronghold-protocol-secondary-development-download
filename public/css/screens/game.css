@@ -468,6 +468,240 @@
 .team__ob .btn__label, .team__back .btn__label { letter-spacing: .12em; }
 .team__back { border-color: rgba(255, 255, 255, .7); color: #fff; }
 
+/* 「同盟盟约速查」 flyout: a window of one row per seat beside the roster, opened by a tap on a teammate's avatar (no toggle bar: the owner, 2026-11-29).
+   Laid out like the official panel (the owner's screenshot of it, 2026-11-30): ONE dark backdrop that starts at the
+   screen's left edge and runs behind the roster to the window's right end (.team__fly-bg, a little taller than the rows:
+   --fly-pad), and on it each seat's row of grey cells — the bonds (discs with their names), the on-field operators
+   (portraits with their tier badge) and the strategy square (with a magnifier); the official widths are about
+   0.63 : 1 for bonds : operators. TeamPanel measures the roster's right edge, the square, the right-hand 指令 column and
+   the roster's left offset (--fly-left / --fly-square / --fly-w / --fly-x0), so the window runs from the widest row (the
+   eye badge included) to the command column's left edge. */
+.team__fly { --fly-ico: .44rem; --fly-pad: .07rem; position: absolute; top: 0; bottom: 0; left: var(--fly-left, 100%); z-index: 6; width: 0; pointer-events: none; }
+/* under the roster rows (z-index 0 against their 1 while the window is open; it comes after them in the aside, so the
+   rows keep their :nth-child places); a tap on it keeps the window open (it is inside .team) and never reaches the board
+   it covers */
+.team__fly-bg {
+  position: absolute; z-index: 0; left: calc(-1 * var(--fly-x0, .22rem)); top: calc(-1 * var(--fly-pad, .07rem)); bottom: calc(-1 * var(--fly-pad, .07rem));
+  width: calc(var(--fly-x0, .22rem) + var(--fly-left, 0px) + var(--fly-w, 0px));
+  background: rgba(9, 11, 12, .92); box-shadow: 0 .06rem .24rem rgba(0, 0, 0, .45); pointer-events: auto;
+}
+.team.has-fly .team__row { z-index: 1; }
+.team__fly-window {
+  position: absolute; left: 0; top: 0; bottom: 0; pointer-events: auto;
+  width: var(--fly-w, calc(100vw - 4rem)); padding: 0 .1rem 0 .06rem;
+}
+.team__fly-rows { display: flex; flex-direction: column; gap: .14rem; height: 100%; overflow: hidden; }
+.team__fly-row {
+  display: grid; grid-template-columns: minmax(0, .63fr) minmax(0, 1fr) var(--fly-square, .86rem);
+  column-gap: .1rem; align-items: center; height: var(--fly-row-h, .8rem); flex: none;
+}
+/* A row's height mirrors the roster (a 「前往查看」 row is taller), but the cells keep the square size and the row's
+   align-items centres them, so a grown bond/operator cell never outgrows the strategy square beside it. */
+.team__fly-cell {
+  box-sizing: border-box; min-width: 0; height: var(--fly-square, .86rem); display: flex; align-items: center; padding: 0 .1rem;
+  background: rgba(255, 255, 255, .075); border-radius: 3px;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x;
+  scrollbar-width: none; cursor: grab;
+}
+.team__fly-cell::-webkit-scrollbar { width: 0; height: 0; }
+.team__fly-cell.is-dragging { cursor: grabbing; user-select: none; }
+.team__fly-cell.is-empty { padding: 0; }
+.team__fly-track { display: flex; align-items: center; gap: .1rem; width: max-content; }
+.team__fly-bonds .team__fly-track { gap: .12rem; }
+.team__fly-bonds .bond { --disc: var(--fly-ico); }
+.team__fly-bonds .bond__name { font-size: .13rem; font-weight: 500; text-shadow: 0 1px 3px #000; }
+/* a count with temporary layers reads gold, as on the strip (bond.css .bslot.has-temp-layers) */
+.team__fly-bonds .bond.has-temp-layers .bond__count { color: var(--gold-2); }
+.team__fly-ops .team__fly-track { gap: .08rem; }
+/* The official portraits (the owner's screenshot and notes, 2026-11-30): square, about three quarters of the cell's
+   height, on a light grey ground; the tier badge in the lower left corner (inside the portrait: the cell clips what
+   sticks out), sized with the portrait, no px floor. An ELITE operator glows orange from the bottom of its portrait
+   (behind the art, whose ground is mostly transparent, plus a soft overlay for the opaque ones) instead of our gold
+   frame. Over the portrait, one bar per carried item: white a normal item, yellow a fused (二合一) one. */
+.team__fly-ops { --fly-op: calc(var(--fly-square, .86rem) * .76); }
+.team__fly-opcell { position: relative; display: block; flex: none; line-height: 0; }
+.team__fly-ops .uthumb { --ut: var(--fly-op); flex: none; }
+.team__fly-ops .uthumb .uthumb__art {
+  clip-path: none; border: 1px solid rgba(255, 255, 255, .32);
+  background: linear-gradient(180deg, #d8dcde, #98a0a4);
+}
+.team__fly-ops .uthumb .uthumb__tier { --tier-h: calc(var(--ut) * .3); top: auto; bottom: 0; left: 0; z-index: 2; }
+.team__fly-ops .uthumb.is-golden .uthumb__art {
+  border-color: rgba(255, 176, 96, .8); box-shadow: none;
+  background: linear-gradient(0deg, #ff7a10 0%, #ff9a3a 34%, #f2c494 66%, #d8dcde 100%);
+}
+.team__fly-ops .uthumb.is-golden::after {
+  inset: 0; z-index: 1; border: 0; clip-path: none; mix-blend-mode: screen;
+  background: linear-gradient(0deg, rgba(255, 122, 16, .6), rgba(255, 122, 16, 0) 45%);
+}
+.team__fly-eq {
+  position: absolute; left: 50%; top: 0; z-index: 3; transform: translate(-50%, -55%);
+  display: flex; gap: calc(var(--fly-op) * .05); pointer-events: none;
+}
+.team__fly-eq i {
+  display: block; flex: none; width: calc(var(--fly-op) * .22); height: calc(var(--fly-op) * .085); border-radius: 999px;
+  background: #f2f4f5; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 1px 2px rgba(0, 0, 0, .45);
+}
+.team__fly-eq i.is-fused { background: #ffcf33; }
+.team__fly-eq.is-many i { width: calc(var(--fly-op) * .16); }
+.team__fly-opbtn {
+  flex: none; padding: 0; border: 0; background: none; line-height: 0; cursor: pointer;
+  border-radius: 2px;
+}
+/* The hover / focus ring is drawn INSIDE the square: the operator cell is a horizontal scroller and the rows container
+   clips its overflow, so an outer ring (box-shadow, positive outline-offset) loses its right side and, on a row no
+   taller than the square, its top/bottom too. An inset outline is painted over the art (an inset box-shadow would sit
+   under the img child) and stays whole at every scroll position. */
+.team__fly-opbtn:hover .uthumb { outline: 2px solid var(--mint-400); outline-offset: -2px; }
+.team__fly-opbtn:focus-visible { outline: 2px solid var(--mint-400); outline-offset: -2px; }
+.team__fly-band {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: var(--fly-square, .86rem); height: var(--fly-square, .86rem);
+  background: rgba(255, 255, 255, .075); border: 0; border-radius: 3px;
+}
+.team__fly-band .bandicon { --bi: calc(var(--fly-square, .86rem) * .88); background: transparent; }
+/* the official magnifier in the lower right corner */
+.team__fly-band__zoom {
+  position: absolute; right: calc(var(--fly-square, .86rem) * .04); bottom: calc(var(--fly-square, .86rem) * .04);
+  width: calc(var(--fly-square, .86rem) * .26); height: calc(var(--fly-square, .86rem) * .26); display: grid; place-items: center;
+  color: #fff; filter: drop-shadow(0 0 2px rgba(0, 0, 0, .9));
+}
+.team__fly-band__zoom .icon { width: 100%; height: 100%; }
+.team__fly-band .bandicon img { object-fit: contain; }
+/* a picked strategy is a button: it opens the band card beside the flyout */
+.team__fly-band.is-clickable { appearance: none; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.team__fly-band.is-clickable:hover { outline: 2px solid var(--mint-400); outline-offset: -2px; }
+.team__fly-band.is-clickable:focus-visible { outline: 2px solid var(--mint-400); outline-offset: -2px; }
+/* fixed on purpose: the bond / operator cells are horizontal scrollers and would clip an absolutely placed card */
+.team__fly-bandpop {
+  position: fixed; z-index: 40; width: min(3.4rem, 44vw); max-height: min(60vh, 4.6rem); overflow: auto;
+  padding: .1rem .12rem .12rem; background: rgba(8, 12, 11, .97); border: 1px solid var(--line-2);
+  border-radius: 4px; box-shadow: 0 .12rem .34rem rgba(0, 0, 0, .6); color: var(--text-hi);
+  font-size: calc(.14 * var(--t)); pointer-events: auto;
+}
+.team__fly-bandpop__head { display: flex; align-items: flex-start; gap: .08rem; }
+.team__fly-bandpop__titles { display: flex; flex-direction: column; gap: .02rem; flex: 1 1 auto; min-width: 0; }
+.team__fly-bandpop__kicker { color: var(--mint-400); font-size: calc(.11 * var(--t)); letter-spacing: .04em; }
+.team__fly-bandpop__titles b { font-size: calc(.17 * var(--t)); }
+.team__fly-bandpop__titles b small { color: var(--text-md); font-weight: 400; }
+.team__fly-bandpop__close {
+  flex: none; width: max(.24rem, 24px); height: max(.24rem, 24px); display: grid; place-items: center;
+  background: none; border: 0; color: var(--text-md); cursor: pointer;
+}
+.team__fly-bandpop__desc { margin: .08rem 0 0; color: var(--text-md); line-height: 1.5; }
+
+/* 「同盟盟约速查」 polish: softer backdrop, framed cells, empty-state sprite, fade/slide in, scroll-friendly focus */
+.team__fly-bg {
+  background: rgba(8, 10, 11, .94); border-bottom: 1px solid rgba(255, 255, 255, .07);
+  box-shadow: 0 .08rem .28rem rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  animation: team-fly-bg-in .16s ease-out both;
+}
+.team__fly-row { animation: team-fly-row-in .18s ease-out both; }
+.team__fly-cell, .team__fly-band {
+  background: rgba(255, 255, 255, .085); border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .055);
+  transition: background .15s ease, box-shadow .15s ease;
+}
+.team__fly-cell:hover, .team__fly-band.is-clickable:hover { background: rgba(255, 255, 255, .12); }
+.team__fly-cell.is-empty { cursor: default; }
+.team__fly-cell.is-empty .team__fly-track { width: 100%; justify-content: center; }
+.team__fly-noinfo { display: block; max-width: 70%; max-height: .28rem; width: auto; height: auto; object-fit: contain; opacity: .55; pointer-events: none; }
+.team__fly-noinfo-txt { color: rgba(255, 255, 255, .38); font-size: calc(.13 * var(--t)); letter-spacing: .08em; }
+.team__fly-band.is-clickable:focus-visible, .team__fly-opbtn:focus-visible, .team__fly-bonds .bond.is-clickable:focus-visible {
+  outline: 2px solid var(--mint-400); outline-offset: 1px;
+}
+@keyframes team-fly-bg-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes team-fly-row-in { from { opacity: 0; transform: translateX(-.06rem); } to { opacity: 1; transform: none; } }
+
+/* ---- right-hand official strategy widget + detail dialog (ui/bandViewer.js) -------------------------------
+   Local client: autochess_skill_panel (skill_slot anchored top-right, 234 units down; 1 unit = .01rem * 1.44) and
+   autochess_hud_skill_detail_dialog (right-edge panel 375 units wide, top at vertical centre + 80 units; bg_skill_detail
+   nine-slice; title 20 units heavy, description 16 units medium #BCBCBC, 334-unit content column). */
+.gbview {
+  position: absolute; top: 3.37rem; right: 0; width: 2.304rem; height: 1.44rem; z-index: 5; pointer-events: none;
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.gbview > * { pointer-events: auto; }
+.gbview__inspect {
+  position: absolute; right: 0; top: 50%; width: 2.246rem; height: .864rem; margin: 0; padding: 0; border: 0;
+  background: none; color: inherit; font: inherit; cursor: pointer; transform: translateY(-50%);
+  -webkit-tap-highlight-color: transparent;
+}
+.gbview__inspect:focus-visible { outline: none; }
+.gbview__plate {
+  position: absolute; inset: 0; pointer-events: none; border-style: solid; border-color: transparent;
+  border-width: 0 .2304rem; border-image-source: var(--gb-plate, none); border-image-slice: 0 16 0 16 fill;
+  border-image-width: 0 .2304rem; border-image-outset: 0; border-image-repeat: stretch;
+  background: none; transition: filter .15s ease;
+}
+.gbview__inspect:hover .gbview__plate, .gbview__inspect.is-open .gbview__plate { filter: brightness(1.22); }
+.gbview__label {
+  position: absolute; left: .14rem; top: 50%; width: .84rem; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .01rem;
+  color: rgba(255, 255, 255, .68); font-size: calc(.216 * var(--t, 1)); font-weight: 500; line-height: 1.1;
+  text-shadow: 0 .02rem .05rem rgba(0, 0, 0, .5); pointer-events: none; transition: color .15s ease;
+}
+.gbview__inspect:hover .gbview__label, .gbview__inspect.is-open .gbview__label, .gbview__inspect:focus-visible .gbview__label { color: #fff; }
+.gbview__mag { width: .216rem; height: .216rem; object-fit: contain; display: block; }
+.gbview__band {
+  position: absolute; right: 0; top: 0; width: 1.44rem; height: 1.44rem; margin: 0; padding: 0; border: 0;
+  background: none; display: grid; place-items: center; cursor: pointer; color: inherit; font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.gbview__band:focus-visible { outline: none; }
+.gbview__band-bg {
+  position: absolute; width: 1.1376rem; height: 1.1376rem; border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #3a3d3c 0%, #2F2F2F 58%, #1f2221 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 .02rem .06rem rgba(0, 0, 0, .45);
+}
+.gbview .gbview__icon {
+  --bi: 1.224rem; width: var(--bi); height: var(--bi); position: relative; z-index: 1; background: transparent;
+  overflow: hidden; border-radius: 50%; transition: filter .15s ease, transform .15s ease;
+  box-shadow: 0 0 .1rem rgba(0, 0, 0, .55);
+}
+.gbview .gbview__icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.gbview__band:hover .gbview__icon, .gbview__band.is-open .gbview__icon { filter: brightness(1.14); transform: scale(1.03); }
+.gbview__ring {
+  position: absolute; z-index: 2; left: 50%; top: 50%; width: 1.4544rem; height: 1.4544rem;
+  transform: translate(-50%, calc(-50% + .1152rem)); object-fit: contain; pointer-events: none;
+  filter: drop-shadow(0 0 .05rem rgba(0, 0, 0, .55));
+}
+.gbview__band.is-locked .gbview__ring { width: 1.2096rem; height: 1.2096rem; transform: translate(-50%, -50%); }
+.gbview__band.is-passive .gbview__icon { opacity: .96; }
+.gbview__inspect:focus-visible .gbview__plate, .gbview__band:focus-visible .gbview__band-bg {
+  outline: 2px solid var(--mint-400); outline-offset: 1px;
+}
+.gbdetail {
+  position: absolute; right: 2.25rem; top: 50%; z-index: 45; width: min(5.4rem, 74vw);
+  max-height: min(64vh, 6.6rem); overflow-y: auto; overflow-x: hidden; box-sizing: border-box;
+  padding: .18rem .22rem .2rem; color: #fff; text-align: left; pointer-events: auto;
+  background: rgba(12, 13, 13, .88);
+  border: 1px solid rgba(180, 184, 181, .5);
+  box-shadow: 0 0 .18rem rgba(0, 0, 0, .22);
+  transform: translateY(-50%);
+  animation: gbdetail-in .18s ease-out both;
+  scrollbar-width: thin; scrollbar-color: #65726e transparent;
+}
+.gbdetail::-webkit-scrollbar { width: .14rem; }
+.gbdetail::-webkit-scrollbar-track { background: transparent; }
+.gbdetail::-webkit-scrollbar-thumb {
+  background: var(--gb-sb-handle, #65726e) center / 100% 100% no-repeat; border-radius: .07rem;
+}
+.gbdetail__title {
+  margin: 0; color: #fff; font-family: 'Source Han Sans SC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-weight: 900; font-size: calc(.26 * var(--t, 1)); line-height: 1.3; letter-spacing: .02em;
+  overflow-wrap: anywhere;
+}
+.gbdetail__bar { display: block; height: 1px; margin: .07rem 0 .1rem; background: rgba(255, 255, 255, .14); }
+.gbdetail__desc {
+  margin: 0; color: #d6d8d6; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: calc(.22 * var(--t, 1)); font-weight: 500; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+@keyframes gbdetail-in { from { opacity: 0; transform: translate(.16rem, -50%); } to { opacity: 1; transform: translate(0, -50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .team__fly-bg, .team__fly-row, .gbdetail { animation: none !important; }
+}
+
 /* player avatar (band icon / glyph) */
 .pavatar {
   --pa: .8rem;
