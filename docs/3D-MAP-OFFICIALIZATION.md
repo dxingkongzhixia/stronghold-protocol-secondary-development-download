@@ -199,4 +199,13 @@ npx eslint .
 - **验证**：`node tools/board3d-audit.mjs --json` 应 `ok: true`；`node --test test/render/board3d-scene.test.js test/tools/setup-local-freshness.test.js test/tools/local-extract-scenes.test.js` 覆盖 shader 常量/alpha=1/emission/env/opaque RGB/版本 6。本地 dev 页 `http://127.0.0.1:3000/dev/render-demo.html?scene=prep&stage=act1autochess_m01&panel=0` 刷新后沙地变淡砂岩色、菱形/花纹砖清晰；`act3autochess_m01` 等规程地图直接用 `stage=act3autochess_m01` 打开即可（dev harness 自动加载 `act3autochess-v3_1_1/stages.json` 并选择 `normal.solo.bottom-left` region；服务器未开 `SP_VERSIONS` 时走 dev-only 路由 `/dev/version-data/<slug>/stages.json`），画面与 PRTS 规程 #01 官方截图一致（黄沙图块 + 菱形砖 + 灰石台）。
 - **2026-12-14 修正（深水区/规程预览）**：官方截图对照确认 `DynamicWaterTile` 绿色格不绘制（见 §5.2 更新）；官方场景有水面时不再叠加程序化 `T.water` 青色 quad，`act2autochess_m04` 水池恢复官方暗青色。`_HG_VERTEX_COLOR_BLEND_ON` 实验性应用会让全部地块变黄沙，已回滚并确认保持禁用。`act1autochess_m05` 的 64 个深水格平台来自已绝版/旧赛季的 `trap_040_canoe`，当前本地客户端无此模型，仍以通用平台板（`waterPlatform`）兜底。
 
+## 13. 高台（射击台 `trap_1106_achplat`）官方化（2026-12-15）
+
+官方客户端截图里的深色四格防滑钢板 + 金色条纹侧面的高台方块，是关卡装置 `trap_1106_achplat`（射击台）的官方 3D 模型，不是场景烘焙几何，也不是旧的 `theme.platforms` 扁平砂岩盒。此前 `board3d/scene.js` 已经加载了模型与材质但 `_buildDevices` 从未放置它，画面上只剩 `layout.js` 打的银白色平板。现已改为：
+
+- **`scene.js`**：`setStage` 先判断 `platformModel = !!this.platformGeometry()` 再调用 `buildBoard(stage, { uv, area, platformModel })`；`_buildDevices` 对 `d.kind === 'platform'` 用官方 OBJ（`objToBoard(..., 0.01)`，原尺寸 1.05 格见方、高 0.465 格）与 `this.mat.platform`（`Torappu/Scene/Trap/Shadow`，`_Ambient/_Diffuse` 取 `materials.json`）放置并合并到 `this.meshes.platformModels`。`deviceSpec` 也按官方网格包围盒覆盖平台装置的尺寸/高度，2D/3D 的单位站位一致。
+- **`layout.js`**：只有 `opts.platformModel` 为真（官方模型可用）时跳过 `platform` 的平板块；`sealedFloor` / `waterPlatform` 仍走原平板。模型或本地素材缺失时保留原平板兜底。
+- **`style.js` / `tiles.js`**：`TILE_H.platform` 0.26 → 0.465（`46.527 × 0.01` 的官方模型顶面），`DEVICE_BOX.platform.height` 跟随；影响 `DEVICE_H.platform`、`TileField` 的 `devH` / `heightAt` 站位。
+- **验证**：`test/render/board3d-platform.test.js` 覆盖官方模型放置/材质/UV、跳过平板、素材缺失兜底、高度与 `deviceSpec`、真实提取 OBJ（460 顶点 / 238 面、1.0526 格、高 0.4653）；dev 预览 `?stage=act3autochess_m03&region=normal.solo.bottom-left` 的 4 个高台 [3,3]/[3,4]/[4,7]/[4,8] 与官方截图位置、模型、站位一致（官方截图就是规程 `act3autochess_m03`，不是 m01；该图高台来自 active 装置）。旧 `theme.platforms` 方案仍保持禁用。
+
 相关文档：[TOOLKIT.md](TOOLKIT.md)（客户端检测、提取、provenance）、[OPERATOR-OFFICIALIZATION.md](OPERATOR-OFFICIALIZATION.md)（干员官方化流程）、[ASSETS.md](ASSETS.md)（素材来源与提交清单）、[CONTENT-AUTHORING.md](CONTENT-AUTHORING.md) §8（3D 主题与棋盘配置）。

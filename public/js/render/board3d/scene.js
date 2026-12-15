@@ -327,12 +327,21 @@ export class BoardScene {
 
   /** DeviceView's dimensions follow the active model; 2D and missing-art boxes keep their old spec. */
   deviceSpec(spec) {
-    if (spec?.top !== 'crateTop' || !this.clientCrateGeometry()) return spec;
-    if (!this._crateSpec) {
-      const { min, max } = this.pack.meshes.crate.bounds;
-      this._crateSpec = { ...spec, size: (max[0] - min[0]) * 0.01, height: max[1] * 0.01 };
+    if (spec?.top === 'crateTop' && this.clientCrateGeometry()) {
+      if (!this._crateSpec) {
+        const { min, max } = this.pack.meshes.crate.bounds;
+        this._crateSpec = { ...spec, size: (max[0] - min[0]) * 0.01, height: max[1] * 0.01 };
+      }
+      return this._crateSpec;
     }
-    return this._crateSpec;
+    if (spec?.top === 'platformTop' && this.platformGeometry()) {
+      if (!this._platformSpec) {
+        const { min, max } = this.pack.meshes.platform.bounds;
+        this._platformSpec = { ...spec, size: (max[0] - min[0]) * 0.01, height: max[1] * 0.01 };
+      }
+      return this._platformSpec;
+    }
+    return spec;
   }
 
   /**
@@ -367,7 +376,10 @@ export class BoardScene {
     this.stage = stage || null;
     this._clear();
     if (!stage) return;
-    const board = buildBoard(stage, { uv: this.pack?.uv || null, area: this.area });
+    // The official 射击台 model replaces its atlas slab whenever the local model and material exist (layout.js skips
+    // the platform slab; missing art still gets the slab fallback).
+    const platformModel = !!this.platformGeometry();
+    const board = buildBoard(stage, { uv: this.pack?.uv || null, area: this.area, platformModel });
     this.board = board;
     const M = this.meshes = {};
     this.official = official && this._buildScene(official) ? official : null;
@@ -689,7 +701,7 @@ export class BoardScene {
 
 
   _buildDevices(board) {
-    const crates = [], blowers = [];
+    const crates = [], blowers = [], platforms = [];
     this.staticCrates = [];
     const wind = this.pack?.meshes?.blower ? objToBoard(this.pack.meshes.blower, 1) : null;
     const plat = this.platformGeometry();
@@ -700,12 +712,14 @@ export class BoardScene {
     }
     for (const d of board.devices) {
       if (d.kind === 'crate') this.staticCrates.push(d);
+      else if (d.kind === 'platform' && plat && this.mat.platform) platforms.push(placeMesh(plat, { x: d.c, y: d.r, z: d.z0 }));
       else if (d.kind === 'blower' && wind && this.mat.wind) blowers.push(placeMesh(wind, { x: d.c, y: d.r, z: d.z0 + 0.078, rot: DIR_TURNS[d.dir] ?? 0 }));
       else if (d.kind === 'blower' || d.kind === 'turret') crates.push(placeMesh(boxWithTop(this.pack?.uv, d.kind), { x: d.c, y: d.r, z: d.z0 }));
       else if (d.kind === 'mound') crates.push(placeMesh(this.boxGeometry(), { x: d.c, y: d.r, z: d.z0, s: 0.95, sz: 0.55 }));
       else if (d.kind === 'bush') crates.push(placeMesh(bushData(), { x: d.c, y: d.r, z: d.z0 }));
     }
     if (blowers.length) this.meshes.blowers = this._mesh(mergeInto(blowers), this.mat.wind, { receive: false });
+    if (platforms.length) this.meshes.platformModels = this._mesh(mergeInto(platforms), this.mat.platform);
     if (crates.length) this.meshes.props = this._mesh(mergeInto(crates), this.mat.board);
     this._rebuildCrates();
   }

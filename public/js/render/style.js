@@ -6,7 +6,7 @@ export const TILE_H = Object.freeze({
   forbid: 0.3,     // '#' forbidden block (data: HIGH)
   sep: 0.55,       // 'X' hard separator wall (rows 6 / 13)
   bench: 0.16,     // 'a' / 'A' hand & temp slots (data: HIGH)
-  platform: 0.26,  // active 射击台 / mound devices
+  platform: 0.465, // active 射击台 (trap_1106_achplat top = 46.527 * prefab scale 0.01) / mound devices
 });
 
 /**

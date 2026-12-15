@@ -319,7 +319,7 @@ function sideFace(g, uvTable, surfName, dir, x0, x1, y0, y1, zb, zt, colBottom, 
 /**
  * Build the whole board of a stage.
  * @param {any} stage data/stages.json entry
- * @param {{ uv?: object, devices?: boolean }} [opts] uv = resolveUvTable(tiles.json) (defaults to the built-in table)
+ * @param {{ uv?: object, devices?: boolean, platformModel?: boolean }} [opts] uv = resolveUvTable(tiles.json) (defaults to the built-in table); platformModel leaves 射击台 slabs to the official model
  */
 export function buildBoard(stage, opts = {}) {
   const uvTable = opts.uv || null;
@@ -451,6 +451,7 @@ export function buildBoard(stage, opts = {}) {
 
   const devices = opts.devices === false ? [] : stageDevices(stage, grid);
   for (const d of devices) {
+    if (d.kind === 'platform' && opts.platformModel) continue;   // drawn with the official trap_1106_achplat model
     if (d.kind === 'platform' || d.kind === 'sealedFloor' || d.kind === 'waterPlatform') {
       slabDevice(board, decal, UVT, d, grid);
       slabDevice(raised, raisedDecal, UVT, d, grid, RAISED_FOOT);
