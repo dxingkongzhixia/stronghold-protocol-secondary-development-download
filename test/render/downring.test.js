@@ -181,12 +181,12 @@ describe('knocked-down operator (UnitView.setDown)', () => {
   });
 });
 
-describe('element gauge row (official: element icon + white bar of the remaining 元素值; user playtest #6)', () => {
+describe('element gauge dial (official char/enemy ep_slider: circular Radial360 element gauge)', () => {
   const sample = (o = {}) => ({ x: 5, y: 10, hp: 1000, maxHp: 1000, sp: 0, spMax: 0, flags: 0, anim: 0, vx: 0, vy: 0, el: null, elFill: 0, elUntil: 0, elDur: 0, ...o });
-  /** The white bar's drawn share of its track (the track is 2 px wider: its dark outline). */
-  const share = (r) => (r.fill.visible ? r.fill.width / (r.bg.width - 2) : 0);
+  /** The element ring's drawn share of the circle (textures.js elementLeft, read back through `r.share`). */
+  const share = (r) => r.share;
 
-  test('operators: the element disc with its glyph and a white bar of the remaining 元素值 (1 − fill)', () => {
+  test('operators: the official dial with its glyph and a white radial ring of the remaining 元素值 (1 − fill)', () => {
     const v = view();
     v.sync(sample(), 5);
     frames(v, 2);
@@ -197,10 +197,12 @@ describe('element gauge row (official: element icon + white bar of the remaining
     assert.ok(r.root.visible);
     assert.equal(r.disc.texture, T.hudRings().disc.burn);
     assert.ok(Math.abs(share(r) - 0.75) < 1e-9, `remaining EP = 1 − fill (${share(r)})`);
-    assert.equal(r.fill.tint, 0xffffff, 'a white bar');
+    assert.equal(r.ring.tint, 0xffffff, 'a white ring');
+    assert.equal(r.ring.texture, T.elementRingArc(0.75, false), 'the Radial360 ring covers the remaining 元素值');
     v.sync(sample({ el: 'neural', elFill: 0.6 }), 5);
     frames(v, 1);
     assert.equal(r.disc.texture, T.hudRings().disc.neural);
+    assert.equal(r.ring.texture, T.elementRingArc(0.4, false));
     assert.ok(Math.abs(share(r) - 0.4) < 1e-9);
     assert.equal(v.elementLeft(), 0.4);
     const kids = r.root.children.length;
@@ -217,22 +219,25 @@ describe('element gauge row (official: element icon + white bar of the remaining
     frames(e, 1);
     const r = e._elBar;
     assert.equal(r.disc.texture, T.hudRings().discEnemy.apoptosis);
+    assert.equal(r.ring.texture, T.elementRingArc(0, true), 'empty at the burst');
+    assert.equal(r.ring.tint, T.ELEMENT_RING.apoptosis.enemyTint, 'the enemy dial uses the enemy palette');
     assert.equal(share(r), 0, 'empty at the burst');
     e.sync(sample({ el: 'apoptosis', elFill: 1, elUntil: 25, elDur: 15 }), 17.5);
     frames(e, 1);
     assert.ok(Math.abs(share(r) - 0.5) < 1e-9, 'half refilled halfway through');
+    assert.equal(r.ring.texture, T.elementRingArc(0.5, true));
     const op = view({ id: 4 });
     op.sync(sample({ el: 'apoptosis', elFill: 0.5 }), 1);
     frames(op, 1);
     assert.ok(r.disc.width < op._elBar.disc.width, 'the enemy icon is smaller');
   });
 
-  test('the 爆发冷却 refill is not the white 元素值 bar: element colour, the client\'s refill glow pulsing; white again after', () => {
+  test('the 爆发冷却 refill is not white 元素值: the ring turns the element colour, the client\'s refill glow pulsing; white again after', () => {
     const op = view({ id: 6 });
     op.sync(sample({ el: 'neural', elFill: 0.97 }), 30);
     frames(op, 1);
     const r = op._elBar;
-    assert.equal(r.fill.tint, 0xffffff, 'the 元素值 left: white');
+    assert.equal(r.ring.tint, 0xffffff, 'the 元素值 left: white');
     assert.equal(r.disc.alpha, 1);
     // the burst: 神经 stun + 1000 true damage while the bar refills over the 10 s cooldown
     op.sync(sample({ el: 'neural', elFill: 1, elUntil: 40.5, elDur: 10 }), 34);
@@ -245,8 +250,8 @@ describe('element gauge row (official: element icon + white bar of the remaining
     }
     assert.ok(op.elementCooling());
     assert.ok(Math.abs(share(r) - 0.35) < 1e-9, `refilled by the cooldown run (${share(r)})`);
-    assert.equal(r.fill.tint, T.ELEMENT_RING.neural.tint, 'the refill is drawn in the element\'s colour');
-    assert.notEqual(r.fill.tint, 0xffffff);
+    assert.equal(r.ring.tint, T.ELEMENT_RING.neural.tint, 'the refill is drawn in the element\'s colour');
+    assert.notEqual(r.ring.tint, 0xffffff);
     assert.equal(r.disc.alpha, 1, 'the disc itself no longer pulses');
     assert.ok(r.hint.visible, 'the client\'s refill glow shows while cooling');
     assert.ok(alphas.size > 5 && Math.min(...alphas) >= 44 && Math.max(...alphas) <= 100, `the glow pulses (${[...alphas]})`);
@@ -254,13 +259,13 @@ describe('element gauge row (official: element icon + white bar of the remaining
     for (const el of ['erosion', 'burn', 'apoptosis']) {
       op.sync(sample({ el, elFill: 1, elUntil: 44, elDur: 10 }), 35);
       frames(op, 1);
-      assert.equal(r.fill.tint, T.ELEMENT_RING[el].tint, el);
+      assert.equal(r.ring.tint, T.ELEMENT_RING[el].tint, el);
     }
     // the cooldown ends: every gauge resets; a new hit shows white again
     op.sync(sample({ el: 'burn', elFill: 0.1 }), 45);
     frames(op, 1);
     assert.equal(op.elementCooling(), false);
-    assert.equal(r.fill.tint, 0xffffff);
+    assert.equal(r.ring.tint, 0xffffff);
     assert.equal(r.disc.alpha, 1);
     assert.equal(r.hint.visible, false, 'no refill glow outside the cooldown');
   });
@@ -298,6 +303,11 @@ describe('element gauge row (official: element icon + white bar of the remaining
     for (const el of ['neural', 'erosion', 'burn', 'apoptosis', 'necrosis']) { assert.ok(R.disc[el]); assert.ok(R.discEnemy[el]); }
     assert.equal(T.ringArc(0.001), R.arcs[1], 'a sliver never shows as empty');
     assert.equal(T.ringArc(2), R.arcs[T.RING_STEPS]);
+    assert.equal(R.epArcs.length, T.RING_STEPS + 1);
+    assert.equal(R.epArcsEnemy.length, T.RING_STEPS + 1);
+    assert.equal(T.elementRingArc(0.001, false), R.epArcs[1], 'an ally gauge sliver');
+    assert.equal(T.elementRingArc(2, true), R.epArcsEnemy[T.RING_STEPS], 'a full enemy gauge');
+    assert.equal(T.HUD_DISC, 60 / 64, 'the 54 px official dial in the 64 px cell');
   });
 
   test('every element names a client HUD glyph that the local extraction ships', () => {

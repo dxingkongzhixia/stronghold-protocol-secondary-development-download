@@ -96,11 +96,11 @@ test('the rows stack: the energy count sits under the purse and pushes the eleme
   try {
     const el = { el: 'burn', elFill: 0.5, elUntil: 0, elDur: 0 };
     v.sync(sample({ coins: [2, 10], ...el }), 0); v.update(0.02, cam(), 0);
-    const first = v._elBar.bg.position.y;
+    const first = v._elBar.disc.position.y;
     v.sync(sample({ coins: [2, 10], energy: [1, 3], ...el }), 1); v.update(0.02, cam(), 1);
     assert.equal(v.coinHud.root.visible, true, 'the purse keeps its row');
     assert.equal(v.energyHud.root.visible, true);
-    assert.ok(v._elBar.bg.position.y > first, 'the gauge moves down by the energy row\'s height');
+    assert.ok(v._elBar.disc.position.y > first, 'the gauge moves down by the energy row\'s height');
   } finally { v.destroy(); }
 });
 const frames = (v, n = 2) => { for (let i = 0; i < n; i++) v.update(1 / 60, cam(), i / 60); };
@@ -355,8 +355,8 @@ describe('UnitView: 伺夜\'s 狼影 pips', () => {
     v.sync(sample({ wolves: [2, 3], el: 'burn', elFill: 0.4, elUntil: 0, elDur: 0 }));
     frames(v);
     const pipsBottom = v._wolfPips.back[0].position.y + (v._wolfPips.back[0].width * Math.SQRT2) / 2;
-    assert.ok(v._elBar.bg.position.y - v._elBar.bg.height / 2 >= pipsBottom - 1e-6, 'the gauge row starts under the pips');
-    assert.ok(v._elBar.bg.position.y > plain._elBar.bg.position.y + 4, 'and so sits lower than without pips');
+    assert.ok(v._elBar.disc.position.y - v._elBar.g / 2 >= pipsBottom - 1e-6, 'the gauge dial starts under the pips');
+    assert.ok(v._elBar.disc.position.y > plain._elBar.disc.position.y + 4, 'and so sits lower than without pips');
     plain.destroy();
     v.destroy();
   });

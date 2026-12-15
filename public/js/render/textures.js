@@ -1387,29 +1387,28 @@ export function itemIconTexture(url, img, color) {
 }
 
 // =============================================================================================================
-// HUD rings (user playtest #4 items 8 and 9): the element icon of a unit's gauge row (PRTS 元素: "模型下部会显示对应的元素
-// 图标，并以白条显示剩余的元素值" — operators: the element's disc with its glyph; enemies: "小尺寸图标（不显示元素图标，
-// 仅根据元素种类改变背景色）"; the white bar beside it — in the element's `tint` while it refills over a 爆发冷却 — is a
-// plain sprite, render/units.js; since user playtest #6 the gauge is no ring any more, and the discs have a light rim),
-// and the redeploy countdown ring above a knocked-out operator. One 512×576 atlas: RING_STEPS + 1 arc frames (white,
-// clockwise from 12 o'clock) and the discs.
-// The glyphs are the client's own battle-HUD icons (`arts/ui/[uc]battlecommon` `sprite_ep_*_icon`, tools/local-extract
-// job `ui/battlecommon`): white glyphs drawn on the element's disc; the drawn stand-ins below are the fallback until
-// they load (or when the local extraction is absent). Colours after the client icons (图标 元素 sanity / water / fire /
-// dark).
+// HUD rings: the element gauge of every unit (the client's battle HUD `char_ep_slider` / `enemy_ep_slider` in
+// `arts/ui/[uc]battlecommon`), and the redeploy countdown ring above a knocked-out operator. The gauge is a circular
+// dial: a dark backing disc, the element-coloured centre with the element glyph (operators only) and a white radial
+// fill ring (clockwise from 12 o'clock) — tinted with the element's colour while the 爆发冷却 refills. The client has
+// no countdown text (`_text` is empty in all three `ep_slider` components); render/units.js draws the dial.
+// One 512×1472 atlas: RING_STEPS + 1 arc frames for the redeploy ring, the same sets for the ally / enemy element
+// fill rings, then the element discs and the three gauge overlays (hint / pop / hit).
+// The glyphs and gauge art are the client's own (`sprite_ep_*`, `slider_ep_*`); the drawn stand-ins below are the
+// fallback until they load (or when the local extraction is absent). Colours follow the client's `_elementDatas`.
 
 /** Arc frames: `arcs[k]` covers k / RING_STEPS of the circle. */
 export const RING_STEPS = 48;
 /**
- * Element disc colours (official icons: 神经 teal, 侵蚀 steel blue, 灼燃 rust, 凋亡 charcoal) and glyph colours; `tint` =
- * the element's bright colour (the gauge bar refilling over a 爆发冷却, render/units.js).
+ * Official element colours from `ep_slider._elementDatas` (ally / enemy) and the bright `tint` of the cooling ring
+ * and overlays; `disc` / `glyph` are the fallback colours drawn before the official art loads (or without it).
  */
 export const ELEMENT_RING = Object.freeze({
-  neural: Object.freeze({ disc: '#13806c', glyph: '#bfe6df', tint: 0x1fae93 }),
-  erosion: Object.freeze({ disc: '#2d5d86', glyph: '#cfdcea', tint: 0x4a8cc4 }),
-  burn: Object.freeze({ disc: '#8f3512', glyph: '#f0cdbd', tint: 0xe0632c }),
-  apoptosis: Object.freeze({ disc: '#363338', glyph: '#bdb8c2', tint: 0x9c8fb0 }),
-  necrosis: Object.freeze({ disc: '#363338', glyph: '#bdb8c2', tint: 0x9c8fb0 }),
+  neural: Object.freeze({ disc: '#00ffd8', glyph: '#ffffff', tint: 0x00ffd8, enemyDisc: '#149882', enemyTint: 0x149882, breakTint: 0x149882 }),
+  erosion: Object.freeze({ disc: '#3da1ff', glyph: '#ffffff', tint: 0x3da1ff, enemyDisc: '#266ad0', enemyTint: 0x266ad0, breakTint: 0x266ad0 }),
+  burn: Object.freeze({ disc: '#ff4901', glyph: '#ffffff', tint: 0xff4901, enemyDisc: '#e3531a', enemyTint: 0xe3531a, breakTint: 0xe3531a }),
+  apoptosis: Object.freeze({ disc: '#474747', glyph: '#ffffff', tint: 0x474747, enemyDisc: '#7c7c7c', enemyTint: 0x7c7c7c, breakTint: 0x1c1c1c }),
+  necrosis: Object.freeze({ disc: '#474747', glyph: '#ffffff', tint: 0x474747, enemyDisc: '#7c7c7c', enemyTint: 0x7c7c7c, breakTint: 0x1c1c1c }),
 });
 /**
  * The official icon sprite of each element (the client's element-damage set: sanity / water / fire / dark). 神经 wears
@@ -1423,39 +1422,59 @@ export const ELEMENT_HUD_ICON = Object.freeze({
   necrosis: 'sprite_ep_dark_icon',
 });
 /**
- * The client's gauge art beside the glyphs (`arts/ui/[uc]battlecommon`): `back` = the battle HUD's element ring (ally
- * and enemy), `hint` = the 爆发冷却 refill glow, `pop` = the burst spread, `hit` = the element-damage hit spread.
+ * The client's element gauge art (`arts/ui/[uc]battlecommon`): the backing discs (`back`), the coloured centre shapes
+ * (`color`), the radial fills (`fill`), the 爆发冷却 glow (`hint`), the burst spread (`pop`) and the hit spread (`hit`).
  */
 export const ELEMENT_HUD_ART = Object.freeze({
   back: 'slider_ep_back',
   backEnemy: 'slider_ep_back_enemy',
+  color: 'sprite_ep_color',
+  colorEnemy: 'slider_ep_color_enemy',
+  fill: 'slider_ep_fill',
+  fillEnemy: 'slider_ep_fill_enemy',
+  fillBackEnemy: 'slider_ep_fill_back_enemy',
   hint: 'sprite_ep_break_hint',
   pop: 'sprite_ep_break_spread',
   hit: 'sprite_ep_hit_spread',
 });
 const hudIconUrl = (name) => `/assets/local/ui/battlecommon/${name}.png`;
 /** Native px of the glyph sprites (14–15 px); drawn at this size in the RC px cell. */
-const EP_ICON_PX = 24;
-/** Drawn size in the RC px cell of the ring / overlay sprites (their native sizes are 33–78 px). */
-const EP_ART_PX = Object.freeze({ back: 48, backEnemy: 46, hint: 42, pop: 56, hit: 62 });
+const EP_ICON_PX = 16;
+/** Drawn size in the RC px cell of the gauge art (native 12–78 px; scaled to the 60 px backing disc). */
+const EP_ART_PX = Object.freeze({ back: 60, backEnemy: 60, color: 31, colorEnemy: 60, hint: 42, pop: 56, hit: 62 });
 /** `{ [element]: HTMLImageElement }` once the official glyphs loaded (the drawn glyphs stay until then). */
 let _epImgs = null;
-/** `{ [ELEMENT_HUD_ART key]: HTMLImageElement }` (the ring and the gauge's overlay sprites). */
+/** `{ [ELEMENT_HUD_ART key]: HTMLImageElement }` (the gauge discs, fills and overlays). */
 let _epArt = null;
 let _epLoadingFrom = null;
 
 const RING_KEYS = Object.keys(ELEMENT_RING);
 const RC = 64;              // cell px
-const RING_R = 26, RING_W = 6.5, DISC_R = 21.5;
-/** The element disc's diameter as a share of its atlas cell (a sprite `d / HUD_DISC` px wide draws a `d` px disc). */
-export const HUD_DISC = (2 * DISC_R) / RC;
+const RING_R = 26, RING_W = 6.5;
+const GAUGE_PX = 60;        // visible backing disc inside the RC cell (54 px prefab × 60/54)
+const GAUGE_CENTER_R = 15.5, GAUGE_RING_R = 12.2, GAUGE_RING_W = 6.8;
+const ENEMY_CENTER_R = 26, ENEMY_CORE_R = 9.6, ENEMY_RING_R = 7, ENEMY_RING_W = 4.4;
+/** The element gauge's visible diameter as a share of its atlas cell (a sprite `g / HUD_DISC` px wide draws a `g` px dial). */
+export const HUD_DISC = GAUGE_PX / RC;
 let _rings = null;
 
-/**
- * The rim of an element disc: the client's own ring (`slider_ep_back` / `_back_enemy`) once it loaded; else a light
- * inner ring inside a dark edge, so the dark discs (凋亡) stay readable on the dark ground (user playtest #6).
- */
-function discRim(c, cx, cy, art = null) {
+/** Draw a white/grey client sprite tinted with `color`, keeping its alpha shape. */
+function paintTinted(c, img, cx, cy, size, color) {
+  const s = Math.max(1, Math.round(size));
+  const t = makeCanvas(s, s), tc = t.getContext('2d');
+  tc.imageSmoothingEnabled = true;
+  tc.drawImage(img, 0, 0, s, s);
+  tc.globalCompositeOperation = 'source-atop';
+  tc.fillStyle = color;
+  tc.fillRect(0, 0, s, s);
+  const prev = c.imageSmoothingEnabled;
+  c.imageSmoothingEnabled = true;
+  c.drawImage(t, Math.round(cx - s / 2), Math.round(cy - s / 2));
+  c.imageSmoothingEnabled = prev;
+}
+
+/** The dark backing disc of the client gauge (`slider_ep_back` / `_back_enemy`); a dark disc before the art loads. */
+function drawElementBack(c, cx, cy, art) {
   const img = art && _epArt && _epArt[art];
   if (img) {
     const s = EP_ART_PX[art];
@@ -1465,36 +1484,51 @@ function discRim(c, cx, cy, art = null) {
     c.imageSmoothingEnabled = prev;
     return;
   }
-  c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 3;
-  c.beginPath(); c.arc(cx, cy, DISC_R - 2.5, 0, Math.PI * 2); c.stroke();
-  c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = 1.5;
-  c.beginPath(); c.arc(cx, cy, DISC_R, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = 'rgba(12,16,15,0.78)';
+  c.beginPath(); c.arc(cx, cy, GAUGE_PX / 2 - 1, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,0.38)'; c.lineWidth = 2;
+  c.beginPath(); c.arc(cx, cy, GAUGE_PX / 2 - 2.5, 0, Math.PI * 2); c.stroke();
 }
 
 /**
- * One element disc in the atlas: the element's colour, then the client's own glyph once it loaded (else the drawn
- * stand-in), then the rim. Redrawn in place when the art arrives.
+ * One element dial in the atlas, after `char_ep_slider` / `enemy_ep_slider`: the dark backing, the coloured centre
+ * shape (client `sprite_ep_color` / `slider_ep_color_enemy`, else a flat disc), the operator glyph (client icon at
+ * 14 px; enemies have none) and a faint full-ring track under the radial fill drawn by render/units.js. Redrawn in
+ * place when the art arrives.
  */
 function drawElementDisc(c, el, x, y, enemy = false) {
-  const cx = x + RC / 2, cy = y + RC / 2;
-  c.fillStyle = ELEMENT_RING[el].disc;
-  c.beginPath(); c.arc(cx, cy, DISC_R, 0, Math.PI * 2); c.fill();
-  if (!enemy) {
-    c.save(); c.beginPath(); c.arc(cx, cy, DISC_R - 1, 0, Math.PI * 2); c.clip();
-    const img = _epImgs && _epImgs[el];
-    if (img) {
-      const prev = c.imageSmoothingEnabled;
-      c.imageSmoothingEnabled = false;   // the glyphs are 14–15 px pixel art
-      c.globalAlpha = 0.94;
-      c.drawImage(img, Math.round(cx - EP_ICON_PX / 2), Math.round(cy - EP_ICON_PX / 2), EP_ICON_PX, EP_ICON_PX);
-      c.globalAlpha = 1;
-      c.imageSmoothingEnabled = prev;
-    } else {
-      drawElementGlyph(c, el, cx, cy, ELEMENT_RING[el].glyph);
-    }
+  const cx = x + RC / 2, cy = y + RC / 2, look = ELEMENT_RING[el];
+  c.clearRect(x, y, RC, RC);
+  drawElementBack(c, cx, cy, enemy ? 'backEnemy' : 'back');
+  if (enemy) {
+    const shape = _epArt && _epArt.colorEnemy;
+    if (shape) paintTinted(c, shape, cx, cy, ENEMY_CENTER_R * 2, look.enemyDisc);
+    else { c.fillStyle = look.enemyDisc; c.beginPath(); c.arc(cx, cy, ENEMY_CENTER_R, 0, Math.PI * 2); c.fill(); }
+    const core = _epArt && _epArt.fillBackEnemy;
+    if (core) paintTinted(c, core, cx, cy, ENEMY_CORE_R * 2, '#0c0f0e');
+    else { c.fillStyle = 'rgba(10,12,12,0.92)'; c.beginPath(); c.arc(cx, cy, ENEMY_CORE_R, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = 'rgba(255,255,255,0.20)'; c.lineWidth = ENEMY_RING_W;
+    c.beginPath(); c.arc(cx, cy, ENEMY_RING_R, 0, Math.PI * 2); c.stroke();
+    return;
+  }
+  const shape = _epArt && _epArt.color;
+  if (shape) paintTinted(c, shape, cx, cy, GAUGE_CENTER_R * 2, look.disc);
+  else { c.fillStyle = look.disc; c.beginPath(); c.arc(cx, cy, GAUGE_CENTER_R, 0, Math.PI * 2); c.fill(); }
+  const img = _epImgs && _epImgs[el];
+  if (img) {
+    const prev = c.imageSmoothingEnabled;
+    c.imageSmoothingEnabled = false;   // the glyphs are 14–15 px pixel art
+    c.globalAlpha = 0.96;
+    c.drawImage(img, Math.round(cx - EP_ICON_PX / 2), Math.round(cy - EP_ICON_PX / 2), EP_ICON_PX, EP_ICON_PX);
+    c.globalAlpha = 1;
+    c.imageSmoothingEnabled = prev;
+  } else {
+    c.save(); c.translate(cx, cy); c.scale(0.64, 0.64);
+    drawElementGlyph(c, el, 0, 0, look.glyph);
     c.restore();
   }
-  discRim(c, cx, cy, enemy ? 'backEnemy' : 'back');
+  c.strokeStyle = 'rgba(255,255,255,0.20)'; c.lineWidth = GAUGE_RING_W;
+  c.beginPath(); c.arc(cx, cy, GAUGE_RING_R, 0, Math.PI * 2); c.stroke();
 }
 
 /** The three overlay cells of row B (`hint` / `pop` / `hit`), after the enemy discs' five columns. */
@@ -1583,24 +1617,32 @@ function drawElementGlyph(c, el, cx, cy, col) {
 export function hudRings(assets) {
   if (!_rings) {
     const P = PIXI();
-    const W = 8 * RC, rowsArc = Math.ceil((RING_STEPS + 1) / 8), H = (rowsArc + 2) * RC;
+    const W = 8 * RC, rowsArc = Math.ceil((RING_STEPS + 1) / 8);
+    const row = rowsArc * 3 * RC, H = row + 2 * RC;
     const canvas = makeCanvas(W, H);
     const c = canvas.getContext('2d');
-    const cell = (i) => [(i % 8) * RC, Math.floor(i / 8) * RC];
-    const frames = { arcs: [] };
-    // arcs: white with a thin dark edge (readable on light and dark ground)
-    for (let k = 0; k <= RING_STEPS; k++) {
-      const [x, y] = cell(k);
-      frames.arcs.push([x, y]);
-      if (!k) continue;
-      const cx = x + RC / 2, cy = y + RC / 2, a0 = -Math.PI / 2, a1 = a0 + (Math.PI * 2 * k) / RING_STEPS;
-      c.lineCap = k === RING_STEPS ? 'butt' : 'round';
-      c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = RING_W + 2.5;
-      c.beginPath(); c.arc(cx, cy, RING_R, a0, a1); c.stroke();
-      c.strokeStyle = '#ffffff'; c.lineWidth = RING_W;
-      c.beginPath(); c.arc(cx, cy, RING_R, a0, a1); c.stroke();
-    }
-    const row = rowsArc * RC;
+    const drawArcs = (rowStart, radius, width, outline) => {
+      const frames = [];
+      for (let k = 0; k <= RING_STEPS; k++) {
+        const x = (k % 8) * RC, y = (rowStart + Math.floor(k / 8)) * RC;
+        frames.push([x, y]);
+        if (!k) continue;
+        const cx = x + RC / 2, cy = y + RC / 2, a0 = -Math.PI / 2, a1 = a0 + (Math.PI * 2 * k) / RING_STEPS;
+        c.lineCap = k === RING_STEPS ? 'butt' : 'round';
+        if (outline) {
+          c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = width + 2.5;
+          c.beginPath(); c.arc(cx, cy, radius, a0, a1); c.stroke();
+        }
+        c.strokeStyle = '#ffffff'; c.lineWidth = width;
+        c.beginPath(); c.arc(cx, cy, radius, a0, a1); c.stroke();
+      }
+      return frames;
+    };
+    // redeploy arcs (white with a dark edge); element fill arcs for operators and enemies (white; tinted by units.js)
+    const arcs = drawArcs(0, RING_R, RING_W, true);
+    const epArcs = drawArcs(rowsArc, GAUGE_RING_R, GAUGE_RING_W, false);
+    const epArcsEnemy = drawArcs(rowsArc * 2, ENEMY_RING_R, ENEMY_RING_W, false);
+    const frames = { arcs };
     // row A: ally discs (glyph), the track ring, the dark disc of the redeploy ring; row B: enemy discs and the three
     // gauge overlays (refill hint, burst spread, element-hit spread)
     RING_KEYS.forEach((el, i) => { frames['a:' + el] = [i * RC, row]; });
@@ -1621,6 +1663,8 @@ export function hudRings(assets) {
     _rings = {
       base, canvas, size: RC, rowA: row,
       arcs: frames.arcs.map(tex),
+      epArcs: epArcs.map(tex),
+      epArcsEnemy: epArcsEnemy.map(tex),
       track: tex(frames.track),
       downDisc: tex(frames.downDisc),
       disc: Object.fromEntries(RING_KEYS.map((el) => [el, tex(frames['a:' + el])])),
@@ -1641,6 +1685,15 @@ export function ringArc(frac) {
   let k = Math.round(f * RING_STEPS);
   if (k === 0 && f > 0) k = 1;
   return r.arcs[k];
+}
+
+/** Element fill ring frame of a fraction 0..1 (`enemy` picks the smaller enemy ring), rounded like ringArc. */
+export function elementRingArc(frac, enemy = false) {
+  const r = hudRings();
+  const f = frac > 1 ? 1 : frac > 0 ? frac : 0;
+  let k = Math.round(f * RING_STEPS);
+  if (k === 0 && f > 0) k = 1;
+  return (enemy ? r.epArcsEnemy : r.epArcs)[k];
 }
 
 /** Redeploy-ring label style (the seconds left, "DP", "!"); `fill` is set per label. */

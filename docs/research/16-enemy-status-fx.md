@@ -279,6 +279,8 @@ mappings.
 The three overlays live in the spare cells of the atlas' enemy-disc row; the extraction's keep pattern covers
 `^(sprite_ep_|slider_ep_)`.
 
+**2026-12-15 反推修正（官方圆形表盘）**：从客户端 `arts/ui/[uc]battlecommon.ab` 读出 `char_ep_slider` / `trap_ep_slider` / `enemy_ep_slider` 及其三个 `ep_slider` 组件（脚本 -8147713565934443933）。`_text` 为 null，bundle 无 Text 对象：官方元素表盘**没有**数字或倒计时文本；`_elementDatas` 给出五元素官方色与图标（神经 0,1,.847 / 侵蚀 .239,.631,1 / 灼燃 1,.286,.004 / 凋亡 .278 灰 / 狂躁 .937,.169,.8；敌方较暗，凋亡爆发色 .110 灰）。表盘结构为 `ep_back` 暗底（54/51 px）、`ep_center_color` 元素色中心（`sprite_ep_color` / `slider_ep_color_enemy`）、`ep_icon`（干员 14 px，敌人无图标）、`fill_area/fill` Radial360 环（`slider_ep_fill` / `slider_ep_fill_enemy`，顶部起顺时针），角色/陷阱用 `ep_hit_spread`，敌人用 `ep_break_spread` + 子 `ep_break_hint`。此前按 PRTS 文字保留的横向白条与官方战内表盘不符，现实现已改为 `textures.js` 重画 60 px 表盘与官方弧帧（`HUD_DISC=60/64`）、`units.js` 圆形径向 `_updateElementBar`（普通白环、爆发冷却元素色回满环、官方 hit/pop/hint overlay）；非侵蚀爆条另叠加各元素专属程序化视觉，侵蚀保留官方 `common_waterElementExplosion`。
+
 ### 2.17 More talent signals: shared enemies and the regulation soul orbs (same day)
 
 | unit | talent | signal |

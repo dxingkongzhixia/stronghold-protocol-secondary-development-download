@@ -54,16 +54,11 @@
 // likewise (user report after 0.1.0) — FORMS; an operator's form is a 傀儡师's 替身 (GitHub issue #44). A view built later
 // (`info.form` = UnitInfo `form`, the sim's current form, through render/app.js renderInfo) starts in the mode; a dead
 // view keeps the form it died in (`_dieForm`) for a model built while it lies down.
-// Element gauges (b.snap `elem` → sample `el` / `elFill` / `elUntil` / `elDur`), the official form (PRTS 元素: "模型
-// 下部会显示对应的元素图标，并以白条显示剩余的元素值"; enemies "小尺寸图标（不显示元素图标，仅根据元素种类改变背景色）"): a row
-// right under the unit's own HP / SP bars and inside their span — the element's disc at the left (operators with its
-// glyph, enemies smaller and plain) and a white bar of the remaining 元素值 (1 − fill) that runs out right to left
-// like the HP bar above it; during a 爆发冷却 the bar refills over the cooldown (PRTS: "元素条显示缓慢恢复至上限"), drawn in
-// the element's colour with the disc pulsing [ASSUMED look], so a refill never reads as 元素值 still left while the
-// burst's stun / damage / 凋亡 ticks hit the unit. User playtest #6 (report 11): the v2.3 ring right of the bars sat on
-// the next operator's tier chip and bars (drawn under them) and read as that operator's gauge, a shrinking ring reads
-// like a filling progress ring, and its refill was the same white as the 元素值 left. The disc comes from the hudRings
-// atlas, the bars are tinted Texture.WHITE sprites; built on first use and hidden when idle.
+// Element gauges (official autochess `char_ep_slider` / `enemy_ep_slider`): the client draws a circular dial under the
+// unit's own HP/SP bars - a dark backing disc, the element-coloured centre with its glyph (operators; enemies have no
+// glyph and keep the smaller enemy dial) and a white radial ring of the remaining element value, tinted with the
+// element's colour while a burst cooldown refills. The client's `_text` is empty (no countdown number). Built on
+// first use and hidden when idle; the sprite cells and arcs come from render/textures.js hudRings / elementRingArc.
 //
 // ItemView renders hand items as their floating shop icon (frameless, upstream #993); DeviceView renders battle devices
 // (crates) as 3D boxes with an HP bar once damaged.
@@ -103,7 +98,7 @@ import { skillAttackMode } from './skillAttack.js';
 import { planFor } from './vfx/skills.js';
 import { startAtkInterval, nextAtkInterval, clampAtkInterval } from './attackRate.js';
 import { MANIFOLD, isManifold, manifoldCopyForm, manifoldAttackForm } from './manifold.js';
-import { diamondTexture, shadowTexture, fxAtlas, tierChip, statusTexture, itemTexture, itemIconTexture, ITEM_ICON, hudRings, ringArc, downLabel, HUD_DISC, ELEMENT_RING } from './textures.js';
+import { diamondTexture, shadowTexture, fxAtlas, tierChip, statusTexture, itemTexture, itemIconTexture, ITEM_ICON, hudRings, ringArc, elementRingArc, downLabel, HUD_DISC, ELEMENT_RING } from './textures.js';
 import { COLORS, TIER_COLORS, ENEMY_FRAME, UNIT, PROJ, BENCH_ITEM } from './style.js';
 import { drawCrate, rowDepthKey, ROW_KEY, deviceBoxOf, DEVICE_BOX } from './tiles.js';
 
@@ -292,12 +287,11 @@ export const DOWN_LOOK = Object.freeze({
  */
 export const ALIAS_TINT = Object.freeze({ enemy_1305_mhslim: 0xffc48a, enemy_1305_mhslim_2: 0xff9070 });
 /**
- * Element gauge row under the bars (see header): the disc's diameter in tiles and its pixel clamp (enemies × `enemy`),
- * the gap under the bars (px). The white bar is as tall as the SP bar and fills the rest of the bars' width. During a
- * 爆发冷却 the refilling bar takes the element's colour (textures.js ELEMENT_RING `tint`) and the disc's alpha pulses
- * between `pulse` and 1 at `pulseHz` (real time).
+ * Circular element gauge (official client `battlecommon` `char_ep_slider` / `enemy_ep_slider`, prefab 54 px dial):
+ * `g` = the dial's visible diameter in px, clamped 12..24 px (enemies x0.8); `gap` places it under the bars;
+ * `pulse` / `pulseHz` drive the official burst-cooldown refill glow.
  */
-export const EL_BAR = Object.freeze({ icon: 0.15, min: 8, max: 15, enemy: 0.8, gap: 1, pulse: 0.45, pulseHz: 1.5 });
+export const EL_BAR = Object.freeze({ icon: 0.28, min: 12, max: 24, enemy: 0.8, gap: 2, pulse: 0.45, pulseHz: 1.5 });
 
 /** The share of a model's height a bar is placed above (the head is not the very top of the silhouette). */
 export const HEAD_TOP_K = 0.92;
@@ -613,7 +607,7 @@ export class UnitView {
     this.down = null;             // knocked out, waiting to redeploy: { until, total, state } (setDown) — no fade meanwhile
     this.gameT = 0;               // battle game time of the frame (render clock), for the redeploy ring's countdown and the element bar's refill
     this.el = null; this.elFill = 0; this.elUntil = 0; this.elDur = 0;   // shown element gauge (sync)
-    this._elBar = null;           // { root, disc, bg, fill } sprites of the element gauge row, built on first use
+    this._elBar = null;           // { root, disc, ring, hint, pop, hit, ... } sprites of the circular element gauge, built on first use
     this._wolfPips = null;        // { root, back[], lit[] } diamonds of the 狼影 row, built on first use
     this.ammoCuts = [];           // the thin separators between the ammo bar's cells (_updateAmmoCuts)
     this._downRing = null;        // { disc, track, arc, text } sprites (text: the shared label, textures.js downLabel), built on first use
@@ -2833,12 +2827,11 @@ export class UnitView {
   }
 
   /**
-   * Element gauge row (see header) under the bars spanning x0 … x0 + bw, its top at `top`: the element's disc at the
-   * left (operators with its glyph; enemies plain, × EL_BAR.enemy) and, beside it to the bars' right end, a bar of
-   * `elementLeft()` on a dark track `h` px tall — white for the 元素值 left; in the element's colour while it refills
-   * over a 爆发冷却, with the client's own overlays on the disc: the refill glow (`hint`) pulsing, the burst spread
-   * (`pop`) once when the cooldown starts and the element-hit spread (`hit`) when the element value grows. Built on the
-   * first gauge, hidden while there is none.
+   * The official circular element gauge (client `char_ep_slider` / `enemy_ep_slider`): a dark backing disc, the
+   * element-coloured centre with its glyph (no glyph on enemies) and a white Radial360 ring of the remaining element
+   * value (1 - fill), tinted with the element's colour while a burst cooldown refills. The client's overlays sit behind
+   * the dial: the element-hit spread (`hit`) when the value grows, the burst spread (`pop`) when a burst cooldown
+   * starts and the refill glow (`hint`) pulsing over it. Built on the first gauge, hidden while there is none.
    */
   _updateElementBar(show, x0, bw, top, h, s, t = 0) {
     let r = this._elBar;
@@ -2847,41 +2840,40 @@ export class UnitView {
     if (!r) {
       const P = this.P;
       const root = new P.Container();
-      const bg = bar(P, root, COLORS.hpBack, 0.85);
-      const fill = bar(P, root, 0xffffff);
+      const mk = (tx) => { const sp = new P.Sprite(tx); sp.anchor.set(0.5); sp.visible = false; root.addChild(sp); return sp; };
+      const hit = mk(tex.hit), pop = mk(tex.pop), hint = mk(tex.hint);
       const disc = new P.Sprite(tex.disc.burn);
       disc.anchor.set(0.5);
       root.addChild(disc);
-      // the client's gauge overlays (render/textures.js ELEMENT_HUD_ART): the 爆发冷却 refill glow, the burst spread and
-      // the element-hit spread — each a short animated pop on the disc
-      const mk = (tx) => { const sp = new P.Sprite(tx); sp.anchor.set(0.5); sp.visible = false; root.addChild(sp); return sp; };
-      const hint = mk(tex.hint), pop = mk(tex.pop), hit = mk(tex.hit);
-      r = this._elBar = { root, disc, bg, fill, hint, pop, hit, popAt: -1e9, hitAt: -1e9, prevFill: NaN, cooling: false };
+      const ring = new P.Sprite(tex.epArcs[0]);
+      ring.anchor.set(0.5);
+      root.addChild(ring);
+      r = this._elBar = { root, disc, ring, hint, pop, hit, popAt: -1e9, hitAt: -1e9, prevFill: NaN, cooling: false, g: 0, share: 0, element: null };
       this.hud.addChild(root);
     }
-    const d = clamp(s * EL_BAR.icon, EL_BAR.min, EL_BAR.max) * (this.isEnemy ? EL_BAR.enemy : 1);
-    const cy = top + EL_BAR.gap + d / 2;
-    r.disc.texture = (this.isEnemy ? tex.discEnemy : tex.disc)[this.el] || tex.disc.burn;
-    r.disc.width = r.disc.height = d / HUD_DISC;   // the disc fills HUD_DISC of its atlas cell
-    r.disc.position.set(x0 + d / 2, cy);
-    const bx = x0 + d + 2, w = Math.max(4, x0 + bw - bx);
-    r.bg.position.set(bx - 1, cy); r.bg.width = w + 2; r.bg.height = h + 2;
+    const enemy = !!this.isEnemy;
+    const g = clamp(s * EL_BAR.icon, EL_BAR.min, EL_BAR.max) * (enemy ? EL_BAR.enemy : 1);
+    const size = g / HUD_DISC;
+    const cx = x0 + bw / 2, cy = top + EL_BAR.gap + g / 2;
+    r.g = g;
+    r.element = this.el;
+    r.disc.texture = (enemy ? tex.discEnemy : tex.disc)[this.el] || tex.disc.burn;
+    r.disc.width = r.disc.height = size;
+    r.disc.position.set(cx, cy);
     const k = this.elementLeft();
-    r.fill.visible = k > 0;
-    r.fill.position.set(bx, cy); r.fill.width = w * k; r.fill.height = h;
+    r.share = k;
+    r.ring.texture = elementRingArc(k, enemy);
+    r.ring.width = r.ring.height = size;
+    r.ring.position.set(cx, cy);
     const cooling = this.elementCooling();
-    if (cooling) {
-      r.fill.tint = (ELEMENT_RING[this.el] || ELEMENT_RING.burn).tint;
-      r.disc.alpha = 1;
-    } else {
-      r.fill.tint = 0xffffff;
-      r.disc.alpha = 1;
-    }
-    // the gauge overlays, all centred on the disc: the refill glow pulses while the 爆发冷却 runs; the burst spread
-    // pops once when it starts; the hit spread when the element value grew (an element hit)
-    const cx = x0 + d / 2, now = Math.max(this.gameT, Number.isFinite(t) ? t : 0);
+    const look = ELEMENT_RING[this.el] || ELEMENT_RING.burn;
+    const ovTint = enemy ? (look.enemyTint ?? look.tint) : look.tint;
+    r.ring.tint = cooling ? ovTint : 0xffffff;
+    r.ring.visible = true;
+    const now = Math.max(this.gameT, Number.isFinite(t) ? t : 0);
     r.hint.position.set(cx, cy);
-    r.hint.width = r.hint.height = d * 1.5;
+    r.hint.width = r.hint.height = size * 1.25;
+    r.hint.tint = cooling && enemy ? (look.breakTint ?? ovTint) : ovTint;
     r.hint.visible = cooling;
     if (cooling) r.hint.alpha = EL_BAR.pulse + (1 - EL_BAR.pulse) * (0.5 + 0.5 * Math.cos(t * Math.PI * 2 * EL_BAR.pulseHz));
     if (cooling && !r.cooling) r.popAt = now;
@@ -2889,16 +2881,17 @@ export class UnitView {
     const fillNow = this.elFill;
     if (!cooling && Number.isFinite(r.prevFill) && fillNow > r.prevFill + 0.01 && now - r.hitAt > 0.2) r.hitAt = now;
     r.prevFill = fillNow;
-    const pop = (sp, at, life, from, to) => {
+    const pop = (sp, at, life, from, to, tint) => {
       const a = now - at;
       if (!(a >= 0 && a < life)) { sp.visible = false; return; }
       const q = a / life;
       sp.visible = true;
-      sp.width = sp.height = d * (from + (to - from) * q);
+      sp.width = sp.height = size * (from + (to - from) * q);
       sp.alpha = 1 - q;
+      sp.tint = tint;
     };
-    pop(r.pop, r.popAt, 0.42, 0.9, 1.9);
-    pop(r.hit, r.hitAt, 0.3, 1.2, 1.8);
+    pop(r.pop, r.popAt, 0.42, 0.85, 1.8, ovTint);
+    pop(r.hit, r.hitAt, 0.3, 1.15, 1.85, ovTint);
     r.root.visible = true;
   }
 

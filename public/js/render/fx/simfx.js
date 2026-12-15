@@ -394,10 +394,58 @@ export class FxSim {
       case 'lp': this.leak(); break;
       case 'element': {
         const el = ex.element;
-        const c2 = el === 'burn' ? 0xff7a33 : el === 'neural' ? 0xff5ad0 : el === 'necrosis' || el === 'apoptosis' ? 0x9dff6a : el === 'erosion' ? 0x6fe0ff : col;
-        this.particle('glow', p.x, p.y, { tint: c2, life: 0.45, s0: s / 128 * 1.2, s1: s / 128 * 2.6, a0: 1, a1: 0 });
-        this.ring(at.x, at.y, at.z, 0.2, 1.5, c2, 0.55);
-        this.burst(p.x, p.y, s, 12, c2, { speed: 3, life: 0.5 });
+        const c2 = el === 'burn' ? 0xff4901 : el === 'neural' ? 0x00ffd8 : el === 'necrosis' || el === 'apoptosis' ? 0x9c8fb0 : el === 'erosion' ? 0x3da1ff : col;
+        if (spec.burst || ex.burst) {
+          // Element bursts: only erosion ships its own explosion prefab (common_waterElementExplosion); the other
+          // elements overlay these distinct procedural bursts on their official hit flash, in the official HUD colours.
+          this.particle('glow', p.x, p.y, { tint: c2, life: 0.5, s0: s / 128 * 1.1, s1: s / 128 * 3.0, a0: 0.95, a1: 0 });
+          if (el === 'burn') {
+            this.ring(at.x, at.y, at.z, 0.15, 1.35, 0xff6a1a, 0.65);
+            this.ring(at.x, at.y, at.z, 0.2, 1.9, 0xff4901, 0.35);
+            this.burst(p.x, p.y, s, 16, 0xff7a20, { speed: 3.6, life: 0.55 });
+            this.burst(p.x, p.y, s, 8, 0xffc04a, { speed: 2.4, tex: 'dot', life: 0.45 });
+            for (let i = 0; i < 10; i++) {
+              this.particle('spark', p.x + (Math.random() - 0.5) * s * 0.5, p.y + (Math.random() - 0.5) * s * 0.25, {
+                tint: i % 2 ? 0xffb347 : 0xff5a14, vy: -s * (1.5 + Math.random() * 1.2), vx: (Math.random() - 0.5) * s * 0.8,
+                g: s * 0.6, life: 0.55 + Math.random() * 0.25, s0: s / 32 * 0.16, s1: s / 32 * 0.05, a0: 1, a1: 0, fadeIn: 0.04,
+              });
+            }
+          } else if (el === 'erosion') {
+            this.ring(at.x, at.y, at.z, 0.15, 1.7, 0x3da1ff, 0.65);
+            this.ring(at.x, at.y, at.z, 0.3, 2.1, 0x9fe8ff, 0.35);
+            this.burst(p.x, p.y, s, 14, 0x6fd2ff, { speed: 3.2, life: 0.55 });
+            this.burst(p.x, p.y, s, 8, 0xd8f6ff, { speed: 2.2, tex: 'dot', life: 0.5, g: 2 });
+          } else if (el === 'neural') {
+            this.ring(at.x, at.y, at.z, 0.15, 1.5, 0x00ffd8, 0.6);
+            this.ring(at.x, at.y, at.z, 0.1, 0.95, 0xb8fff4, 0.4);
+            this.burst(p.x, p.y, s, 12, 0x7dffe8, { speed: 3.4, life: 0.45 });
+            for (let i = 0; i < 10; i++) {
+              const a = Math.random() * Math.PI * 2;
+              this.particle('streak', p.x, p.y, {
+                tint: i % 2 ? 0x00ffd8 : 0xb8fff4, vx: Math.cos(a) * s * (2.6 + Math.random() * 1.6), vy: Math.sin(a) * s * (2.6 + Math.random() * 1.6),
+                rot: a, life: 0.3 + Math.random() * 0.15, s0: s / 64 * 0.35, s1: s / 64 * 0.08, a0: 1, a1: 0, sx: 1,
+              });
+            }
+          } else if (el === 'apoptosis' || el === 'necrosis') {
+            this.ring(at.x, at.y, at.z, 0.15, 1.55, 0x9c8fb0, 0.55);
+            this.ring(at.x, at.y, at.z, 0.05, 0.85, 0x2f2738, 0.5);
+            this.burst(p.x, p.y, s, 10, 0x9c8fb0, { speed: 2.4, life: 0.55 });
+            this.burst(p.x, p.y, s, 6, 0x4a3d5c, { speed: 1.8, tex: 'dot', life: 0.6 });
+            for (let i = 0; i < 6; i++) {
+              this.particle('smoke', p.x + (Math.random() - 0.5) * s * 0.5, p.y + (Math.random() - 0.4) * s * 0.3, {
+                add: false, tint: 0x40364d, vx: (Math.random() - 0.5) * s * 0.5, vy: -s * (0.4 + Math.random() * 0.5), drag: 1.8,
+                life: 0.65, s0: s / 128 * 0.25, s1: s / 128 * 0.65, a0: 0.55, a1: 0,
+              });
+            }
+          } else {
+            this.ring(at.x, at.y, at.z, 0.2, 1.5, c2, 0.55);
+            this.burst(p.x, p.y, s, 12, c2, { speed: 3, life: 0.5 });
+          }
+        } else {
+          this.particle('glow', p.x, p.y, { tint: c2, life: 0.45, s0: s / 128 * 1.2, s1: s / 128 * 2.6, a0: 1, a1: 0 });
+          this.ring(at.x, at.y, at.z, 0.2, 1.5, c2, 0.55);
+          this.burst(p.x, p.y, s, 12, c2, { speed: 3, life: 0.5 });
+        }
         break;
       }
       default: {

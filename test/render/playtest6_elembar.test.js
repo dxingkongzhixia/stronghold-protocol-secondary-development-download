@@ -2,7 +2,7 @@
 // 损伤条远远没扣完但是实际已经爆条受到伤害了". The whole display path in Node (headless fake PIXI, test/render/fakepixi.js):
 // a real battle (古米 against real 海嗣) → Battle.snapshot() every tick like the client runner → render/interp.js
 // SnapshotBuffer with the local-feed clock → sample() → render/units.js UnitView. Checks:
-//   · the white bar drawn is the sim's remaining 元素值 at the render clock (within 1 %, never less than what is left,
+//   · the white Radial360 ring drawn is the sim's remaining 元素值 at the render clock (within 1 %, never less than what is left,
 //     never empty before the burst), the icon is the element with the least 元素值 left, and the burst shows as a
 //     refill (PRTS 元素 "以白条显示剩余的元素值" / "元素条显示缓慢恢复至上限") drawn in the element's colour, never the
 //     white of 元素值 left — a white bar growing while the burst's stun / damage hits read as "not used up yet, but it
@@ -19,11 +19,11 @@ import { SnapshotBuffer } from '../../public/js/render/interp.js';
 import { makeBattle } from '../helpers/battleHarness.js';
 import { ELEMENT_ORDER, TICK } from '../../server/sim/constants.js';
 
-let fake, UnitView, EL_BAR, ELEMENT_RING;
+let fake, UnitView, EL_BAR, ELEMENT_RING, HUD_DISC;
 before(async () => {
   fake = installFakePixi();
   ({ UnitView, EL_BAR } = await import('../../public/js/render/units.js'));
-  ({ ELEMENT_RING } = await import('../../public/js/render/textures.js'));
+  ({ ELEMENT_RING, HUD_DISC } = await import('../../public/js/render/textures.js'));
 });
 after(() => fake.restore());
 
@@ -71,8 +71,8 @@ function renderRun(keys, { mods = {}, seconds = 70 } = {}) {
     const r = v._elBar;
     rows.push({
       t: snap.t, renderT: rt, sim: truth.get(shownT), el: r && r.root.visible ? v.el : null,
-      share: r && r.root.visible ? (r.fill.visible ? r.fill.width / (r.bg.width - 2) : 0) : null,
-      tint: r ? r.fill.tint : null, v,
+      share: r && r.root.visible ? r.share : null,
+      tint: r ? r.ring.tint : null, v,
     });
   }
   return { rows, v };
@@ -125,10 +125,12 @@ test('the gauge row belongs to its unit: under its own HP / SP bars and inside t
   const r = v._elBar;
   const x0 = v.hpBg.position.x + 1, bw = v.hpBg.width - 2;
   const spBottom = v.spFill.visible ? v.spFill.position.y + v.spFill.height / 2 : v.hpFill.position.y + v.hpFill.height / 2;
-  const discR = r.disc.width * 0.5 * (43 / 64);  // the drawn disc (textures.js HUD_DISC of the cell)
-  assert.ok(r.disc.position.x - discR >= x0 - 0.5, 'the icon starts at the bars\' left edge');
-  assert.ok(r.bg.position.x + r.bg.width <= x0 + bw + 1.5, 'the bar ends at the bars\' right end (never beyond, over a neighbour)');
-  assert.ok(r.fill.position.x + r.fill.width <= x0 + bw + 0.5);
-  assert.ok(r.disc.position.y - discR >= spBottom + EL_BAR.gap - 0.01, 'the row lies under the SP bar');
-  assert.ok(r.bg.position.y - r.bg.height / 2 > spBottom, 'the white bar too');
+  const g = r.g, dialR = g / 2, cx = x0 + bw / 2;
+  assert.equal(r.disc.width, g / HUD_DISC, 'the sprite cell holds the visible dial');
+  assert.ok(Math.abs(r.disc.position.x - cx) < 1e-6, 'the dial is centred under the unit\'s bars');
+  assert.ok(r.disc.position.x - dialR >= x0 - 0.5, 'the dial starts inside the bars\' left edge');
+  assert.ok(r.disc.position.x + dialR <= x0 + bw + 0.5, 'and ends inside their right edge (never over a neighbour)');
+  assert.equal(r.ring.position.x, r.disc.position.x);
+  assert.equal(r.ring.position.y, r.disc.position.y);
+  assert.ok(r.disc.position.y - dialR >= spBottom + EL_BAR.gap - 0.01, 'the dial lies under the SP bar');
 });

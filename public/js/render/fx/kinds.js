@@ -67,7 +67,7 @@ export const FX_KINDS = Object.freeze({
   // position + the previous point + direction); `pt` because it is not at the caster (it roams and passes by her tile)
   chen3Wave: { a: 'qi', c: 0xdfe8ff, pt: true },
   quadShot: { a: 'volley', c: 0xfff2d0 }, featherArrow: { a: 'counter', c: 0xfff2d0 },
-  burst: { a: 'element', c: 0xd0a0ff },
+  burst: { a: 'element', c: 0xd0a0ff, burst: true },
   // areas
   zone: { a: 'zone', c: 0xffb35c, dur: 3 }, healField: { a: 'zone', c: 0x62f08a, dur: 4 }, firewall: { a: 'wall', c: 0xff6a2a, dur: 4 },
   // 截云 S2 掷旧我's thrown wheel (ver-bdhkgt.js): FX_BINDINGS skchr_bdhkgt_2 flies the official trail from her to
@@ -231,7 +231,9 @@ export function fxSpec(kind, extra = {}) {
   }
   const el = extra && extra.element;
   if (el && (spec.a === 'blast' || spec.a === 'zone' || spec.a === 'element')) {
-    const c = el === 'burn' ? 0xff7a33 : el === 'neural' ? 0xff5ad0 : el === 'necrosis' || el === 'apoptosis' ? 0x9dff6a : el === 'erosion' ? 0x6fe0ff : null;
+    const c = spec.burst
+        ? (el === 'burn' ? 0xff4901 : el === 'neural' ? 0x00ffd8 : el === 'necrosis' || el === 'apoptosis' ? 0x9c8fb0 : el === 'erosion' ? 0x3da1ff : null)
+        : (el === 'burn' ? 0xff7a33 : el === 'neural' ? 0xff5ad0 : el === 'necrosis' || el === 'apoptosis' ? 0x9dff6a : el === 'erosion' ? 0x6fe0ff : null);
     if (c) spec = { ...spec, c };
   }
   if (extra && (extra.dmgType === 'arts' || /arts|magic/i.test(String(extra.kind || ''))) && spec.a === 'blast') spec = { ...spec, c: 0xc77dff };

@@ -2,8 +2,8 @@
 // 不对，损伤条远远没扣完但是实际已经爆条"): a real battle (古米 against 底海滑动者) is simulated in Node, its frames are fed
 // to the real field view (public/dev/render-demo.html, real Spine models) the way the client runner does (local feed,
 // one tick per animation frame), and the drawn element gauge is read back every frame:
-//   · the white bar is the sim's remaining 元素值 at the frame shown (within 1 %, never below it, never empty before the
-//     burst), and the burst shows as the bar refilling over the 爆发冷却 in the element's colour (never white);
+//   · the white radial ring is the sim's remaining 元素值 at the frame shown (within 1 %, never below it, never empty before the
+//     burst), and the burst shows as the ring refilling over the 爆发冷却 in the element's colour (never white);
 //   · a row of five operators with gauges (desktop and a 844×390 phone at DPR 3): each gauge row lies under its own
 //     unit's bars and inside their span (the v2.3 ring sat on the next operator's tier chip and bars).
 //
@@ -47,13 +47,13 @@ function recordBattle(seconds = 54) {
   return { meta, frames, opId: u.id };
 }
 
-/** Page side: the drawn gauge of unit `id` (null: none) — element, the white bar's share, the render clock. */
+/** Page side: the drawn circular gauge of unit `id` (null: none) — element, the ring's share, the ring's tint, the dial's geometry, the render clock. */
 function readGauge(id) {
   const v = window.__demo.view;
   const x = v.debug.views.get(id);
   const r = x && x._elBar;
   if (!r || !r.root.visible) return { el: null, renderT: v.debug.interp.renderT };
-  return { el: x.el, share: r.fill.visible ? r.fill.width / (r.bg.width - 2) : 0, tint: r.fill.tint, renderT: v.debug.interp.renderT };
+  return { el: x.el, share: r.share, tint: r.ring.tint, dialL: r.disc.position.x - r.g / 2, dialR: r.disc.position.x + r.g / 2, dialTop: r.disc.position.y - r.g / 2, renderT: v.debug.interp.renderT };
 }
 
 describe('element gauge row in headless Chrome (user playtest #6)', { skip }, () => {
@@ -82,7 +82,7 @@ describe('element gauge row in headless Chrome (user playtest #6)', { skip }, ()
     return { page, problems };
   };
 
-  test('a real battle: the white bar drawn every frame is the sim\'s remaining 元素值; the burst refills it', async () => {
+  test('a real battle: the white radial ring drawn every frame is the sim\'s remaining 元素值; the burst refills it', async () => {
     const { meta, frames, opId } = recordBattle();
     const { page, problems } = await open({ width: 1280, height: 720 });
     try {
@@ -173,8 +173,8 @@ describe('element gauge row in headless Chrome (user playtest #6)', { skip }, ()
             if (!r || !r.root.visible) continue;
             const x0 = x.hpBg.position.x + 1, bw = x.hpBg.width - 2;
             const barsBottom = x.spFill.visible ? x.spFill.position.y + x.spFill.height / 2 : x.hpBg.position.y + x.hpBg.height / 2;
-            out[id] = { x0, bw, barsBottom, discL: r.disc.position.x - r.disc.width * 0.336, discTop: r.disc.position.y - r.disc.height * 0.336,
-              barR: r.bg.position.x + r.bg.width, share: r.fill.visible ? r.fill.width / (r.bg.width - 2) : 0, el: x.el, tint: r.fill.tint };
+            const g = r.g, cx = r.disc.position.x, cy = r.disc.position.y;
+            out[id] = { x0, bw, barsBottom, dialL: cx - g / 2, dialR: cx + g / 2, dialTop: cy - g / 2, share: r.share, el: x.el, tint: r.ring.tint };
           }
           return out;
         });
@@ -183,8 +183,8 @@ describe('element gauge row in headless Chrome (user playtest #6)', { skip }, ()
           const g = geo[id];
           assert.ok(g, `unit ${id} shows its gauge`);
           assert.ok(Math.abs(g.share - left) < 1e-6, `unit ${id}: bar ${g.share} = remaining ${left}`);
-          assert.ok(g.discL >= g.x0 - 1 && g.barR <= g.x0 + g.bw + 1.5, `unit ${id}: inside its bars' span`);
-          assert.ok(g.discTop >= g.barsBottom, `unit ${id}: under its bars`);
+          assert.ok(g.dialL >= g.x0 - 1 && g.dialR <= g.x0 + g.bw + 1.5, `unit ${id}: inside its bars' span`);
+          assert.ok(g.dialTop >= g.barsBottom, `unit ${id}: under its bars`);
           assert.equal(g.tint, 0xffffff, `unit ${id}: 元素值 left is white`);
         }
         assert.ok(geo[5].share > 0.4 && geo[5].share < 0.6, `the 爆发冷却 half refilled (${geo[5].share})`);

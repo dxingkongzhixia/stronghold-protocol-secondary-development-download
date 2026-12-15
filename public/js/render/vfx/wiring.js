@@ -1652,7 +1652,12 @@ export class FxWiring {
       if (key) {
         const v = this.view(ex.id);
         const at = v || { x, y, z: 0, visFacing: 1 };
-        if (this.playOn(key, at, { follow: !!v, important: true })) return true;
+        if (this.playOn(key, at, { follow: !!v, important: true })) {
+          // Only erosion's official explosion replaces the procedural burst. The other elements' official burst key
+          // is their `_hit` prefab (a hit flash): play it and still let the element-specific procedural burst overlay.
+          if (ex.element === 'erosion') return true;
+          return false;
+        }
       }
     }
     const t = this.talents.fx(kind, extra);

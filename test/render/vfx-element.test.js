@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FxWiring } from '../../public/js/render/vfx/wiring.js';
+import { fxSpec, FX_KINDS } from '../../public/js/render/fx/kinds.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const INDEX = path.join(ROOT, 'public/assets/local/fx/index.json');
@@ -47,8 +48,10 @@ test('an element burst plays the official explosion (or the element hit when the
   assert.equal(w.simFx('burst', 3, 4, { element: 'erosion', id: 7 }), true);
   assert.deepEqual(calls.map((c) => c.key), ['common_waterelementexplosion']);
   assert.equal(calls[0].o.follow, true, 'on a live unit the effect follows it');
-  // no burst key for burn: the gauge fill's hit key is the fallback
-  assert.equal(w.simFx('burst', 3, 4, { element: 'burn', id: 7 }), true);
+  // no burst key for burn: the gauge fill's hit key is the fallback. Non-erosion bursts keep the official hit prefab
+  // AND let the procedural per-element burst overlay play (false = procedural layer not suppressed); only erosion's
+  // official water explosion replaces the procedural one.
+  assert.equal(w.simFx('burst', 3, 4, { element: 'burn', id: 7 }), false);
   assert.deepEqual(calls.map((c) => c.key), ['common_waterelementexplosion', 'common_firedamage_hit']);
   // a position without a view still plays (a unit that left the snapshot)
   assert.equal(w.simFx('burst', 9, 9, { element: 'erosion' }), true);
@@ -65,4 +68,14 @@ test('the extracted generic status table keeps the official freeze / stealth loo
   assert.ok(idx.prefabs.common_buff_micai_01, 'the 迷彩 loop prefab');
   assert.equal(idx.generic.element.burn, 'common_firedamage_hit');
   assert.ok(idx.prefabs.common_firedamage_hit);
+});
+test('a burst carries the official element colours and the burst-only flag', () => {
+  assert.equal(FX_KINDS.burst.burst, true);
+  const colors = { burn: 0xff4901, neural: 0x00ffd8, erosion: 0x3da1ff, apoptosis: 0x9c8fb0, necrosis: 0x9c8fb0 };
+  for (const [element, c] of Object.entries(colors)) {
+    const spec = fxSpec('burst', { element });
+    assert.equal(spec.a, 'element', element);
+    assert.equal(spec.burst, true, element);
+    assert.equal(spec.c, c, element);
+  }
 });

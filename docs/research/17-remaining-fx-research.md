@@ -113,6 +113,8 @@ the client's ring (`slider_ep_back`), and `ELEMENT_HUD_ART` brings the gauge's o
 (`sprite_ep_hit_spread`). The disc colours, the drawn glyphs and the white value bar stay the fallback / the
 PRTS-faithful part for a clone or a machine without the extraction.
 
+**Done 2026-12-15:** 反推 `battlecommon.8942c7.ab` 的 `ep_slider` 预制体修正了 HUD：客户端 `_text` 为空、没有倒计时数字；官方元素仪表是圆形径向表盘，`textures.js`/`units.js` 已改为官方五色、`ep_back`/`sprite_ep_color`/`sprite_ep_icon`/`slider_ep_fill` 径向弧帧和 `hit`/`break_spread`/`break_hint` overlay，旧横向白条移除。各元素爆条新增专属程序化视觉（`fx/kinds.js` `burst:true`，`fx/simfx.js` 按元素绘制；颜色采用官方色板 burn 0xff4901 / neural 0x00ffd8 / erosion 0x3da1ff / apoptosis·necrosis 0x9c8fb0）；`vfx/wiring.js` 在非侵蚀元素播放官方 `_hit` prefab 后返回 false 以叠加程序化爆条，侵蚀仍由官方 `common_waterElementExplosion` 替代。
+
 ## 4. Shader names in the partial extraction
 
 The `--fx-keys` extraction of this build left several non-default material shader names `null`. The cause was not the
