@@ -9,16 +9,16 @@
 > 功能细节与每次改动的来龙去脉见 [`docs/MATCHMAKING.md`](MATCHMAKING.md)（§1–§50）。
 > 按问题查文档见 [`docs/QUERY-INDEX.md`](QUERY-INDEX.md)。
 
-## 0. 当前状态（2026-12-09）
+## 0. 当前状态（2026-12-15）
 
 | 项 | 值 |
 |---|---|
-| HEAD | 以 store 的 `git log -1` 为准（本页随文档重构一起更新；工作树应干净） |
+| HEAD | 部署提交 `47d0cfd2f`（文档随其后；以 store 的 `git log -1` 为准；工作树应干净） |
 | 版本 | `0.4.0`（`package.json` / README 徽章 / `APP_VERSION` 一致；`test/docs/docs-facts.test.js` 把关） |
-| 生产 | build **`74fdeb7f40c6`**（2026-12-15 00:09 重启，`c002fa45e`；`/healthz` == 磁盘 `computeBuildTag()`） |
-| 中继 / GitHub / Gitee | 中继与 GitHub `master` 同源；Gitee 是 code-only 快照 |
+| 生产 | build **`79b54fd15c1d`**（2026-12-15 21:10 重启，`47d0cfd2f`；`/healthz` == 磁盘 `computeBuildTag()`） |
+| 中继 / GitHub / Gitee | 中继与 GitHub `master` 同源（本次发布 `47d0cfd2f` 及后续文档提交）；Gitee 是 code-only 快照 |
 | 测试 | `npm test` 全量绿（数量见输出，不写死）；`npm run test:fast` ≤2 分钟；`npm run test:browser:smoke` 无需素材常开；CI 会跑**完整** golden |
-| 本轮主题 | 3D 战场官方化：官方 `StandardRealtimeShadow` 场景 shader + opaque albedo v6、官方箱子/源石地块特效、深海 `water2` 池（去掉 `DynamicWaterTile` 辅助网格与程序化水面覆盖）；act3 规程 dev 预览（自动加载 V3_1_1 stages / 原生 region） |
+| 本轮主题 | 3D 高台官方化（`trap_1106_achplat` 射击台模型与 0.465 高度 + 平板兜底）、规程场景反射 env 补齐（30 个 act3 子包 `env.png`，修复场景发暗/过艳）、爆条细节补全（官方圆形径向元素表盘 + 官方色板/图标/overlay，各元素专属程序化爆条） |
 | 交接 | 待办与延后项见 [`HANDOFF-2026-11-19.md`](archive/HANDOFF-2026-11-19.md)（§0、§7.6）；部署日志见 [`DEPLOYS.md`](DEPLOYS.md) |
 
 > §1–§3 是项目长期结构；当前线上版本只看本表，历史部署细节在 [`DEPLOYS.md`](DEPLOYS.md)。
@@ -55,13 +55,16 @@
 - 推送：`node tools/push-gitee.mjs`（stage → github → gitee 快照），没有“镜像回第二棵树”这一步。
 - 本地备份目录（如 `D:\DOTK\_backup-*`）放在仓库外，不进 git。
 
-## 3. 当前状态（2026-12-05 · 规程 V3_1_1 修复上线后实测）
+## 3. 当前状态（2026-12-15 · 3D 高台/场景颜色/爆条细节上线后实测）
 
 > **2026-12-09 部署说明**：`ec4ec4e18..d8dbfd93b` 的全部运行时改动已随 build **`5c709cc5325f`** 上线（含 TD-1/4/5/9、TD-6 前三批、元素爆发音效、加载慢修复）。下表 12-07 / 12-08 各行标「**未部署**」的**已完成项**因此均已上线；标「暂停 / 剩余」的仍是未做的工作，不是未部署。随后恢复的官方化尾巴（TD-2 批次，见下表对应行）**尚未部署**。
+> **2026-12-15 部署说明**：`6583a7607..47d0cfd2f` 的「高台官方化（`trap_1106_achplat`）」「act3 场景反射 env 修复（`env.png`，manifest 6021）」「爆条细节补全（官方圆形元素表盘 + 各元素专属爆条）」已随 build **`79b54fd15c1d`** 上线（重启；pid 654782 → 667851）；下方 12-07 / 12-08 行及历史文档中的「未部署」字样保留为当时记录。
 
 | 项 | 值 |
 |---|---|
-| 2026-12-15 爆条细节补全（**未部署**） | 反推客户端 `arts/ui/[uc]battlecommon.ab` 的 `char_ep_slider`/`enemy_ep_slider`：官方元素表盘是 54/51 px 圆形径向仪表、`_text` 为空、没有倒计时数字；`textures.js` 按官方 `_elementDatas` 五色/图标/`slider_ep_fill` Radial360 弧帧重画 60 px 表盘（`HUD_DISC=60/64`），`units.js` `_updateElementBar` 由横向白条改为圆形径向环（普通白环、爆发冷却元素色回满环、官方 `hit`/`break_spread`/`break_hint` overlay），敌人小号无图标且用暗色敌方色板；`fx/kinds.js`/`simfx.js` 新增各元素专属程序化爆条（burn/neural/apoptosis/necrosis/erosion，官方色 0xff4901/0x00ffd8/0x9c8fb0/0x3da1ff），`vfx/wiring.js` 非侵蚀在官方 `_hit` prefab 之上叠加、侵蚀保留官方 `common_waterElementExplosion`。同步更新测试与 `PLAYING`/research 16/17。另：act3 场景反射 env 修复 `0ec3e5d10` 也待上线。 |
+| 2026-12-15 高台官方化（**已部署**，build `79b54fd15c1d`，重启） | `6583a7607`：反推客户端 `trap_1106_achplat` 射击台模型（460 顶点、1.05 格、顶高 0.465）并用官方材质渲染到活动 `platform` 设备，替代旧平铺银色板；`buildBoard` 新增 `platformModel` 开关，缺素材时保留平板兜底；`TILE_H.platform` 0.26→0.465，`DEVICE_BOX.platform.height` 与 `deviceSpec` 按模型 bounds 适配站位/UI。m03 预览四座官方深灰四格钢板金边高台与官方截图一致。详见 `docs/3D-MAP-OFFICIALIZATION.md` §13；`test/render/board3d-platform.test.js`。 |
+| 2026-12-15 规程场景反射 env 补全（**已部署**，build `79b54fd15c1d`，重启） | `0ec3e5d10`：反推 30 个 act3 子包默认反射 Cubemap（DXT5 128px、8 mips、强度 0.79），`tools/local-extract/act3_env.py` 导出 `env.png`、写入 `scene.json` 的 `env` 并重生成 committed manifest（6021 文件）；`sceneMaterial` 自动启用官方 PBS/反射/法线/高光，修复 act3 颜色过暗、过艳（原缺失 env 退化到 plain 分支）。m03 预览饱和度 .335→.282，接近官方截图。详见 `docs/3D-MAP-OFFICIALIZATION.md` §13.1；`test/render/board3d-scene.test.js`。 |
+| 2026-12-15 爆条细节补全（**已部署**，build `79b54fd15c1d`，重启） | 反推客户端 `arts/ui/[uc]battlecommon.ab` 的 `char_ep_slider`/`enemy_ep_slider`：官方元素表盘是 54/51 px 圆形径向仪表、`_text` 为空、没有倒计时数字；`textures.js` 按官方 `_elementDatas` 五色/图标/`slider_ep_fill` Radial360 弧帧重画 60 px 表盘（`HUD_DISC=60/64`），`units.js` `_updateElementBar` 由横向白条改为圆形径向环（普通白环、爆发冷却元素色回满环、官方 `hit`/`break_spread`/`break_hint` overlay），敌人小号无图标且用暗色敌方色板；`fx/kinds.js`/`simfx.js` 新增各元素专属程序化爆条（burn/neural/apoptosis/necrosis/erosion，官方色 0xff4901/0x00ffd8/0x9c8fb0/0x3da1ff），`vfx/wiring.js` 非侵蚀在官方 `_hit` prefab 之上叠加、侵蚀保留官方 `common_waterElementExplosion`。同步更新测试与 `PLAYING`/research 16/17。本次随 `79b54fd15c1d` 上线（重启；pid 667851）。 |
 | 2026-12-15 3D 地图官方化 + 深水池修正（**已部署**，build `74fdeb7f40c6`，重启） | 官方场景 shader 切到客户端 `StandardRealtimeShadow`（`_EMISSION`、RGBM lightmap、gloss/env、opaque albedo v6，新增 `TX_icewild_A_opaque_rgb.png/.webp` 并重导 m09/m11 场景）；官方箱子 `trap_1105_accrate`、源石地块 `map_promote_01`、`trap_110` 素材入库。深海池不再绘制运行时辅助网格 `DynamicWaterTile`（`MT_Dosshore_UI`/`fangkuai_06`），官方场景有 `water2` 水面时不再叠程序化 `T.water`；`_HG_VERTEX_COLOR_BLEND_ON` 试过后回退（会把整场花纹砖盖成黄沙）。dev 预览页自动加载 `act3autochess-v3_1_1` stages 并按原生 region 取景，新增 dev-only `/dev/version-data/<slug>/{stages,chess}.json` 路由。m05 旧平台 `trap_040_canoe` 不在当前客户端，保留通用 `waterPlatform` 兜底。详见 `docs/3D-MAP-OFFICIALIZATION.md`。 |
 | 2026-12-11 备战→战斗视图接管（**已部署**，静态热更，build 不变 `d5981527c21a`） | 开战不再 `clearViews()` + 逐个重建：`takeOverPrepViews`（`render/app/info.js`）只接管**真实战斗**中自己棋盘上 uid / 身体 / 星级 / 时装都匹配的棋子，`UnitView.adoptBattle` 把同一个视图（连同 SpineActor）改挂到战斗 id，补齐 HP / 朝向 / 技能槽 / 攻速并保持 `fadeIn = 1`；其余视图照旧重建。侦察板、队友（uid 会重复）、飞行 / 形态单位不接管。消除开战一帧内构造十几个 SpineActor 的卡顿；慢客户端“干员消失”的补齐重建路径保留。`test/render/prep-adopt.test.js`。 |
 | 2026-12-11 部分设备开战干员消失（**已部署**，静态热更） | 慢网络下先收到 units 为空的战斗 meta（清掉备战视图），带单位的 meta 被同场次跳过分支只 addInfo；若快照已消费则干员无视图。现在空 meta 仍跳过，带单位的 meta 仅在视图缺失/unknown 时完整重建。 |
