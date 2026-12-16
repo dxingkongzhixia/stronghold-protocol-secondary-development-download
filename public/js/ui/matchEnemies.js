@@ -6,6 +6,7 @@ import { Img, RichText } from './gameComponents.js';
 import { factionTypes } from './gameLogic.js';
 import { enemyIconUrl, factionIconUrl } from './assetUrls.js';
 import { StageMapPreview } from './stageMap.js';
+import { stageLabel } from '../screens/lobbyData.js';
 import { localAsset } from '../data.js';
 import { t, tParts } from '../../../shared/i18n.js';
 
@@ -36,13 +37,16 @@ export function MatchEnemies({ pub, gd }) {
   const boss = pub.bossId ? gd.boss(pub.bossId) : null;
   const bossEnemy = boss ? gd.enemy(boss.enemyKey) : null;
   const stage = pub.stageId ? gd.stage(pub.stageId) : null;
+  const rawStage = typeof stage?.name === 'string' ? stage.name : '';
+  const stageName = (rawStage && rawStage !== pub.stageId && !/^act\d+autochess_/.test(rawStage) ? rawStage : '')
+    || stageLabel(pub.stageId) || rawStage || pub.stageId || '';
   const poolN = Array.isArray(mode?.stages) ? mode.stages.length : 0;
   const pool = poolN > 1 ? t('战场随机（共{poolN}张）', { poolN }) : poolN === 1 ? t('战场固定') : '';
   const types = factionTypes(pub.factions);
   const factions = gd.factions?.types || {};
   const m = gd.m;
 
-  return html`<${StageMapPreview} stageId=${pub.stageId} stageName=${stage?.name || pub.stageId || ''} />
+  return html`<${StageMapPreview} stageId=${pub.stageId} stageName=${stageName} />
     <div class="brief-boss brackets">
       <div class="brief-boss__art">
         <div class="brief-boss__ring" aria-hidden="true"></div>
@@ -60,7 +64,7 @@ export function MatchEnemies({ pub, gd }) {
     </div>
     <div class="brief-stage">
       <span class="brief-stage__k"><${MicroLabel}>BATTLEFIELD</${MicroLabel}>${pool ? html`<span class="brief-stage__pool">${pool}</span>` : null}</span>
-      <span class="brief-stage__name"><${Icon} name="rook" />${stage?.name || pub.stageId || '—'}</span>
+      <span class="brief-stage__name"><${Icon} name="rook" />${stageName || '—'}</span>
     </div>
     <div class="brief-factions">
       <h3 class="brief-h"><span>${t('特训敌人')}</span><${MicroLabel}>SPECIAL ENEMIES</${MicroLabel}></h3>

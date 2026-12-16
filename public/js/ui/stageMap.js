@@ -6,6 +6,7 @@
 import { useState } from '../../vendor/hooks.module.js';
 import { html, Button, Icon, Modal } from './components.js';
 import { localAsset, useData } from '../data.js';
+import { stageLabel } from '../screens/lobbyData.js';
 import { t } from '../../../shared/i18n.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
@@ -43,9 +44,20 @@ export function StageMapPreview({ stageId = null, stageName = null }) {
   const idx = Math.min(pick, images.length - 1);
   const img = images[idx];
   const title = t('查看战场地图');
-  const name = stageName || stageId || '';
+  const derived = stageLabel(stageId);
+  const given = stageName && stageName !== stageId && stageName !== '—' && !/^act\d+autochess_/.test(stageName) ? stageName : '';
+  const name = given || derived || stageId || '';
   const frame = localAsset('ui/outer', 'bg_map');
   const zoom = localAsset('ui/outer', 'img_check');
+  const onTabKey = (e) => {
+    if (images.length < 2) return;
+    const next = e.key === 'ArrowRight' ? (idx + 1) % images.length : e.key === 'ArrowLeft' ? (idx - 1 + images.length) % images.length : null;
+    if (next == null) return;
+    e.preventDefault();
+    setPick(next);
+    const tabs = e.currentTarget.querySelectorAll('[role="tab"]');
+    tabs?.[next]?.focus();
+  };
   return html`<div class="brief-mapwrap">
     <button type="button" class="brief-map tapx" aria-label=${title} title=${title} onClick=${() => { setPick(0); setOpen(true); }}>
       ${frame ? html`<span class="brief-map__frame" style=${`--map-frame:url("${frame}")`} aria-hidden="true"></span>` : null}
@@ -56,13 +68,16 @@ export function StageMapPreview({ stageId = null, stageName = null }) {
     </button>
     <${Modal} open=${open} onClose=${() => setOpen(false)} title=${name || t('战场')} micro="BATTLEFIELD MAP" class="stage-mapmodal"
       actions=${html`<${Button} variant="secondary" icon="close" data-autofocus data-testid="stage-map-close" onClick=${() => setOpen(false)}>${t('关闭')}<//>`}>
-      ${images.length > 1 ? html`<div class="stage-mapmodal__tabs" role="tablist" aria-label=${t('战场地图')}>
+      ${images.length > 1 ? html`<div class="stage-mapmodal__tabs" role="tablist" aria-label=${t('战场地图')} onKeyDown=${onTabKey}>
         ${images.map((im, i) => html`<button key=${im.key} type="button" role="tab" aria-selected=${String(i === idx)}
+          tabindex=${i === idx ? '0' : '-1'}
           class=${cx('stage-mapmodal__tab', i === idx && 'is-active')} onClick=${() => setPick(i)}>${im.label}</button>`)}
       </div>` : null}
       <div class="stage-mapmodal__view">
+        ${frame ? html`<span class="stage-mapmodal__frame" style=${`--map-frame:url("${frame}")`} aria-hidden="true"></span>` : null}
         <img src=${img.url} alt=${`${name} · ${img.label}`} draggable="false" />
       </div>
+      <div class="stage-mapmodal__caption">${img.label}</div>
     </${Modal}>
   </div>`;
 }

@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stageMapImages } from '../../public/js/ui/stageMap.js';
+import { stageLabel } from '../../public/js/screens/lobbyData.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
@@ -35,20 +36,33 @@ test('the committed manifest ships 30 act3 map previews and the files exist', ()
   assert.equal(names.filter((n) => n.endsWith('_sub_01')).length, 10);
 });
 
+test('stageLabel: act3 raw scene ids still display as 战场#NN', () => {
+  assert.equal(stageLabel('act3autochess_m05'), '战场#05');
+  assert.equal(stageLabel('act3autochess_m12'), '战场#12');
+  assert.equal(stageLabel('act2autochess_m02'), '战场#06');
+  assert.equal(stageLabel('nope'), '');
+});
+
 test('MatchEnemies mounts the map card under the battlefield row; the dialog uses the bg_map/img_check sprites', () => {
   const enemies = read('public/js/ui/matchEnemies.js');
   assert.match(enemies, /import \{ StageMapPreview \} from '\.\/stageMap\.js';/);
-  assert.match(enemies, /<\\?\$\{StageMapPreview\} stageId=\$\{pub\.stageId\} stageName=\$\{stage\?\.name \|\| pub\.stageId \|\| ''\} \/>/);
+  assert.match(enemies, /import \{ stageLabel \} from '\.\.\/screens\/lobbyData\.js';/);
+  assert.match(enemies, /<\\?\$\{StageMapPreview\} stageId=\$\{pub\.stageId\} stageName=\$\{stageName\} \/>/);
+  assert.match(enemies, /const stageName = \(rawStage && rawStage !== pub\.stageId && !\/\^act\\d\+autochess_\/\.test\(rawStage\) \? rawStage : ''\)/);
   const src = read('public/js/ui/stageMap.js');
+  assert.match(src, /import \{ stageLabel \} from '\.\.\/screens\/lobbyData\.js';/);
+  assert.match(src, /const name = given \|\| derived \|\| stageId \|\| '';/);
+  assert.match(src, /stage-mapmodal__frame/);
   assert.match(src, /localAsset\('ui\/outer', 'bg_map'\)/);
   assert.match(src, /localAsset\('ui\/outer', 'img_check'\)/);
   assert.match(src, /role="tablist"/);
   assert.match(src, /aria-label=\$\{title\} title=\$\{title\}/);
   const css = read('public/css/screens/briefing.css');
-  for (const sel of ['.brief-map {', '.brief-map__frame {', '.brief-map__zoom {', '.stage-mapmodal__tabs {', '.stage-mapmodal__view img {']) {
+  for (const sel of ['.brief-map {', '.brief-map__frame {', '.brief-map__zoom {', '.stage-mapmodal__tabs {', '.stage-mapmodal__frame {', '.stage-mapmodal__view img {']) {
     assert.ok(css.includes(sel), `briefing.css has ${sel}`);
   }
   assert.match(css, /aspect-ratio: 329\.94 \/ 187\.13/, 'the client prefab\'s map image box');
+  assert.match(css, /\.stage-mapmodal\.brackets::after \{ display: none; \}/, 'official dialog drops the generic white corner brackets');
 });
 
 test('map preview i18n keys exist in all four language packs', () => {

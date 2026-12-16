@@ -32,9 +32,12 @@ export const STAGE_POOL = { FUNNY: ['act1autochess_m01'], NORMAL: 8, HARD: 7, AB
  */
 export function stageLabel(id) {
   const rec = getStage(id);
-  if (rec && typeof rec.name === 'string' && rec.name) {
-    const m = rec.name.match(/^(.*?#\d+(?:\s*[(（][^)）]*[)）])?)/);
-    return m ? m[1] : rec.name.split(/\s+/)[0];
+  // A stage record whose name is still its raw scene id (the act3 version data has no display names yet) is
+  // treated like a missing record so the derived 战场#NN label wins instead of showing act3autochess_m05.
+  const shown = rec && typeof rec.name === 'string' && rec.name && rec.name !== id && !/^act\d+autochess_/.test(rec.name) ? rec.name : '';
+  if (shown) {
+    const m = shown.match(/^(.*?#\d+(?:\s*[(（][^)）]*[)）])?)/);
+    return m ? m[1] : shown.split(/\s+/)[0];
   }
   const m = String(id || '').match(/^act(\d)autochess_m(\d+)$/);
   return m ? t('战场#{no}', { no: String(Number(m[2]) + (m[1] === '2' ? 4 : 0)).padStart(2, '0') }) : '';
