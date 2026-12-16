@@ -79,7 +79,9 @@ export function BriefingScreen() {
   return html`<div class="screen brief brief--official">
     <div class="brief__bg" aria-hidden="true"></div>
     <${StepHeader} step=${1} of=${preGameSteps(gd.config)} title=${t('确认本局信息')} micro="BRIEFING // INFO CHECK" pub=${pub}
-      total=${phaseTotalSeconds(pub, gd.config)} onExit=${() => setExit(true)} />
+      total=${phaseTotalSeconds(pub, gd.config)} onExit=${() => setExit(true)} showGuide=${false}
+      lead=${html`<img class="stephead__mascot" src="/assets/local/themes/ac_n_initial/sprites/img_char_spine_outer.webp" alt="" draggable="false" />`}
+      right=${html`<${LoadoutButton} from="briefing" size="sm" class="brief__headloadout" />`} />
     <${UnofficialMark} room=${room} class="brief__modmark" />
     <main class="brief__main">
       <section class="brief__left">
@@ -95,7 +97,6 @@ export function BriefingScreen() {
             <span class="brief-ready__txt">${t('已就绪')} <b class="num">${readyN}</b><span class="num">/${players.length}</span></span>
           </div>
           <div class="brief__sideacts">
-            <${LoadoutButton} from="briefing" size="md" class="brief-loadout" />
             <${Button} variant="primary" size="xl" icon=${me?.ready ? 'check' : me ? 'play' : 'eye'} active=${!!me?.ready} loading=${busy}
               disabled=${!!me?.ready || !me || !!pub.rerollVote} onClick=${ready}>${me?.ready ? t('已就绪') : me ? t('准备就绪') : t('观战中')}<//>
           </div>

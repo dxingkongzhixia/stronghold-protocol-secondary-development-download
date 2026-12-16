@@ -147,24 +147,24 @@ export function AwayOverlay({ onBack = () => {} }) {
  * Pre-game step header.
  * @param {{ step: number, of: number, title: string, micro: string, pub: any, total?: number|null, onExit: Function }} props
  */
-export function StepHeader({ step, of, title, micro, pub, total, onExit, extra = null, status = null }) {
+export function StepHeader({ step, of, title, micro, pub, total, onExit, extra = null, status = null, showGuide = true, right = null, lead = null }) {
   const conn = useStore((s) => s.connection, shallowEqual);
   return html`<header class="stephead">
     <div class="stephead__left">
       <${Button} variant="danger" size="lg" square=${true} icon="exit" onClick=${onExit} aria-label=${t('离开')} title=${t('离开')} />
-      <div class=${`stephead__meta${extra ? ' has-extra' : ''}`}>
+      <div class=${`stephead__meta${extra ? ' has-extra' : ''}`} data-difficulty=${pub?.difficulty || ''}>
         ${pub?.difficulty ? html`<${DifficultyTag} difficulty=${pub.difficulty} />` : null}
         ${extra}
       </div>
       <${PingPill} ms=${conn.ping} online=${conn.status === 'online'} />
     </div>
     <div class="stephead__center">
-      <${MicroLabel} tone="mint">${micro}</${MicroLabel}>
-      <h1 class="stephead__title"><b class="num">${step}</b><span class="num stephead__of">/${of}</span>${title}</h1>
+      ${lead ? html`<span class="stephead__lead">${lead}</span><div class="stephead__phase"><${MicroLabel} tone="mint">${micro}</${MicroLabel}><h1 class="stephead__title"><b class="num">${step}</b><span class="num stephead__of">/${of}</span>${title}</h1></div>` : html`<${MicroLabel} tone="mint">${micro}</${MicroLabel}><h1 class="stephead__title"><b class="num">${step}</b><span class="num stephead__of">/${of}</span>${title}</h1>`}
     </div>
     <div class="stephead__right">
       ${status ? html`<div class="stephead__status">${status}</div><i class="stephead__sep" aria-hidden="true"></i>` : null}
-      <${GuideButton} class="stephead__guide" variant="secondary" />
+      ${showGuide ? html`<${GuideButton} class="stephead__guide" variant="secondary" />` : null}
+      ${right}
       <${Countdown} deadline=${pub?.deadline} total=${total ?? undefined} size="md" />
     </div>
   </header>`;
