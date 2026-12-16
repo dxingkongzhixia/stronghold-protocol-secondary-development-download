@@ -263,21 +263,19 @@
    wide left column = 核心盟约 / 附加盟约 / 本局禁用干员, narrow right column = battlefield map preview, enemy leader,
    special enemy rows, and the ready controls at its foot. Client sprites are served from public/assets/local/ui/outer. ---- */
 .brief--official { background: #0e0e0f; }
-/* official prepare-page backdrop: the theme background (ac_n_initial/background.webp, the darkened terrain/vehicle
-   illustration) under the client prefab `prefab_auto_chess_prepare_page_bkg` / texture `bkg` (1560x960: striped grid,
-   cross marks, RHODES ISLAND stencil, row silhouettes) screen-blended over it, scaled to cover the viewport. */
-.brief--official .brief__bg { background: #070909; }
+/* official prepare-page backdrop (prefab_auto_chess_prepare_page_bkg): dark stencil/grid base bkg.png plus the
+   two rock silhouettes img_bkg_dec_left_upper / img_bkg_dec_right_lower at the prefab's 1280x720 positions. */
+.brief--official .brief__bg { background: #070708 url('/assets/local/ui/outer/bkg.png') center / cover no-repeat; }
 .brief--official .brief__bg::before {
-  content: ''; position: absolute; inset: -.16rem; pointer-events: none;
+  content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(5, 7, 7, .16), rgba(5, 7, 7, .38)),
-    url('/assets/local/themes/ac_n_initial/background.webp') center / cover no-repeat;
-  filter: brightness(1.28) saturate(1.08);
+    url('/assets/local/ui/outer/img_bkg_dec_left_upper.png') calc(50% - 31.33vw) calc(50% - 33.19vh) / 58.36vw auto no-repeat,
+    url('/assets/local/ui/outer/img_bkg_dec_right_lower.png') calc(50% + 31.41vw) calc(50% + 32.64vh) / 57.73vw auto no-repeat;
+  opacity: .92;
 }
 .brief--official .brief__bg::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: url('/assets/local/ui/outer/bkg.png') center / cover no-repeat;
-  opacity: .34;
+  background: linear-gradient(180deg, rgba(5, 6, 6, .08), rgba(5, 6, 6, .26));
 }
 .brief--official .stephead {
   height: 1.56rem; padding: 0 .36rem; grid-template-columns: auto auto minmax(0, 1fr); column-gap: 0;
@@ -340,17 +338,17 @@
   width: min(82vw, 18rem); max-width: 18rem; margin: 0 auto;
   grid-template-columns: minmax(0, 1fr) minmax(4.25rem, 27%); gap: .46rem; padding: .1rem .04rem 0; overflow: visible;
 }
-.brief--official .brief__left { gap: .18rem; padding-right: 0; padding-bottom: .2rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5c6260 rgba(255, 255, 255, .04); }
+.brief--official .brief__left { gap: .12rem; padding-right: 0; padding-bottom: .2rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5c6260 rgba(255, 255, 255, .04); }
 .brief--official .brief__left::-webkit-scrollbar { width: .06rem; }
 .brief--official .brief__left::-webkit-scrollbar-track { background: rgba(255, 255, 255, .04); }
 .brief--official .brief__left::-webkit-scrollbar-thumb { background: #5c6260; }
 .brief--official .brief__right {
   position: relative; gap: .05rem; padding: 0; overflow: visible;
-  background: linear-gradient(rgba(8, 9, 9, .34), rgba(8, 9, 9, .34)), url('/assets/local/ui/outer/img_right_bg.png') center / 100% 100% no-repeat, #202121;
+  background: linear-gradient(rgba(11, 12, 12, .64), rgba(11, 12, 12, .64)), url('/assets/local/ui/outer/img_right_bg.png') center / 100% 100% no-repeat;
 }
 .brief--official .brief__right::after {
   content: ''; position: absolute; z-index: 0; left: 50%; bottom: 1.34rem; width: 2.84rem; height: .35rem;
-  transform: translateX(-50%); pointer-events: none; opacity: .55;
+  transform: translateX(-50%); pointer-events: none; opacity: .7;
   background: url('/assets/local/ui/outer/img_stage_info_right_ecoration.png') center / 100% 100% no-repeat;
 }
 .brief--official .brief__right > * { position: relative; z-index: 1; }
@@ -359,7 +357,7 @@
 /* section panels + official dark tiled title strips */
 .brief--official .brief-bonds {
   padding: 0; border: 0; border-radius: 0; overflow: hidden;
-  background-color: rgba(8, 10, 9, .74); background-image: url('/assets/local/ui/outer/img_content_bkg.png'); background-repeat: repeat; background-size: .32rem .32rem;
+  background-color: rgba(13, 13, 14, .94); background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .028) 0, rgba(255, 255, 255, .028) 1px, transparent 1px, transparent .12rem);
 }
 .brief--official .brief-sec__head {
   display: flex; align-items: center; gap: .1rem; height: .58rem; padding: 0 .2rem 0 .08rem;
@@ -376,13 +374,13 @@
 }
 .brief--official .brief-sec__sub .icon { display: none; }
 .brief--official .brief-bonds__row {
-  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-items: start; gap: .24rem 0;
-  padding: .26rem .08rem .32rem; background: none;
+  display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-items: start; gap: .1rem 0;
+  padding: .12rem .08rem .16rem; background: none;
 }
 .brief--official .brief-bond { position: relative; min-width: 0; width: 100%; display: flex; justify-content: center; overflow: visible; }
 /* client bond item: 131×130 img_bond_bkg / img_bond_banned_bkg with a 60×60 glyph centred inside;
-   at a 1920 viewport the official disc is ~100px, i.e. ~1.2rem at the 10.8/19.2 rem scale */
-.brief--official .brief-bond .bond { --disc: 1.2rem; width: 100%; max-width: none; align-items: center; gap: 0; }
+   the sprite carries its glow in transparent padding, so the visible ~100px disc needs a 1.68rem box */
+.brief--official .brief-bond .bond { --disc: 1.68rem; width: 100%; max-width: none; align-items: center; gap: 0; }
 .brief--official .brief-bond .bond__disc { width: var(--disc); height: var(--disc); display: grid; place-items: center; flex: none; overflow: visible; }
 .brief--official .brief-bond .bond__ring, .brief--official .brief-bond .bond__ban { display: none; }
 .brief--official .brief-bond .bond__core {
@@ -392,18 +390,18 @@
 .brief--official .brief-bond .bond.is-active .bond__core {
   background: url('/assets/local/ui/outer/img_bond_bkg.png') center / 100% 100% no-repeat; box-shadow: none;
 }
-.brief--official .brief-bond .bond__icon { width: 34%; height: 34%; object-fit: contain; filter: brightness(0) invert(.79); }
+.brief--official .brief-bond .bond__icon { width: 37%; height: 37%; object-fit: contain; filter: brightness(0) invert(.79); }
 .brief--official .brief-bond .bond.is-active .bond__icon { filter: brightness(0) saturate(100%) invert(6%) sepia(24%) saturate(1029%) hue-rotate(118deg) brightness(95%) contrast(104%); opacity: .95; }
-.brief--official .brief-bond .bond__glyph { font-size: calc(var(--disc) * .14); color: #c9c9c9; }
+.brief--official .brief-bond .bond__glyph { font-size: calc(var(--disc) * .145); color: #c9c9c9; }
 .brief--official .brief-bond .bond.is-active .bond__glyph { color: #031712; }
 .brief--official .brief-bond .bond__name {
-  margin-top: .01rem; max-width: 100%; color: #d2d2d2; font-size: calc(.21 * var(--t)); line-height: 1.25;
+  margin-top: -.06rem; max-width: 100%; color: #d2d2d2; font-size: calc(.21 * var(--t)); line-height: 1.25;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
 }
 .brief--official .brief-bond.is-off .bond__name { color: #868686; }
 .brief--official .brief-bond__ban { display: none; }
 .brief--official .brief-bond__lack {
-  position: absolute; top: .16rem; left: calc(50% + .15rem); width: .34rem; height: .34rem; pointer-events: none;
+  position: absolute; top: .17rem; left: calc(50% + .12rem); width: .42rem; height: .42rem; pointer-events: none;
   background: var(--lack, none) center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7));
 }
 .brief--official .brief-legend { display: none; }
@@ -411,7 +409,7 @@
 /* 本局禁用干员 panel (prefab stages of prefab_auto_chess_stage_info_chess_banned_*) */
 .brief--official .reg-ban {
   padding: 0; border: 0; border-radius: 0; overflow: hidden;
-  background-color: rgba(8, 10, 9, .78); background-image: url('/assets/local/ui/outer/img_content_bkg.png'); background-repeat: repeat; background-size: .32rem .32rem;
+  background-color: rgba(13, 13, 14, .94); background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .028) 0, rgba(255, 255, 255, .028) 1px, transparent 1px, transparent .12rem);
 }
 .brief--official .reg-ban__head {
   height: .58rem; padding: 0 .2rem 0 .14rem; border: 0;
@@ -423,7 +421,7 @@
 .brief--official .reg-ban__groups { margin-top: 0; gap: 0; }
 .brief--official .reg-ban__group {
   min-height: 1.7rem; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .07);
-  background: #090a0a url('/assets/local/ui/outer/img_content_bkg.png') repeat; background-size: .32rem .32rem;
+  background: rgba(19, 19, 20, .55);
 }
 .brief--official .reg-ban__bond {
   width: 1.74rem; justify-content: flex-start; padding: .08rem .02rem .06rem;
@@ -440,7 +438,10 @@
 .brief--official .reg-ban__ops--rest { padding-left: 1.74rem; }
 .brief--official .reg-ban__thumb { width: 1.27rem; }
 .brief--official .reg-ban__ops .uthumb { --ut: 1.22rem; }
-.brief--official .reg-ban__ops .uthumb--banned .uthumb__art { border-color: rgba(210, 216, 214, .38); box-shadow: 0 .02rem .06rem rgba(0, 0, 0, .5); }
+.brief--official .reg-ban__ops .uthumb--banned .uthumb__art { border: .022rem solid #d9dedd; background: #cfd3d2; box-shadow: 0 .015rem .05rem rgba(0, 0, 0, .65); }
+.brief--official .uthumb--banned::before { display: none; }
+.brief--official .reg-ban__ops .uthumb--banned .uthumb__art img { background: #cfd3d2; }
+.brief--official .uthumb--banned .uthumb__ban { top: calc(var(--ut) * -.2); right: calc(var(--ut) * -.1); width: calc(var(--ut) * .76); height: calc(var(--ut) * .76); clip-path: inset(24% 10% 0 0); }
 .brief--official .reg-ban__ops .uthumb.uthumb--banned .uthumb__tier { top: auto; bottom: calc(var(--ut) * -.02); left: calc(var(--ut) * -.02); transform: scale(.8); transform-origin: bottom left; }
 
 /* right column: battlefield map preview */
@@ -555,6 +556,19 @@
 }
 .brief--official .brief__sideacts .btn:not(.lo-entry):disabled { opacity: 1; filter: brightness(.86); }
 .brief--official .brief-reroll { margin: .02rem 0 0; }
+/* 重刷本局 moves from the left column foot into the header slot beside 干员调配 */
+.brief--official .stephead__right .brief-reroll { margin: 0; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 0; }
+.brief--official .stephead__right .brief-reroll__text { display: none; }
+.brief--official .stephead__right .brief-reroll__actions { display: flex; align-items: center; gap: .08rem; margin: 0; }
+.brief--official .stephead__right .brief-reroll__actions .btn {
+  height: .46rem; min-height: 0; padding: 0 .15rem; gap: .06rem; border: 1px solid rgba(255, 255, 255, .16); border-radius: .04rem;
+  background: linear-gradient(180deg, rgba(42, 46, 45, .9), rgba(22, 25, 24, .9));
+  color: #e6e6e6; font-size: calc(.19 * var(--t)); font-weight: 500; letter-spacing: .02em; box-shadow: none; transform: none;
+}
+.brief--official .stephead__right .brief-reroll__actions .btn::after { display: none; }
+.brief--official .stephead__right .brief-reroll__actions .btn:hover, .brief--official .stephead__right .brief-reroll__actions .btn:focus-visible { border-color: rgba(23, 249, 183, .55); color: #fff; }
+.brief--official .stephead__right .brief-reroll__actions .btn .icon { width: .22rem; height: .22rem; }
+.brief--official .stephead__right .brief-reroll__actions .btn:disabled { opacity: .55; }
 
 /* compact / narrow screens: keep all 10 bond columns and the ready CTA inside the viewport */
 @media (max-width: 900px), (max-height: 500px) {
@@ -569,7 +583,7 @@
   .brief--official .reg-ban__head-icon { height: .28rem; }
   .brief--official .brief-sec__sub { height: .26rem; padding: 0 .06rem 0 .46rem; margin-left: .04rem; font-size: calc(.14 * var(--t)); }
   .brief--official .brief-bonds__row { padding: .02rem .03rem .1rem; gap: .02rem 0; }
-  .brief--official .brief-bond .bond { --disc: .86rem; }
+  .brief--official .brief-bond .bond { --disc: 1.06rem; }
   .brief--official .brief-bond .bond__name { margin-top: -.04rem; font-size: calc(.15 * var(--t)); }
   .brief--official .brief-bond__lack { top: .1rem; left: calc(50% + .06rem); width: .3rem; height: .3rem; }
   .brief--official .brief-map { margin-top: 0; }

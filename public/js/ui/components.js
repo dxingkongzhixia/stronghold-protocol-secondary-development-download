@@ -361,14 +361,18 @@ export function secondsLeft(deadline) {
  * Untimed (no `seconds` and no deadline — the server sends deadline 0 for every phase outside the battles of a solo
  * match, Match.soloUntimed): renders nothing at all. It used to draw a "--" placeholder with the COUNTDOWN label,
  * which reads as a timer (user playtest #4 item 3; css/screens/loadout.css keeps hiding the old placeholder).
- * @param {{ deadline?: number, seconds?: number, total?: number, warnAt?: number, label?: string,
+ * @param {{ deadline?: number, seconds?: number, total?: number, fallback?: number, warnAt?: number, label?: string,
  *   size?: 'sm'|'md'|'lg', gauge?: boolean, onExpire?: Function, class?: string }} props
- *   deadline: server epoch ms (live); seconds: static value (overrides deadline); total: seconds for the gauge.
+ *   deadline: server epoch ms (live); seconds: static value (overrides deadline); total: seconds for the gauge;
+ *   fallback: local countdown seconds for an untimed phase (shown only while no deadline/seconds is present).
  */
-export function Countdown({ deadline, seconds, total, warnAt = 10, label = 'COUNTDOWN', size = 'md', gauge = true, onExpire, class: cls }) {
+export function Countdown({ deadline, seconds, total, fallback = null, warnAt = 10, label = 'COUNTDOWN', size = 'md', gauge = true, onExpire, class: cls }) {
   const live = seconds == null && hasDeadline(deadline);
-  useTicker(live ? 200 : 0);
-  const remain = seconds != null && Number.isFinite(Number(seconds)) ? Math.max(0, Math.floor(Number(seconds))) : live ? secondsLeft(deadline) : null;
+  const local = !live && seconds == null && Number.isFinite(Number(fallback)) && Number(fallback) > 0;
+  useTicker(live ? 200 : local ? 1000 : 0);
+  const [localStart] = useState(() => Date.now());
+  const localRemain = local ? Math.max(0, Math.ceil(Number(fallback) - (Date.now() - localStart) / 1000)) : null;
+  const remain = seconds != null && Number.isFinite(Number(seconds)) ? Math.max(0, Math.floor(Number(seconds))) : live ? secondsLeft(deadline) : localRemain;
   const warn = remain != null && remain <= warnAt;
   const text = remain == null ? '--' : String(Math.min(999, remain)).padStart(2, '0');
   const bars = 5;

@@ -68,6 +68,7 @@ export function BriefingScreen() {
   const mode = gd.config?.modes?.[pub.modeId];
   // (+ the own 自选 pieces this match leaves out of the shop: m.private.diyBanned)
   const info = matchInfoModel(pub, { bonds: gd.list('bonds'), chess: gd.chess, mode, priv, diyData: { chess: data.get('chess'), backups: data.get('backups') } });
+  const infoTotal = phaseTotalSeconds(pub, gd.config) || 45;
 
   const ready = async () => {
     if (busy || me?.ready) return;
@@ -79,15 +80,14 @@ export function BriefingScreen() {
   return html`<div class="screen brief brief--official">
     <div class="brief__bg" aria-hidden="true"></div>
     <${StepHeader} step=${1} of=${preGameSteps(gd.config)} title=${t('确认本局信息')} micro="BRIEFING // INFO CHECK" pub=${pub}
-      total=${phaseTotalSeconds(pub, gd.config)} onExit=${() => setExit(true)} showGuide=${false}
+      total=${infoTotal} countdownFallback=${infoTotal} onExit=${() => setExit(true)} showGuide=${false}
       lead=${html`<img class="stephead__mascot" src="/assets/local/themes/ac_n_initial/sprites/img_char_spine_outer.webp" alt="" draggable="false" />`}
-      right=${html`<${LoadoutButton} from="briefing" size="sm" class="brief__headloadout" />`} />
+      right=${html`<${SetupReroll} pub=${pub} /><${LoadoutButton} from="briefing" size="sm" class="brief__headloadout" />`} />
     <${UnofficialMark} room=${room} class="brief__modmark" />
     <main class="brief__main">
       <section class="brief__left">
         <${CoreBondChoice} coreBond=${priv?.coreBond} gd=${gd} />
         <${MatchInfo} model=${info} banned="byBond" />
-        <${SetupReroll} pub=${pub} />
       </section>
       <aside class="brief__right">
         <${MatchEnemies} pub=${pub} gd=${gd} />
