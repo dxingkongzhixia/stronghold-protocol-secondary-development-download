@@ -24,7 +24,7 @@ globalThis.fetch = async (url) => {
   }
 };
 
-const { matchInfoModel, MatchBondRow, MatchLegend, BannedOperators, MatchInfo, MatchInfoDialog } = await import('../../public/js/ui/matchInfo.js');
+const { matchInfoModel, MatchBondRow, MatchLegend, BannedOperators, BannedByBond, BannedThumb, MatchInfo, MatchInfoDialog } = await import('../../public/js/ui/matchInfo.js');
 const { MatchEnemies } = await import('../../public/js/ui/matchEnemies.js');
 const { briefingBondTip } = await import('../../public/js/ui/gameLogic.js');
 const { BondDisc, Tooltip, Modal, Button } = await import('../../public/js/ui/components.js');
@@ -144,6 +144,48 @@ test('BannedOperators: the count and dimmed avatars in tier order; none ⇒ 本�
   assert.equal([...walk(none)].filter((v) => v.type === UnitThumb).length, 0);
 });
 
+test('BannedByBond: official grouped list — only greyed bonds with banned members, core first, unique title count', () => {
+  const m = model();
+  const block = BannedByBond({ model: m });
+  assert.match(textOf(block), /本局禁用干员4/, 'the title count is the unique banned total');
+  const groups = [...walk(block)].filter((v) => hasClass(v, 'reg-ban__group') && v.props['data-bond']);
+  const expected = [...m.core, ...m.addon]
+    .filter((b) => m.stateOf(b.bondId))
+    .map((b) => [b.bondId, (b.visibleMembers || []).filter((id) => m.banned.includes(id))])
+    .filter(([, ids]) => ids.length);
+  assert.deepEqual(groups.map((g) => g.props['data-bond']), expected.map(([id]) => id), 'only greyed bonds, core row before add-ons');
+  const listed = [];
+  for (const g of groups) {
+    const bondId = g.props['data-bond'];
+    const ids = [...walk(g)].filter((v) => v.type === BannedThumb).map((v) => v.props.id);
+    assert.deepEqual(ids, expected.find(([id]) => id === bondId)[1], `${bondId}: its banned members in tier order`);
+    listed.push(...ids);
+  }
+  assert.ok(listed.length >= new Set(listed).size, 'an operator of two greyed bonds is listed under each');
+  const parts = MatchInfo({ model: m, banned: 'byBond' }).filter((v) => v && typeof v === 'object');
+  assert.equal(parts.at(-1).type, BannedByBond);
+  const none = BannedByBond({ model: matchInfoModel({}, SRC('mode_single_normal')) });
+  assert.match(textOf(none), /本局没有禁用干员/);
+  assert.equal([...walk(none)].filter((v) => v.type === UnitThumb).length, 0);
+});
+
+test('BannedThumb + briefing wiring: official grey portrait with corner badge; briefing passes banned="byBond"', () => {
+  const thumb = BannedThumb({ id: 'chess_char_1_17_a' });
+  const ut = [...walk(thumb)].find((v) => v.type === UnitThumb);
+  assert.ok(ut && ut.props.dim === true && /uthumb--banned/.test(ut.props.class));
+  assert.ok(ut.props.badge, 'the red 禁用 corner badge');
+  const brief = read('public/js/screens/briefing.js');
+  assert.match(brief, /<\$\{MatchInfo\} model=\$\{info\} banned="byBond" \/>/);
+  const src = read('public/js/ui/matchInfo.js');
+  for (const sprite of ['img_chess_banned', 'img_chess_banned_mask', 'img_bond_banned_bkg', 'img_bond_banned', 'img_bond_banned_split', 'img_group_title', 'img_title_icon_chess']) {
+    assert.ok(src.includes(`'${sprite}'`), `matchInfo.js uses ui/outer ${sprite}`);
+  }
+  const css = read('public/css/screens/briefing.css');
+  for (const sel of ['.reg-ban__head {', '.reg-ban__group {', '.reg-ban__bond {', '.reg-ban__ops {', '.uthumb__ban {', '.uthumb--banned::before {']) {
+    assert.ok(css.includes(sel), `briefing.css has ${sel}`);
+  }
+});
+
 test('MatchInfoDialog retains the briefing bonds, enemy information, 关闭 and the status line', () => {
   const m = model();
   const parts = MatchInfo({ model: m }).filter((v) => v && typeof v === 'object');
@@ -254,7 +296,7 @@ test('draftInfoStatus: the dialog repeats the turn and its seconds (warning at �
 test('the briefing, the strategy draft and the in-game 本局信息 tab all read ui/matchInfo.js (no second copy to drift)', () => {
   const brief = read('public/js/screens/briefing.js');
   assert.match(brief, /import \{ MatchInfo, matchInfoModel \} from '\.\.\/ui\/matchInfo\.js';/);
-  assert.match(brief, /<section class="brief__right">\s*<\$\{CoreBondChoice\} coreBond=\$\{priv\?\.coreBond\} gd=\$\{gd\} \/>\s*<\$\{MatchInfo\} model=\$\{info\} \/>\s*<\/section>/);
+  assert.match(brief, /<section class="brief__right">\s*<\$\{CoreBondChoice\} coreBond=\$\{priv\?\.coreBond\} gd=\$\{gd\} \/>\s*<\$\{MatchInfo\} model=\$\{info\}(?: banned="byBond")? \/>\s*<\/section>/);
   // (+ the viewer's 自选 pieces out of the shop: priv / diyData, 0.2.0 WE2)
   assert.match(brief, /const info = matchInfoModel\(pub, \{ bonds: gd\.list\('bonds'\), chess: gd\.chess, mode, priv, diyData: \{ chess: data\.get\('chess'\), backups: data\.get\('backups'\) \} \}\);/);
   assert.doesNotMatch(brief, /brief-legend|brief-banned|function BondRow|bannedPerBond|disabledBondSets/, 'no own copy of the blocks');

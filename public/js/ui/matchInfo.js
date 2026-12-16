@@ -21,7 +21,7 @@ import { html, Button, Icon, MicroLabel, BondDisc, Tooltip, Modal } from './comp
 import { UnitThumb } from './gameComponents.js';
 import { bannedPerBond, disabledBondSets, briefingBondTip, diyBannedPieces } from './gameLogic.js';
 import { bondIconUrl } from './assetUrls.js';
-import { data } from '../data.js';
+import { data, localAsset } from '../data.js';
 import { t, dn } from '../../../shared/i18n.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
@@ -145,14 +145,96 @@ export function BannedOperators({ model }) {
 }
 
 /**
- * The briefing's bonds and banned operators: 核心盟约, 附加盟约, the legend, 本局禁用干员.
+ * One operator of the 本局禁用干员 list as the official briefing draws it: the grey portrait under the dark mask
+ * (ui/outer img_chess_banned_mask), the red 禁用 corner on its top-right third (ui/outer img_chess_banned) and the tier
+ * mark on its bottom-left. Exported for the UI tests.
+ * @param {{ id: string }} props
+ */
+export function BannedThumb({ id }) {
+  const ban = localAsset('ui/outer', 'img_chess_banned');
+  const mask = localAsset('ui/outer', 'img_chess_banned_mask');
+  const badge = ban
+    ? html`<span class="uthumb__ban" style=${`--ban:url("${ban}")`} aria-hidden="true"></span>`
+    : html`<span class="uthumb__ban is-plain" aria-hidden="true">✕</span>`;
+  return html`<span class="reg-ban__thumb" style=${mask ? `--ban-mask:url("${mask}")` : undefined}>
+    <${UnitThumb} kind="chess" id=${id} size="sm" dim=${true} class="uthumb--banned" badge=${badge} />
+  </span>`;
+}
+
+/**
+ * The official banned operators grouped by the GREYED bonds that lost members (prefab
+ * prefab_auto_chess_stage_info_chess_banned_group: a banned-bond panel on the left — bond icon, red 禁用 corner, name,
+ * divider — and that bond's banned operators on the right). Only greyed bonds (drawn or mode-off) get a group; core
+ * bonds come first; an operator belonging to two greyed bonds is listed under each, while the title count is the unique
+ * total. Banned ids under no greyed bond stay in a final groupless row. Exported for the UI tests.
  * @param {{ model: MatchInfoModel }} props
  */
-export function MatchInfo({ model }) {
+export function BannedByBond({ model }) {
+  const banned = model?.banned || [];
+  const order = new Map(banned.map((id, i) => [id, i]));
+  const claimed = new Set();
+  const groups = [];
+  for (const bond of [...(model?.core || []), ...(model?.addon || [])]) {
+    if (!model?.stateOf?.(bond.bondId)) continue;
+    const members = (Array.isArray(bond.visibleMembers) ? bond.visibleMembers : [])
+      .filter((id) => order.has(id))
+      .sort((a, b) => order.get(a) - order.get(b));
+    if (!members.length) continue;
+    for (const id of members) claimed.add(id);
+    groups.push({ bond, members });
+  }
+  const rest = banned.filter((id) => !claimed.has(id));
+  const m = data.get('assets');
+  const titleBg = localAsset('ui/outer', 'img_group_title');
+  const titleIcon = localAsset('ui/outer', 'img_title_icon_chess');
+  const groupBg = localAsset('ui/outer', 'img_content_bkg');
+  const bondBg = localAsset('ui/outer', 'img_bond_banned_bkg');
+  const bondBan = localAsset('ui/outer', 'img_bond_banned');
+  const bondSplit = localAsset('ui/outer', 'img_bond_banned_split');
+  const styleVars = [
+    titleBg && `--ban-title:url("${titleBg}")`,
+    groupBg && `--ban-group-bg:url("${groupBg}")`,
+    bondBg && `--ban-bond-bg:url("${bondBg}")`,
+  ].filter(Boolean).join(';');
+  const groupStyle = [bondBg && `--ban-bond-bg:url("${bondBg}")`].filter(Boolean).join(';');
+  return html`<div class="brief-banned reg-ban" style=${styleVars || undefined}>
+    <div class="reg-ban__head">
+      ${titleIcon ? html`<img class="reg-ban__head-icon" src=${titleIcon} alt="" draggable="false" />` : null}
+      <span class="reg-ban__title">${t('本局禁用干员')}</span>
+      <b class="num reg-ban__n">${banned.length}</b>
+    </div>
+    ${banned.length ? html`<div class="reg-ban__groups">
+      ${groups.map(({ bond, members }) => html`<div class="reg-ban__group" key=${bond.bondId} data-bond=${bond.bondId} style=${groupStyle}>
+        <div class="reg-ban__bond">
+          <span class="reg-ban__bond-icon"><img src=${bondIconUrl(m, bond.bondId)} alt="" draggable="false" /></span>
+          ${bondBan ? html`<img class="reg-ban__bond-ban" src=${bondBan} alt="" aria-hidden="true" draggable="false" />` : null}
+          <span class="reg-ban__bond-name">${bond.name}</span>
+          ${bondSplit ? html`<img class="reg-ban__split" src=${bondSplit} alt="" aria-hidden="true" draggable="false" />` : null}
+        </div>
+        <div class="reg-ban__ops">
+          ${members.map((id) => html`<${BannedThumb} key=${`${bond.bondId}:${id}`} id=${id} />`)}
+        </div>
+      </div>`)}
+      ${rest.length ? html`<div class="reg-ban__group reg-ban__group--rest" data-testid="banned-rest" style=${groupStyle}>
+        <div class="reg-ban__ops reg-ban__ops--rest">
+          ${rest.map((id) => html`<${BannedThumb} key=${id} id=${id} />`)}
+        </div>
+      </div>` : null}
+    </div>` : html`<p class="reg-ban__none t-dim">${t('本局没有禁用干员')}</p>`}
+    <${DiyBannedLine} model=${model} />
+  </div>`;
+}
+
+/**
+ * The briefing's bonds and banned operators: 核心盟约, 附加盟约, the legend, 本局禁用干员.
+ * `banned="byBond"` draws the official grouped list (briefing); the default flat grid is kept for the draft dialog.
+ * @param {{ model: MatchInfoModel, banned?: 'flat'|'byBond' }} props
+ */
+export function MatchInfo({ model, banned = 'flat' }) {
   return html`<${MatchBondRow} title=${t('核心盟约')} micro="CORE BONDS" bonds=${model.core} model=${model} />
     <${MatchBondRow} title=${t('附加盟约')} micro="ADD-ON BONDS" bonds=${model.addon} model=${model} />
     <${MatchLegend} model=${model} />
-    <${BannedOperators} model=${model} />`;
+    ${banned === 'byBond' ? html`<${BannedByBond} model=${model} />` : html`<${BannedOperators} model=${model} />`}`;
 }
 
 /**

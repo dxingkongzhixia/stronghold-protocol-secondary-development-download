@@ -87,7 +87,7 @@ export function BriefingScreen() {
       </section>
       <section class="brief__right">
         <${CoreBondChoice} coreBond=${priv?.coreBond} gd=${gd} />
-        <${MatchInfo} model=${info} />
+        <${MatchInfo} model=${info} banned="byBond" />
       </section>
     </main>
     <${SetupReroll} pub=${pub} />

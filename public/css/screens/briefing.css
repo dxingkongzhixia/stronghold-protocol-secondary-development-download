@@ -160,6 +160,73 @@
 .brief-banned__grid .uthumb { --ut: .6rem; }
 /* 0.2.0: the player's own 自选 pieces out of the shop this match (ui/matchInfo.js DiyBannedLine; m.private.diyBanned) */
 .brief-banned__diy { margin: .1rem 0 0; font-size: calc(.14 * var(--t)); line-height: 1.5; color: var(--text-dim, #b8c2bf); }
+
+/* 本局禁用干员, official layout (client prefab prefab_auto_chess_stage_info_chess_banned_*): the tiled title bar with
+   chess icon, then one greyed-bond group per banned bond — banned-bond panel (img_bond_banned_bkg, greyed bond icon,
+   img_bond_banned corner, name, img_bond_banned_split) on the left and its banned operators on the right as large grey
+   portraits under img_chess_banned_mask with the img_chess_banned corner, tier chip bottom-left. */
+.brief-banned.reg-ban { padding: 0; background: none; border: 0; }
+.reg-ban__head {
+  position: relative; display: flex; align-items: center; gap: .12rem; height: .56rem; padding: 0 .24rem 0 .3rem;
+  background: var(--ban-title, none) center / 100% 100% no-repeat, rgba(46, 48, 48, .88);
+  border: 1px solid rgba(255, 255, 255, .06); overflow: hidden;
+}
+.reg-ban__head-icon { flex: none; height: .38rem; width: auto; object-fit: contain; opacity: .92; }
+.reg-ban__title {
+  color: #fff; font-size: calc(.22 * var(--t)); font-weight: 500; letter-spacing: .02em; white-space: nowrap;
+  text-shadow: 0 1px .04rem rgba(0, 0, 0, .6);
+}
+.reg-ban__n { margin-left: .04rem; font-size: calc(.2 * var(--t)); color: #e8b3ad; opacity: .95; }
+.reg-ban__groups { display: flex; flex-direction: column; gap: .12rem; margin-top: .12rem; }
+.reg-ban__group {
+  display: flex; align-items: stretch; min-width: 0; min-height: 1.46rem;
+  background-color: #111413; background-image: var(--ban-group-bg, none); background-size: .32rem .32rem; background-repeat: repeat;
+  border: 1px solid rgba(255, 255, 255, .06);
+}
+.reg-ban__bond {
+  position: relative; flex: none; width: 1.42rem; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: .06rem .04rem; background: var(--ban-bond-bg, none) center / 100% 100% no-repeat;
+}
+.reg-ban__bond-icon {
+  display: block; width: .56rem; height: .56rem; margin-top: .03rem; border-radius: 50%; overflow: hidden;
+  filter: grayscale(1) brightness(.74); opacity: .92;
+}
+.reg-ban__bond-icon img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.reg-ban__bond-ban { position: absolute; top: .11rem; right: .12rem; width: .36rem; height: .36rem; object-fit: contain; pointer-events: none; }
+.reg-ban__bond-name {
+  position: relative; z-index: 1; margin-top: .03rem; max-width: 118%; color: rgba(244, 244, 244, .62);
+  font-size: calc(.15 * var(--t)); line-height: 1.2; white-space: nowrap; text-align: center;
+}
+.reg-ban__split { position: absolute; right: -.015rem; top: 50%; width: .03rem; height: .96rem; transform: translateY(-50%); opacity: .7; pointer-events: none; }
+.reg-ban__ops {
+  flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, 1.45rem);
+  align-content: center; gap: .16rem 0; padding: .12rem .16rem .1rem .14rem;
+}
+.reg-ban__ops--rest { padding-left: 1.58rem; }
+.reg-ban__thumb { display: inline-grid; place-items: center; width: 1.45rem; }
+.reg-ban__ops .uthumb { --ut: 1.35rem; }
+.reg-ban__ops .uthumb--banned .uthumb__art {
+  clip-path: none; border-color: rgba(214, 220, 218, .52); box-shadow: 0 .03rem .06rem rgba(0, 0, 0, .55); background: #171b1a;
+}
+.reg-ban__ops .uthumb--banned .uthumb__art img { filter: grayscale(.9) brightness(.6); }
+.uthumb--banned::before {
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: var(--ban-mask, none) center / 100% 100% no-repeat;
+}
+.reg-ban__ops .uthumb.uthumb--banned .uthumb__tier {
+  top: auto; bottom: calc(var(--ut) * -.04); left: calc(var(--ut) * -.04); z-index: 3;
+  transform: scale(.92); transform-origin: bottom left;
+}
+.uthumb__ban {
+  position: absolute; top: 0; right: 0; width: 38%; height: 38%; z-index: 2; pointer-events: none;
+  background: var(--ban, none) top right / 100% 100% no-repeat;
+}
+.uthumb__ban.is-plain {
+  display: grid; place-items: start end; padding: 0 .02rem; font-size: calc(var(--ut) * .16); font-weight: 900; color: #ff8a80;
+  background: linear-gradient(225deg, #6b1616 50%, transparent 50%);
+}
+.reg-ban__none { margin: .12rem 0 0; font-size: calc(.15 * var(--t)); }
+.reg-ban > .brief-banned__diy { margin: .12rem .04rem 0; }
 .diybanned__tag { display: inline-block; margin-right: .06rem; padding: .01rem .06rem; font-size: calc(.12 * var(--t)); font-weight: 700;
   letter-spacing: .08em; background: var(--mint-500); color: var(--text-on-mint); vertical-align: .01rem; }
 
