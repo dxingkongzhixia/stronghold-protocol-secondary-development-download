@@ -1133,6 +1133,7 @@
   "{away}：由 AI 托管你的席位（自动部署、准备与选择），随时可以返回。": "{away}: the AI takes over your seat (deploying, readying and picking); you can come back at any time.",
   "{quit}：离开后无法返回本局，你的干员将回到共享卡池。": "{quit}: you cannot come back to this match, and your Operators return to the shared pool.",
   "灰色：部分盟约所含干员阵容不完整（仍可通过其他盟约的干员或装备激活）": "Gray: some of the Alliance's Operators cannot appear (it can still be activated by Operators of other Alliances or by Equipment)",
+  "部分盟约所含干员阵容不完整": "Some of this Alliance's Operators cannot appear",
   "这不是干员持有的数据": "This is not Operator Roster data",
   "里面没有干员持有的数据": "It holds no Operator Roster data",
   "{name}，价格 {price}": "{name}, price {price}",

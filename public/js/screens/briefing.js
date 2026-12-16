@@ -76,30 +76,32 @@ export function BriefingScreen() {
     setBusy(false);
   };
 
-  return html`<div class="screen brief">
+  return html`<div class="screen brief brief--official">
     <div class="brief__bg" aria-hidden="true"></div>
     <${StepHeader} step=${1} of=${preGameSteps(gd.config)} title=${t('确认本局信息')} micro="BRIEFING // INFO CHECK" pub=${pub}
       total=${phaseTotalSeconds(pub, gd.config)} onExit=${() => setExit(true)} />
     <${UnofficialMark} room=${room} class="brief__modmark" />
     <main class="brief__main">
       <section class="brief__left">
-        <${MatchEnemies} pub=${pub} gd=${gd} />
-      </section>
-      <section class="brief__right">
         <${CoreBondChoice} coreBond=${priv?.coreBond} gd=${gd} />
         <${MatchInfo} model=${info} banned="byBond" />
+        <${SetupReroll} pub=${pub} />
       </section>
+      <aside class="brief__right">
+        <${MatchEnemies} pub=${pub} gd=${gd} />
+        <div class="brief__sidefoot">
+          <div class="brief-ready">
+            <span class="brief-ready__pips">${players.map((p) => html`<i key=${p.playerId} class=${cx(p.ready && 'on', p.playerId === myId && 'me')} title=${p.name}><${Icon} name="user" /></i>`)}</span>
+            <span class="brief-ready__txt">${t('已就绪')} <b class="num">${readyN}</b><span class="num">/${players.length}</span></span>
+          </div>
+          <div class="brief__sideacts">
+            <${LoadoutButton} from="briefing" size="md" class="brief-loadout" />
+            <${Button} variant="primary" size="xl" icon=${me?.ready ? 'check' : me ? 'play' : 'eye'} active=${!!me?.ready} loading=${busy}
+              disabled=${!!me?.ready || !me || !!pub.rerollVote} onClick=${ready}>${me?.ready ? t('已就绪') : me ? t('准备就绪') : t('观战中')}<//>
+          </div>
+        </div>
+      </aside>
     </main>
-    <${SetupReroll} pub=${pub} />
-    <footer class="brief__foot">
-      <${LoadoutButton} from="briefing" size="lg" class="brief-loadout" />
-      <div class="brief-ready">
-        <span class="brief-ready__txt">${t('已就绪')} <b class="num">${readyN}</b><span class="num">/${players.length}</span></span>
-        <span class="brief-ready__pips">${players.map((p) => html`<i key=${p.playerId} class=${cx(p.ready && 'on', p.playerId === myId && 'me')} title=${p.name}><${Icon} name="user" /></i>`)}</span>
-      </div>
-      <${Button} variant="primary" size="xl" icon=${me?.ready ? 'check' : me ? 'play' : 'eye'} active=${!!me?.ready} loading=${busy}
-        disabled=${!!me?.ready || !me || !!pub.rerollVote} onClick=${ready}>${me?.ready ? t('已就绪') : me ? t('准备就绪') : t('观战中')}<//>
-    </footer>
     <${ExitModal} open=${exit} onClose=${() => setExit(false)} solo=${solo} />
   </div>`;
 }

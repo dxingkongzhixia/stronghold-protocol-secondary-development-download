@@ -24,14 +24,15 @@ export function MatchEnemies({ pub, gd }) {
   const factions = gd.factions?.types || {};
   const m = gd.m;
 
-  return html`<div class="brief-boss brackets">
-      <${MicroLabel} tone="gold">${t('ENEMY LEADER // 敌方领袖')}</${MicroLabel}>
+  return html`<${StageMapPreview} stageId=${pub.stageId} stageName=${stage?.name || pub.stageId || ''} />
+    <div class="brief-boss brackets">
       <div class="brief-boss__art">
         <div class="brief-boss__ring" aria-hidden="true"></div>
         ${bossEnemy ? html`<${Img} src=${enemyIconUrl(m, boss.enemyKey)} class="brief-boss__sil" fallback=${html`<span class="brief-boss__q">?</span>`} />`
           : html`<span class="brief-boss__q">?</span>`}
       </div>
       <div class="brief-boss__text">
+        <span class="brief-boss__role">${t('敌方领袖')}</span>
         <h2 class="brief-boss__name">${boss?.name || bossEnemy?.name || t('未知领袖')}</h2>
         <span class="brief-boss__when">${tParts('第 {r} 回合 · 最终攻势', { r: html`<b class="num">${mode?.bossRound ?? pub.lastRound ?? 14}</b>` })}</span>
         ${Array.isArray(boss?.abilities) && boss.abilities.length ? html`<ul class="brief-boss__abil">
@@ -43,7 +44,6 @@ export function MatchEnemies({ pub, gd }) {
       <span class="brief-stage__k"><${MicroLabel}>BATTLEFIELD</${MicroLabel}>${pool ? html`<span class="brief-stage__pool">${pool}</span>` : null}</span>
       <span class="brief-stage__name"><${Icon} name="rook" />${stage?.name || pub.stageId || '—'}</span>
     </div>
-    <${StageMapPreview} stageId=${pub.stageId} stageName=${stage?.name || pub.stageId || ''} />
     <div class="brief-factions">
       <h3 class="brief-h"><span>${t('特训敌人')}</span><${MicroLabel}>SPECIAL ENEMIES</${MicroLabel}></h3>
       ${types.length ? types.map((type) => html`<div key=${type} class="brief-faction" data-faction=${type}>

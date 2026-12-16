@@ -10,11 +10,8 @@ import { t } from '../../../shared/i18n.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 const MAP_GROUP = 'ui/stage/mappreviews';
-const SUB_FIELDS = Object.freeze([
-  { key: 'sub_01', label: '常规场地' },
-  { key: 'sub_02', label: '联防场地' },
-  { key: 'sub_03', label: '最终领袖场地' },
-]);
+const SUB_FIELDS = Object.freeze([{ key: 'sub_01' }, { key: 'sub_02' }, { key: 'sub_03' }]);
+const subLabel = (key) => (key === 'sub_01' ? t('常规场地') : key === 'sub_02' ? t('联防场地') : t('最终领袖场地'));
 
 /**
  * The extracted map previews of a stage, in field order (常规 → 联防 → 最终领袖). `local` defaults to the manifest
@@ -28,7 +25,7 @@ export function stageMapImages(stageId, local = localAsset) {
   const out = [];
   for (const f of SUB_FIELDS) {
     const url = local(MAP_GROUP, `${stageId}_${f.key}`);
-    if (url) out.push({ key: f.key, label: f.label, url });
+    if (url) out.push({ key: f.key, label: subLabel(f.key), url });
   }
   return out;
 }
@@ -61,10 +58,10 @@ export function StageMapPreview({ stageId = null, stageName = null }) {
       actions=${html`<${Button} variant="secondary" icon="close" data-autofocus data-testid="stage-map-close" onClick=${() => setOpen(false)}>${t('关闭')}<//>`}>
       ${images.length > 1 ? html`<div class="stage-mapmodal__tabs" role="tablist" aria-label=${t('战场地图')}>
         ${images.map((im, i) => html`<button key=${im.key} type="button" role="tab" aria-selected=${String(i === idx)}
-          class=${cx('stage-mapmodal__tab', i === idx && 'is-active')} onClick=${() => setPick(i)}>${t(im.label)}</button>`)}
+          class=${cx('stage-mapmodal__tab', i === idx && 'is-active')} onClick=${() => setPick(i)}>${im.label}</button>`)}
       </div>` : null}
       <div class="stage-mapmodal__view">
-        <img src=${img.url} alt=${`${name} · ${t(img.label)}`} draggable="false" />
+        <img src=${img.url} alt=${`${name} · ${img.label}`} draggable="false" />
       </div>
     </${Modal}>
   </div>`;

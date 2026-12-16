@@ -98,11 +98,21 @@ function BondBannedAside(bond, model, banned) {
  * which (briefingBondTip). A bond with banned members lists them in a second box beside the tooltip (BondBannedAside).
  * @param {{ title: string, micro: string, bonds: any[], model: MatchInfoModel }} props
  */
-export function MatchBondRow({ title, micro, bonds, model }) {
+export function MatchBondRow({ title, micro, bonds, model, kind = null }) {
   const m = data.get('assets');
   const banned = new Set(model.banned);
+  const k = kind || (bonds?.[0]?.isCore ? 'core' : 'addon');
+  const headBg = localAsset('ui/outer', 'img_group_title');
+  // the client's sprites: the star marks 核心盟约 (temp_bond icon), the pennant 附加盟约 (perm_bond icon)
+  const headIcon = localAsset('ui/outer', k === 'core' ? 'img_group_title_icon_temp_bond' : 'img_group_title_icon_perm_bond');
+  const lack = localAsset('ui/outer', 'img_bond_banned');
   return html`<div class="brief-bonds">
-    <h3 class="brief-h"><span>${title}</span><${MicroLabel}>${micro}</${MicroLabel}></h3>
+    <h3 class="brief-sec__head" style=${headBg ? `--sec-bg:url("${headBg}")` : undefined}>
+      ${headIcon ? html`<img class="brief-sec__icon" src=${headIcon} alt="" draggable="false" />` : null}
+      <span class="brief-sec__title">${title}</span>
+      <${MicroLabel}>${micro}</${MicroLabel}>
+      <span class="brief-sec__sub"><${Icon} name="user" />${t('部分盟约所含干员阵容不完整')}</span>
+    </h3>
     <div class="brief-bonds__row">
       ${bonds.map((b) => {
         const state = model.stateOf(b.bondId);
@@ -113,6 +123,7 @@ export function MatchBondRow({ title, micro, bonds, model }) {
           <div class=${cx('brief-bond', off && 'is-off', state === 'drawn' && 'is-incomplete', !off && bannedN > 0 && 'is-partial')} data-bond=${b.bondId}>
             <${BondDisc} name=${b.name} icon=${bondIconUrl(m, b.bondId)} active=${!off} disabled=${off} tier=${off ? 0 : (b.thresholds?.length || 1)}
               maxTier=${Math.max(1, b.thresholds?.length || 1)} size="md" />
+            ${off && lack ? html`<span class="brief-bond__lack" style=${`--lack:url("${lack}")`} aria-hidden="true"></span>` : null}
             ${bannedN > 0 ? html`<span class="brief-bond__ban num"><${Icon} name="user" />${bannedN}</span>` : null}
           </div>
         <//>`;
