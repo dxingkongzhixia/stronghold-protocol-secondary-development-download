@@ -5,6 +5,7 @@ import { html, Icon, MicroLabel } from './components.js';
 import { Img, RichText } from './gameComponents.js';
 import { factionTypes } from './gameLogic.js';
 import { enemyIconUrl, factionIconUrl } from './assetUrls.js';
+import { StageMapPreview } from './stageMap.js';
 import { t, tParts } from '../../../shared/i18n.js';
 
 /**
@@ -42,6 +43,7 @@ export function MatchEnemies({ pub, gd }) {
       <span class="brief-stage__k"><${MicroLabel}>BATTLEFIELD</${MicroLabel}>${pool ? html`<span class="brief-stage__pool">${pool}</span>` : null}</span>
       <span class="brief-stage__name"><${Icon} name="rook" />${stage?.name || pub.stageId || '—'}</span>
     </div>
+    <${StageMapPreview} stageId=${pub.stageId} stageName=${stage?.name || pub.stageId || ''} />
     <div class="brief-factions">
       <h3 class="brief-h"><span>${t('特训敌人')}</span><${MicroLabel}>SPECIAL ENEMIES</${MicroLabel}></h3>
       ${types.length ? types.map((type) => html`<div key=${type} class="brief-faction" data-faction=${type}>
