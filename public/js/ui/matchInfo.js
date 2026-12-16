@@ -46,8 +46,10 @@ const cx = (...p) => p.flat().filter(Boolean).join(' ');
 export function matchInfoModel(pub, { bonds = [], chess = () => null, mode = null, priv = null, diyData = null } = {}) {
   const sets = disabledBondSets(pub, mode?.inactiveBondIds);
   const stateOf = (id) => (sets.off.has(id) ? 'off' : sets.drawn.has(id) ? 'drawn' : null);
+  // The client puts the enabled bonds first, then the greyed ones (drawn/off), each group in data order.
   const list = (Array.isArray(bonds) ? bonds : []).filter((b) => !!b && typeof b === 'object' && typeof b.bondId === 'string')
-    .sort((a, b) => (a.bondOrder ?? 0) - (b.bondOrder ?? 0) || (a.identifier ?? 0) - (b.identifier ?? 0));
+    .sort((a, b) => (stateOf(a.bondId) ? 1 : 0) - (stateOf(b.bondId) ? 1 : 0)
+      || (a.bondOrder ?? 0) - (b.bondOrder ?? 0) || (a.identifier ?? 0) - (b.identifier ?? 0));
   const tierOf = (id) => chess(id)?.tier ?? 0;
   const banned = (Array.isArray(pub?.bannedChess) ? pub.bannedChess : []).filter((id) => typeof id === 'string' && !!chess(id))
     .sort((a, b) => tierOf(a) - tierOf(b));
@@ -156,9 +158,9 @@ export function BannedOperators({ model }) {
 }
 
 /**
- * One operator of the 本局禁用干员 list as the official briefing draws it: the grey portrait under the dark mask
- * (ui/outer img_chess_banned_mask), the red 禁用 corner on its top-right third (ui/outer img_chess_banned) and the tier
- * mark on its bottom-left. Exported for the UI tests.
+ * One operator of the 本局禁用干员 list as the official briefing draws it: the full-colour portrait under the subtle mask
+ * (ui/outer img_chess_banned_mask), the red 禁用 corner on its top-right (ui/outer img_chess_banned) and the tier mark on
+ * its bottom-left. Exported for the UI tests.
  * @param {{ id: string }} props
  */
 export function BannedThumb({ id }) {
@@ -168,7 +170,7 @@ export function BannedThumb({ id }) {
     ? html`<span class="uthumb__ban" style=${`--ban:url("${ban}")`} aria-hidden="true"></span>`
     : html`<span class="uthumb__ban is-plain" aria-hidden="true">✕</span>`;
   return html`<span class="reg-ban__thumb" style=${mask ? `--ban-mask:url("${mask}")` : undefined}>
-    <${UnitThumb} kind="chess" id=${id} size="sm" dim=${true} class="uthumb--banned" badge=${badge} />
+    <${UnitThumb} kind="chess" id=${id} size="sm" dim=${false} class="uthumb--banned" badge=${badge} />
   </span>`;
 }
 

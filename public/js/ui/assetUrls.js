@@ -225,7 +225,8 @@ export function tokenAvatarUrl(m, tokenId, opts) {
 
 /** Faction (特训敌人 type) icon: `enemyTypeIcon/<icon>`. */
 export function factionIconUrl(m, iconId) {
-  return iconId ? uiUrl(m, `enemyTypeIcon/${iconId}`) : null;
+  if (!iconId) return null;
+  return uiUrl(m, `enemyTypeIcon/${iconId}`) || localAsset('ui/outer', iconId) || null;
 }
 
 /** Title (评语) icon: `titleIcon/<picId>`. */

@@ -65,9 +65,16 @@ test('matchInfoModel: the two greyed kinds, the briefing order, banned operators
   assert.equal(m.stateOf('arcaneShip'), 'off');
   assert.equal(m.stateOf('sargonShip'), 'drawn');
   assert.equal(m.stateOf('yanShip'), null);
-  // bondOrder, then identifier: 调和 (bondOrder 1) leads the add-on row as in the official briefing
-  assert.deepEqual(m.core.map((b) => b.name), ['炎', '萨尔贡', '维多利亚', '谢拉格', '拉特兰', '阿戈尔', '叙拉古', '卡西米尔']);
-  assert.equal(m.addon[0].name, '调和');
+  // official order: enabled bonds first, then the greyed ones, each group by bondOrder then identifier
+  assert.deepEqual(m.core.map((b) => b.name), ['炎', '维多利亚', '谢拉格', '拉特兰', '阿戈尔', '叙拉古', '卡西米尔', '萨尔贡']);
+  assert.deepEqual(m.core.filter((b) => !m.stateOf(b.bondId)).map((b) => b.name), ['炎', '维多利亚', '谢拉格', '拉特兰', '阿戈尔', '叙拉古', '卡西米尔']);
+  assert.deepEqual(m.bonds.filter((b) => !m.stateOf(b.bondId)).map((b) => b.name).filter((n) => m.core.some((b) => b.name === n)), ['炎', '维多利亚', '谢拉格', '拉特兰', '阿戈尔', '叙拉古', '卡西米尔']);
+  const addonFlags = m.addon.map((b) => !!m.stateOf(b.bondId));
+  assert.deepEqual(addonFlags, [...addonFlags].sort((a, b) => Number(a) - Number(b)), 'greyed add-ons trail the enabled ones');
+  for (const group of [m.addon.filter((b) => !m.stateOf(b.bondId)), m.addon.filter((b) => m.stateOf(b.bondId))]) {
+    const ordered = [...group].sort((a, b) => (a.bondOrder ?? 0) - (b.bondOrder ?? 0) || (a.identifier ?? 0) - (b.identifier ?? 0));
+    assert.deepEqual(group.map((b) => b.bondId), ordered.map((b) => b.bondId), 'each group keeps the data order');
+  }
   assert.equal(m.core.length + m.addon.length, Object.keys(DATA.bonds).length, 'every bond, once');
   assert.ok(m.core.every((b) => b.isCore) && m.addon.every((b) => !b.isCore));
   // tiers 1, 1, 3, 5 — ties keep the server's order; the unknown id is dropped
@@ -169,10 +176,10 @@ test('BannedByBond: official grouped list — only greyed bonds with banned memb
   assert.equal([...walk(none)].filter((v) => v.type === UnitThumb).length, 0);
 });
 
-test('BannedThumb + briefing wiring: official grey portrait with corner badge; briefing passes banned="byBond"', () => {
+test('BannedThumb + briefing wiring: official full-colour portrait with corner badge; briefing passes banned="byBond"', () => {
   const thumb = BannedThumb({ id: 'chess_char_1_17_a' });
   const ut = [...walk(thumb)].find((v) => v.type === UnitThumb);
-  assert.ok(ut && ut.props.dim === true && /uthumb--banned/.test(ut.props.class));
+  assert.ok(ut && ut.props.dim === false && /uthumb--banned/.test(ut.props.class));
   assert.ok(ut.props.badge, 'the red 禁用 corner badge');
   const brief = read('public/js/screens/briefing.js');
   assert.match(brief, /<\$\{MatchInfo\} model=\$\{info\} banned="byBond" \/>/);
@@ -255,6 +262,18 @@ test('#484: missing enemy data stays readable and UI labels follow the language'
     assert.match(translated, /No Tactical Training Enemies this match/);
     assert.doesNotMatch(translated, /未知领袖|本局没有特训敌人/);
   } finally { setLang('zh'); setMessages('en', {}); }
+});
+
+test('training enemy types missing from the default faction table use the client labels and sprites', () => {
+  const gd = makeLookups();
+  const pub = { bossId: 'unknown', stageId: 'unknown-stage', lastRound: 9, factions: ['CRITIC', 'REBORN'] };
+  const factions = [...walk(MatchEnemies({ pub, gd }))].filter(v => hasClass(v, 'brief-faction'));
+  assert.deepEqual(factions.map(v => v.props['data-faction']), ['CRITIC', 'REBORN']);
+  assert.match(textOf(factions[0]), /特训敌人·致命/);
+  assert.match(textOf(factions[1]), /特训敌人·复苏/);
+  const icons = factions.map(f => [...walk(f)].find(v => v.type === Img).props.src);
+  assert.match(icons[0], /critic_icon\.png$/);
+  assert.match(icons[1], /reborn_icon\.png$/);
 });
 
 test('a real 标准 match (solo and co-op): the mode\'s 10 inactive bonds are "off", banned operators are exactly the server\'s, by tier', () => {

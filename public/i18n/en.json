@@ -1111,6 +1111,8 @@
   "还剩 {left} 场作战": "{left} {left|battle|battles} left",
   "第 {r} 回合 · 即将迎击 {n} 名敌人": "Round {r} · {n} incoming {count|enemy|enemies}",
   "特训敌人·": "Tactical Training/",
+  "特训敌人·致命": "Tactical Training/Fatal",
+  "特训敌人·复苏": "Tactical Training/Reborn",
   "{bandOwner} 的策略": "{bandOwner}'s Strategy",
   "确认替换": "Replace",
   "「{name}」的装备栏已满（2/2）。选择一件装备进行替换，{warn}。": "\"{name}\" has no free Equipment slot (2/2). Choose a piece of Equipment to replace: {warn}.",
