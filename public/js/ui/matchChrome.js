@@ -147,7 +147,7 @@ export function AwayOverlay({ onBack = () => {} }) {
  * Pre-game step header.
  * @param {{ step: number, of: number, title: string, micro: string, pub: any, total?: number|null, onExit: Function }} props
  */
-export function StepHeader({ step, of, title, micro, pub, total, countdownFallback = null, onExit, extra = null, status = null, showGuide = true, right = null, lead = null }) {
+export function StepHeader({ step, of, title, micro, pub, total, countdownSeconds = null, onExit, extra = null, status = null, showGuide = true, right = null, lead = null }) {
   const conn = useStore((s) => s.connection, shallowEqual);
   return html`<header class="stephead">
     <div class="stephead__left">
@@ -165,7 +165,7 @@ export function StepHeader({ step, of, title, micro, pub, total, countdownFallba
       ${status ? html`<div class="stephead__status">${status}</div><i class="stephead__sep" aria-hidden="true"></i>` : null}
       ${showGuide ? html`<${GuideButton} class="stephead__guide" variant="secondary" />` : null}
       ${right}
-      <${Countdown} deadline=${pub?.deadline} total=${total ?? undefined} fallback=${countdownFallback ?? undefined} size="md" />
+      <${Countdown} deadline=${pub?.deadline} seconds=${countdownSeconds ?? undefined} total=${total ?? undefined} size="md" />
     </div>
   </header>`;
 }

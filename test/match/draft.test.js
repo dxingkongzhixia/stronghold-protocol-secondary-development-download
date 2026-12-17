@@ -249,10 +249,9 @@ test('a single human (a 同盟 room started alone or with AI teammates only) is 
     for (const msg of h.bc) if (msg.t === 'm.public') note(msg);
     h.onBroadcast.push((msg) => { if (msg.t === 'm.public') note(msg); });
     assert.equal(m.phase, PHASE.INFO_CHECK);
+    assert.equal(m.deadline - h.sched.now(), m.scaled(m.gd.timer('infoCheck') * 1000), 'briefing keeps the official countdown');
     h.sched.advance(10 * 60_000);
-    assert.equal(m.phase, PHASE.INFO_CHECK, `briefing waits (${bots} AI)`);
-    m.handle('p_0', { t: 'g.infoReady' });
-    h.sched.advance(1);
+    assert.equal(m.phase, PHASE.BAND_DRAFT, `briefing timeout enters the strategy draft (${bots} AI)`);
     h.run(() => m.draftTurn() === 'p_0', { maxTime: 1000 });
     h.sched.advance(10 * 60_000);
     assert.equal(m.phase, PHASE.BAND_DRAFT, 'the strategy draft waits');
@@ -263,7 +262,8 @@ test('a single human (a 同盟 room started alone or with AI teammates only) is 
     h.flushAll();
     for (const ph of [PHASE.INFO_CHECK, PHASE.BAND_DRAFT, PHASE.BATTLE_CHECK, PHASE.ROUND_START, PHASE.SP_DRAFT, PHASE.PREP, PHASE.SETTLE]) {
       assert.ok(seen.has(ph), `saw ${ph}`);
-      assert.ok(seen.get(ph).every((d) => d === 0), `${ph}: no countdown with a single human (${bots} AI): ${seen.get(ph)}`);
+      if (ph === PHASE.INFO_CHECK) assert.ok(seen.get(ph).every((d) => d > 0), 'briefing is timed');
+      else assert.ok(seen.get(ph).every((d) => d === 0), `${ph}: no countdown with a single human (${bots} AI): ${seen.get(ph)}`);
     }
     assert.ok(seen.get(PHASE.COMBAT).some((d) => d > 0), 'the battles keep their clock');
     m.dispose();

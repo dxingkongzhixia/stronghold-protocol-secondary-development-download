@@ -216,7 +216,7 @@ test('an illegal seat loadout (stale data) falls back to the defaults with a war
 
 // ---- solo timers (#11) ---------------------------------------------------------------------------------------------------
 
-test('solo: no deadline outside combat (INFO_CHECK, strategy draft, 机变, prep and the fixed transitions); combat timed', () => {
+test('solo: INFO_CHECK keeps the official countdown; strategy draft, 机变, prep and fixed transitions untimed; combat timed', () => {
   // scripted battles (no leaks: the seat survives to the 机变 rounds), paced in virtual time (combat deadlines are real)
   const h = makeMatch({ mode: 'solo', difficulty: 'NORMAL', seed: 12, fake: true, instant: false }).start();
   const m = h.m;
@@ -224,11 +224,9 @@ test('solo: no deadline outside combat (INFO_CHECK, strategy draft, 机变, prep
   const note = (pub) => { if (!seen.has(pub.phase)) seen.set(pub.phase, []); seen.get(pub.phase).push(pub.deadline); };
   h.onBroadcast.push((msg) => { if (msg.t === 'm.public') note(msg); });
   for (const msg of h.bc) if (msg.t === 'm.public') note(msg);
-  // INFO_CHECK waits for the player (no 25 s guard in solo)
+  // INFO_CHECK has the official countdown in solo too (25 s)
   assert.equal(m.phase, PHASE.INFO_CHECK);
-  assert.equal(m.deadline, 0);
-  h.sched.advance(10 * 60_000);
-  assert.equal(m.phase, PHASE.INFO_CHECK, 'solo briefing is untimed');
+  assert.equal(m.deadline - h.sched.now(), m.scaled(m.gd.timer('infoCheck') * 1000));
   m.handle('p_0', { t: 'g.infoReady' });
   h.sched.advance(1);
   assert.equal(m.phase, PHASE.BAND_DRAFT);
@@ -246,7 +244,8 @@ test('solo: no deadline outside combat (INFO_CHECK, strategy draft, 机变, prep
   h.flushAll();
   for (const ph of [PHASE.INFO_CHECK, PHASE.BAND_DRAFT, PHASE.BATTLE_CHECK, PHASE.ROUND_START, PHASE.PREP, PHASE.SETTLE]) {
     assert.ok(seen.has(ph), `saw ${ph}`);
-    assert.ok(seen.get(ph).every((d) => d === 0), `${ph}: no deadline in solo (${seen.get(ph)})`);
+    if (ph === PHASE.INFO_CHECK) assert.ok(seen.get(ph).every((d) => d > 0), 'INFO_CHECK keeps its deadline in solo');
+    else assert.ok(seen.get(ph).every((d) => d === 0), `${ph}: no deadline in solo (${seen.get(ph)})`);
   }
   if (spRounds.some((r) => r < lastR)) {
     assert.ok(seen.has(PHASE.SP_DRAFT), 'saw 机变');

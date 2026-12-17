@@ -164,12 +164,13 @@ describe('room.loadout (lobby + real match)', () => {
   afterEach(async () => { await pool.closeAll(); });
   after(async () => { await srv?.close(); });
 
-  test('accepted during INFO_CHECK (the briefing entry), locked afterwards; the solo briefing has no deadline', async () => {
+  test('accepted during INFO_CHECK (the briefing entry), locked afterwards; the solo briefing keeps the official countdown', async () => {
     const a = await pool.player('Solo');
     await createRoom(a, 'solo');
     await ok(a, { t: 'room.start' });
     const pub = await a.waitFor('m.public', (p) => p.phase === PHASE.INFO_CHECK, 5000);
-    assert.equal(pub.deadline, 0, 'solo INFO_CHECK is untimed');
+    const left = pub.deadline - pub.serverNow;
+    assert.ok(left > 24000 && left <= 25000, `solo INFO_CHECK keeps the official 25 s countdown (${left} ms left)`);
     await ok(a, { t: 'room.loadout', entries: { [INSIDE]: { skill: 0 } } });
     const priv = await a.waitFor('m.private', (p) => p.loadout && p.loadout[INSIDE], 3000);
     assert.deepEqual(priv.loadout, { [INSIDE]: { skill: 0, module: 'uniequip_002_inside' } });

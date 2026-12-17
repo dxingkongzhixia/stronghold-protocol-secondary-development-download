@@ -56,6 +56,20 @@ test('规程 solo: a briefing without a pick takes the default group 0', () => {
   assert.ok(m.disabledBonds.includes(m.coreBondGroups[1][0]));
 });
 
+test('规程 solo: the official INFO_CHECK timeout confirms group 0 and enters the strategy draft', () => {
+  const data = loadData(DIR, { log: quiet });
+  setData(data);
+  const h = makeMatch({ mode: 'solo', humans: 1, seed: 14, data });
+  h.start();
+  const m = h.m;
+  assert.equal(m.phase, 'INFO_CHECK');
+  assert.equal(m.deadline - h.sched.now(), m.scaled(m.gd.timer('infoCheck') * 1000));
+  h.sched.advance(m.scaled(m.gd.timer('infoCheck') * 1000));
+  assert.equal(m.phase, 'BAND_DRAFT');
+  assert.equal(m.coreBondPicked, 0);
+  assert.ok(m.disabledBonds.includes(m.coreBondGroups[1][0]));
+});
+
 test('the default 盟约 match has no core-bond choice', () => {
   const h = makeMatch({ mode: 'solo', humans: 1, seed: 13, data: DATA }).start();
   const m = h.m, ps = h.ps('p_0');

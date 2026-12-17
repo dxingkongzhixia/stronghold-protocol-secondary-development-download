@@ -159,6 +159,7 @@ export class MatchViews {
         proposerId: this.setupVote.proposerId,
         voters: this.setupVote.voters.slice(),
         agreed: [...this.setupVote.agreed],
+        remainingMs: this.setupVote.remainingMs,
       } : null,
       factions: this.factions.slice(),
       disabledBonds: [...new Set([...this.disabledBonds, ...this.staticInactiveBonds])].sort(),

@@ -35,7 +35,7 @@ describe('solo resume window', () => {
     a.id = w.playerId;
     const st = await createRoom(a, 'solo', 'NORMAL');
     await expectOk(a, { t: 'room.start' });
-    await a.waitFor('m.public', (p) => p.phase === PHASE.INFO_CHECK && p.deadline === 0);
+    await a.waitFor('m.public', (p) => p.phase === PHASE.INFO_CHECK && p.deadline > 0);
     const room = srv.lobby.getRoom(st.code);
     const match = room.match;
     await a.terminate();

@@ -19,6 +19,9 @@ test('reroll with one second left gives everyone a fresh full countdown; old tim
   h.sched.advance(fullMs - 1000);
   assert.equal(m.deadline - h.sched.now(), 1000);
   assert.deepEqual(m.requestSetupReroll('p_0', 0), { ok: true });
+  const duringVote = m.publicView();
+  assert.equal(duringVote.deadline, 0, 'voting pauses the phase clock');
+  assert.equal(duringVote.rerollVote.remainingMs, 1000, 'everyone still sees the paused remaining time');
   h.sched.advance(5000);
   assert.deepEqual(approve(m, 'p_1'), { ok: true });
   const fresh = h.lastBc('m.public');
@@ -156,7 +159,7 @@ test('solo and one human with bots refresh immediately without a forced timer; f
     assert.deepEqual(m.requestSetupReroll('p_0', 0), { ok: true });
     assert.equal(m.stageId, stage);
     assert.deepEqual(m.staticInactiveBonds, staticOff);
-    assert.equal(m.deadline, 0);
+    assert.equal(m.deadline - h.sched.now(), m.scaled(m.gd.timer('infoCheck') * 1000));
     assert.equal(m.setupRevision, 1);
     assert.equal(m.setupVote, null);
     assert.equal(h.ps('p_0').infoReady, false);

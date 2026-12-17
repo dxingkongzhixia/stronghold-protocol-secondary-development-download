@@ -319,8 +319,12 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
   wrap(m, 'enterInfoCheck', function (orig) {
     const r = orig();
     runInvariants();
-    if (m.phase === PHASE.INFO_CHECK && m.soloUntimed) check('briefing', () => { if (m.deadline) fail('untimed briefing is timed'); });
-    else if (m.phase === PHASE.INFO_CHECK && m.deadline) expectDeadline(gd.timer('infoCheck'), 'INFO_CHECK');
+    if (m.phase === PHASE.INFO_CHECK) check('briefing', () => {
+      const held = m.test === true && m.testTimers === false;
+      // all-ready auto-skip legitimately clears the deadline; an untimed timer hold (testTimers false) keeps it 0
+      if (!m.deadline && !held && !m._infoAdvanceTimer) fail('timed briefing has no deadline');
+      else if (m.deadline) expectDeadline(gd.timer('infoCheck'), 'INFO_CHECK');
+    });
     return r;
   });
   wrap(m, 'enterBandDraft', function (orig) {

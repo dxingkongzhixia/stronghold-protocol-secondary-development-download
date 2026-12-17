@@ -21,8 +21,12 @@ export class MatchPhases {
   enterInfoCheck() {
     this.phase = PHASE.INFO_CHECK;
     for (const ps of this.order) if (ps.botControlled) ps.infoReady = true;
-    // solo: no time limit (the player confirms); co-op: the official 25 s guard
-    this.setDeadline(this.soloUntimed ? 0 : this.gd.timer('infoCheck'), () => this.enterBandDraft());
+    // official INFO_CHECK countdown for every match (25 s default, 50 s regulation): on timeout confirm the default
+    // core-bond group (if any) and enter the strategy draft (official BAND_CHECK) automatically.
+    this.setDeadline(this.gd.timer('infoCheck'), () => {
+      this.ensureCoreBond();
+      this.enterBandDraft();
+    });
     this.markPublic();
     for (const ps of this.order) this.markPrivate(ps);
     this.flush(true);

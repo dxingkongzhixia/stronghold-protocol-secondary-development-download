@@ -315,13 +315,13 @@ test('user playtest #4 (DESIGN §18): picking by tile, timers, 机变 two taps, 
     assert.ok(!/画面上实际画出的干员/.test(text), `${name}: no body picking`);
     assert.ok(!/模型抬高到手指上方|模型在手指上方/.test(text), `${name}: no touch lift`);
   }
-  // #3 a single human is untimed outside battles (code + docs)
+  // #3 a single human keeps the official INFO_CHECK countdown (25 s; timeout enters BAND_DRAFT) while other non-combat phases are untimed (code + docs)
   const lone = makeMatch({ mode: 'coop', difficulty: 'FUNNY', humans: 1, bots: 1, seed: 8, fake: true }).start();
   assert.equal(lone.m.soloUntimed, true);
-  assert.equal(lone.m.publicView().deadline, 0, 'no briefing countdown');
+  assert.equal(lone.m.publicView().deadline - lone.m.sched.now(), 25000, 'official briefing countdown');
   lone.m.dispose();
-  assert.match(DESIGN, /solo and any single-human match untimed/);
-  assert.match(META, /solo \/ single human untimed/);
+  assert.match(DESIGN, /INFO_CHECK \(official countdown 25 s, 规程 50 s; a single human keeps it too/);
+  assert.match(META, /INFO_CHECK keeps the official countdown in solo \/ single-human matches/);
   assert.match(PLAYING, /只有你一名玩家/);
   // #4 one countdown: BAND_TURN_SECONDS per turn (code = data = docs)
   assert.equal(BAND_TURN_SECONDS, 50);

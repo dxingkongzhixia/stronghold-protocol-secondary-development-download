@@ -70,6 +70,7 @@ export class MatchSetupVote {
         this.deadline = this.sched.now() + vote.remainingMs;
         this._phaseTimer = this.later(vote.remainingMs, () => {
           this._phaseTimer = null;
+          this.ensureCoreBond();
           this.enterBandDraft();
         });
       }
