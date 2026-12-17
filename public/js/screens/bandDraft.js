@@ -260,14 +260,17 @@ export function BandDraftScreen() {
   const infoStatus = infoOpen ? draftInfoStatus({ myPick, pickName: myPick ? gd.band(myPick)?.name : null, myTurn, turnName, secs: turnSecs,
     waiting: !solo && !draft.done }) : null;
 
-  return html`<div class="screen draft">
+  return html`<div class="screen draft draft--official">
     <div class="brief__bg" aria-hidden="true"></div>
     <${StepHeader} step=${2} of=${preGameSteps(gd.config)} title=${t('选择策略')} micro="STRATEGY // BAND CHECK" pub=${clock ? { ...pub, deadline: clock.deadline } : { ...pub, deadline: 0 }}
-      total=${clock ? clock.total : null} onExit=${() => setExit(true)}
+      total=${clock ? clock.total : null} onExit=${() => setExit(true)} showGuide=${false}
+      lead=${html`<img class="stephead__mascot" src="/assets/local/themes/ac_n_initial/sprites/img_char_spine_outer.webp" alt="" draggable="false" />`}
+      right=${html`<span class="draft__headline">${t('请选择策略')}</span>`}
       extra=${html`<button type="button" class="stephead__info" data-testid="match-info-open" aria-haspopup="dialog" onClick=${() => setInfoOpen(true)}
         title=${t('本局信息')}><${Icon} name="search" /><span>${t('本局信息')}</span></button>`} />
     <main class="draft__main">
       <aside class="draft-order">
+        <img class="draft-order__brand" src="/assets/local/ui/outer/img_select_decorate.png" alt="" draggable="false" />
         <h3 class="brief-h"><span>${solo ? t('独立模拟') : t('决策顺序')}</span><${MicroLabel}>${solo ? 'FREE PICK' : 'RANDOM ORDER'}</${MicroLabel}></h3>
         ${(solo ? players.filter((p) => p.playerId === myId) : draft.order.map((pid) => players.find((p) => p.playerId === pid)).filter(Boolean)).map((p, i) => {
           const picked = draft.picks.get(p.playerId) || (p.playerId === myId ? myPick : p.bandId) || null;
@@ -292,6 +295,8 @@ export function BandDraftScreen() {
         ${!solo ? html`<p class="draft-order__tip" data-testid="draft-tip">${draftTip({ timed, turnSeconds: turnLen, autoName: myPick ? null : autoName, selected: autoId === sel })}</p>` : null}
       </aside>
 
+      <div class="draft-gridwrap">
+        <h3 class="draft-grid__title"><img class="draft-grid__star" src="/assets/local/ui/outer/img_top_bar_icon_band.png" alt="" draggable="false" /><span>[ ${t('泛用型策略')} ]</span></h3>
       <section class="draft-grid" role="listbox" aria-label=${t('策略')}>
         ${bands.map((b) => {
           const who = pickers.get(b.bandId) || [];
@@ -310,6 +315,7 @@ export function BandDraftScreen() {
           </button>`;
         })}
       </section>
+      </div>
 
       <aside class="draft-detail brackets">
         ${band ? html`
