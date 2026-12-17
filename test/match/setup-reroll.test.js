@@ -125,28 +125,20 @@ test('reject/cancel restores exact remaining countdown and keeps setup and ready
   assert.equal(m.phase, PHASE.BAND_DRAFT);
 });
 
-test('reroll cancels queued all-ready transition; stale ready and previous vote cannot affect a new setup', (t) => {
+test('all players ready advances to the strategy draft immediately; stale ready and reroll cannot affect it', (t) => {
   const h = makeMatch({ humans: 2 }).start();
   t.after(() => h.m.dispose());
   const m = h.m;
-  for (const p of m.order) m.handle(p.playerId, { t: 'g.infoReady' });
-  assert.ok(m._infoAdvanceTimer);
-  m.requestSetupReroll('p_0', 0);
-  const oldVote = m.setupVote.id;
-  assert.equal(m.handle('p_1', { t: 'g.infoReady' }).error, ERR.WRONG_PHASE);
-  approve(m, 'p_1');
-  h.sched.advance(0);
-  assert.equal(m.phase, PHASE.INFO_CHECK);
+  assert.equal(m.handle('p_0', { t: 'g.infoReady' }).ok, true);
+  assert.equal(m.phase, PHASE.INFO_CHECK, 'still waiting for the other player');
+  assert.equal(m.handle('p_1', { t: 'g.infoReady' }).ok, true);
+  assert.equal(m.phase, PHASE.BAND_DRAFT, 'all confirmed goes directly to the next step');
+  assert.ok(m.deadline > 0, 'strategy draft turn clock is running');
+  assert.equal(m._infoAdvanceTimer, null);
   for (const msg of [{ t: 'g.infoReady' }, { t: 'g.infoReady', setupRevision: 0 }]) {
-    assert.equal(m.handle('p_1', msg).error, ERR.BAD_TARGET);
+    assert.equal(m.handle('p_1', msg).error, ERR.WRONG_PHASE);
   }
-  assert.equal(m.requestSetupReroll('p_0', 0).error, ERR.BAD_TARGET);
-  assert.equal(m.requestSetupReroll('p_0', 1).error, ERR.RATE);
-  h.sched.advance(300);
-  assert.deepEqual(m.requestSetupReroll('p_0', 1), { ok: true });
-  assert.equal(approve(m, 'p_1', oldVote).error, ERR.BAD_TARGET);
-  assert.equal(m.cancelSetupReroll('p_0', oldVote).error, ERR.BAD_TARGET);
-  assert.equal(m.setupVote.agreed.size, 1);
+  assert.equal(m.requestSetupReroll('p_0', 0).error, ERR.WRONG_PHASE);
 });
 
 test('solo and one human with bots refresh immediately without a forced timer; fixed rules remain fixed', (t) => {

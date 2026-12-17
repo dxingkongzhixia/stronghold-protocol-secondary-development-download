@@ -69,7 +69,7 @@ test('real four-player sockets: host-only proposal, unanimous sync, reconnect an
   for (const p of fresh) {
     assert.deepEqual(setupOf(p), setupOf(fresh[0]));
     assert.equal(p.deadline, fresh[0].deadline, 'all players share the same new deadline');
-    assert.equal(Math.ceil((p.deadline - p.serverNow) / 1000), 25, 'each player sees a fresh 25-second countdown');
+    assert.equal(Math.ceil((p.deadline - p.serverNow) / 1000), 50, 'each player sees a fresh 50-second countdown');
     assert.equal(p.rerollVote, null);
     assert.ok(p.players.every((ps) => !ps.ready));
   }

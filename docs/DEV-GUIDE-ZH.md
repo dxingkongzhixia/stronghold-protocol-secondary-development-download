@@ -274,7 +274,7 @@ LOBBY → INFO_CHECK → BAND_DRAFT → BATTLE_CHECK
 ```
 
 - 计时统一用可注入的 `scheduler.js`（测试用虚拟时间）；`setDeadline` 发布 `deadline`(ms) + `serverNow` 给客户端做时钟校正。
-- 单人/单人人类在非战斗阶段除 INFO_CHECK 外**不计时**（`soloUntimed`；INFO_CHECK 仍按官方时间倒计时，超时自动进入 BAND_DRAFT）；独立模拟可暂停（`setPause` 会平移所有时钟）。
+- 单人/单人人类在非战斗阶段除 INFO_CHECK 外**不计时**（`soloUntimed`；INFO_CHECK 统一 50 秒倒计时，全员确认立即进入或超时自动进入 BAND_DRAFT）；独立模拟可暂停（`setPause` 会平移所有时钟）。
 - 战斗强制 **2× 实速**（60 tick/实秒）；`TICK = 1/30` 游戏秒。
 
 ### 4.4 战斗模拟引擎（`sim/Battle.js`）

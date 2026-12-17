@@ -170,7 +170,7 @@ describe('room.loadout (lobby + real match)', () => {
     await ok(a, { t: 'room.start' });
     const pub = await a.waitFor('m.public', (p) => p.phase === PHASE.INFO_CHECK, 5000);
     const left = pub.deadline - pub.serverNow;
-    assert.ok(left > 24000 && left <= 25000, `solo INFO_CHECK keeps the official 25 s countdown (${left} ms left)`);
+    assert.ok(left > 49000 && left <= 50000, `solo INFO_CHECK keeps the unified 50 s countdown (${left} ms left)`);
     await ok(a, { t: 'room.loadout', entries: { [INSIDE]: { skill: 0 } } });
     const priv = await a.waitFor('m.private', (p) => p.loadout && p.loadout[INSIDE], 3000);
     assert.deepEqual(priv.loadout, { [INSIDE]: { skill: 0, module: 'uniequip_002_inside' } });

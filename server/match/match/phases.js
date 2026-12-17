@@ -21,8 +21,8 @@ export class MatchPhases {
   enterInfoCheck() {
     this.phase = PHASE.INFO_CHECK;
     for (const ps of this.order) if (ps.botControlled) ps.infoReady = true;
-    // official INFO_CHECK countdown for every match (25 s default, 50 s regulation): on timeout confirm the default
-    // core-bond group (if any) and enter the strategy draft (official BAND_CHECK) automatically.
+    // official INFO_CHECK countdown (unified 50 s): on timeout confirm the default core-bond group (if any) and enter
+    // the strategy draft (official BAND_CHECK) automatically.
     this.setDeadline(this.gd.timer('infoCheck'), () => {
       this.ensureCoreBond();
       this.enterBandDraft();
@@ -36,15 +36,11 @@ export class MatchPhases {
   maybeEndInfo() {
     if (this.phase !== PHASE.INFO_CHECK || this.setupVote || this._infoAdvanceTimer) return;
     if (this.order.every((p) => p.isBot || p.left || p.infoReady)) {
+      // every player confirmed: next step directly (no waiting for the countdown, no queued extra tick)
       this.setDeadline(0);
-      this._infoAdvanceTimer = this.later(0, () => {
-        this._infoAdvanceTimer = null;
-        if (this.phase === PHASE.INFO_CHECK && !this.setupVote) {
-          // a client that does not send g.coreBond yet still gets the briefing's default (the first group)
-          this.ensureCoreBond();
-          this.enterBandDraft();
-        }
-      });
+      // a client that does not send g.coreBond yet still gets the briefing's default (the first group)
+      this.ensureCoreBond();
+      this.enterBandDraft();
     }
   }
 

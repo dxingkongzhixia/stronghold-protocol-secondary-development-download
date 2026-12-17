@@ -75,7 +75,7 @@ import { PHASE, ERR, EMOTE_COOLDOWN_MS, GEO, modeIdFor } from '../../shared/cons
 import { getConfig, getMode } from '../data.js';
 
 const GAME_TYPES = new Set(Object.keys(C2S).filter((t) => Object.hasOwn(C2S, t) && t.startsWith('g.')));
-const DEFAULT_INFO_CHECK_S = 25;
+const DEFAULT_INFO_CHECK_S = 50;
 const MAX_TIMER_MS = 2 ** 31 - 1;
 const noopLog = { info() {}, warn() {}, error() {}, debug() {} };
 

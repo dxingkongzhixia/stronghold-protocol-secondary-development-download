@@ -4821,7 +4821,8 @@ function buildConfig(ctx, waves, stages, bands, chess, items) {
         .map((x) => ({ threshold: Number(x?.damageThreshold) || 0, style: String(x?.styleStatusId || '') })),
     } : {}),
     timers: {
-      infoCheck: step('INFO_CHECK')?.time ?? 25, infoCheckHint: step('INFO_CHECK')?.hintTime ?? 5,
+      // unified 50 s official INFO_CHECK countdown (owner decision 2026-12-17; every mode / version)
+      infoCheck: 50, infoCheckHint: step('INFO_CHECK')?.hintTime ?? 5,
       // bandTurn: one turn of the co-op strategy draft = its only countdown (server/match/Match.js BAND_TURN_SECONDS,
       // owner official-play report 2026-10-10: 50 s per turn; the official whole-step value stays as reference)
       bandDraft: step('BAND_CHECK')?.time ?? 50, bandDraftHint: step('BAND_CHECK')?.hintTime ?? 15, bandTurn: 50,
@@ -4829,7 +4830,9 @@ function buildConfig(ctx, waves, stages, bands, chess, items) {
       spFirst: 30, spTurn: act.modeDataDict.mode_multi_normal?.specialPhaseTime ?? 16,
       soloPrepTimeData: 300, soloSpTimeData: act.modeDataDict.mode_single_normal?.specialPhaseTime ?? 150,
       chatCd: ac.constData?.chatCD ?? 1, chatBubble: ac.constData?.chatTime ?? 3, broadcastDelay: ac.constData?.broadcastBeginDelay ?? 1,
-      enterSteps: (Array.isArray(ac.enterStepList) ? ac.enterStepList : Object.values(ac.enterStepList || {})).map((s) => ({ step: s.stepType, time: s.time, hint: s.hintTime, title: s.title })),
+      enterSteps: (Array.isArray(ac.enterStepList) ? ac.enterStepList : Object.values(ac.enterStepList || {})).map((s) => ({
+        step: s.stepType, time: s.stepType === 'INFO_CHECK' ? 50 : s.time, hint: s.hintTime, title: s.title,
+      })),
     },
     bans: { FUNNY: { core: 0, addon: 1 }, NORMAL: { core: 3, addon: 4 }, HARD: { core: 3, addon: 4 }, ABYSS: { core: 3, addon: 4 }, TRAINING: { core: 0, addon: 0 },
       rule: 'banned iff every bond of a visible non-DIY chess is in (drawn set D ∪ mode.inactiveBondIds); core = isCore bonds, addon = other bonds with weight > 0; uniform draw' },
