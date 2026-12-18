@@ -267,7 +267,11 @@ export function BandDraftScreen() {
     { key: 'bond', title: t('盟约型策略'), bands: bands.filter((b) => Array.isArray(b.bondIds) && b.bondIds.length > 0) },
   ].filter((g) => g.bands.length);
 
-  return html`<div class="screen draft draft--official">
+  const shownPlayers = solo
+    ? players.filter((p) => p.playerId === myId)
+    : draft.order.map((pid) => players.find((p) => p.playerId === pid)).filter(Boolean);
+  const lone = shownPlayers.length === 1;
+  return html`<div class=${cx('screen draft draft--official', solo && 'draft--solo')}>
     <div class="brief__bg" aria-hidden="true"></div>
     <${StepHeader} step=${2} of=${preGameSteps(gd.config)} title=${t('选择策略')} micro="STRATEGY // BAND CHECK" pub=${clock ? { ...pub, deadline: clock.deadline } : { ...pub, deadline: 0 }}
       total=${clock ? clock.total : null} onExit=${() => setExit(true)} showGuide=${false}
@@ -283,17 +287,20 @@ export function BandDraftScreen() {
       extra=${html`<button type="button" class="stephead__info" data-testid="match-info-open" aria-haspopup="dialog" onClick=${() => setInfoOpen(true)}
         title=${t('本局信息')}><${Icon} name="search" /><span>${t('本局信息')}</span></button>`} />
     <main class="draft__main">
-      <aside class="draft-order">
+      <aside class=${cx('draft-order', lone && 'is-lone')}>
         <div class="draft-order__radar" aria-hidden="true"></div>
+        <span class="draft-order__deco" aria-hidden="true"></span>
         <h3 class="brief-h"><span>${solo ? t('独立模拟') : t('决策顺序')}</span><${MicroLabel}>${solo ? 'FREE PICK' : 'RANDOM ORDER'}</${MicroLabel}></h3>
-        ${(solo ? players.filter((p) => p.playerId === myId) : draft.order.map((pid) => players.find((p) => p.playerId === pid)).filter(Boolean)).map((p, i) => {
+        ${shownPlayers.map((p, i) => {
           const picked = draft.picks.get(p.playerId) || (p.playerId === myId ? myPick : p.bandId) || null;
           const cur = !picked && (solo || draft.turnPid === p.playerId);
           const award = (i % 4 === 0 || i % 4 === 3) ? 7 : 8;
+          const avatarNo = String(((p.seat ?? i) % 15 + 15) % 15 + 1).padStart(2, '0');
+          const fallbackAvatar = `/assets/local/ui/outer/avatar_def_${avatarNo}.png`;
           const boxState = picked ? 'is-picked' : cur ? 'is-selecting' : 'is-waiting';
           return html`<div key=${p.playerId} class=${cx('dorder', `dorder--c${i % 4}`, cur && 'is-cur', picked && 'is-done', p.playerId === myId && 'is-self')}>
             <div class="dorder__card">
-              <${PlayerAvatar} player=${p} self=${p.playerId === myId} />
+              <${PlayerAvatar} player=${p} self=${p.playerId === myId} fallbackSrc=${fallbackAvatar} />
               <div class="dorder__text">
                 <b class="dorder__name"><span class="dorder__pname">${p.name || t('博士')}</span><span class="dorder__tag">#${doctorNo(p.playerId)}</span>${p.agent ? html`<span class="dorder__ai">AGENT</span>` : p.isBot ? html`<span class="dorder__ai">AI</span>` : null}</b>
                 <img class="dorder__award" src=${`/assets/local/ui/outer/trophy_level${award}_icon.png`} alt="" draggable="false" />

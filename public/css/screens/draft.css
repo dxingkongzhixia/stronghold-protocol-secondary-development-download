@@ -332,8 +332,8 @@
 
 .draft--official .draft__main {
   width: 100%; margin: 0;
-  grid-template-columns: 21% minmax(0, 1fr) 19.5%;
-  gap: .26rem; padding: .06rem .3rem .12rem;
+  grid-template-columns: 23.4% minmax(0, 1fr) 20.5%;
+  gap: .14rem; padding: .06rem .22rem .1rem .16rem;
 }
 
 /* left panel — panel_player (prefab_auto_chess_band_choose_state + prefab_auto_chess_band_choose_player_card_item):
@@ -344,14 +344,16 @@
   position: relative; justify-content: flex-start; gap: .085rem; padding: 1.58rem .16rem .4rem .24rem; overflow: hidden;
   border-radius: .1rem .1rem 0 0; border: 0;
   background:
-    linear-gradient(180deg, rgba(20, 76, 64, .68) 0%, rgba(11, 42, 35, .42) 32%, rgba(7, 22, 19, .18) 60%, rgba(5, 11, 10, 0) 86%),
-    linear-gradient(180deg, rgba(11, 24, 21, .95) 0%, rgba(5, 11, 10, .97) 100%);
+    radial-gradient(ellipse 82% 42% at 50% 47%, rgba(34, 150, 124, .2) 0%, rgba(14, 64, 52, 0) 70%),
+    linear-gradient(180deg, rgba(26, 100, 84, .7) 0%, rgba(15, 62, 51, .46) 30%, rgba(8, 32, 27, .3) 60%, rgba(4, 14, 12, .44) 100%),
+    linear-gradient(180deg, rgba(10, 32, 27, .26) 0%, rgba(4, 12, 10, .22) 100%);
+  box-shadow: inset 0 1px 0 rgba(80, 210, 178, .22), inset 0 0 .5rem rgba(3, 10, 9, .35);
 }
 .draft--official .draft-order__radar {
-  position: absolute; left: 50%; top: 46%; width: 90%; aspect-ratio: 474 / 451; transform: translate(-50%, -50%);
-  z-index: 0; opacity: .5; pointer-events: none;
+  position: absolute; left: 50%; top: 47%; width: 95%; aspect-ratio: 474 / 451; transform: translate(-50%, -50%);
+  z-index: 0; opacity: .92; pointer-events: none;
   background: url('/assets/local/ui/outer/player_list_dec_back.png') center / 100% 100% no-repeat;
-  filter: brightness(1.35) saturate(1.1) contrast(1.02);
+  filter: brightness(1.85) contrast(1.25) sepia(1) hue-rotate(96deg) saturate(2.6);
 }
 .draft--official .draft-order::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
@@ -359,7 +361,7 @@
   opacity: .16; mix-blend-mode: screen;
 }
 .draft--official .draft-order::before {
-  content: ''; position: absolute; left: .3rem; top: .26rem; width: 2.05rem; height: .4rem; z-index: 2;
+  content: ''; position: absolute; left: .3rem; top: .25rem; width: 2.2rem; height: .43rem; z-index: 2;
   background: url('/assets/local/ui/outer/player_list_back_dec.png') left center / contain no-repeat;
   filter: brightness(1.3) contrast(1.05);
   pointer-events: none;
@@ -375,7 +377,7 @@
    selecting_back + player_card_waiting dots while waiting; current row gets select_doc_bg frame + arrow */
 .draft--official .dorder {
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 1.11rem; align-items: center;
-  gap: 0; height: 1.2rem; width: 100%; max-width: 3.35rem; padding: 0; border: 0; background: none; box-shadow: none;
+  gap: 0; height: 1.26rem; width: 100%; max-width: 3.72rem; padding: 0; border: 0; background: none; box-shadow: none;
   overflow: visible; transition: none;
 }
 .draft--official .dorder__idx { display: none; }
@@ -383,13 +385,12 @@
 .draft--official .dorder__card {
   position: relative; z-index: 1; height: 100%; min-width: 0; display: flex; align-items: flex-start; gap: .07rem;
   padding: .17rem .08rem 0 .15rem; overflow: hidden; border-radius: 0;
-  background: linear-gradient(100deg, #0d1412 0%, #1a2422 100%);
-  box-shadow: none;
+  background: linear-gradient(100deg, rgba(13, 18, 18, .94) 0%, rgba(28, 34, 34, .94) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
 }
-.draft--official .dorder--c1 .dorder__card { background: linear-gradient(100deg, #24252a 0%, #32363d 100%); }
-.draft--official .dorder--c2 .dorder__card { background: linear-gradient(100deg, #2b3132 0%, #1c2727 100%); }
-.draft--official .dorder--c3 .dorder__card { background: linear-gradient(100deg, #160a0d 0%, #3a0c18 100%); }
-.draft--official .dorder.is-cur .dorder__card { background: transparent; }
+.draft--official .dorder--c1 .dorder__card { background: linear-gradient(100deg, rgba(36, 37, 42, .93) 0%, rgba(50, 54, 61, .94) 100%); }
+.draft--official .dorder--c2 .dorder__card { background: linear-gradient(100deg, rgba(43, 49, 50, .92) 0%, rgba(28, 39, 39, .94) 100%); }
+.draft--official .dorder--c3 .dorder__card { background: linear-gradient(100deg, rgba(22, 10, 13, .94) 0%, rgba(58, 12, 24, .96) 100%); }
 .draft--official .dorder .pavatar {
   --pa: .74rem; width: .74rem; height: .74rem; overflow: hidden; border-radius: 0;
   border: .035rem solid #eef0ef; background: #0c1210; box-shadow: 0 .02rem .06rem rgba(0, 0, 0, .45); flex: none;
@@ -432,12 +433,12 @@
   z-index: 4; pointer-events: none; object-fit: contain; filter: drop-shadow(0 0 .05rem rgba(35, 235, 185, .3));
 }
 .draft--official .dorder__hourglass {
-  width: .34rem; height: auto; object-fit: contain; margin-top: -.22rem;
-  filter: drop-shadow(0 0 .04rem rgba(255, 255, 255, .35));
+  width: .44rem; height: auto; object-fit: contain; margin-top: -.17rem;
+  filter: drop-shadow(0 0 .05rem rgba(255, 255, 255, .5));
 }
 .draft--official .dorder__boxlabel {
-  position: absolute; left: 0; right: 0; bottom: .1rem; text-align: center; color: #fff;
-  font-size: calc(.15 * var(--t)); font-weight: 600; line-height: 1.1; text-shadow: 0 .01rem .04rem rgba(0, 0, 0, .85);
+  position: absolute; left: 0; right: 0; bottom: .14rem; text-align: center; color: #fff;
+  font-size: calc(.19 * var(--t)); font-weight: 700; line-height: 1.1; text-shadow: 0 .01rem .04rem rgba(0, 0, 0, .85);
 }
 .draft--official .dorder__waitbox {
   width: .93rem; height: .88rem; display: grid; place-items: center; border-radius: .03rem;
@@ -595,16 +596,37 @@
   padding: 0 .04rem; font-size: calc(.17 * var(--t));
 }
 .draft--official .draft-detail__btns .btn--primary {
-  flex: 1 1 auto; border: 0; padding: 0 .08rem 0 .56rem; color: #02231a; font-weight: 800; font-size: calc(.19 * var(--t));
-  justify-content: flex-start; letter-spacing: 0; gap: 0;
+  flex: 1 1 auto; border: 0; height: .86rem; min-height: .86rem; padding: 0; color: #032018;
+  font-weight: 900; font-size: calc(.44 * var(--t)); justify-content: center; letter-spacing: .015em; gap: 0;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .22);
   background: url('/assets/local/ui/outer/confirm_choose_band.png') center / 100% 100% no-repeat;
 }
 .draft--official .draft-detail__btns .btn--primary .icon { display: none; }
 .draft--official .draft-detail__btns .btn--primary::after { display: none; }
 .draft--official .draft-detail__btns .btn--primary:disabled {
-  color: rgba(220, 228, 225, .62);
-  background: url('/assets/local/ui/outer/btn_comfirm_disable.png') center / 100% 100% no-repeat, rgba(60, 68, 66, .4);
+  height: .86rem; min-height: .86rem; padding: 0; box-sizing: border-box;
+  border-style: solid; border-width: .2rem; border-color: transparent;
+  border-image: url('/assets/local/ui/outer/btn_comfirm_disable.png') 20 fill / .2rem / 0 stretch;
+  color: rgba(224, 224, 218, .62); background: none; text-shadow: none; font-size: calc(.4 * var(--t)); font-weight: 800;
+  justify-content: center;
 }
+
+.draft--official .draft-order__deco {
+  position: absolute; right: .01rem; top: .42rem; bottom: .1rem; width: .44rem; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(126, 214, 192, 0) 0%, rgba(126, 214, 192, .26) 8%, rgba(126, 214, 192, .26) 92%, rgba(126, 214, 192, 0) 100%) center right .18rem / 1px 100% no-repeat;
+}
+.draft--official .draft-order__deco::before {
+  content: ''; position: absolute; right: .06rem; top: 0; width: .24rem; height: .22rem;
+  background: url('/assets/local/ui/outer/team_list_left_side.png') right top / contain no-repeat;
+  opacity: .55; filter: brightness(1.8) saturate(1.4);
+}
+.draft--official .draft-order__deco::after {
+  content: ''; position: absolute; right: .1rem; top: 49%; width: .4rem; height: .07rem; transform: translateY(-50%);
+  background: url('/assets/local/ui/outer/connect_line.png') center / 100% 100% no-repeat;
+  opacity: .55; filter: brightness(1.5) hue-rotate(95deg) saturate(1.6);
+}
+.draft--official .draft-order.is-lone { justify-content: center; padding: .9rem .16rem 1.4rem .24rem; }
+.draft--official .draft-order.is-lone .draft-order__radar { top: 48%; }
 
 @media (max-width: 900px), (max-height: 500px) {
   .draft--official .stephead { height: 1.12rem; padding: 0 .18rem; }
@@ -668,6 +690,28 @@
   .draft--official .draft-detail__name { font-size: calc(.22 * var(--t)); }
   .draft--official .draft-detail__desc { font-size: calc(.14 * var(--t)); }
   .draft--official .draft-detail__btns .btn { height: .4rem; font-size: calc(.14 * var(--t)); }
-  .draft--official .draft-detail__btns .btn--primary { padding-left: .4rem; }
+  .draft--official .draft-detail__btns .btn--primary { height: .46rem; min-height: .46rem; padding: 0; font-size: calc(.21 * var(--t)); }
+  .draft--official .draft-detail__btns .btn--primary:disabled { height: .46rem; min-height: .46rem; border-width: .11rem; padding: 0; font-size: calc(.19 * var(--t)); }
+  .draft--official .draft-order.is-lone { padding: .52rem .08rem .8rem .14rem; }
+  .draft--official .draft-order__deco { width: .24rem; }
+  .draft--official .draft-order__deco::before { width: .13rem; height: .12rem; right: .03rem; }
+  .draft--official .draft-order__deco::after { width: .22rem; height: .04rem; right: .05rem; }
   .draft--official .draft-detail__btns .btn--secondary { flex-basis: .7rem; }
+}
+
+/* Solo / lone-row desktop refinement: official solo row fills ~85% of the panel and sits centered over the radar */
+@media (min-width: 901px) and (min-height: 501px) {
+  .draft--official .draft-order.is-lone .dorder { max-width: 4.02rem; height: 1.36rem; grid-template-columns: minmax(0, 1fr) 1.2rem; }
+  .draft--official .draft-order.is-lone .dorder__card { gap: .09rem; padding: .18rem .08rem 0 .16rem; }
+  .draft--official .draft-order.is-lone .dorder .pavatar { --pa: .8rem; width: .8rem; height: .8rem; }
+  .draft--official .draft-order.is-lone .dorder__name { font-size: calc(.31 * var(--t)); }
+  .draft--official .draft-order.is-lone .dorder__award { width: .43rem; height: .45rem; }
+  .draft--official .draft-order.is-lone .dorder__box { width: 1.2rem; height: 1.17rem; }
+  .draft--official .draft-order.is-lone .dorder__hourglass { width: .46rem; }
+  .draft--official .draft-order.is-lone .dorder__boxlabel { bottom: .16rem; font-size: calc(.2 * var(--t)); }
+  .draft--official .draft-order.is-lone .dorder__zoom { width: .44rem; height: .44rem; bottom: -.22rem; }
+  .draft--official .draft-order.is-lone .dorder__done { width: .42rem; height: .42rem; right: -.21rem; }
+  .draft--official .draft-order.is-lone .dorder__waitbox { width: .98rem; height: .94rem; }
+  .draft--official .draft-order.is-lone .dorder.is-cur::before { left: -.14rem; right: -.14rem; top: -.06rem; bottom: -.06rem; }
+  .draft--official .draft-order.is-lone .dorder.is-cur::after { left: -.32rem; width: .32rem; height: .28rem; }
 }

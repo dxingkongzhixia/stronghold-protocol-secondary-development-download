@@ -261,9 +261,9 @@ export function RichTip({ text, children, placement = 'top' }) {
  * so a player's picture is the same everywhere (owner 2026-10-25).
  * @param {{ player: any, size?: 'sm'|'md', self?: boolean, class?: string }} props
  */
-export function PlayerAvatar({ player, size = 'md', self = false, class: cls }) {
+export function PlayerAvatar({ player, size = 'md', self = false, class: cls, fallbackSrc }) {
   const src = avatarUrl(player?.avatar, data.get('assets'))
-    || (player?.bandId ? bandIconUrl(data.get('assets'), player.bandId) : null);
+    || (player?.bandId ? bandIconUrl(data.get('assets'), player.bandId) : null) || fallbackSrc || null;
   const glyph = [...(player?.name || '').trim()][0] || '?';
   const empty = !src;
   const dead = player?.alive === false || player?.status === 'dead';

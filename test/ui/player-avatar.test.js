@@ -44,4 +44,9 @@ describe('PlayerAvatar', () => {
     const plain = PlayerAvatar({ player: { playerId: 'p', name: 'A', seat: 0 } });
     assert.equal(imgSrc(plain), null);
   });
-});
+
+  test('an official default avatar fills in when the draft seat has no account picture', () => {
+    const v = PlayerAvatar({ player: { playerId: 'p', name: '1', seat: 0 }, fallbackSrc: '/assets/local/ui/outer/avatar_def_01.png' });
+    assert.equal(imgSrc(v), '/assets/local/ui/outer/avatar_def_01.png');
+  });
+})
