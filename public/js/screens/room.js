@@ -640,12 +640,11 @@ export function RoomScreen() {
         </div>
       </div>
       <div class="room-bar__center">
-        <div class="ready-count" hidden=${!coop}>
-          <span class="t-lo">${t('已就绪')}</span>
-          <b class="num">${facts.readyHumans}</b><span class="num t-dim">/${facts.humans.length}</span>
-          <span class="ready-count__icons" aria-hidden="true">
-            ${facts.humans.map((s) => html`<${Icon} key=${s.playerId} name="user" class=${facts.isReady(s) ? 'is-on' : ''} />`)}
+        <div class="ready-count" hidden=${!coop} role="status" aria-label=${`${t('已就绪')} ${facts.occupied.filter(facts.isReady).length}/${facts.occupied.length}`} title=${`${t('已就绪')} ${facts.occupied.filter(facts.isReady).length}/${facts.occupied.length}`}>
+          <span class="ready-count__pips" aria-hidden="true">
+            ${facts.occupied.map((s) => html`<i key=${s.playerId} class=${facts.isReady(s) ? 'on' : ''}></i>`)}
           </span>
+          <span class="ready-count__txt">${t('已就绪')}</span>
         </div>
         <div class="room-bar__status">${statusLine}</div>
       </div>
@@ -653,12 +652,12 @@ export function RoomScreen() {
         <${LoadoutButton} from="room" size="lg" class="room-loadout" label=${t('干员调配')} />
         ${facts.isHost
           ? html`<${Tooltip} text=${facts.canStart ? null : !facts.contentReady ? t('仍有博士未载入房间的插件内容') : t('仍有博士未准备就绪')}>
-              <${Button} variant="primary" size="xl" icon="play" data-testid="room-start" loading=${busy === 'start'} disabled=${!facts.canStart || !online} onClick=${start}>${t('开始模拟')}<//>
+              <${Button} variant="primary" size="xl" icon=${facts.canStart ? 'check' : 'hourglass'} class="room-action room-start" data-testid="room-start" loading=${busy === 'start'} disabled=${!facts.canStart || !online} onClick=${start}>${facts.canStart ? t('开始模拟') : t('等待中')}<//>
             <//>`
           : facts.spectating
             ? html`<${Button} variant="secondary" size="xl" icon="eye" disabled=${true}>${t('观战中')}<//>`
           : html`<${Tooltip} text=${!myReady && facts.myContent !== 'ready' ? t('房间的插件内容载入并通过校验后才能准备') : null}>
-              <${Button} variant=${myReady ? 'primary' : 'secondary'} size="xl" icon=${myReady ? 'check' : 'hourglass'} active=${myReady}
+              <${Button} variant=${myReady ? 'primary' : 'secondary'} size="xl" icon=${myReady ? 'check' : 'hourglass'} active=${myReady} class="room-action"
               loading=${busy === 'ready'} disabled=${!online || !facts.mine || (!myReady && facts.myContent !== 'ready')} onClick=${toggleReady}>${myReady ? t('已就绪') : t('准备就绪')}<//>
             <//>`}
       </div>

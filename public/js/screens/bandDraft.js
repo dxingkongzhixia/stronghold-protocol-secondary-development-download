@@ -19,7 +19,7 @@
 // never touches the highlighted band or the buttons.
 
 import { useEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
-import { html, Button, Icon, MicroLabel, useTicker, secondsLeft, RoleTag } from '../ui/components.js';
+import { html, Button, Icon, MicroLabel, useTicker, secondsLeft, RoleTag, doctorNo } from '../ui/components.js';
 import { useGameData, BandIcon, RichText, PlayerAvatar, Sprite } from '../ui/gameComponents.js';
 import { StepHeader, ExitModal } from '../ui/matchChrome.js';
 import { MatchInfoDialog, matchInfoModel } from '../ui/matchInfo.js';
@@ -260,35 +260,51 @@ export function BandDraftScreen() {
   const infoStatus = infoOpen ? draftInfoStatus({ myPick, pickName: myPick ? gd.band(myPick)?.name : null, myTurn, turnName, secs: turnSecs,
     waiting: !solo && !draft.done }) : null;
 
+  // 规程 strategies come in two official sections (prefab prefab_auto_chess_choose_band_title):
+  // 泛用型策略 (no bondIds) then 盟约型策略 (bound to one or more bonds).
+  const groups = [
+    { key: 'general', title: t('泛用型策略'), bands: bands.filter((b) => !(Array.isArray(b.bondIds) && b.bondIds.length)) },
+    { key: 'bond', title: t('盟约型策略'), bands: bands.filter((b) => Array.isArray(b.bondIds) && b.bondIds.length > 0) },
+  ].filter((g) => g.bands.length);
+
   return html`<div class="screen draft draft--official">
     <div class="brief__bg" aria-hidden="true"></div>
     <${StepHeader} step=${2} of=${preGameSteps(gd.config)} title=${t('选择策略')} micro="STRATEGY // BAND CHECK" pub=${clock ? { ...pub, deadline: clock.deadline } : { ...pub, deadline: 0 }}
       total=${clock ? clock.total : null} onExit=${() => setExit(true)} showGuide=${false}
       lead=${html`<img class="stephead__mascot" src="/assets/local/themes/ac_n_initial/sprites/img_char_spine_outer.webp" alt="" draggable="false" />`}
-      right=${html`<span class="draft__headline">${t('请选择策略')}</span>`}
+      right=${html`<span class="draft__headbox">
+        <span class="draft__headline"><${Sprite} k="bandChoose/youturn_finger" class="draft__headline-finger" fallback=${html`<${Icon} name="chevronLeft" class="draft__headline-finger" />`} />${t('请选择策略')}</span>
+        ${!solo && myTurn ? html`<button type="button" class="draft-skip" disabled=${!canSkip || !!busy} aria-busy=${busy === 'skip' ? 'true' : undefined} onClick=${skip}
+            title=${skipsLeft > 0 ? t('跳过本轮，稍后再选') : t('跳过次数已用完')}>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19v-5a7 7 0 0 1 7-7h7V3.5L22.5 9 17 14.5V11h-7a3 3 0 0 0-3 3v5z" /></svg>
+          <span>${skipsLeft > 0 ? t('跳过选择') : t('无法跳过')}</span>
+        </button>` : null}
+      </span>`}
       extra=${html`<button type="button" class="stephead__info" data-testid="match-info-open" aria-haspopup="dialog" onClick=${() => setInfoOpen(true)}
         title=${t('本局信息')}><${Icon} name="search" /><span>${t('本局信息')}</span></button>`} />
     <main class="draft__main">
       <aside class="draft-order">
-        <img class="draft-order__brand" src="/assets/local/ui/outer/img_select_decorate.png" alt="" draggable="false" />
+        <div class="draft-order__radar" aria-hidden="true"></div>
         <h3 class="brief-h"><span>${solo ? t('独立模拟') : t('决策顺序')}</span><${MicroLabel}>${solo ? 'FREE PICK' : 'RANDOM ORDER'}</${MicroLabel}></h3>
         ${(solo ? players.filter((p) => p.playerId === myId) : draft.order.map((pid) => players.find((p) => p.playerId === pid)).filter(Boolean)).map((p, i) => {
           const picked = draft.picks.get(p.playerId) || (p.playerId === myId ? myPick : p.bandId) || null;
           const cur = !picked && (solo || draft.turnPid === p.playerId);
-          const pband = picked ? gd.band(picked) : null;
-          return html`<div key=${p.playerId} class=${cx('dorder', cur && 'is-cur', picked && 'is-done', p.playerId === myId && 'is-self')}>
-            ${!solo ? html`<span class="dorder__idx num">${i + 1}</span>` : null}
-            <${PlayerAvatar} player=${p} self=${p.playerId === myId} />
-            <div class="dorder__text">
-              <b class="dorder__name">${p.name || t('博士')}<${RoleTag} role=${p.role} />${p.agent ? html`<span class="dorder__ai">AGENT</span>` : p.isBot ? html`<span class="dorder__ai">AI</span>` : null}</b>
-              <span class="dorder__state">${picked ? html`<span class="t-mint">${pband?.name || t('已选择')}</span>`
-                : cur ? html`<span class="t-gold"><${Icon} name="hourglass" />${t('决策中')}${turnSecs != null ? html`<b class="num dorder__secs">${turnSecs}s</b>` : null}</span>`
-                : html`<span class="t-dim"><${Icon} name="dots" />${t('等待中')}</span>`}</span>
+          const award = (i % 4 === 0 || i % 4 === 3) ? 7 : 8;
+          const boxState = picked ? 'is-picked' : cur ? 'is-selecting' : 'is-waiting';
+          return html`<div key=${p.playerId} class=${cx('dorder', `dorder--c${i % 4}`, cur && 'is-cur', picked && 'is-done', p.playerId === myId && 'is-self')}>
+            <div class="dorder__card">
+              <${PlayerAvatar} player=${p} self=${p.playerId === myId} />
+              <div class="dorder__text">
+                <b class="dorder__name"><span class="dorder__pname">${p.name || t('博士')}</span><span class="dorder__tag">#${doctorNo(p.playerId)}</span>${p.agent ? html`<span class="dorder__ai">AGENT</span>` : p.isBot ? html`<span class="dorder__ai">AI</span>` : null}</b>
+                <img class="dorder__award" src=${`/assets/local/ui/outer/trophy_level${award}_icon.png`} alt="" draggable="false" />
+              </div>
             </div>
-            <span class="dorder__box">
-              ${picked ? html`<${BandIcon} bandId=${picked} size="sm" /><span class="dorder__check"><${Icon} name="check" /></span>`
-                : cur && p.playerId === myId ? html`<${Sprite} k="bandChoose/youturn_finger" class="dorder__finger" fallback=${html`<${Icon} name="chevronLeft" />`} />`
-                : null}
+            <span class=${cx('dorder__box', picked && 'is-picked', cur && 'is-selecting', !picked && !cur && 'is-waiting')} data-state=${boxState}>
+              ${picked ? html`<span class="dorder__band"><${BandIcon} bandId=${picked} size="md" /></span>
+                <img class="dorder__zoom" src="/assets/local/ui/outer/btn_check_player_team.png" alt="" draggable="false" />
+                <img class="dorder__done" src="/assets/local/ui/outer/player_card_ready.png" alt="" draggable="false" />`
+                : cur ? html`<img class="dorder__hourglass" src="/assets/local/ui/outer/shallow_main.png" alt="" draggable="false" /><b class="dorder__boxlabel">${t('决策中')}</b>`
+                : html`<span class="dorder__waitbox"><img class="dorder__waiting" src="/assets/local/ui/outer/player_card_waiting.png" alt="" draggable="false" /></span>`}
             </span>
           </div>`;
         })}
@@ -296,24 +312,32 @@ export function BandDraftScreen() {
       </aside>
 
       <div class="draft-gridwrap">
-        <h3 class="draft-grid__title"><img class="draft-grid__star" src="/assets/local/ui/outer/img_top_bar_icon_band.png" alt="" draggable="false" /><span>[ ${t('泛用型策略')} ]</span></h3>
+        <div class="draft-grid__watermark" aria-hidden="true">STRONGHOLD PROTOCOL · STRATEGY · ALLIANCE ACTIVATED · STRONGHOLD · PROTOCOL · STRATEGY · [A02] · A83 · STRONGHOLD · STRATEGY ·</div>
       <section class="draft-grid" role="listbox" aria-label=${t('策略')}>
-        ${bands.map((b) => {
-          const who = pickers.get(b.bandId) || [];
-          const isTaken = taken.has(b.bandId);
-          const offNames = bandOffBonds(b, offBonds).map((id) => gd.bond(id)?.name || id); // 本局禁用 (still selectable)
-          return html`<button key=${b.bandId} type="button" role="option" aria-selected=${sel === b.bandId ? 'true' : 'false'} data-band=${b.bandId}
-              aria-disabled=${isTaken ? 'true' : 'false'} title=${isTaken ? t('队友已选') : offNames.length ? bandOffLine(offNames) : undefined}
-              class=${cx('dband', sel === b.bandId && 'is-sel', myPick === b.bandId && 'is-mine', isTaken && 'is-taken', offNames.length && 'is-off')} onClick=${() => { setSel(b.bandId); audio.sfx('tab', { volume: 0.5 }); }}>
-            <${BandIcon} bandId=${b.bandId} size="lg" />
-            ${sel === b.bandId ? html`<span class="dband__selmark" aria-hidden="true">SELECTED</span>` : null}
-            <span class="dband__name">${b.name}</span>
-            <span class="dband__lp num"><i></i>${b.totalHp}</span>
-            <${BandOffTag} names=${offNames} />
-            ${who.length ? html`<span class="dband__who">${who.slice(0, 4).map((p) => html`<${PlayerAvatar} key=${p.playerId} player=${p} size="sm" />`)}</span>` : null}
-            ${isTaken ? html`<span class="dband__taken">${t('队友已选')}</span>` : null}
-          </button>`;
-        })}
+        ${groups.flatMap((g) => [
+          html`<div key=${'sec-' + g.key} class="draft-grid__sec" role="presentation">
+            <img class="draft-grid__star" src="/assets/local/ui/outer/img_group_title_icon_temp_bond.png" alt="" draggable="false" />
+            <h3 class="draft-grid__title"><span class="draft-grid__bracket" aria-hidden="true">[</span>${g.title}<span class="draft-grid__bracket" aria-hidden="true">]</span></h3>
+          </div>`,
+          ...g.bands.map((b) => {
+            const who = pickers.get(b.bandId) || [];
+            const isTaken = taken.has(b.bandId);
+            const offNames = bandOffBonds(b, offBonds).map((id) => gd.bond(id)?.name || id); // 本局禁用 (still selectable)
+            return html`<button key=${b.bandId} type="button" role="option" aria-selected=${sel === b.bandId ? 'true' : 'false'} data-band=${b.bandId}
+                aria-disabled=${isTaken ? 'true' : 'false'} title=${isTaken ? t('队友已选') : offNames.length ? bandOffLine(offNames) : undefined}
+                class=${cx('dband', sel === b.bandId && 'is-sel', myPick === b.bandId && 'is-mine', isTaken && 'is-taken', offNames.length && 'is-off')} onClick=${() => { setSel(b.bandId); audio.sfx('tab', { volume: 0.5 }); }}>
+              <span class="dband__frame"><${BandIcon} bandId=${b.bandId} size="lg" /></span>
+              ${sel === b.bandId ? html`<span class="dband__selmark" aria-hidden="true">SELECTED</span>` : null}
+              <span class="dband__foot">
+                <span class="dband__name">${b.name}</span>
+                <span class="dband__lp num"><i></i>${b.totalHp}</span>
+                <${BandOffTag} names=${offNames} />
+              </span>
+              ${who.length ? html`<span class="dband__who">${who.slice(0, 4).map((p) => html`<${PlayerAvatar} key=${p.playerId} player=${p} size="sm" />`)}</span>` : null}
+              ${isTaken ? html`<span class="dband__taken">${t('队友已选')}</span>` : null}
+            </button>`;
+          }),
+        ])}
       </section>
       </div>
 
@@ -338,8 +362,6 @@ export function BandDraftScreen() {
             : selTaken ? html`<p class="draft-detail__status draft-detail__status--taken"><${Icon} name="close" />${t('队友已选，请选择其他策略')}</p>`
             : !myTurn ? html`<p class="draft-detail__status"><${Icon} name="hourglass" />${turnName ? t('{turnName} 正在决策…', { turnName }) : t('等待轮到你')}</p>` : null}
           <div class="draft-detail__btns">
-            ${!solo ? html`<${Button} variant="secondary" size="lg" icon="chevrons" disabled=${!canSkip} loading=${busy === 'skip'} onClick=${skip}
-              title=${skipsLeft > 0 ? t('跳过本轮，稍后再选') : t('跳过次数已用完')}>${t('跳过')}${skipsLeft > 0 ? '' : t('（已用）')}<//>` : null}
             <${Button} variant="primary" size="lg" icon="check" disabled=${!myTurn || !band || selTaken} loading=${busy === 'pick'} onClick=${confirm}>${selTaken ? t('队友已选') : t('确认选择')}<//>
           </div>
         </div>

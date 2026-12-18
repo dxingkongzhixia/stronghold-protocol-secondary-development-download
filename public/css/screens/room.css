@@ -438,13 +438,44 @@
 .ailast__opt .icon.is-on { opacity: 1; }
 
 .ready-count[hidden] { display: none; }
-.ready-count { display: flex; align-items: baseline; gap: .06rem; font-size: calc(.16 * var(--t)); }
-.ready-count b { font-size: calc(.36 * var(--t)); line-height: 1; color: var(--mint-400); text-shadow: 0 0 .14rem rgba(23, 249, 183, .45); }
-.ready-count .t-dim { font-size: calc(.22 * var(--t)); }
-.ready-count__icons { display: flex; gap: .02rem; margin-left: .12rem; align-self: center; }
-.ready-count__icons .icon { width: .28rem; height: .28rem; color: var(--line-3); transition: color var(--t-med); }
-.ready-count__icons .icon.is-on { color: var(--mint-400); filter: drop-shadow(0 0 4px var(--mint-glow)); }
+/* official ready panel (prefab_auto_chess_prepare_page panel_bottom): bracketed person pips above the 已就绪 plaque */
+.ready-count { display: flex; flex-direction: column; align-items: center; gap: .035rem; font-size: calc(.14 * var(--t)); }
+.ready-count__pips {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: .025rem; height: .46rem; padding: 0 .12rem;
+}
+.ready-count__pips::before, .ready-count__pips::after {
+  content: ''; position: absolute; top: .03rem; bottom: .03rem; width: .06rem; pointer-events: none;
+  border-top: 2px solid rgba(180, 186, 184, .75); border-bottom: 2px solid rgba(180, 186, 184, .75);
+}
+.ready-count__pips::before { left: 0; border-left: 2px solid rgba(180, 186, 184, .75); }
+.ready-count__pips::after { right: 0; border-right: 2px solid rgba(180, 186, 184, .75); }
+.ready-count__pips i {
+  width: .19rem; height: .43rem; display: block; flex: none; opacity: .28;
+  background: url('/assets/local/ui/outer/img_player_bg.png') center / 100% 100% no-repeat;
+}
+.ready-count__pips i.on {
+  opacity: 1; background-image: url('/assets/local/ui/outer/img_player_confirmed.png');
+  filter: drop-shadow(0 0 .08rem rgba(0, 255, 200, .35));
+}
+.ready-count__txt {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.32rem; height: .31rem; padding: 0 .12rem;
+  background: url('/assets/local/ui/outer/img_ready_bg.png') center / 100% 100% no-repeat;
+  color: #e4e4e4; font-size: calc(.17 * var(--t)); line-height: 1;
+}
 
+.room-bar .room-action.btn {
+  width: 3.32rem; min-width: 3.1rem; height: auto; aspect-ratio: 272 / 84; padding: 0 1.05rem 0 .32rem; border: 0; border-radius: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: .13rem;
+  background: url('/assets/local/ui/outer/confirm_btn_bg.png') center / 100% 100% no-repeat;
+  color: #06251c; font-size: calc(.3 * var(--t)); font-weight: 900; letter-spacing: .04em;
+  box-shadow: none; transform: none; filter: none; text-shadow: none;
+}
+.room-bar .room-action.btn::before, .room-bar .room-action.btn::after { display: none; }
+.room-bar .room-action.btn .btn__icon { display: grid; place-items: center; width: .54rem; height: .54rem; padding: .07rem; box-sizing: border-box; flex: none; color: #06251c; border: .035rem solid #06251c; border-radius: .07rem; background: transparent; }
+.room-bar .room-action.btn .btn__icon .icon { width: 100%; height: 100%; stroke-width: 2.6; }
+.room-bar .room-action.btn:hover:not(:disabled) { filter: brightness(1.06); box-shadow: none; transform: none; }
+.room-bar .room-action.btn:disabled { opacity: .82; filter: saturate(.75); }
+.room-bar .room-action.btn.is-active { background: url('/assets/local/ui/outer/confirm_btn_bg.png') center / 100% 100% no-repeat; color: #06251c; }
 .room-bar .btn--xl { min-width: 3.2rem; letter-spacing: .2em; }
 
 /* ---- room text chat: collapsible 聊天 dock + transient bubbles (docs/MATCHMAKING.md §38) --------------------- */

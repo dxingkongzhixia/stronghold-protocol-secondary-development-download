@@ -265,14 +265,16 @@ export function PlayerAvatar({ player, size = 'md', self = false, class: cls }) 
   const src = avatarUrl(player?.avatar, data.get('assets'))
     || (player?.bandId ? bandIconUrl(data.get('assets'), player.bandId) : null);
   const glyph = [...(player?.name || '').trim()][0] || '?';
+  const empty = !src;
   const dead = player?.alive === false || player?.status === 'dead';
   const left = player?.status === 'left';
   const hue = [162, 196, 38, 280][((player?.seat | 0) % 4 + 4) % 4];
-  return html`<span class=${cx('pavatar', `pavatar--${size}`, self && 'is-self', dead && 'is-dead', left && 'is-left', player?.isBot && 'is-bot', player?.agent && 'is-agent',
+  return html`<span class=${cx('pavatar', `pavatar--${size}`, empty && 'pavatar--empty', self && 'is-self', dead && 'is-dead', left && 'is-left', player?.isBot && 'is-bot', player?.agent && 'is-agent',
       player?.connected === false && !player?.isBot && 'is-offline', cls)} style=${`--seat-hue:${hue}`}>
     <span class="pavatar__img">
       <${Img} src=${src} fallback=${player?.isBot ? html`<${Icon} name="robot" class="pavatar__bot" />` : html`<span class="pavatar__glyph">${glyph}</span>`} />
     </span>
+    ${empty && !player?.isBot ? html`<span class="pavatar__badge" aria-hidden="true"><${Icon} name="user" /></span>` : null}
     ${dead ? html`<span class="pavatar__x" aria-label=${tr('已淘汰')}><${Icon} name="close" /></span>` : null}
     ${left ? html`<span class="pavatar__door" aria-label=${tr('已离开')}><${Icon} name="exit" /></span>` : null}
   </span>`;

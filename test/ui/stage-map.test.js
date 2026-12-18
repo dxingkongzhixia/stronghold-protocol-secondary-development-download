@@ -24,16 +24,25 @@ test('stageMapImages: only the extracted sub-fields of the stage, in 常规 / �
   assert.deepEqual(stageMapImages(null, local), []);
 });
 
-test('the committed manifest ships 30 act3 map previews and the files exist', () => {
+test('the committed manifest ships the act3 and 盟约 map previews and the files exist', () => {
   const manifest = JSON.parse(read('data/local-assets.committed.json'));
   const group = manifest.groups?.['ui/stage/mappreviews'] || {};
   const names = Object.keys(group);
-  assert.equal(names.length, 30);
+  assert.equal(names.length, 38);
   for (const id of ['act3autochess_m05_sub_01', 'act3autochess_m05_sub_02', 'act3autochess_m05_sub_03']) {
     assert.equal(group[id]?.path, `/assets/local/ui/stage/mappreviews/${id}.webp`);
     assert.ok(existsSync(path.join(ROOT, 'public', group[id].path)), `${id} file`);
   }
-  assert.equal(names.filter((n) => n.endsWith('_sub_01')).length, 10);
+  assert.equal(names.filter((n) => n.endsWith('_sub_01')).length, 18);
+  for (const id of ['act1autochess_m01_sub_01', 'act1autochess_m04_sub_01', 'act2autochess_m01_sub_01', 'act2autochess_m04_sub_01']) {
+    assert.equal(group[id]?.w, 1280);
+    assert.equal(group[id]?.h, 720);
+    assert.ok(existsSync(path.join(ROOT, 'public', group[id].path)), `${id} file`);
+  }
+  for (const id of ['act3autochess_m05_sub_01', 'act3autochess_m12_sub_03']) {
+    assert.equal(group[id]?.w, 910);
+    assert.equal(group[id]?.h, 512);
+  }
 });
 
 test('stageLabel: act3 raw scene ids still display as 战场#NN', () => {
