@@ -132,7 +132,7 @@ import { BriefingScreen } from './briefing.js';
 import { BandDraftScreen } from './bandDraft.js';
 import { CustomScreen } from './custom.js';
 import { ResultScreen } from './settle.js';
-import { ProtocolBoot, preloadBootArt, bootArtReady, BOOT_LEAVE_MS } from '../ui/protocolBoot.js';
+import { ProtocolBoot, preloadBootArt, warmBootSpines, bootArtReady, onBootArtReady, BOOT_LEAVE_MS } from '../ui/protocolBoot.js';
 import { net } from '../net.js';
 import { store, useStore, shallowEqual, serverNow, isSpectating } from '../store.js';
 import { contentSet } from '../content.js';
@@ -209,6 +209,12 @@ export function GameScreen() {
   const gd = useGameData();
   // 协议启动！'s official sprites (ui/protocolBoot.js), fetched while the briefing and the band draft run
   useEffect(() => { if (gd.ready) preloadBootArt(); }, [gd.ready]);
+  // Warm the exact chibi / boss / minion Spines of this match ahead of the BATTLE_CHECK entry screen.
+  const warmPlayers = pub ? sortedPlayers(pub) : [];
+  const warmKey = `${myId || ''}|${pub?.bossId || ''}|${(pub?.factions || []).join(',')}|${warmPlayers.map((p) => `${p?.playerId || ''}:${JSON.stringify(p?.skins || null)}:${(p?.bonds || []).map((b) => `${b?.bondId}:${b?.active ? 1 : 0}:${b?.tier ?? ''}:${b?.layers ?? ''}`).join(';')}`).join('|')}`;
+  useEffect(() => {
+    if (gd.ready && pub) warmBootSpines(pub, sortedPlayers(pub), myId);
+  }, [gd.ready, warmKey]);
   if (!pub || !gd.ready) {
     return html`<div class="screen gload">
       <${Spinner} size="lg" label=${pub ? 'LOADING DATA' : 'ENTERING SIMULATION'} />
@@ -941,6 +947,11 @@ function MatchScreen() {
     const id = setTimeout(() => setBoot(null), BOOT_LEAVE_MS);
     return () => clearTimeout(id);
   }, [bootDone]);
+  // The early scene preload can still be in flight when BATTLE_CHECK opens: raise the screen as soon as it lands.
+  useEffect(() => {
+    if (phase !== PHASE.BATTLE_CHECK || boot || bootArtReady()) return undefined;
+    return onBootArtReady(() => { setBanner(null); setBoot((b) => b || { key: phaseKey }); });
+  }, [phase, phaseKey, boot]);
 
   // what the round start paid (the round plate's 获得 +N): the funds this round's ROUND_START shows against the funds the
   // phase before it opened with — nothing is bought in SETTLE / BATTLE_CHECK, so that is the balance before the income,

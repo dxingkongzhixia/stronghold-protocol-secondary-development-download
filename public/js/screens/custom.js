@@ -52,7 +52,7 @@ function avatarFallback(p, i) {
 }
 
 function PersonSilhouette() {
-  return html`<svg class="custom__sil" viewBox="0 0 16 24" aria-hidden="true" focusable="false">
+  return html`<svg class="custom__sil-svg" viewBox="0 0 16 24" aria-hidden="true" focusable="false">
     <circle cx="8" cy="5" r="3.4" fill="currentColor" />
     <path d="M8 9.2c-3.6 0-6.4 2.6-7.2 6.4L.2 19h4.2l.5 4.2h6.2l.5-4.2h4.2l-.6-3.4C14.4 11.8 11.6 9.2 8 9.2Z" fill="currentColor" />
   </svg>`;
@@ -76,8 +76,9 @@ export function CustomScreen() {
   const players = sortedPlayers(pub);
   const myId = priv?.playerId ?? pub?.myId ?? null;
   const readyN = pub?.custom?.ready ?? players.filter((p) => p.customReady !== undefined ? !!p.customReady : (p.playerId === myId ? ready : !!p.ready)).length;
-  const totalN = pub?.custom?.total ?? players.length;
-  const step = (gd.config?.timers?.enterSteps || []).find((s) => s && s.step === 'CUSTOM_CHECK');
+  // one ready-area silhouette per player in the room (solo → 1, full co-op → 4)
+  const roomCount = Math.max(1, Math.min(4, players.length || Number(pub?.custom?.total) || 1));
+    const step = (gd.config?.timers?.enterSteps || []).find((s) => s && s.step === 'CUSTOM_CHECK');
   const totalSteps = preGameSteps(gd.config);
   const shownSteps = Math.min(3, totalSteps);
   const mode = gd.config?.modes?.[pub?.modeId] || null;
@@ -216,7 +217,7 @@ export function CustomScreen() {
           <div class="custom__ready" aria-label=${t('已就绪')}>
             <div class="custom__ready-row">
               <img class="custom__br" src="/assets/local/ui/outer/img_player_list_frame.png" alt="" draggable="false" />
-              <span class="custom__people">${Array.from({ length: Math.max(1, totalN) }, (_, i) => html`<span key=${i} class=${`custom__sil${i < readyN ? ' is-on' : ''}`}><${PersonSilhouette} /></span>`)}</span>
+              <span class="custom__people">${Array.from({ length: roomCount }, (_, i) => html`<span key=${i} class=${`custom__sil${i < readyN ? ' is-on' : ''}`}><${PersonSilhouette} /></span>`)}</span>
               <img class="custom__br is-right" src="/assets/local/ui/outer/img_player_list_frame.png" alt="" draggable="false" />
             </div>
             <span class="custom__ready-label">${t('已就绪')}</span>

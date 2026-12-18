@@ -2,10 +2,10 @@
 // chosen account skins win, otherwise a deterministic random operator from the player's activated bonds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { selectBootChibis } from '../../public/js/ui/protocolBoot.js';
+import { selectBootChibis, bootMinions } from '../../public/js/ui/protocolBoot.js';
 import { spineEntry } from '../../public/js/assets.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -100,4 +100,116 @@ test('protocol boot: official name-card / Spine layers and local-manifest Spine 
   assert.match(css, /\.pboot \.pboot__players/);
   assert.match(css, /\.pboot \.pboot__enemies/);
   assert.match(css, /\.pboot__schematic/);
+});
+
+test('bootMinions: picks deterministic valid pool enemies for active factions', () => {
+  const entry = (key) => ({ skel: `/e/${key}.skel`, atlas: `/e/${key}.atlas`, textures: [`/e/${key}.png`], anims: { idle: 'Idle' } });
+  const assets = { chars: {}, enemies: { enemy_ok: { spine: entry('enemy_ok') }, enemy_t: { spine: entry('enemy_t') } }, tokens: {} };
+  const spine = (m, id) => (m.enemies?.[id]?.spine || null);
+  const types = {
+    FLY: { pool: ['enemy_bad', 'enemy_ok'] },
+    TIMES: { pool: ['enemy_t'] },
+    ELEMENT: { pool: ['enemy_bad'] },
+    REFLECTION: { pool: ['enemy_t', 'enemy_ok'] },
+  };
+  const pub = { factions: ['FLY', 'TIMES', 'ELEMENT', 'REFLECTION'], stageId: 's', modeId: 'm' };
+  const a = bootMinions(pub, assets, null, spine, types);
+  const b = bootMinions(pub, assets, null, spine, types);
+  assert.deepEqual(a.map((x) => x.key), b.map((x) => x.key));
+  assert.deepEqual(a.map((x) => x.key), ['enemy_ok', 'enemy_t']);
+  assert.equal(a[0].entry.skel, '/e/enemy_ok.skel');
+});
+
+test('battle entry layout: chibi and enemy slots fit inside the 1920x1080 stage with minions', () => {
+  const js = readFileSync(path.join(ROOT, 'public/js/ui/protocolBoot.js'), 'utf8');
+  let slots = 0;
+  for (const m of js.matchAll(/\{ cx: (\d+), bottom: (\d+), w: (\d+), h: (\d+) \}/g)) {
+    slots += 1;
+    const [, cx, bottom, w, h] = m.map(Number);
+    assert.ok(bottom <= 1080, `bottom ${bottom} inside stage`);
+    assert.ok(cx - w / 2 >= 0 && cx + w / 2 <= 1920, `slot ${cx},${w} inside stage width`);
+    assert.ok(bottom - h >= 0, `slot top ${bottom - h} inside stage height`);
+  }
+  assert.ok(slots >= 8, 'chibi + boss + minion slots found');
+  assert.match(js, /ENEMY_BOSS_SLOT/);
+  assert.match(js, /MINION_SLOTS/);
+  assert.match(js, /export function bootMinions\(/);
+  assert.match(js, /const minions = bootMinions\(/);
+  // Minions share the operators' box; the boss is only modestly larger than both.
+  const listOf = (name) => {
+    const m = js.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`));
+    assert.ok(m, `${name} list`);
+    return [...m[1].matchAll(/\{ cx: (\d+), bottom: (\d+), w: (\d+), h: (\d+) \}/g)].map((x) => ({ cx: Number(x[1]), bottom: Number(x[2]), w: Number(x[3]), h: Number(x[4]) }));
+  };
+  const chibis = listOf('CHIBI_SLOTS');
+  const minions = listOf('MINION_SLOTS');
+  const bossM = js.match(/const ENEMY_BOSS_SLOT = \{ cx: (\d+), bottom: (\d+), w: (\d+), h: (\d+) \};/);
+  assert.ok(bossM, 'ENEMY_BOSS_SLOT');
+  const boss = { cx: Number(bossM[1]), bottom: Number(bossM[2]), w: Number(bossM[3]), h: Number(bossM[4]) };
+  assert.equal(chibis.length, 4);
+  assert.equal(minions.length, 3);
+  for (const s of [...chibis, ...minions]) {
+    assert.equal(s.w, chibis[0].w, 'minions and operators share one box width');
+    assert.equal(s.h, chibis[0].h, 'minions and operators share one box height');
+  }
+  assert.ok(boss.w > chibis[0].w && boss.h > chibis[0].h, 'boss is larger than operators/minions');
+  assert.ok(boss.w < chibis[0].w * 1.6 && boss.h < chibis[0].h * 1.6, 'boss stays only a bit larger');
+  assert.ok(boss.cx - boss.w / 2 > Math.max(...minions.map((m) => m.cx + m.w / 2)), 'minions sit left of the boss');
+});
+
+test('battle entry middle scene uses the official rhodes schematic without CSS masks', () => {
+  const js = readFileSync(path.join(ROOT, 'public/js/ui/protocolBoot.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT, 'public/css/screens/protocol-boot.css'), 'utf8');
+  assert.match(js, /rhodes\.png/);
+  assert.match(js, /rhodes_outline\.png/);
+  assert.match(js, /class="pboot__shipimg pboot__schematic"/);
+  assert.match(js, /class="pboot__shipline"/);
+  assert.match(js, /pboot__ring--2/);
+  assert.match(js, /pboot__deco--1/);
+  assert.match(js, /pboot__burst--1/);
+  assert.match(js, /title_deco\.png/);
+  assert.doesNotMatch(js, /training_rhodes_island\.png/);
+  assert.doesNotMatch(js, /bg_desc_left|bg_line_|bg_plus|bg_frame|highlight_point_back_grid/);
+  assert.doesNotMatch(js, /mask=\$\{?true/);
+  assert.match(css, /official battle-ready middle scene \(autochess_battle_ready_state prefab\)/);
+  assert.match(css, /\.pboot \.pboot__shipimg, \.pboot \.pboot__schematic/);
+  assert.match(css, /\.pboot \.pboot__ship \{[^}]*transform: rotate\(58\.3deg\)/);
+  assert.match(css, /\.pboot \.pboot__terrain \{[^}]*mask: none/);
+  assert.doesNotMatch(css, /hue-rotate\(26deg\)/);
+  const block = js.match(/BOOT_ART = Object\.freeze\(\[([\s\S]*?)\]\);/);
+  assert.ok(block, 'BOOT_ART list');
+  const files = [...block[1].matchAll(/\$\{(BATTLE|OUTER)\}([^`]+\.png)/g)];
+  assert.equal(files.length, 16);
+  for (const [, base, name] of files) {
+    const dir = base === 'BATTLE' ? 'public/assets/ui/battleReady' : 'public/assets/local/ui/outer';
+    assert.ok(existsSync(path.join(ROOT, dir, name)), `${dir}/${name} exists`);
+  }
+  for (const name of ['bg_mountain1.png', 'bg_mountain2.png', 'bg_terrain.png', 'bg_ring.png', 'rhodes.png', 'rhodes_white.png', 'rhodes_outline.png']) {
+    assert.ok(existsSync(path.join(ROOT, 'public/assets/ui/battleReady', name)), `${name} present`);
+  }
+});
+
+test('protocol boot: self chibi keeps its seat and falls back when a chosen skin fails', () => {
+  const js = readFileSync(path.join(ROOT, 'public/js/ui/protocolBoot.js'), 'utf8');
+  assert.doesNotMatch(js, /selectBootChibis\(players, \{[^}]*\bpriv\b/);
+  assert.match(js, /selectBootChibis\(players, \{ myId, pub, assets, local, localSkins, spine: spineFn \}\)/);
+  assert.match(js, /const slot = CHIBI_SLOTS\[i\] \|\| CHIBI_SLOTS\[0\]/);
+  assert.match(js, /const fallback = c\.charId \? spineOf\(assets, c\.charId, null, local, spineFn\) : null/);
+  assert.match(js, /spec\.fallback\.skel !== spec\.entry\.skel/);
+  assert.match(js, /buildSpine\(await assetsMod\.loadSpineData\(spec\.fallback\), spec\)/);
+});
+
+test('protocol boot: room creation and match data warm Spine models asynchronously', async () => {
+  const js = readFileSync(path.join(ROOT, 'public/js/ui/protocolBoot.js'), 'utf8');
+  const main = readFileSync(path.join(ROOT, 'public/js/main.js'), 'utf8');
+  const game = readFileSync(path.join(ROOT, 'public/js/screens/game.js'), 'utf8');
+  assert.match(js, /export function warmBootSpines\(pub = null, players = null, myId = null\)/);
+  assert.match(js, /function bootWarmEntries\(/);
+  assert.match(js, /function bootWarmRun\(/);
+  assert.match(js, /await import\('\.\.\/assets\.js'\)/);
+  assert.match(js, /assetsMod\.loadSpineData\(entry\)/);
+  assert.match(main, /data\.loadAll\(GAME_FILES\)[\s\S]{0,220}warmBootSpines\?\.\(\)/);
+  assert.match(game, /warmBootSpines\(pub, sortedPlayers\(pub\), myId\)/);
+  const { warmBootSpines } = await import('../../public/js/ui/protocolBoot.js');
+  assert.equal(await warmBootSpines(), false, 'no-op outside the browser');
 });

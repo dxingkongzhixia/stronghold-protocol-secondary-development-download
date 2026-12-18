@@ -1,6 +1,6 @@
 // test/versions/versions-custom.test.js — 规程 选择自编 (CUSTOM_CHECK): the official enterSteps step between the strategy draft and
 // BATTLE_CHECK. The player takes at most 2 tier-5 and 2 tier-6 自选编队 slots into the run; the rest leave the pool.
-// The default 盟约 config has no such step.
+// The default 盟约 config now also carries the CUSTOM_CHECK step (30 s, 选择自编).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -105,14 +105,14 @@ test('规程: a timeout applies the current (default) selection', () => {
   assert.deepEqual(Object.keys(ps.diy).sort(), before.slice().sort());
 });
 
-test('the default 盟约 flow has no 选择自编 step', () => {
+test('the default 盟约 flow also carries the 选择自编 step', () => {
   setData(DATA);
+  assert.deepEqual(DATA.config.timers.enterSteps.find((x) => x.step === 'CUSTOM_CHECK'), { step: 'CUSTOM_CHECK', time: 30, hint: 10, title: '选择自编' });
   const h = makeMatch({ mode: 'solo', humans: 1, seed: 34, data: DATA, fake: true });
   h.start();
-  assert.equal(h.m.gd.customStep, null);
+  assert.deepEqual(h.m.gd.customStep, { time: 30, hint: 10 });
   h.autoHumans();
   h.toPrep(1);
-  assert.equal(h.m.gd.customStep, null);
-  assert.equal(h.ps('p_0').customPick, null);
-  assert.equal(h.ps('p_0').privateView().custom, null);
+  const ps = h.ps('p_0');
+  assert.equal(ps.privateView().custom, null);
 });

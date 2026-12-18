@@ -4830,9 +4830,18 @@ function buildConfig(ctx, waves, stages, bands, chess, items) {
       spFirst: 30, spTurn: act.modeDataDict.mode_multi_normal?.specialPhaseTime ?? 16,
       soloPrepTimeData: 300, soloSpTimeData: act.modeDataDict.mode_single_normal?.specialPhaseTime ?? 150,
       chatCd: ac.constData?.chatCD ?? 1, chatBubble: ac.constData?.chatTime ?? 3, broadcastDelay: ac.constData?.broadcastBeginDelay ?? 1,
-      enterSteps: (Array.isArray(ac.enterStepList) ? ac.enterStepList : Object.values(ac.enterStepList || {})).map((s) => ({
-        step: s.stepType, time: s.stepType === 'INFO_CHECK' ? 50 : s.time, hint: s.hintTime, title: s.title,
-      })),
+      enterSteps: (() => {
+        const steps = (Array.isArray(ac.enterStepList) ? ac.enterStepList : Object.values(ac.enterStepList || {})).map((s) => ({
+          step: s.stepType, time: s.stepType === 'INFO_CHECK' ? 50 : s.time, hint: s.hintTime, title: s.title,
+        }));
+        // Default 盟约 season: 自选编队 (CUSTOM_CHECK) is part of the official prep flow for every version too.
+        if (!VERSION && !steps.some((s) => s.step === 'CUSTOM_CHECK')) {
+          const custom = { step: 'CUSTOM_CHECK', time: 30, hint: 10, title: '选择自编' };
+          const at = steps.findIndex((s) => s.step === 'BATTLE_CHECK');
+          if (at >= 0) steps.splice(at, 0, custom); else steps.push(custom);
+        }
+        return steps;
+      })(),
     },
     bans: { FUNNY: { core: 0, addon: 1 }, NORMAL: { core: 3, addon: 4 }, HARD: { core: 3, addon: 4 }, ABYSS: { core: 3, addon: 4 }, TRAINING: { core: 0, addon: 0 },
       rule: 'banned iff every bond of a visible non-DIY chess is in (drawn set D ∪ mode.inactiveBondIds); core = isCore bonds, addon = other bonds with weight > 0; uniform draw' },

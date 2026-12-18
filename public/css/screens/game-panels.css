@@ -1104,3 +1104,14 @@ button.bpop__harmony:hover { border-style: solid; color: #fff; }
     width: .24rem; height: .24rem; font-size: calc(.16 * var(--t));
   }
 }
+
+/* ===== custom ready silhouettes polish ===== */
+.custom--official .custom__ready-row { gap: .07rem; height: .58rem; padding: 0 .06rem; }
+.custom--official .custom__people { gap: .09rem; padding: 0 .02rem .02rem; align-items: flex-end; }
+.custom--official .custom__sil { width: .19rem; height: .36rem; color: #93a09b; opacity: .95; filter: drop-shadow(0 .01rem .02rem rgba(0, 0, 0, .7)); }
+.custom--official .custom__sil.is-on { color: #7cf7d8; opacity: 1; filter: drop-shadow(0 0 .05rem rgba(124, 247, 216, .6)); }
+@media (max-width: 900px), (max-height: 500px) {
+  .custom--official .custom__ready-row { gap: .04rem; height: .34rem; padding: 0 .04rem; }
+  .custom--official .custom__people { gap: .05rem; }
+  .custom--official .custom__sil { width: .105rem; height: .21rem; }
+}

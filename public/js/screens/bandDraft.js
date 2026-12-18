@@ -30,7 +30,7 @@ import { useStore } from '../store.js';
 import { data } from '../data.js';
 import { audio } from '../audio.js';
 import { TurnBanner } from '../ui/turnBanner.js';
-import { bootArtReady } from '../ui/protocolBoot.js';
+import { bootArtReady, onBootArtReady } from '../ui/protocolBoot.js';
 import { reducedMotion } from '../ui/device.js';
 import { modeOffBonds, bandOffBonds, bandOffLine } from '../ui/gameLogic.js';
 import { t, tParts, tName } from '../../../shared/i18n.js';
@@ -260,9 +260,11 @@ export function BandDraftScreen() {
   // "your turn" cue: the sound, and the event's 请选择策略 band (ui/turnBanner.js) once its art is in
   const [turnBanner, setTurnBanner] = useState(0);
   useEffect(() => {
-    if (!myTurn || solo) return;
+    if (!myTurn || solo) return undefined;
     audio.sfx('yourTurn');
-    if (bootArtReady() && !reducedMotion()) setTurnBanner((n) => n + 1);
+    if (reducedMotion()) return undefined;
+    if (bootArtReady()) { setTurnBanner((n) => n + 1); return undefined; }
+    return onBootArtReady(() => setTurnBanner((n) => n + 1));
   }, [myTurn]);
   // the 本局信息 dialog never outlives the turn it was opened in: a turn change (a pick, a skip, a turn that ran out, an
   // AI pick) or my pick closes it, so whoever's turn begins sees the draft

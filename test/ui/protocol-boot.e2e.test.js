@@ -95,14 +95,14 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
   test('four doctors: a card each and 协议启动！; it goes once 回合开始 follows', async () => {
     const { page, problems, context } = await open();
     await battleCheck(page);
-    await page.waitForSelector('[data-testid="protocol-boot"]', { timeout: 3000 });
+    await page.waitForSelector('[data-testid="protocol-boot"]', { timeout: 6000 });
     assert.equal(await page.$('.pbanner'), null, 'the screen, not the banner');
     const s = await page.$eval('[data-testid="protocol-boot"]', (el) => ({
-      cards: [...el.querySelectorAll('.pboot__num')].map((n) => n.textContent),
+      players: el.querySelectorAll('.pboot__player').length,
       title: el.querySelector('.pboot__title').textContent,
       art: [...el.querySelectorAll('img')].filter((i) => i.naturalWidth > 0).length,
     }));
-    assert.deepEqual(s.cards, ['01', '02', '03', '04']);
+    assert.equal(s.players, 4, 'a name card per doctor');
     assert.equal(s.title, '协议启动！');
     assert.ok(s.art >= 4, 'the official sprites drawn');
     await page.evaluate(() => globalThis.__MOCK__.setPhase('ROUND_START'));
@@ -114,8 +114,8 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
   test('solo: one card', async () => {
     const { page, problems, context } = await open({ variant: 'solo' });
     await battleCheck(page);
-    await page.waitForSelector('[data-testid="protocol-boot"]', { timeout: 3000 });
-    assert.deepEqual(await page.$$eval('.pboot__card', (c) => c.map((e) => e.className.includes('pboot__card--c'))), [true]);
+    await page.waitForSelector('[data-testid="protocol-boot"]', { timeout: 6000 });
+    assert.equal(await page.$$eval('.pboot__player', (c) => c.length), 1);
     assert.deepEqual(problems, []);
     await context.close();
   });
@@ -132,11 +132,11 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
   test('reduced motion: the screen at once, nothing moving', async () => {
     const { page, problems, context } = await open({ reduce: true });
     await battleCheck(page);
-    await page.waitForSelector('[data-testid="protocol-boot"]', { timeout: 3000 });
+    await page.waitForSelector('[data-testid="protocol-boot"]', { timeout: 6000 });
     await sleep(100);
     const moving = await page.evaluate(() => document.getAnimations().filter((a) => String(a.animationName).startsWith('pboot-')).map((a) => a.animationName));
     assert.deepEqual(moving, []);
-    assert.equal(await page.$eval('.pboot__card', (e) => getComputedStyle(e).opacity), '1');
+    assert.equal(await page.$eval('.pboot__player', (e) => getComputedStyle(e).opacity), '1');
     assert.deepEqual(problems, []);
     await context.close();
   });

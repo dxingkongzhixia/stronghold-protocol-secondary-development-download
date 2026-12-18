@@ -27,7 +27,7 @@ test('toggle: add, remove, and the per-tier limit', () => {
 test('CUSTOM_CHECK routes to the custom screen and counts the official steps', () => {
   assert.equal(phaseMode('CUSTOM_CHECK'), 'custom');
   assert.equal(preGameSteps(load('data/versions/act3autochess-v3_1/config.json')), 4);
-  assert.equal(preGameSteps(load('data/config.json')), 3);
+  assert.equal(preGameSteps(load('data/config.json')), 4);
   assert.equal(preGameSteps(null), 2);
 });
 
@@ -37,6 +37,8 @@ test('official custom lineup screen: markup, emblems, chat, CTA, mock and server
   assert.match(src, /usable\.length \? 'c' : 'g'/);
   assert.match(src, /diy_choose_level_icon_\$\{tier\}_\$\{emblem\}\.png/);
   assert.match(src, /custom__chat/);
+  assert.match(src, /const roomCount = Math\.max\(1, Math\.min\(4,/);
+  assert.match(src, /Array\.from\(\{ length: roomCount \}/);
   const css = fs.readFileSync(path.join(ROOT, 'public/css/screens/game-panels.css'), 'latin1');
   assert.match(css, /\.custom--official\.draft--official \.draft-order > \.custom__chat/);
   assert.match(css, /btn_confirm\.png/);
