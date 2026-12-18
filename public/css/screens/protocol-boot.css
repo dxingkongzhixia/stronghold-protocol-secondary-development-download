@@ -137,3 +137,47 @@
 @media (prefers-reduced-motion: reduce) {
   .tbanner { display: none; }
 }
+
+
+/* ===== official battle ready additions (autochess_battle_ready_state) ===== */
+.pboot .pboot__scene { animation-delay: 0ms; z-index: 1; }
+.pboot .pboot__ship { z-index: 2; animation-duration: 520ms; animation-delay: 0ms; }
+.pboot .pboot__schematic { display: block; width: 100%; height: 100%; background: var(--teal); -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; filter: drop-shadow(0 0 calc(16 * var(--px)) rgba(63, 214, 180, .35)); animation: pboot-glitch 280ms 120ms steps(4, end) both; }
+.pboot .pboot__deco { position: absolute; pointer-events: none; opacity: .55; }
+.pboot .pboot__deco--1 { left: calc(560 * var(--px)); top: calc(256 * var(--px)); width: calc(250 * var(--px)); height: auto; }
+.pboot .pboot__fx { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.pboot .pboot__fx canvas { display: block; width: 100%; height: 100%; }
+.pboot .pboot__players { position: absolute; left: calc(30 * var(--px)); top: calc(26 * var(--px)); z-index: 6; display: flex; flex-direction: column; gap: calc(8 * var(--px)); animation: pboot-in 320ms 80ms ease-out both; }
+.pboot .pboot__player { display: grid; grid-template-columns: calc(68 * var(--px)) 1fr; column-gap: calc(14 * var(--px)); align-items: center; width: calc(330 * var(--px)); height: calc(84 * var(--px)); }
+.pboot .pboot__avatar { position: relative; width: calc(68 * var(--px)); height: calc(68 * var(--px)); overflow: hidden; background: #0c1715; border: calc(2 * var(--px)) solid rgba(235, 242, 239, .7); box-shadow: 0 calc(2 * var(--px)) calc(8 * var(--px)) rgba(0, 0, 0, .45); }
+.pboot .pboot__avatar > * { width: 100%; height: 100%; border-radius: 0; }
+.pboot .pboot__avatar .pavatar { --pa: calc(68 * var(--px)); width: 100%; height: 100%; border: 0; border-radius: 0; background: #0c1715; overflow: hidden; }
+.pboot .pboot__avatar .pavatar > * { border-radius: 0; }
+.pboot .pboot__pban { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(6, 10, 10, .38); pointer-events: none; }
+.pboot .pboot__pban::before { content: ''; width: 64%; height: 64%; border: calc(4 * var(--px)) solid #e5473f; border-radius: 50%; box-shadow: 0 0 calc(8 * var(--px)) rgba(229, 71, 63, .55); }
+.pboot .pboot__pban::after { content: ''; position: absolute; width: 72%; height: calc(4 * var(--px)); background: #e5473f; transform: rotate(-45deg); border-radius: calc(2 * var(--px)); box-shadow: 0 0 calc(6 * var(--px)) rgba(229, 71, 63, .45); }
+.pboot .pboot__pinfo { display: flex; flex-direction: column; align-items: flex-start; gap: calc(2 * var(--px)); min-width: 0; }
+.pboot .pboot__pname { color: #eef4f1; font-size: calc(30 * var(--px)); font-weight: 800; letter-spacing: .02em; line-height: 1.1; white-space: nowrap; text-shadow: 0 calc(2 * var(--px)) calc(8 * var(--px)) rgba(0, 0, 0, .7); }
+.pboot .pboot__pdeco { display: block; width: calc(114 * var(--px)); height: calc(18 * var(--px)); object-fit: contain; object-position: left center; opacity: .8; }
+.pboot .pboot__enemies { position: absolute; right: calc(26 * var(--px)); top: calc(26 * var(--px)); z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: calc(8 * var(--px)); animation: pboot-in 320ms 80ms ease-out both; }
+.pboot .pboot__enemyrow { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: calc(12 * var(--px)); width: calc(390 * var(--px)); height: calc(84 * var(--px)); }
+.pboot .pboot__etext { display: flex; flex-direction: column; align-items: flex-end; gap: calc(2 * var(--px)); min-width: 0; }
+.pboot .pboot__ename { color: #eef4f1; font-size: calc(28 * var(--px)); font-weight: 800; letter-spacing: .02em; line-height: 1.12; white-space: nowrap; text-shadow: 0 calc(2 * var(--px)) calc(8 * var(--px)) rgba(0, 0, 0, .7); }
+.pboot .pboot__edeco { display: block; width: calc(120 * var(--px)); height: calc(18 * var(--px)); object-fit: contain; object-position: right center; opacity: .8; }
+.pboot .pboot__eicon { flex: none; width: calc(68 * var(--px)); height: calc(68 * var(--px)); display: grid; place-items: center; background: rgba(8, 15, 14, .88); border: calc(1.5 * var(--px)) solid rgba(255, 255, 255, .28); box-shadow: 0 calc(2 * var(--px)) calc(8 * var(--px)) rgba(0, 0, 0, .4); overflow: hidden; }
+.pboot .pboot__eicon img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pboot .pboot__eicon-ph { font-style: normal; color: #eaf4ef; font-size: calc(30 * var(--px)); font-weight: 800; }
+.pboot .pboot__title { top: calc(686 * var(--px)); font-size: calc(88 * var(--px)); font-style: italic; letter-spacing: .02em; animation-delay: 160ms; z-index: 8; text-shadow: 0 0 calc(24 * var(--px)) rgba(63, 214, 180, .48), 0 calc(3 * var(--px)) 0 rgba(0, 0, 0, .45); }
+.pboot .pboot__sub { left: calc(744 * var(--px)); top: calc(814 * var(--px)); width: calc(432 * var(--px)); height: calc(58 * var(--px)); font-size: calc(29 * var(--px)); font-weight: 800; font-style: italic; letter-spacing: .08em; clip-path: polygon(calc(18 * var(--px)) 0, 100% 0, calc(100% - calc(18 * var(--px))) 100%, 0 100%); z-index: 8; animation: pboot-in 260ms 300ms ease-out both; }
+.pboot .pboot__conn { right: calc(96 * var(--px)); top: calc(982 * var(--px)); font-size: calc(32 * var(--px)); font-weight: 800; letter-spacing: .04em; color: #43e8c5; text-shadow: 0 0 calc(12 * var(--px)) rgba(63, 214, 180, .4); animation-delay: 200ms; z-index: 8; }
+.pboot .pboot__veil { z-index: 10; }
+.pboot--solo .pboot__players { left: calc(30 * var(--px)); }
+
+
+
+/* ===== official battle ready polish 2 ===== */
+.pboot .pboot__sub { left: calc(718 * var(--px)); top: calc(812 * var(--px)); width: calc(484 * var(--px)); height: calc(60 * var(--px)); font-size: calc(26 * var(--px)); letter-spacing: .06em; }
+.pboot .pboot__enemyrow--boss .pboot__eicon img { filter: grayscale(1) brightness(1.45) contrast(1.5); opacity: .9; }
+.pboot .pboot__title { animation-delay: 60ms; }
+.pboot .pboot__scene, .pboot .pboot__ship, .pboot .pboot__players, .pboot .pboot__enemies { animation-delay: 0ms; }
+

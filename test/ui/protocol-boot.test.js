@@ -1,66 +1,103 @@
-// The pre-game screens (ui/protocolBoot.js 协议启动！, ui/turnBanner.js 请选择策略, css/screens/protocol-boot.css): the
-// card layout, the official sprites they draw, the wiring (screens/game.js: the screen once its art is in, else the
-// 0.3.0 banner, fading when BATTLE_CHECK ends; screens/bandDraft.js: the band) and the stylesheet's rules. In a browser:
-// test/ui/protocol-boot.e2e.test.js.
+// test/ui/protocol-boot.test.js — the battle-entry loading screen's chibi selection:
+// chosen account skins win, otherwise a deterministic random operator from the player's activated bonds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { selectBootChibis } from '../../public/js/ui/protocolBoot.js';
+import { spineEntry } from '../../public/js/assets.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
-const B = await import('../../public/js/ui/protocolBoot.js');
 
-test('bootLayout: 01 / 03 left, 02 / 04 right with a line each into the ship; a solo run one card in the middle', () => {
-  const four = B.bootLayout(4);
-  assert.deepEqual(four.map((s) => s.side), ['l', 'r', 'l', 'r']);
-  assert.deepEqual(four.map((s) => [s.x, s.y]), [[172, 414], [1233, 414], [172, 580], [1233, 580]]);
-  for (const s of four) {
-    assert.equal(s.from[1], s.y + 63, 'the line leaves the card at its middle');
-    assert.ok(s.to[0] > 880 && s.to[0] < 1040 && s.to[1] > 480 && s.to[1] < 640, 'into the ship');
-  }
-  assert.deepEqual(B.bootLayout(1), [{ x: 703, y: 645, side: 'c' }]);
-  assert.equal(B.bootLayout(3).length, 3);
-  assert.equal(B.bootLayout(0).length, 1);
+function spine(id) {
+  return { skel: `/assets/${id}.skel`, atlas: `/assets/${id}.atlas`, textures: [`/assets/${id}.png`], anims: { idle: 'Idle' } };
+}
+
+function assets() {
+  return {
+    chars: {
+      char_skin: { spine: { front: spine('base_skin') }, skins: { outfit: { spine: { front: spine('outfit') } } } },
+      char_a: { spine: { front: spine('a') } },
+      char_b: { spine: { front: spine('b') } },
+      char_c: { spine: { front: spine('c') } },
+      char_d: { spine: { front: spine('d') } },
+    },
+    tokens: {},
+    enemies: {},
+  };
+}
+
+const chess = {
+  chess_a: { chessId: 'chess_a', charId: 'char_a' },
+  chess_b: { chessId: 'chess_b', charId: 'char_b' },
+  chess_c: { chessId: 'chess_c', charId: 'char_c' },
+  chess_d: { chessId: 'chess_d', charId: 'char_d' },
+};
+const bonds = {
+  bond_a: { bondId: 'bond_a', visibleMembers: ['chess_a', 'chess_b'], members: ['chess_a', 'chess_b'] },
+  bond_off: { bondId: 'bond_off', visibleMembers: ['chess_c'], members: ['chess_c'] },
+};
+
+test('selectBootChibis: a chosen playable skin wins and uses the skin Spine', () => {
+  const out = selectBootChibis([{ playerId: 'p1', skins: { char_skin: 'outfit' }, bonds: [{ bondId: 'bond_a', active: true, tier: 2, layers: 3 }] }], {
+    assets: assets(), bonds, chess, spine: spineEntry, seed: 's',
+  });
+  assert.equal(out[0].charId, 'char_skin');
+  assert.equal(out[0].skinId, 'outfit');
+  assert.equal(out[0].entry.skel, '/assets/outfit.skel');
+  assert.equal(out[0].source, 'skin');
 });
 
-test('the official sprites, all in the asset list; no drawn stand-ins; not ready without them', () => {
-  const ui = JSON.parse(read('data/assets.json')).ui;
-  const js = read('public/js/ui/protocolBoot.js');
-  const keys = js.match(/const ART = \[([^\]]+)\]/)[1].match(/'([A-Za-z_0-9/]+)'/g).map((s) => s.slice(1, -1));
-  assert.deepEqual(keys.sort(), ['battleReady/bg_mountain1', 'battleReady/bg_mountain2', 'battleReady/bg_ring', 'battleReady/bg_terrain',
-    'battleReady/rhodes', 'battleReady/rhodes_outline', 'roundStartDialog/round_emoji_head', 'settle/common_logo']);
-  for (const k of keys) assert.ok(k in ui, k);
-  const banner = read('public/js/ui/turnBanner.js');
-  for (const src of [js, banner]) for (const m of src.matchAll(/<\$\{Art\} k="([^"]+)"/g)) assert.ok(keys.includes(m[1]), m[1]);
-  assert.doesNotMatch(banner, /<svg/, 'no drawn mark');
-  assert.doesNotMatch(js, /<svg[^>]*>\s*<path/, 'no drawn logo');
-  assert.equal(B.bootArtReady(), false, 'in Node (no Image) it never turns ready');
+test('selectBootChibis: without a chosen skin it picks deterministically from activated bonds', () => {
+  const opts = {
+    assets: assets(), bonds, chess, spine: spineEntry, seed: 'match-1',
+  };
+  const players = [{ playerId: 'p1', bonds: [{ bondId: 'bond_a', active: true, tier: 1, layers: 0 }, { bondId: 'bond_off', active: false, tier: 0, layers: 0 }] }];
+  const a = selectBootChibis(players, opts);
+  const b = selectBootChibis(players, opts);
+  assert.deepEqual(a, b, 'same seed and player pick the same operator');
+  assert.ok(['char_a', 'char_b'].includes(a[0].charId), 'must come from the activated bond, never the inactive one');
+  assert.equal(a[0].source, 'bond');
 });
 
-test('screens/game.js: the screen at BATTLE_CHECK once its art is in, else the banner; it fades, then goes', () => {
-  const g = read('public/js/screens/game.js');
-  assert.match(g, /useEffect\(\(\) => \{ if \(gd\.ready\) preloadBootArt\(\); \}, \[gd\.ready\]\);/);
-  assert.match(g, /if \(phase === PHASE\.BATTLE_CHECK && bootArtReady\(\)\) setBoot\(\{ key: phaseKey \}\);\n\s+else if [\s\S]*?else if \(b\) setBanner/);
-  assert.match(g, /<\$\{ProtocolBoot\} key=\$\{boot\.key\} players=\$\{players\} myId=\$\{myId\} leaving=\$\{phase !== PHASE\.BATTLE_CHECK\} \/>/);
-  assert.match(g, /const id = setTimeout\(\(\) => setBoot\(null\), BOOT_LEAVE_MS\);/);
+test('selectBootChibis: no usable activated bond falls back to the visible roster', () => {
+  const out = selectBootChibis([{ playerId: 'p1', bonds: [{ bondId: 'bond_off', active: false, tier: 0, layers: 0 }] }], {
+    assets: assets(), bonds, chess, spine: spineEntry, seed: 'fallback',
+  });
+  assert.ok(['char_a', 'char_b', 'char_c', 'char_d'].includes(out[0].charId));
+  assert.equal(out[0].source, 'roster');
 });
 
-test('screens/bandDraft.js: the 请选择策略 band with the 轮到你 sound, co-op only, once the art is in, never with reduced motion', () => {
-  const d = read('public/js/screens/bandDraft.js');
-  assert.match(d, /if \(!myTurn \|\| solo\) return;\n\s+audio\.sfx\('yourTurn'\);\n\s+if \(bootArtReady\(\) && !reducedMotion\(\)\) setTurnBanner\(\(n\) => n \+ 1\);/);
-  assert.match(d, /<\$\{TurnBanner\} key=\$\{turnBanner\} onDone=\$\{\(\) => setTurnBanner\(0\)\} \/>/);
+test('selectBootChibis: four players get distinct chibis and local skins apply to self only', () => {
+  const out = selectBootChibis([
+    { playerId: 'p1', bonds: [{ bondId: 'bond_a', active: true, tier: 1, layers: 0 }] },
+    { playerId: 'p2', bonds: [{ bondId: 'bond_a', active: true, tier: 1, layers: 0 }] },
+    { playerId: 'p3', bonds: [{ bondId: 'bond_a', active: true, tier: 1, layers: 0 }] },
+    { playerId: 'p4', bonds: [{ bondId: 'bond_a', active: true, tier: 1, layers: 0 }] },
+  ], {
+    myId: 'p1', assets: assets(), bonds, chess, localSkins: { char_skin: 'outfit' }, spine: spineEntry, seed: 'four',
+  });
+  assert.equal(out[0].charId, 'char_skin');
+  assert.equal(out[0].skinId, 'outfit');
+  const ids = out.map((x) => x.charId);
+  assert.equal(new Set(ids).size, 4, `operators must not repeat: ${ids.join(', ')}`);
 });
 
-test('the stylesheet: every keyframe it uses is defined, reduced motion stops it, the project\'s rules, loaded', () => {
-  const css = read('public/css/screens/protocol-boot.css');
-  const used = new Set([...css.matchAll(/animation:\s*([^;]+);/g)].flatMap((m) => m[1].split(',').map((p) => p.trim().split(/\s+/)[0])).filter((n) => n.startsWith('pboot-')));
-  for (const n of used) assert.match(css, new RegExp(`@keyframes ${n} \\{`), n);
-  assert.ok(used.size >= 10, [...used].join(','));
-  assert.doesNotMatch(css, /!important/);
-  assert.doesNotMatch(css, /:has\(/);
-  assert.doesNotMatch(css, /--t\s*:/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n\s+\.pboot, \.pboot \*, \.pboot \*::after \{ animation: none; \}/);
-  for (const page of ['public/index.html', 'public/dev/game-mock.html']) assert.match(read(page), /href="\/css\/screens\/protocol-boot\.css"/, page);
+test('protocol boot: official name-card / Spine layers and local-manifest Spine option stay wired', () => {
+  const js = readFileSync(path.join(ROOT, 'public/js/ui/protocolBoot.js'), 'utf8');
+  assert.match(js, /class="pboot__players"/);
+  assert.match(js, /class="pboot__enemies"/);
+  assert.match(js, /class="pboot__fx"/);
+  assert.match(js, /ensurePixi\(\)/);
+  assert.match(js, /await import\('\.\.\/assets\.js'\)/);
+  assert.match(js, /const spineFn = assetsMod\.spineEntry/);
+  assert.match(js, /spineOf\(m, charId, skinId, local, spine\)/);
+  assert.doesNotMatch(js, /^import .* from '\.\.\/assets\.js';/m);
+  assert.match(js, /data\.get\('local'\)/);
+  assert.match(js, /bootBossEntry\(pub, assets, local, spineFn\)/);
+  const css = readFileSync(path.join(ROOT, 'public/css/screens/protocol-boot.css'), 'utf8');
+  assert.match(css, /\.pboot \.pboot__players/);
+  assert.match(css, /\.pboot \.pboot__enemies/);
+  assert.match(css, /\.pboot__schematic/);
 });

@@ -13,6 +13,7 @@
 
 | 项 | 值 |
 |---|---|
+| 2026-12-18 战斗进入界面（协议启动）官方规程化（**待提交**） | 按官方 规程 `autochess_battle_ready_state` 预制体（`autochess_ready_name_card_item`、`autochess_battle_ready_player_spine_item` / `_enemy_spine_item`）将 BATTLE_CHECK 的「协议启动！」加载界面重做为官方版（**规程与盟约共用**）：左上玩家名卡（头像/白名/`card_deco_left`/掉线红禁行徽标）、右上领袖（`pub.bossId`）+ 本局 `pub.factions` 特训敌人条目（`bootEnemies`/`factionIconUrl`/`enemyIconUrl` + `card_deco_right` 暗底方形图标）、中央地形/雷达环/罗德岛蓝图（`battleReady/*`、`bg_deco*`、`title_deco`）+ 斜体薄荷标题「协议启动！」与平行四边形 `STRONGHOLD PROTOCOL` 牌匾 + 右下「正在连接…」；左下最多 4 个干员 Spine 小人、右下领袖 Boss Spine（镜像放大裁切）由 `ensurePixi()` + `loadSpineData()` + `spineEntry(...,{local})` 在 `ProtocolBoot` 内以 PIXI 并行加载（`data.get('local')` 本地清单覆盖仅本地模型如 act3 假想敌：茧）；小人选择 `selectBootChibis`：账号已选可用皮肤优先（`skinHasModel`/`spineEntry({skin})`，右侧本地 `skinsStore` 仅本人合并），未选则按 `players[].bonds` 激活盟约（`visibleMembers`/`members` 干员）稳定哈希随机选取，无可用盟约再兜底可见干员池，4 人尽量不重复；管线 `preloadBootArt` 预加载全部官方图并触发 `data.load('local')`。测试 `test/ui/protocol-boot.test.js`（5 项：皮肤优先/激活盟约确定性/池兜底/4 人唯一+本地皮肤/源码守卫），Puppeteer 1920×1080 验证 4 小人+Boss 正常渲染且无报错。 |
 | HEAD | 部署提交 `a24d0a77d`（文档随其后；以 store 的 `git log -1` 为准；工作树应干净） |
 | 版本 | `0.4.0`（`package.json` / README 徽章 / `APP_VERSION` 一致；`test/docs/docs-facts.test.js` 把关） |
 | 生产 | build **`f26b11e2250c`**（2026-12-15 23:37 重启，`a24d0a77d`；`/healthz` == 磁盘 `computeBuildTag()`） |
