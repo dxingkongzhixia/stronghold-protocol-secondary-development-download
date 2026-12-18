@@ -90,6 +90,8 @@ test('protocol boot: official name-card / Spine layers and local-manifest Spine 
   assert.match(js, /class="pboot__enemies"/);
   assert.match(js, /class="pboot__fx"/);
   assert.match(js, /ensurePixi\(\)/);
+  assert.match(js, /Math\.max\(1, Number\(globalThis\.devicePixelRatio\) \|\| 1\)/);
+  assert.match(js, /resolution: dpr/);
   assert.match(js, /await import\('\.\.\/assets\.js'\)/);
   assert.match(js, /const spineFn = assetsMod\.spineEntry/);
   assert.match(js, /spineOf\(m, charId, skinId, local, spine\)/);
@@ -135,7 +137,7 @@ test('battle entry layout: chibi and enemy slots fit inside the 1920x1080 stage 
   assert.match(js, /MINION_SLOTS/);
   assert.match(js, /export function bootMinions\(/);
   assert.match(js, /const minions = bootMinions\(/);
-  // Minions share the operators' box; the boss is only modestly larger than both.
+  // Height-driven slots: operators and minions share one target height; the boss is only modestly larger.
   const listOf = (name) => {
     const m = js.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`));
     assert.ok(m, `${name} list`);
@@ -149,19 +151,21 @@ test('battle entry layout: chibi and enemy slots fit inside the 1920x1080 stage 
   assert.equal(chibis.length, 4);
   assert.equal(minions.length, 3);
   for (const s of [...chibis, ...minions]) {
-    assert.equal(s.w, chibis[0].w, 'minions and operators share one box width');
-    assert.equal(s.h, chibis[0].h, 'minions and operators share one box height');
+    assert.equal(s.h, chibis[0].h, 'minions and operators share one target height');
   }
-  assert.ok(boss.w > chibis[0].w && boss.h > chibis[0].h, 'boss is larger than operators/minions');
-  assert.ok(boss.w < chibis[0].w * 1.6 && boss.h < chibis[0].h * 1.6, 'boss stays only a bit larger');
-  assert.ok(boss.cx - boss.w / 2 > Math.max(...minions.map((m) => m.cx + m.w / 2)), 'minions sit left of the boss');
+  for (const m of minions) assert.ok(m.w >= chibis[0].w, 'minions get a wider cap for their wider shapes');
+  assert.ok(boss.h > chibis[0].h && boss.w > chibis[0].w, 'boss is larger than operators/minions');
+  assert.ok(boss.h < chibis[0].h * 1.6 && boss.w < chibis[0].w * 1.5, 'boss stays only a bit larger');
+  assert.ok(Math.max(...minions.map((m) => m.cx)) < boss.cx, 'minions sit left of the boss');
+  assert.ok(boss.bottom < chibis[0].bottom, 'boss is lifted above the connect readout');
 });
 
 test('battle entry middle scene uses the official rhodes schematic without CSS masks', () => {
   const js = readFileSync(path.join(ROOT, 'public/js/ui/protocolBoot.js'), 'utf8');
   const css = readFileSync(path.join(ROOT, 'public/css/screens/protocol-boot.css'), 'utf8');
-  assert.match(js, /rhodes\.png/);
-  assert.match(js, /rhodes_outline\.png/);
+  assert.match(js, /rhodes_hd\.png/);
+  assert.match(js, /rhodes_outline_hd\.png/);
+  assert.doesNotMatch(js, /\$\{BATTLE\}rhodes\.png|\$\{BATTLE\}rhodes_outline\.png/);
   assert.match(js, /class="pboot__shipimg pboot__schematic"/);
   assert.match(js, /class="pboot__shipline"/);
   assert.match(js, /pboot__ring--2/);
@@ -175,6 +179,7 @@ test('battle entry middle scene uses the official rhodes schematic without CSS m
   assert.match(css, /\.pboot \.pboot__shipimg, \.pboot \.pboot__schematic/);
   assert.match(css, /\.pboot \.pboot__ship \{[^}]*transform: rotate\(58\.3deg\)/);
   assert.match(css, /\.pboot \.pboot__terrain \{[^}]*mask: none/);
+  assert.match(css, /\.pboot \.pboot__conn \{[^}]*top: calc\(1024 \* var\(--px\)\)/);
   assert.doesNotMatch(css, /hue-rotate\(26deg\)/);
   const block = js.match(/BOOT_ART = Object\.freeze\(\[([\s\S]*?)\]\);/);
   assert.ok(block, 'BOOT_ART list');
@@ -184,9 +189,11 @@ test('battle entry middle scene uses the official rhodes schematic without CSS m
     const dir = base === 'BATTLE' ? 'public/assets/ui/battleReady' : 'public/assets/local/ui/outer';
     assert.ok(existsSync(path.join(ROOT, dir, name)), `${dir}/${name} exists`);
   }
-  for (const name of ['bg_mountain1.png', 'bg_mountain2.png', 'bg_terrain.png', 'bg_ring.png', 'rhodes.png', 'rhodes_white.png', 'rhodes_outline.png']) {
+  for (const name of ['bg_mountain1.png', 'bg_mountain2.png', 'bg_terrain.png', 'bg_ring.png', 'rhodes_hd.png', 'rhodes_white.png', 'rhodes_outline_hd.png']) {
     assert.ok(existsSync(path.join(ROOT, 'public/assets/ui/battleReady', name)), `${name} present`);
   }
+  assert.doesNotMatch(css, /\.pboot \.pboot__shipimg, \.pboot \.pboot__schematic \{[^}]*drop-shadow/);
+  assert.match(css, /\.pboot \.pboot__shipimg, \.pboot \.pboot__schematic \{[^}]*filter: brightness\(1\.08\)/);
 });
 
 test('protocol boot: self chibi keeps its seat and falls back when a chosen skin fails', () => {

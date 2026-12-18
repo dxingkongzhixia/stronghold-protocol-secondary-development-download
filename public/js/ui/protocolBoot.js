@@ -28,9 +28,9 @@ export const BOOT_ART = Object.freeze([
   `${BATTLE}bg_mountain2.png`,
   `${BATTLE}bg_terrain.png`,
   `${BATTLE}bg_ring.png`,
-  `${BATTLE}rhodes.png`,
+  `${BATTLE}rhodes_hd.png`,
   `${BATTLE}rhodes_white.png`,
-  `${BATTLE}rhodes_outline.png`,
+  `${BATTLE}rhodes_outline_hd.png`,
   `${OUTER}card_deco_left.png`,
   `${OUTER}card_deco_right.png`,
   `${OUTER}connecting_bg.png`,
@@ -456,17 +456,20 @@ export function bootMinions(pub, assets = data.get('assets') || {}, local = null
   return out;
 }
 
+// Height-driven slots: operators and minions share the same target height (270px) so narrow
+// humanoids and wide monsters read as the same size; the boss is ~1.25x taller and lifted above
+// the 正在连接 readout. The width caps are generous so only extreme shapes are clamped.
 const CHIBI_SLOTS = [
-  { cx: 150, bottom: 1048, w: 236, h: 320 },
-  { cx: 298, bottom: 1048, w: 236, h: 320 },
-  { cx: 446, bottom: 1048, w: 236, h: 320 },
-  { cx: 594, bottom: 1048, w: 236, h: 320 },
+  { cx: 150, bottom: 1048, w: 300, h: 270 },
+  { cx: 298, bottom: 1048, w: 300, h: 270 },
+  { cx: 446, bottom: 1048, w: 300, h: 270 },
+  { cx: 594, bottom: 1048, w: 300, h: 270 },
 ];
-const ENEMY_BOSS_SLOT = { cx: 1730, bottom: 1060, w: 300, h: 400 };
+const ENEMY_BOSS_SLOT = { cx: 1760, bottom: 1016, w: 320, h: 340 };
 const MINION_SLOTS = [
-  { cx: 1440, bottom: 1052, w: 236, h: 320 },
-  { cx: 1300, bottom: 1052, w: 236, h: 320 },
-  { cx: 1160, bottom: 1052, w: 236, h: 320 },
+  { cx: 1580, bottom: 1052, w: 360, h: 270 },
+  { cx: 1390, bottom: 1052, w: 360, h: 270 },
+  { cx: 1200, bottom: 1052, w: 360, h: 270 },
 ];
 
 export function ProtocolBoot({ players = [], myId = null, leaving = false }) {
@@ -516,7 +519,9 @@ export function ProtocolBoot({ players = [], myId = null, leaving = false }) {
         if (!specs.length) return;
         const PIXI = await ensurePixi();
         if (disposed) return;
-        app = new PIXI.Application({ width: 1920, height: 1080, backgroundAlpha: 0, antialias: true, autoDensity: false, resolution: 1 });
+        // Render the Spine stage at the device pixel ratio so HiDPI screens and CSS downscaling stay crisp.
+        const dpr = Math.min(2, Math.max(1, Number(globalThis.devicePixelRatio) || 1));
+        app = new PIXI.Application({ width: 1920, height: 1080, backgroundAlpha: 0, antialias: true, autoDensity: false, resolution: dpr });
         if (disposed) {
           try { app.destroy(true, { children: true }); } catch { /* ignore */ }
           return;
@@ -603,8 +608,8 @@ export function ProtocolBoot({ players = [], myId = null, leaving = false }) {
           <i class="pboot__cross" style="--x:1800;--y:732"></i>
         </div>
         <div class="pboot__ship" aria-hidden="true">
-          <img class="pboot__shipimg pboot__schematic" src=${`${BATTLE}rhodes.png`} alt="" draggable="false" />
-          <img class="pboot__shipline" src=${`${BATTLE}rhodes_outline.png`} alt="" draggable="false" />
+          <img class="pboot__shipimg pboot__schematic" src=${`${BATTLE}rhodes_hd.png`} alt="" draggable="false" />
+          <img class="pboot__shipline" src=${`${BATTLE}rhodes_outline_hd.png`} alt="" draggable="false" />
         </div>
         <div class="pboot__fx" ref=${fxRef} aria-hidden="true"></div>
         <div class="pboot__players" aria-label="players">
