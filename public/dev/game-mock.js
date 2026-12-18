@@ -318,6 +318,31 @@ function setPhase(phase, variant) {
         pub.players.find((p) => p.playerId === 'p3').bandId = 'band_sarkazb';
       } else pub.deadline = 0;
       break;
+    case PHASE.CUSTOM_CHECK: {
+      pub.difficulty = 'ABYSS';
+      pub.modeId = 'mode_multi_abyss';
+      pub.round = 0;
+      pub.deadline = Date.now() + 28000;
+      const bandIds = ['band_bldsk', 'band_sarkazb', 'band_amiya', 'band_amedic'];
+      pub.players.forEach((p, i) => {
+        p.bandId = p.bandId || bandIds[i] || null;
+        p.ready = i === 1;
+        p.customReady = i === 1;
+        p.status = p.ready ? 'ready' : 'deciding';
+      });
+      S.priv.bandId = 'band_bldsk';
+      S.priv.custom = {
+        slots: [
+          { slotId: 'chess_char_5_diy1_a', tier: 5, charId: 'char_1015_aglna2', name: '予愿安洁莉娜' },
+          { slotId: 'chess_char_5_diy2_a', tier: 5, charId: 'char_1052_kalts2', name: '凯尔希·思衡托' },
+        ],
+        picked: [],
+        ready: false,
+      };
+      S.priv.diyBanned = ['chess_char_5_diy1_a'];
+      pub.custom = { ready: 1, total: pub.players.length };
+      break;
+    }
     case PHASE.BATTLE_CHECK:
       pub.round = 0; pub.deadline = Date.now() + 3000;
       break;
@@ -583,6 +608,22 @@ async function mockRequest(t, f = {}) {
       if (pub.draft) { pub.draft.picks[ME] = f.bandId; pub.draft.turn = 'ai_2'; pub.draft.turnDeadline = Date.now() + 12000; }
       refreshPrivate(); return {};
     }
+    case 'g.custom': {
+      if (pub.phase !== PHASE.CUSTOM_CHECK) fail('WRONG_PHASE');
+      if (!p.custom) p.custom = { slots: [], picked: [], ready: false };
+      p.custom.picked = Array.isArray(f?.slots) ? f.slots.slice() : [];
+      refreshPrivate(); return {};
+    }
+    case 'g.customReady': {
+      if (pub.phase !== PHASE.CUSTOM_CHECK) fail('WRONG_PHASE');
+      if (!p.custom) p.custom = { slots: [], picked: [], ready: false };
+      p.custom.ready = !!f?.ready;
+      p.ready = p.custom.ready;
+      const me = pub.players.find((x) => x.playerId === ME);
+      if (me) { me.ready = p.custom.ready; me.customReady = p.custom.ready; me.status = p.custom.ready ? 'ready' : 'deciding'; }
+      pub.custom = { ready: pub.players.filter((x) => x.playerId === ME ? p.custom.ready : !!x.customReady).length, total: pub.players.length };
+      refreshPrivate(); return {};
+    }
     case 'g.bandSkip': {
       if (!pub.draft) fail('WRONG_PHASE');
       if (pub.draft.skipsLeft?.[ME] === 0) fail('ALREADY');
@@ -806,6 +847,7 @@ function applyUiVariants() {
 // ---- switcher --------------------------------------------------------------------------------------------------------------
 const SWITCH = [
   ['INFO_CHECK', PHASE.INFO_CHECK, ''], ['BAND_DRAFT', PHASE.BAND_DRAFT, ''], ['BAND_DRAFT solo', PHASE.BAND_DRAFT, 'solo'],
+  ['CUSTOM_CHECK', PHASE.CUSTOM_CHECK, ''],
   ['BATTLE_CHECK', PHASE.BATTLE_CHECK, ''], ['PREP', PHASE.PREP, ''], ['PREP + reward', PHASE.PREP, 'reward'],
   ['PREP + temp', PHASE.PREP, 'temp'], ['PREP frozen', PHASE.PREP, 'frozen'], ['PREP dead', PHASE.PREP, 'dead'],
   ['PREP boss (L)', PHASE.PREP, 'boss'], ['PREP boss (R)', PHASE.PREP, 'bossR'], ['PREP 标准 同构体 + 调和', PHASE.PREP, 'funny,morph,harmony'],
