@@ -30,3 +30,10 @@ test('prep board: the buffered battle events and snapshot are not replayed on it
   // a prep meta clears the marker for the next battle meta (onFieldMeta sets it from msg.prep)
   assert.match(game, /prepShownRef\.current = !!msg\.prep;/);
 });
+
+test('prep board: a scouted prep board and its battle share fieldId n:<pid>, so switching rebuilds the view', () => {
+  // spectators (showPrep is false while watchingOther) get the teammate prep board through enterBattle(prep: true);
+  // that field has the same id as the round's battle, so the reuse branch must not keep the battle views / official FX.
+  const app = readFileSync(path.join(ROOT, 'public/js/render/app.js'), 'utf8');
+  assert.match(app, /meta\.fieldId === battleMeta\.fieldId[\s\S]{0,260}\(meta\.prep === true\) === \(battleMeta\.prep === true\)/);
+});

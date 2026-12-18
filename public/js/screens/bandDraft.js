@@ -19,7 +19,7 @@
 // never touches the highlighted band or the buttons.
 
 import { useEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
-import { html, Button, Icon, MicroLabel, useTicker, secondsLeft, RoleTag, doctorNo } from '../ui/components.js';
+import { html, Button, Icon, MicroLabel, useTicker, secondsLeft, RoleTag } from '../ui/components.js';
 import { useGameData, BandIcon, RichText, PlayerAvatar, Sprite } from '../ui/gameComponents.js';
 import { StepHeader, ExitModal } from '../ui/matchChrome.js';
 import { MatchInfoDialog, matchInfoModel } from '../ui/matchInfo.js';
@@ -34,6 +34,7 @@ import { bootArtReady } from '../ui/protocolBoot.js';
 import { reducedMotion } from '../ui/device.js';
 import { modeOffBonds, bandOffBonds, bandOffLine } from '../ui/gameLogic.js';
 import { t, tParts, tName } from '../../../shared/i18n.js';
+import { loadStats, subscribeStats, aggregateStats, trophyMedalOf } from '../ui/stats.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 
@@ -170,6 +171,52 @@ export function draftInfoStatus({ myPick = null, pickName = null, myTurn, turnNa
 }
 
 /** BAND_DRAFT screen. */
+const MAX_AWARD_LEVEL = 8;
+
+function levelFromMedalId(iconId) {
+  const m = /trophy_level(\d+)_icon/.exec(String(iconId || ''));
+  const n = m ? Number(m[1]) : 0;
+  return n >= 1 ? Math.min(MAX_AWARD_LEVEL, n) : 0;
+}
+
+function stableAwardLevel(key) {
+  let h = 2166136261;
+  for (const ch of String(key)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % MAX_AWARD_LEVEL) + 1;
+}
+
+function localTrophyTotal(stats = loadStats()) {
+  try {
+    const records = Array.isArray(stats) ? stats : (Array.isArray(stats?.records) ? stats.records : []);
+    return Math.max(0, Number(aggregateStats(records).trophies) || 0);
+  } catch { return 0; }
+}
+
+/**
+ * The trophy next to a draft seat is that player's medal (`img_award_icon` in
+ * prefab_auto_chess_band_choose_player_card_item, bound by the game to the account's trophy record):
+ * explicit seat data wins (`trophyLevel` / `awardLevel` / `medalIconId` / `trophies`); the local player's
+ * level comes from the real local trophy total through `trophyMedalOf(config.trophies.medals)`; remote
+ * seats without a trophy payload use a stable per-playerId fallback so the emblem never follows row order.
+ */
+export function playerAwardLevel(p, { self = false, localTrophies = 0, medals = [], fallbackIndex = 0 } = {}) {
+  const explicit = Number(p?.trophyLevel ?? p?.awardLevel);
+  if (Number.isFinite(explicit) && explicit >= 1) return Math.min(MAX_AWARD_LEVEL, Math.round(explicit));
+  const medalLevel = levelFromMedalId(p?.medalIconId || p?.medalIcon);
+  if (medalLevel) return medalLevel;
+  const rawCount = p?.trophies;
+  if (rawCount !== null && rawCount !== undefined && rawCount !== '' && Number.isFinite(Number(rawCount))) {
+    const fromCount = levelFromMedalId(trophyMedalOf(Math.max(0, Number(rawCount)), medals)?.iconId);
+    if (fromCount) return fromCount;
+  }
+  if (self) {
+    const fromLocal = levelFromMedalId(trophyMedalOf(Math.max(0, Number(localTrophies) || 0), medals)?.iconId);
+    if (fromLocal) return fromLocal;
+    if (!Array.isArray(medals) || medals.length === 0) return 1;
+  }
+  return stableAwardLevel(p?.playerId ?? p?.name ?? fallbackIndex);
+}
+
 export function BandDraftScreen() {
   const pub = useStore((s) => s.match.public);
   const priv = useStore((s) => s.match.private);
@@ -181,6 +228,8 @@ export function BandDraftScreen() {
   const [exit, setExit] = useState(false);
   const [skipped, setSkipped] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [localTrophies, setLocalTrophies] = useState(() => localTrophyTotal());
+  useEffect(() => subscribeStats(() => setLocalTrophies(localTrophyTotal())), []);
 
   const mode = gd.config?.modes?.[pub?.modeId];
   const offBonds = modeOffBonds(mode); // the bonds this mode never activates (标准: 10 of 23)
@@ -236,7 +285,9 @@ export function BandDraftScreen() {
   const autoId = autoPickBand(sel, { bands, taken, myPick, defaultId });
   const autoName = (autoId && gd.band(autoId)?.name) || gd.band(defaultId)?.name || tName('华法琳');
 
-  const band = sel ? gd.band(sel) : null;
+  // Resolve from the same allowedBands() array the grid renders, so every card that can be clicked (general or
+  // 盟约) always has a detail entry and an enabled confirm button with the official background.
+  const band = sel ? (bands.find((b) => b.bandId === sel) || gd.band(sel) || null) : null;
   const selTaken = !!band && taken.has(band.bandId);
   const confirm = async () => {
     if (!band || busy || !myTurn || selTaken) return;
@@ -294,7 +345,7 @@ export function BandDraftScreen() {
         ${shownPlayers.map((p, i) => {
           const picked = draft.picks.get(p.playerId) || (p.playerId === myId ? myPick : p.bandId) || null;
           const cur = !picked && (solo || draft.turnPid === p.playerId);
-          const award = (i % 4 === 0 || i % 4 === 3) ? 7 : 8;
+          const award = playerAwardLevel(p, { self: p.playerId === myId, localTrophies, medals: gd.config?.trophies?.medals, fallbackIndex: i });
           const avatarNo = String(((p.seat ?? i) % 15 + 15) % 15 + 1).padStart(2, '0');
           const fallbackAvatar = `/assets/local/ui/outer/avatar_def_${avatarNo}.png`;
           const boxState = picked ? 'is-picked' : cur ? 'is-selecting' : 'is-waiting';
@@ -302,7 +353,7 @@ export function BandDraftScreen() {
             <div class="dorder__card">
               <${PlayerAvatar} player=${p} self=${p.playerId === myId} fallbackSrc=${fallbackAvatar} />
               <div class="dorder__text">
-                <b class="dorder__name"><span class="dorder__pname">${p.name || t('博士')}</span><span class="dorder__tag">#${doctorNo(p.playerId)}</span>${p.agent ? html`<span class="dorder__ai">AGENT</span>` : p.isBot ? html`<span class="dorder__ai">AI</span>` : null}</b>
+                <b class="dorder__name"><span class="dorder__pname">${p.name || t('博士')}</span>${p.agent ? html`<span class="dorder__ai">AGENT</span>` : p.isBot ? html`<span class="dorder__ai">AI</span>` : null}</b>
                 <img class="dorder__award" src=${`/assets/local/ui/outer/trophy_level${award}_icon.png`} alt="" draggable="false" />
               </div>
             </div>

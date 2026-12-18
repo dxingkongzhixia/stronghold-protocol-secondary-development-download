@@ -1759,8 +1759,12 @@ export async function createFieldView(host, options = {}) {
     // Same field published twice: a loading meta (no units) then the full one. The loading one must not rebuild; a
     // units meta must when a view is missing — on a slow client the loading entry cleared the prep views before any
     // unit info was known, so the operators stayed invisible after 休整期. Entry fade/deploy are suppressed meanwhile.
+    // Battle and a scouted prep board share the fieldId `n:<playerId>`: when the prep flag changes (a watcher moving
+    // from a teammate's round into their 休整期 board, or back for the next round) the field must be rebuilt — reused
+    // battle views kept battleMeta.prep false and the official talent/skill FX running over the prep pieces.
     if (mode === 'battle' && battleMeta && meta.fieldId && meta.fieldId === battleMeta.fieldId
-      && (meta.kind || 'normal') === battleMeta.kind) {
+      && (meta.kind || 'normal') === battleMeta.kind
+      && (meta.prep === true) === (battleMeta.prep === true)) {
       const late = Array.isArray(meta.units) ? meta.units : [];
       for (const u of late) addInfo(u);
       // a loading meta: keep what is on screen. A units meta: rebuild only when a view is missing / was an unknown

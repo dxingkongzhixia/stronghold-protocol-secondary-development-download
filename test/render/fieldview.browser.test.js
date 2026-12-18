@@ -149,6 +149,29 @@ describe('field view features in headless Chrome', { skip }, () => {
     assert.equal(r2.battle, 0, 'cleared at combat start');
   });
 
+  test('pen lifecycle: a watcher moving from a battle into the scouted prep board of the same fieldId rebuilds', async () => {
+    const { page, problems } = await open('scene=prep', 1600, 900);
+    await wait(2000);
+    const r = await page.evaluate(async () => {
+      const v = window.__demo.view;
+      const base = { fieldId: 'n:mate', kind: 'normal', rect: { r0: 9, r1: 12, c0: 0, c1: 10 }, stageId: 'act2autochess_m01', units: [] };
+      const scout = [{ enemyKey: 'enemy_1007_slime', count: 4, gate: 'upper', t: 1, fly: false, elite: false, source: 'wave' }];
+      // the round is being watched as a battle (prep false), then the same fieldId is published as 休整 prep
+      v.enterBattle({ ...base });
+      const battlePen = v.stats().pen;
+      v.enterBattle({ ...base, prep: true, nextEnemies: scout });
+      const prepPen = v.stats().pen;
+      // and back into the next round's battle: the pen empties again
+      v.enterBattle({ ...base });
+      return { battlePen, prepPen, nextBattlePen: v.stats().pen };
+    });
+    await page.close();
+    assert.deepEqual(problems, []);
+    assert.equal(r.battlePen, 0, 'a real battle has no preview pen');
+    assert.equal(r.prepPen, 4, 'the scouted prep board shows its preview pen (rebuilt with prep: true)');
+    assert.equal(r.nextBattlePen, 0, 'back to battle: the prep pen is dropped');
+  });
+
   // The maintainer's decision of 2026-10-15 (their recording of the official 休整期; supersedes user playtest #2 item 6):
   // the prep camera shows the pen — the next round's enemies at the top right of the prep view, the pen's gates built
   // with its block —, a battle start drops it at once (not at the end of the camera flight), the next prep brings it

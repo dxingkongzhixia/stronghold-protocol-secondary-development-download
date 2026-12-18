@@ -7,9 +7,10 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ERR, PHASE } from '../../shared/constants.js';
 import { makeMatch, DATA } from '../match/harness.js';
-import { teammateBands, timeoutBand, allowedBands, autoPickBand, draftClock, draftTip, draftSelection } from '../../public/js/screens/bandDraft.js';
+import { teammateBands, timeoutBand, allowedBands, autoPickBand, draftClock, draftTip, draftSelection, playerAwardLevel } from '../../public/js/screens/bandDraft.js';
 import { BAND_TURN_SECONDS } from '../../server/match/Match.js';
 
 const TURN_MS = BAND_TURN_SECONDS * 1000;
@@ -335,5 +336,40 @@ describe('UI: one countdown and the highlighted band (user playtest #4 item 4)',
     assert.equal(m.draftTurn(), 'p_0');
     if (m.draft.order.length - m.draft.idx > 1) assert.deepEqual(m.handle('p_0', { t: 'g.bandSkip' }), { ok: true }, 'the co-op skip stays');
     m.dispose();
+  });
+});
+
+describe('left-panel trophy binding (playerAwardLevel) and hourglass spin', () => {
+  const MEDALS = [
+    { count: 0, iconId: 'trophy_level1_icon' }, { count: 10, iconId: 'trophy_level2_icon' },
+    { count: 30, iconId: 'trophy_level3_icon' }, { count: 60, iconId: 'trophy_level4_icon' },
+    { count: 100, iconId: 'trophy_level5_icon' },
+  ];
+  test('explicit player trophy fields win, clamped to the 8 official icons', () => {
+    assert.equal(playerAwardLevel({ playerId: 'p1', trophyLevel: 7 }, { self: true, localTrophies: 0, medals: MEDALS }), 7);
+    assert.equal(playerAwardLevel({ playerId: 'p1', awardLevel: 99 }, { fallbackIndex: 2 }), 8);
+    assert.equal(playerAwardLevel({ playerId: 'p1', medalIconId: 'icon_trophy_level8_icon' }, { fallbackIndex: 0 }), 8);
+    assert.equal(playerAwardLevel({ playerId: 'p1', medalIcon: 'trophy_level6_icon' }, { fallbackIndex: 0 }), 6);
+  });
+  test('stat trophies map through config.trophies.medals via trophyMedalOf', () => {
+    assert.equal(playerAwardLevel({ playerId: 'p2', trophies: 0 }, { medals: MEDALS, fallbackIndex: 3 }), 1);
+    assert.equal(playerAwardLevel({ playerId: 'p2', trophies: 35 }, { medals: MEDALS, fallbackIndex: 0 }), 3);
+    assert.equal(playerAwardLevel({ playerId: 'p2', trophies: 120 }, { medals: MEDALS, fallbackIndex: 0 }), 5);
+  });
+  test('the local seat reads the real settlement trophy total, others stay stable across row order', () => {
+    assert.equal(playerAwardLevel({ playerId: 'me' }, { self: true, localTrophies: 0, medals: MEDALS }), 1);
+    assert.equal(playerAwardLevel({ playerId: 'me' }, { self: true, localTrophies: 65, medals: MEDALS }), 4);
+    assert.equal(playerAwardLevel({ playerId: 'me', trophies: 12 }, { self: true, localTrophies: 65, medals: MEDALS }), 2);
+    const a = playerAwardLevel({ playerId: 'remote-42' }, { medals: MEDALS, fallbackIndex: 0 });
+    const b = playerAwardLevel({ playerId: 'remote-42' }, { medals: MEDALS, fallbackIndex: 5 });
+    assert.ok(a >= 1 && a <= 8);
+    assert.equal(a, b, 'icon does not depend on list position');
+    assert.equal(playerAwardLevel({ playerId: 'me' }, { self: true, localTrophies: 5, medals: [] }), 1);
+  });
+  test('draft.css spins the 决策中 hourglass and stops it under reduced motion', () => {
+    const css = readFileSync(new URL('../../public/css/screens/draft.css', import.meta.url), 'utf8');
+    assert.match(css, /@keyframes draft-hourglass\s*\{\s*from\s*\{\s*transform:\s*rotate\(0deg\)/);
+    assert.match(css, /\.dorder__hourglass\s*\{[^}]*animation:\s*draft-hourglass\s+2\.4s\s+linear\s+infinite/);
+    assert.match(css, /prefers-reduced-motion:\s*reduce[\s\S]*?\.dorder__hourglass\s*\{\s*animation:\s*none/);
   });
 });

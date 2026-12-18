@@ -315,7 +315,8 @@
   0%, 100% { transform: translateX(0); }
   50% { transform: translateX(.08rem); }
 }
-@media (prefers-reduced-motion: reduce) { .draft--official .draft__headline-finger { animation: none; } }
+@keyframes draft-hourglass { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .draft--official .draft__headline-finger { animation: none; } .draft--official .dorder__hourglass { animation: none; } }
 
 .draft--official .draft__headbox { display: inline-flex; flex-direction: column; align-items: flex-end; gap: .05rem; }
 /* 跳过选择 pill under 请选择策略 (ported from upstream draft-skip) */
@@ -404,16 +405,13 @@
   padding-top: .02rem; text-shadow: 0 .01rem .04rem rgba(0, 0, 0, .8);
 }
 .draft--official .dorder__name {
-  display: flex; align-items: baseline; gap: .09rem; min-width: 0; max-width: none; color: #fff; white-space: nowrap;
-  font-size: calc(.29 * var(--t)); font-weight: 800; line-height: 1.08; letter-spacing: .005em;
+  display: flex; align-items: baseline; gap: 0; min-width: 0; max-width: none; color: #fff; white-space: nowrap;
+  font-size: calc(.25 * var(--t)); font-weight: 800; line-height: 1.08; letter-spacing: .005em;
 }
 .draft--official .dorder__pname { flex: none; min-width: 0; overflow: visible; white-space: nowrap; }
-.draft--official .dorder__tag {
-  flex: none; margin-left: 0; color: rgba(255, 255, 255, .4); font-family: inherit;
-  font-size: inherit; font-weight: 700; line-height: inherit; letter-spacing: .005em;
-}
+
 .draft--official .dorder__ai { flex: none; align-self: center; margin-left: .05rem; font-family: var(--font-num); font-size: calc(.11 * var(--t)); padding: 0 .04rem; background: #a9c3d8; color: #0b1520; font-weight: 600; }
-.draft--official .dorder__award { width: .4rem; height: .42rem; object-fit: contain; margin: -.02rem 0 0 .07rem; filter: drop-shadow(0 .01rem .03rem rgba(0, 0, 0, .55)); }
+.draft--official .dorder__award { width: .38rem; height: .4rem; object-fit: contain; margin: -.02rem 0 0 .05rem; filter: drop-shadow(0 .01rem .03rem rgba(0, 0, 0, .55)); }
 .draft--official .dorder__box {
   position: relative; z-index: 2; width: 1.11rem; height: 1.08rem; flex: none; display: grid; place-items: center;
   border: 0; border-radius: 0; background: transparent center / 100% 100% no-repeat; overflow: visible; align-self: center;
@@ -435,6 +433,7 @@
 .draft--official .dorder__hourglass {
   width: .44rem; height: auto; object-fit: contain; margin-top: -.17rem;
   filter: drop-shadow(0 0 .05rem rgba(255, 255, 255, .5));
+  animation: draft-hourglass 2.4s linear infinite; transform-origin: 50% 50%;
 }
 .draft--official .dorder__boxlabel {
   position: absolute; left: 0; right: 0; bottom: .14rem; text-align: center; color: #fff;
@@ -657,7 +656,6 @@
   .draft--official .dorder .pavatar__badge .icon { width: .09rem; height: .09rem; }
   .draft--official .dorder__text { padding-top: 0; gap: .01rem; }
   .draft--official .dorder__name { font-size: calc(.15 * var(--t)); }
-  .draft--official .dorder__tag { font-size: inherit; margin-left: .04rem; }
   .draft--official .dorder__award { width: .22rem; height: .24rem; }
   .draft--official .dorder__box { width: .62rem; height: .6rem; }
   .draft--official .dorder__zoom { width: .24rem; height: .24rem; bottom: -.11rem; }
@@ -704,7 +702,7 @@
   .draft--official .draft-order.is-lone .dorder { max-width: 4.02rem; height: 1.36rem; grid-template-columns: minmax(0, 1fr) 1.2rem; }
   .draft--official .draft-order.is-lone .dorder__card { gap: .09rem; padding: .18rem .08rem 0 .16rem; }
   .draft--official .draft-order.is-lone .dorder .pavatar { --pa: .8rem; width: .8rem; height: .8rem; }
-  .draft--official .draft-order.is-lone .dorder__name { font-size: calc(.31 * var(--t)); }
+  .draft--official .draft-order.is-lone .dorder__name { font-size: calc(.28 * var(--t)); }
   .draft--official .draft-order.is-lone .dorder__award { width: .43rem; height: .45rem; }
   .draft--official .draft-order.is-lone .dorder__box { width: 1.2rem; height: 1.17rem; }
   .draft--official .draft-order.is-lone .dorder__hourglass { width: .46rem; }
