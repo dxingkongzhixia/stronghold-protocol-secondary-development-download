@@ -275,7 +275,7 @@
 .shopbar__remain {
   position: absolute; right: 0; bottom: calc(100% + .26rem); z-index: 3; width: max-content; height: .36rem; line-height: .36rem;
   display: inline-flex; align-items: center; justify-content: flex-end; gap: .03rem; margin: 0; padding: 0 .11rem;
-  background: rgba(18, 20, 19, .68); border-left: 0; border-radius: .02rem; color: #e6ece9;
+  background: rgba(18, 20, 19, .68); border-left: 0; border-radius: .02rem; color: #bdc6c3;
   font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.185 * var(--t)), 12px); font-weight: 500; letter-spacing: .01em;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .8); pointer-events: none;
 }
@@ -416,7 +416,7 @@
 /* prefab text_tip: 100x30 box centred at 140px from the card top (top 125px), SourceHanSansCN-Heavy */
 .shopbar .lvcard__label {
   position: absolute; left: 0; right: 0; top: 1.25rem; height: .30rem; line-height: .30rem; z-index: 3; padding: 0; text-align: center;
-  font-family: 'SourceHanSansCN-Heavy', var(--font-cjk); font-size: max(calc(.205 * var(--t)), 13px); font-weight: 900; letter-spacing: .02em; color: #a3fbe9;
+  font-family: 'SourceHanSansCN-Heavy', var(--font-cjk); font-size: max(calc(.205 * var(--t)), 13px); font-weight: 900; letter-spacing: .02em; color: #7bf9df;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .7);
 }
 /* prefab hotspot_normal > pc_key_holder (50x27.76 @ 0.8, pos 0,-70): keycap centred at the card foot.
@@ -553,8 +553,8 @@
 .shopbar .scard__bond {
   display: inline-flex; align-items: center; gap: .04rem; height: .22rem; line-height: .22rem; max-width: 100%;
   padding: 0 .02rem; background: none;
-  color: #e9f0ed; font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.145 * var(--t)), 10px); font-weight: 500;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, .95), 0 0 .04rem rgba(0, 0, 0, .8);
+  color: #98a29e; font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.145 * var(--t)), 10px); font-weight: 500;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
 }
 .shopbar .scard__bond .bglyph { flex: none; width: .18rem; height: .18rem; }
 .shopbar .scard__bond > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -563,7 +563,7 @@
    card) → .44rem for a 1.55rem card. The old .60rem band took a third of the card and crowded the bonds/portrait. */
 .shopbar .scard__class {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; width: auto; height: .44rem; padding: 0 .07rem .045rem .06rem;
-  display: flex; align-items: flex-end; gap: .04rem; color: #f6faf8; font-size: max(calc(.16 * var(--t)), 11px);
+  display: flex; align-items: flex-end; gap: .04rem; color: #b4bcb9; font-size: max(calc(.16 * var(--t)), 11px);
   background:
     linear-gradient(90deg, rgba(26, 128, 108, .62) 0%, rgba(20, 110, 94, .28) 48%, rgba(12, 86, 74, .06) 100%),
     linear-gradient(180deg, rgba(18, 104, 88, .08) 0%, rgba(16, 104, 88, .64) 24%, rgba(12, 88, 74, .92) 100%);
@@ -586,10 +586,12 @@
   -webkit-mask: url('/assets/local/ui/shop/frame_bottomtxt.png') right center / contain no-repeat;
   mask: url('/assets/local/ui/shop/frame_bottomtxt.png') right center / contain no-repeat;
 }
-.shopbar .scard__prof { flex: none; width: .25rem; height: .25rem; margin-bottom: .005rem; object-fit: contain; opacity: 1; filter: brightness(0) invert(.94) drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); }
+.shopbar .scard__prof { flex: none; width: .25rem; height: .25rem; margin-bottom: .005rem; object-fit: contain; opacity: 1; filter: brightness(0) invert(.86) drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); }
+/* client profession sprite is a glyph-only white symbol (icon_profession_*); soft grey, and dimmer on blocked cards */
+.shopbar .scard.is-disabled .scard__prof { filter: brightness(0) invert(.68) drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); opacity: .9; }
 .shopbar .scard__name {
   flex: 1; min-width: 0; font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.165 * var(--t)), 11px); line-height: 1.1; font-weight: 500; letter-spacing: 0;
-  color: #f6faf8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .95);
+  color: #b4bcb9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .75);
 }
 .shopbar .scard__sub { display: none; }
 .shopbar .scard__class--item { bottom: 0; }

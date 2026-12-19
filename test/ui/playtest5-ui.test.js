@@ -179,7 +179,7 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shop, /\.shopbar \.lvcard \{\n[^}]*background: #17796a;/);
     assert.match(shop, /\.shopbar \.lvcard__micro \{\n[^}]*background: url\('\/assets\/local\/ui\/shop\/upgrade\/level\.png'\) center \/ 100% 100% no-repeat;[^}]*color: transparent; font-size: 0;/);
     assert.match(shop, /\.shopbar \.lvcard__num \{\n[^}]*top: \.415rem;[^}]*font-family: 'Novecento Wide', var\(--font-display\);[^}]*font-size: max\(calc\(\.50 \* var\(--t\)\), 30px\); font-weight: 700;[^}]*color: #64f5d8;/);
-    assert.match(shop, /\.shopbar \.lvcard__label \{\n[^}]*top: 1\.25rem; height: \.30rem; line-height: \.30rem;[^}]*font-family: 'SourceHanSansCN-Heavy', var\(--font-cjk\);[^}]*font-size: max\(calc\(\.205 \* var\(--t\)\), 13px\); font-weight: 900;[^}]*color: #a3fbe9;/);
+    assert.match(shop, /\.shopbar \.lvcard__label \{\n[^}]*top: 1\.25rem; height: \.30rem; line-height: \.30rem;[^}]*font-family: 'SourceHanSansCN-Heavy', var\(--font-cjk\);[^}]*font-size: max\(calc\(\.205 \* var\(--t\)\), 13px\); font-weight: 900;[^}]*color: #7bf9df;/);
     // dark keycap + white legend: the legacy base rule marks color/border/background !important, so ours must too
     assert.match(shop, /\.shopbar \.lvcard__key \{\n[^}]*left: 50%; bottom: \.12rem; transform: translateX\(-50%\);[^}]*min-width: \.22rem; height: \.24rem;[^}]*background: rgba\(70, 73, 72, \.97\) !important; border: 2px solid rgba\(222, 224, 222, \.9\) !important;[^}]*color: #ffffff !important;/);
     assert.match(shop, /\.shopbar \.lvcard\.is-disabled, \.shopbar \.lvcard\.is-max \{\n[^}]*background: url\('\/assets\/local\/ui\/shop\/upgrade\/upgrade_disable\.png'\) center \/ 100% 100% no-repeat, #2a3230;/);
@@ -195,7 +195,12 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     }
     assert.match(shopSrc, /icon_profession_\$\{k\}\.png/);
     assert.match(shopSrc, /profGlyphUrl\(c\?\.profession\)/);
-    assert.match(shop, /\.shopbar \.scard__prof \{[^}]*width: \.25rem; height: \.25rem;[^}]*object-fit: contain; opacity: 1; filter: brightness\(0\) invert\(\.94\)/);
+    assert.match(shop, /\.shopbar \.scard__prof \{[^}]*width: \.25rem; height: \.25rem;[^}]*object-fit: contain; opacity: 1; filter: brightness\(0\) invert\(\.86\)/);
+    assert.match(shop, /\.shopbar \.scard\.is-disabled \.scard__prof \{ filter: brightness\(0\) invert\(\.68\)/);
+    // client profession sprites are glyph-only (76x80 white symbol on transparent), not white tiles
+    for (const k of ['pioneer', 'warrior', 'tank', 'sniper', 'caster', 'medic', 'support', 'special']) {
+      read(`public/assets/ui/prof/icon_profession_${k}.png`);
+    }
     // live official screenshot pass: teal footer strip with the client STRONGHOLD PROTOCOL decal (used as a mask,
     // not CSS text), bond watermark, gold-on-dark prices (silver when the upgrade card is disabled / max),
     // no funds caption, horizontal 收起 ✕
@@ -301,6 +306,12 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(gameSrc, /e\.code === 'KeyA'/);
     assert.match(gameSrc, /setCollapsed\(!L\.collapsedNow\)/);
     assert.match(gameSrc, /L\.pub\?\.phase === PHASE\.SP_DRAFT \|\| L\.pub\?\.phase === PHASE\.ROUND_START/);
+    // official 19:24 capture sampled text tones: bond text ~#b6bfbc (170-184), footer/name ~#d7dcda (215-220),
+    // not pure white; the LEVEL label is the client mint #7bf9df instead of near-white #a3fbe9
+    assert.match(shop, /\.shopbar \.scard__bond \{[\s\S]*?color: #98a29e;/);
+    assert.match(shop, /\.shopbar \.scard__name \{\n[^}]*color: #b4bcb9;/);
+    assert.match(shop, /\.shopbar \.scard__class \{\n[^}]*color: #b4bcb9;/);
+    assert.match(shop, /\.shopbar__remain \{\n[^}]*color: #bdc6c3;/);
     // shop typography: official client prefab font map self-hosted through /fonts/shop-fonts.css.
     // NotoSansHans-Medium = Noto Sans SC 500 subsets; SourceHanSansCN-Heavy = Noto Sans SC 900 subsets;
     // Novecentowide-Medium/Bold = real 500/700 weights (before, every weight fell back to Novecento Wide Normal).
