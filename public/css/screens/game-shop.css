@@ -1,3 +1,4 @@
+@import url('/fonts/shop-fonts.css');
 /* ==========================================================================================
    screens/game-shop.css — bottom shop bar (js/ui/shopBar.js) + merge reward overlay (rewardOverlay.js).
    Research 06 §11.2: LEVEL card, operator cards (tier chip, price hexagon, half-body art, bond & class
@@ -275,17 +276,18 @@
   position: absolute; right: 0; bottom: calc(100% + .26rem); z-index: 3; width: max-content; height: .36rem; line-height: .36rem;
   display: inline-flex; align-items: center; justify-content: flex-end; gap: .03rem; margin: 0; padding: 0 .11rem;
   background: rgba(18, 20, 19, .68); border-left: 0; border-radius: .02rem; color: #e6ece9;
-  font-size: max(calc(.185 * var(--t)), 12px); font-weight: 500; letter-spacing: .01em;
+  font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.185 * var(--t)), 12px); font-weight: 500; letter-spacing: .01em;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .8); pointer-events: none;
 }
-.shopbar__remain b { color: #9cf0d0; font-size: max(calc(.21 * var(--t)), 13px); margin-left: .03rem; }
+/* prefab text_cnt: Novecentowide-Normal 18 (not Bender / .num). */
+.shopbar__remain b { color: #9cf0d0; font-family: 'Novecento Wide', var(--font-display); font-size: max(calc(.185 * var(--t)), 12px); font-weight: 400; margin-left: .03rem; }
 /* Current-season skin (ac_n_initial btnsmall): 167x72 flat light-blue / gold buttons, 31x31 black-tile icons.
    Official live capture: icon on the left, label centred in the right part, keycap hanging under the bottom edge. */
 .shopbar .toolbtn {
   --tb: #73c8ff; position: absolute; top: .04rem; width: 1.68rem; height: .72rem; min-width: 0; padding: 0 0 .18rem .54rem; gap: 0;
   display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; box-shadow: none; pointer-events: auto;
   background: transparent center / 100% 100% no-repeat; overflow: visible;
-  color: #0b1920; font-size: max(calc(.21 * var(--t)), 13px); font-weight: 500; letter-spacing: .02em; text-shadow: none;
+  color: #0b1920; font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.196 * var(--t)), 12px); font-weight: 500; letter-spacing: .02em; text-shadow: none;
 }
 /* The base .toolbtn:hover rule (higher specificity than .shopbar .toolbtn--ice) paints a dark color-mix
    background with a shorthand, wiping the skin plate while the pointer is over the button. Restore the full
@@ -332,7 +334,7 @@
 /* The 48x40 cost_bg_1/2 art is not optically centred (gold rim centre 46.9% x, 43.8% y) and Novecento
    Wide's digit ink sits low in its 1em line box: measured on the 4x render the ink centre was (50%, 53.6%)
    vs the rim at (47.0%, 44.0%), i.e. every price digit hugged the lower-right. Nudge it onto the rim centre. */
-.shopbar .hex__value { position: relative; left: -.015rem; top: -.038rem; font-family: 'Novecento Wide', var(--font-display); font-size: max(calc(.22 * var(--t)), 12px); font-weight: 500; line-height: 1; color: inherit; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); font-variant-numeric: tabular-nums; }
+.shopbar .hex__value { position: relative; left: -.015rem; top: -.038rem; font-family: 'Novecento Wide', var(--font-display); font-size: max(calc(.205 * var(--t)), 12px); font-weight: 500; line-height: 1; color: inherit; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); font-variant-numeric: tabular-nums; }
 .shopbar .hex.is-poor, .shopbar .hex--dark {
   background-image: url('/assets/local/ui/shop/skin/cost_bg_2.png'); color: #f3f5f6;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .65));
@@ -343,7 +345,7 @@
   background: url('/assets/local/ui/shop/skin/cost_free.png') center / 100% 100% no-repeat; border: 0; box-shadow: none;
   color: #d9fff5; font-size: 0; line-height: 1;
 }
-.shopbar .toolbtn__free b { font-family: var(--font-num); font-size: max(calc(.19 * var(--t)), 11px); font-weight: 700; line-height: 1; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+.shopbar .toolbtn__free b { font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.205 * var(--t)), 12px); font-weight: 500; line-height: 1; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
 
 .shopbar__row {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 2.10rem; display: flex; align-items: center; justify-content: flex-end;
@@ -414,7 +416,7 @@
 /* prefab text_tip: 100x30 box centred at 140px from the card top (top 125px), SourceHanSansCN-Heavy */
 .shopbar .lvcard__label {
   position: absolute; left: 0; right: 0; top: 1.25rem; height: .30rem; line-height: .30rem; z-index: 3; padding: 0; text-align: center;
-  font-family: var(--font-cjk); font-size: max(calc(.24 * var(--t)), 13px); font-weight: 900; letter-spacing: .04em; color: #a3fbe9;
+  font-family: 'SourceHanSansCN-Heavy', var(--font-cjk); font-size: max(calc(.205 * var(--t)), 13px); font-weight: 900; letter-spacing: .02em; color: #a3fbe9;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .7);
 }
 /* prefab hotspot_normal > pc_key_holder (50x27.76 @ 0.8, pos 0,-70): keycap centred at the card foot.
@@ -551,7 +553,7 @@
 .shopbar .scard__bond {
   display: inline-flex; align-items: center; gap: .04rem; height: .22rem; line-height: .22rem; max-width: 100%;
   padding: 0 .02rem; background: none;
-  color: #e9f0ed; font-size: max(calc(.18 * var(--t)), 11px); font-weight: 500;
+  color: #e9f0ed; font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.145 * var(--t)), 10px); font-weight: 500;
   text-shadow: 0 1px 3px rgba(0, 0, 0, .95), 0 0 .04rem rgba(0, 0, 0, .8);
 }
 .shopbar .scard__bond .bglyph { flex: none; width: .18rem; height: .18rem; }
@@ -586,7 +588,7 @@
 }
 .shopbar .scard__prof { flex: none; width: .25rem; height: .25rem; margin-bottom: .005rem; object-fit: contain; opacity: 1; filter: brightness(0) invert(.94) drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); }
 .shopbar .scard__name {
-  flex: 1; min-width: 0; font-size: max(calc(.19 * var(--t)), 12px); line-height: 1.08; font-weight: 500; letter-spacing: .01em;
+  flex: 1; min-width: 0; font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.165 * var(--t)), 11px); line-height: 1.1; font-weight: 500; letter-spacing: 0;
   color: #f6faf8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .95);
 }
 .shopbar .scard__sub { display: none; }
@@ -639,14 +641,15 @@
 .shopbar .scard__ice img, .shopbar .scard__ice svg { width: 100%; height: 100%; object-fit: contain; }
 .shopbar .scard__confirm {
   left: 0; right: 0; bottom: 0; z-index: 7; padding: .08rem 0 .07rem;
+  font-family: 'SourceHanSansCN-Heavy', var(--font-cjk);
   background: linear-gradient(0deg, rgba(183, 138, 37, .97), rgba(125, 92, 18, .97)); color: #fff6dc; text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
 }
-.shopbar .scard__confirm b { font-size: calc(.19 * var(--t)); letter-spacing: .10em; padding-left: .10em; }
-.shopbar .scard__confirm small { font-size: calc(.125 * var(--t)); }
+.shopbar .scard__confirm b { font-size: calc(.195 * var(--t)); font-weight: 900; letter-spacing: .10em; padding-left: .10em; }
+.shopbar .scard__confirm small { font-size: calc(.125 * var(--t)); font-weight: 500; }
 /* refusal strip: one compact line 无法购买 (no 资金不足 sub-line) centred near the bottom edge like the client's
    btn_double_check text; the reason is toasted on the confirming second tap instead of taking a second line. */
 .shopbar .scard__confirm.is-no { padding: .11rem 0 .10rem; background: linear-gradient(0deg, rgba(90, 26, 19, .97), rgba(53, 16, 12, .97)); color: #ffb0a6; }
-.shopbar .scard__confirm.is-no b { font-size: calc(.20 * var(--t)); letter-spacing: .08em; padding-left: .08em; }
+.shopbar .scard__confirm.is-no b { font-size: calc(.195 * var(--t)); font-weight: 900; letter-spacing: .08em; padding-left: .08em; }
 .shopbar .scard.is-armed {
   z-index: 3; transform: translateY(-.08rem) scale(1.06) !important; border-color: var(--gold);
   box-shadow: 0 0 0 2px var(--gold), 0 0 .3rem rgba(255, 198, 0, .4);
@@ -691,7 +694,8 @@
   display: flex; flex-direction: row-reverse; align-items: center; justify-content: center; gap: .025rem;
   background: url('/assets/ui/shopPanel/close_text_shadow.png') center / 1.30rem .72rem no-repeat;
   border: 0; border-radius: 0; box-shadow: none; color: #35e5cb;
-  font-size: max(calc(.21 * var(--t)), 12px); font-weight: 800; letter-spacing: .03em; line-height: 1;
+  font-family: 'SourceHanSansCN-Heavy', var(--font-cjk);
+  font-size: max(calc(.205 * var(--t)), 12px); font-weight: 900; letter-spacing: .03em; line-height: 1;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .85), 0 0 .06rem rgba(0, 0, 0, .55);
 }
 .shopbar .funds__collapse:hover { background-color: transparent; filter: brightness(1.14); border: 0; }

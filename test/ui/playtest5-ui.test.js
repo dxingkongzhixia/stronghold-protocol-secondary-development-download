@@ -179,7 +179,7 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shop, /\.shopbar \.lvcard \{\n[^}]*background: #17796a;/);
     assert.match(shop, /\.shopbar \.lvcard__micro \{\n[^}]*background: url\('\/assets\/local\/ui\/shop\/upgrade\/level\.png'\) center \/ 100% 100% no-repeat;[^}]*color: transparent; font-size: 0;/);
     assert.match(shop, /\.shopbar \.lvcard__num \{\n[^}]*top: \.415rem;[^}]*font-family: 'Novecento Wide', var\(--font-display\);[^}]*font-size: max\(calc\(\.50 \* var\(--t\)\), 30px\); font-weight: 700;[^}]*color: #64f5d8;/);
-    assert.match(shop, /\.shopbar \.lvcard__label \{\n[^}]*top: 1\.25rem; height: \.30rem; line-height: \.30rem;[^}]*font-family: var\(--font-cjk\);[^}]*font-weight: 900;[^}]*color: #a3fbe9;/);
+    assert.match(shop, /\.shopbar \.lvcard__label \{\n[^}]*top: 1\.25rem; height: \.30rem; line-height: \.30rem;[^}]*font-family: 'SourceHanSansCN-Heavy', var\(--font-cjk\);[^}]*font-size: max\(calc\(\.205 \* var\(--t\)\), 13px\); font-weight: 900;[^}]*color: #a3fbe9;/);
     // dark keycap + white legend: the legacy base rule marks color/border/background !important, so ours must too
     assert.match(shop, /\.shopbar \.lvcard__key \{\n[^}]*left: 50%; bottom: \.12rem; transform: translateX\(-50%\);[^}]*min-width: \.22rem; height: \.24rem;[^}]*background: rgba\(70, 73, 72, \.97\) !important; border: 2px solid rgba\(222, 224, 222, \.9\) !important;[^}]*color: #ffffff !important;/);
     assert.match(shop, /\.shopbar \.lvcard\.is-disabled, \.shopbar \.lvcard\.is-max \{\n[^}]*background: url\('\/assets\/local\/ui\/shop\/upgrade\/upgrade_disable\.png'\) center \/ 100% 100% no-repeat, #2a3230;/);
@@ -208,11 +208,11 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     // bottom-right system micro-label: client texture frame_lv2_bottomtxt (AUTO CHESS SYSTEM)
     assert.match(shop, /\.shopbar \.scard__class::after \{\n[^}]*right: \.06rem; bottom: \.04rem; width: \.46rem; height: \.035rem;[^}]*mask: url\('\/assets\/local\/ui\/shop\/frame_bottomtxt\.png'\)/);
     read('public/assets/local/ui/shop/frame_bottomtxt.png');
-    assert.match(shop, /\.shopbar \.scard__name \{\n[^}]*font-size: max\(calc\(\.19 \* var\(--t\)\), 12px\); line-height: 1\.08; font-weight: 500;/);
+    assert.match(shop, /\.shopbar \.scard__name \{\n[^}]*font-family: 'NotoSansHans-Medium', var\(--font-cjk\);[^}]*font-size: max\(calc\(\.165 \* var\(--t\)\), 11px\); line-height: 1\.1; font-weight: 500;/);
     assert.match(shop, /\.shopbar \.scard__itemicon \{ width: \.25rem; height: \.25rem; \}/);
     assert.match(shop, /\.shopbar \.scard__water \{\n[^}]*left: \.09rem; top: \.44rem;[^}]*width: \.74rem; height: \.74rem;/);
     assert.match(shop, /\.shopbar \.scard__bonds \{\n[^}]*bottom: \.51rem;/);
-    assert.match(shop, /\.shopbar \.scard__bond \{[\s\S]*?font-size: max\(calc\(\.18 \* var\(--t\)\), 11px\);/);
+    assert.match(shop, /\.shopbar \.scard__bond \{[\s\S]*?font-family: 'NotoSansHans-Medium', var\(--font-cjk\);[^}]*font-size: max\(calc\(\.145 \* var\(--t\)\), 10px\);/);
     assert.match(shop, /\.shopbar \.scard__water img \{ filter: grayscale\(1\) brightness\(0\) invert\(\.45\); opacity: \.30; \}/);
     assert.match(shopSrc, /bonds\[0\] \? html`<\$\{BondGlyph\} bondId=\$\{bonds\[0\]\}/);
     assert.match(shop, /\.shopbar \.scard__bond \{[\s\S]*?background: none;/);
@@ -232,7 +232,7 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shopSrc, /<span class="scard__confirm" role="status"><b>\$\{free \? t\('确认选择'\) : t\('确认购买'\)\}<\/b><small>\$\{t\('再次点击'\)\}<\/small><\/span>/);
     // the refusal strip is centred at the bottom edge with compact padding (official double-check text placement)
     assert.match(shop, /\.shopbar \.scard__confirm\.is-no \{ padding: \.11rem 0 \.10rem; background: linear-gradient\(0deg, rgba\(90, 26, 19, \.97\), rgba\(53, 16, 12, \.97\)\); color: #ffb0a6; \}/);
-    assert.match(shop, /\.shopbar \.scard__confirm\.is-no b \{ font-size: calc\(\.20 \* var\(--t\)\); letter-spacing: \.08em; padding-left: \.08em; \}/);
+    assert.match(shop, /\.shopbar \.scard__confirm\.is-no b \{ font-size: calc\(\.195 \* var\(--t\)\); font-weight: 900; letter-spacing: \.08em; padding-left: \.08em; \}/);
     assert.match(shop, /\.shopbar \.hex \{\n[^}]*width: \.48rem; height: \.40rem;[^}]*background: url\('\/assets\/local\/ui\/shop\/skin\/cost_bg_1\.png'\) center \/ 100% 100% no-repeat; clip-path: none; color: #ffd24a;/);
     assert.match(shop, /\.shopbar \.hex \{\n[^}]*filter: drop-shadow\(0 0 \.04rem rgba\(255, 190, 60, \.55\)\)/);
     assert.match(shop, /\.shopbar \.scard__top \.scard__price, \.shopbar \.scard__top \.scard__free \{\n[^}]*top: -\.11rem;/);
@@ -240,7 +240,7 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shop, /\.shopbar \.hex__fill \{ width: 100%; height: 100%; min-width: 0; padding: 0; display: grid; place-items: center; background: none; clip-path: none; color: inherit; \}/);
     // the cost_bg art is not optically centred (rim centre 46.9% x / 43.8% y) and the digit ink sits low in its
     // line box; the nudge puts every price digit on the ring centre instead of the lower-right
-    assert.match(shop, /\.shopbar \.hex__value \{ position: relative; left: -\.015rem; top: -\.038rem; font-family: 'Novecento Wide', var\(--font-display\); font-size: max\(calc\(\.22 \* var\(--t\)\), 12px\); font-weight: 500;/);
+    assert.match(shop, /\.shopbar \.hex__value \{ position: relative; left: -\.015rem; top: -\.038rem; font-family: 'Novecento Wide', var\(--font-display\); font-size: max\(calc\(\.205 \* var\(--t\)\), 12px\); font-weight: 500;/);
     assert.match(shop, /\.shopbar \.hex\.is-poor, \.shopbar \.hex--dark \{\n[^}]*background-image: url\('\/assets\/local\/ui\/shop\/skin\/cost_bg_2\.png'\); color: #f3f5f6;/);
     assert.match(shop, /\.shopbar \.lvcard\.is-disabled \.lvcard__price\.hex, \.shopbar \.lvcard\.is-max \.lvcard__price\.hex \{\n[^}]*background-image: url\('\/assets\/local\/ui\/shop\/skin\/cost_bg_2\.png'\); color: #f3f5f6;/);
     assert.match(shop, /\.shopbar \.lvcard\.is-disabled \.lvcard__key, \.shopbar \.lvcard\.is-max \.lvcard__key \{ display: none; \}/);
@@ -292,7 +292,7 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(chibiSrc, /96\.7 \* u \+ s \* \(box\.x \+ bw \/ 2\)/);
     assert.match(chibiSrc, /234\.2 \* u - s \* \(box\.y \+ bh\)/);
     assert.match(shop, /\.shopbar \.funds \{[^}]*overflow: hidden;/);
-    assert.match(shop, /\.shopbar \.funds__collapse \{\n[^}]*bottom: \.29rem;[^}]*font-size: max\(calc\(\.21 \* var\(--t\)\), 12px\);/);
+    assert.match(shop, /\.shopbar \.funds__collapse \{\n[^}]*bottom: \.29rem;[^}]*font-size: max\(calc\(\.205 \* var\(--t\)\), 12px\);/);
     // official A keycap under 收起 ✕ and the live A-key fold shortcut
     assert.match(shop, /\.shopbar \.funds__key \{\n[^}]*left: 50%; bottom: \.06rem;[^}]*min-width: \.34rem; height: \.24rem;[^}]*background: rgba\(56, 59, 58, \.96\); border: 1\.5px solid rgba\(205, 208, 206, \.78\);/);
     assert.match(shopSrc, /<kbd class="funds__key" aria-hidden="true">A<\/kbd>/);
@@ -300,6 +300,32 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(gameSrc, /e\.code === 'KeyA'/);
     assert.match(gameSrc, /setCollapsed\(!L\.collapsedNow\)/);
     assert.match(gameSrc, /L\.pub\?\.phase === PHASE\.SP_DRAFT \|\| L\.pub\?\.phase === PHASE\.ROUND_START/);
+    // shop typography: official client prefab font map self-hosted through /fonts/shop-fonts.css.
+    // NotoSansHans-Medium = Noto Sans SC 500 subsets; SourceHanSansCN-Heavy = Noto Sans SC 900 subsets;
+    // Novecentowide-Medium/Bold = real 500/700 weights (before, every weight fell back to Novecento Wide Normal).
+    assert.match(shop, /^@import url\('\/fonts\/shop-fonts\.css'\);/);
+    const shopFonts = read('public/fonts/shop-fonts.css');
+    for (const w of [500, 900]) {
+      for (let i = 0; i < 6; i++) {
+        const name = `shop-cjk-${w}-${i}.woff2`;
+        assert.ok(shopFonts.includes(`/fonts/${name}`), name);
+        read(`public/fonts/${name}`);
+      }
+      read('public/fonts/novecento-wide-' + (w === 500 ? 'medium' : 'bold') + '.woff2');
+    }
+    assert.match(shopFonts, /font-family: 'NotoSansHans-Medium';\n  font-style: normal;\n  font-weight: 500;/);
+    assert.match(shopFonts, /font-family: 'SourceHanSansCN-Heavy';\n  font-style: normal;\n  font-weight: 900;/);
+    assert.match(shopFonts, /font-family: 'Novecento Wide';\n  font-style: normal;\n  font-weight: 500;\n  font-display: swap;\n  src: url\('\/fonts\/novecento-wide-medium\.woff2'\)/);
+    assert.match(shopFonts, /font-family: 'Novecento Wide';\n  font-style: normal;\n  font-weight: 700;\n  font-display: swap;\n  src: url\('\/fonts\/novecento-wide-bold\.woff2'\)/);
+    assert.match(shopFonts, /unicode-range: U\+/);
+    assert.match(shop, /\.shopbar__remain \{\n[^}]*font-family: 'NotoSansHans-Medium', var\(--font-cjk\);/);
+    assert.match(shop, /\.shopbar__remain b \{[^}]*font-family: 'Novecento Wide', var\(--font-display\);[^}]*font-weight: 400;/);
+    assert.match(shop, /\.shopbar \.toolbtn \{\n[^}]*font-family: 'NotoSansHans-Medium', var\(--font-cjk\);[^}]*font-size: max\(calc\(\.196 \* var\(--t\)\), 12px\);/);
+    assert.match(shop, /\.shopbar \.toolbtn__free b \{ font-family: 'NotoSansHans-Medium', var\(--font-cjk\); font-size: max\(calc\(\.205 \* var\(--t\)\), 12px\); font-weight: 500;/);
+    assert.match(shop, /\.shopbar \.lvcard__num \{\n[^}]*font-family: 'Novecento Wide', var\(--font-display\);[^}]*font-weight: 700;/);
+    assert.match(shop, /\.shopbar \.funds__num \{\n[^}]*font-family: 'Novecento Wide', var\(--font-num\), sans-serif;[^}]*font-weight: 500;/);
+    assert.match(shop, /\.shopbar \.scard__confirm \{\n[^}]*font-family: 'SourceHanSansCN-Heavy', var\(--font-cjk\);/);
+    assert.match(shop, /\.shopbar \.funds__collapse \{\n[^}]*font-family: 'SourceHanSansCN-Heavy', var\(--font-cjk\);\n  font-size: max\(calc\(\.205 \* var\(--t\)\), 12px\); font-weight: 900;/);
   });
 
   test('hudBands: prep / Final Assault prep only; rem-scaled; below the top safe-area inset; clamped', () => {
