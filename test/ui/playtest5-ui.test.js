@@ -143,15 +143,22 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     for (const art of ['frozen_icon', 'frozen_icon2', 'frozen_icon_lock', 'refresh_icon', 'refresh_icon_lock', 'icon_x']) {
       read(`public/assets/local/ui/shop/skin/${art}.png`);
     }
-    for (const art of ['frame', 'bg_close']) {
+    for (const art of ['bg_close']) {
       assert.match(shop, new RegExp(`/assets/ui/shopPanel/${art}\\.png`));
     }
     for (const art of ['frame_lv1', 'frame_lv2', 'frame_lv3', 'bg_black', 'bg_empty', 'deco_item', 'repeat_line', 'ice_matte']) {
       assert.match(shop, new RegExp(`/assets/ui/shopCard/${art}\\.png`));
     }
-    for (const art of ['shadow_total', 'close_text_shadow', 'deco_up', 'deco_down', 'stripe_line', 'frame', 'frame_glow']) {
+    for (const art of ['shadow_total', 'close_text_shadow']) {
       assert.match(shop, new RegExp(`/assets/ui/shopPanel/${art}\\.png`));
     }
+    // LEVEL card uses the current-season ac_n_initial upgrade art (112x188 / 112x189 plates, 45x10 LEVEL strip),
+    // not the old 111x175 shopPanel files
+    for (const art of ['frame', 'frame_matte', 'frame_glow', 'level', 'icon', 'deco_up', 'deco_down', 'stripe_line', 'upgrade_disable', 'upgrade_max', 'check_arrow', 'check_frame', 'check_frame_fill', 'check_grad']) {
+      assert.match(shop, new RegExp(`/assets/local/ui/shop/upgrade/${art}\\.png`));
+      read(`public/assets/local/ui/shop/upgrade/${art}.png`);
+    }
+    assert.doesNotMatch(shop, /\/assets\/ui\/shopPanel\/(upgrade_disable|upgrade_max|stripe_line|deco_up|deco_down|frame_glow)\.png/);
     assert.doesNotMatch(shop, /\/assets\/ui\/shopCard\/stripe_line\.png/);
     // client panel_shop_main geometry: 112x190 upgrade, 155x187 cards, 192x213 money column
     assert.match(shop, /\.shopbar \.lvcard \{\n[^}]*width: 1\.12rem; height: 1\.90rem;/);
@@ -168,6 +175,16 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shopSrc, /skinUrl\('icon_x'\)/);
     assert.match(shopSrc, /shopCard\/icon_ice/);
     assert.match(shopSrc, /shopCard\/icon_item/);
+    // LEVEL card goes through the client's own 45x10 wordmark strip, frame stack and prefab text boxes
+    assert.match(shop, /\.shopbar \.lvcard \{\n[^}]*background: #17796a;/);
+    assert.match(shop, /\.shopbar \.lvcard__micro \{\n[^}]*background: url\('\/assets\/local\/ui\/shop\/upgrade\/level\.png'\) center \/ 100% 100% no-repeat;[^}]*color: transparent; font-size: 0;/);
+    assert.match(shop, /\.shopbar \.lvcard__num \{\n[^}]*top: \.415rem;[^}]*font-family: 'Novecento Wide', var\(--font-display\);[^}]*font-size: max\(calc\(\.50 \* var\(--t\)\), 30px\); font-weight: 700;[^}]*color: #64f5d8;/);
+    assert.match(shop, /\.shopbar \.lvcard__label \{\n[^}]*top: 1\.25rem; height: \.30rem; line-height: \.30rem;[^}]*font-family: var\(--font-cjk\);[^}]*font-weight: 900;[^}]*color: #a3fbe9;/);
+    // dark keycap + white legend: the legacy base rule marks color/border/background !important, so ours must too
+    assert.match(shop, /\.shopbar \.lvcard__key \{\n[^}]*left: 50%; bottom: \.12rem; transform: translateX\(-50%\);[^}]*min-width: \.22rem; height: \.24rem;[^}]*background: rgba\(70, 73, 72, \.97\) !important; border: 2px solid rgba\(222, 224, 222, \.9\) !important;[^}]*color: #ffffff !important;/);
+    assert.match(shop, /\.shopbar \.lvcard\.is-disabled, \.shopbar \.lvcard\.is-max \{\n[^}]*background: url\('\/assets\/local\/ui\/shop\/upgrade\/upgrade_disable\.png'\) center \/ 100% 100% no-repeat, #2a3230;/);
+    assert.match(shop, /\.shopbar \.lvcard\.is-max \{ background-image: url\('\/assets\/local\/ui\/shop\/upgrade\/upgrade_max\.png'\); \}/);
+    assert.match(shop, /\.shopbar \.lvcard\.is-disabled \.lvcard__num, \.shopbar \.lvcard\.is-max \.lvcard__num \{ top: \.78rem;/);
     // disabled / max upgrade plates carry the baked LEVEL box: our frame, glyph and LEVEL overlay are switched off
     assert.match(shop, /\.shopbar \.lvcard\.is-disabled \.lvcard__frame::before, \.shopbar \.lvcard\.is-max \.lvcard__frame::before,[\s\S]*?display: none;/);
     // the bond list hugs the name row (prefab bond_list childAlignment LowerLeft) even with a single bond
@@ -202,9 +219,11 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shop, /\.shopbar \.hex \{\n[^}]*width: \.48rem; height: \.40rem;[^}]*background: url\('\/assets\/local\/ui\/shop\/skin\/cost_bg_1\.png'\) center \/ 100% 100% no-repeat; clip-path: none; color: #ffd24a;/);
     assert.match(shop, /\.shopbar \.hex \{\n[^}]*filter: drop-shadow\(0 0 \.04rem rgba\(255, 190, 60, \.55\)\)/);
     assert.match(shop, /\.shopbar \.scard__top \.scard__price, \.shopbar \.scard__top \.scard__free \{\n[^}]*top: -\.11rem;/);
-    assert.match(shop, /\.shopbar \.lvcard \{\n[^}]*background: linear-gradient\(180deg, #12806c 0%, #0f7463 46%, #0b5c50 100%\);/);
-    assert.match(shop, /\.shopbar \.lvcard__price \{ position: absolute; top: -\.16rem;/);
-    assert.match(shop, /\.shopbar \.hex__fill \{ width: 100%; height: 100%; min-width: 0; padding: 0; display: grid; place-items: center; background: none; clip-path: none; \}/);
+    assert.match(shop, /\.shopbar \.lvcard__price \{ position: absolute; top: -\.10rem;/);
+    assert.match(shop, /\.shopbar \.hex__fill \{ width: 100%; height: 100%; min-width: 0; padding: 0; display: grid; place-items: center; background: none; clip-path: none; color: inherit; \}/);
+    // the cost_bg art is not optically centred (rim centre 46.9% x / 43.8% y) and the digit ink sits low in its
+    // line box; the nudge puts every price digit on the ring centre instead of the lower-right
+    assert.match(shop, /\.shopbar \.hex__value \{ position: relative; left: -\.015rem; top: -\.038rem; font-family: 'Novecento Wide', var\(--font-display\); font-size: max\(calc\(\.22 \* var\(--t\)\), 12px\); font-weight: 500;/);
     assert.match(shop, /\.shopbar \.hex\.is-poor, \.shopbar \.hex--dark \{\n[^}]*background-image: url\('\/assets\/local\/ui\/shop\/skin\/cost_bg_2\.png'\); color: #f3f5f6;/);
     assert.match(shop, /\.shopbar \.lvcard\.is-disabled \.lvcard__price\.hex, \.shopbar \.lvcard\.is-max \.lvcard__price\.hex \{\n[^}]*background-image: url\('\/assets\/local\/ui\/shop\/skin\/cost_bg_2\.png'\); color: #f3f5f6;/);
     assert.match(shop, /\.shopbar \.lvcard\.is-disabled \.lvcard__key, \.shopbar \.lvcard\.is-max \.lvcard__key \{ display: none; \}/);
@@ -227,9 +246,11 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shopSrc, /class="toolbtn__free" title=\$\{t\('免费 ×\{free\}', \{ free \}\)\}><b>\$\{free\}<\/b><\/span>/);
     assert.match(shop, /\.shopbar \.funds__label \{ display: none; \}/);
     // total funds number centred in the empty right slot of the bg_money plate (official capture: ~62% of the plate)
-    assert.match(shop, /\.shopbar \.funds__hex \{\n[^}]*padding: 0;\n  display: block;/);
-    assert.match(shop, /\.shopbar \.funds__num \{\n[^}]*position: absolute; left: 62%; top: 50%; transform: translate\(-50%, -50%\);/);
-    assert.match(shop, /\.shopbar \.funds__num \{\n[^}]*font-size: max\(calc\(\.21 \* var\(--t\)\), 12px\);[^}]*color: #ffc21a;/);
+    assert.match(shop, /\.shopbar \.funds__hex \{\n[^}]*left: \.45rem; top: \.05rem; z-index: 3; width: 1\.02rem; height: \.40rem;[^}]*padding: 0;\n  display: block;/);
+    // top 38%: optical centre of the gold rim minus the Novecento digit ink sitting low in its line box
+    assert.match(shop, /\.shopbar \.funds__num \{\n[^}]*position: absolute; left: 62%; top: 38%; transform: translate\(-50%, -50%\);/);
+    // official 1844/1905 capture: Novecentowide-Medium #ffba00, no golden glow (Bender 700 read as heavy/harsh)
+    assert.match(shop, /\.shopbar \.funds__num \{\n[^}]*font-family: 'Novecento Wide', var\(--font-num\), sans-serif;[^}]*font-size: max\(calc\(\.20 \* var\(--t\)\), 12px\); font-weight: 500;[^}]*color: #ffba00; text-shadow: 0 1px 2px rgba\(0, 0, 0, \.75\);/);
     assert.match(shop, /\.shopbar \.funds__collapse \{\n[^}]*display: flex; flex-direction: row-reverse;/);
     // 1.37x anchored right/bottom: a real browser viewport (rem~90.7) then matches the 2559x1440 capture
     // (card frames 257 physical px, freeze plate 242x81 physical px)
