@@ -203,7 +203,6 @@
 .pboot .pboot__ship::before { content: ''; position: absolute; inset: -10%; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, rgba(63, 214, 180, .2), transparent 68%); }
 .pboot .pboot__shipimg, .pboot .pboot__schematic { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: fill; background: none; -webkit-mask: none; mask: none; animation: none; opacity: 1; filter: brightness(1.08) saturate(1.12) contrast(1.04); image-rendering: auto; }
 .pboot .pboot__shipline { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: fill; opacity: .32; mix-blend-mode: screen; pointer-events: none; }
-.pboot .pboot__conn { top: calc(1024 * var(--px)); right: calc(56 * var(--px)); }
 .pboot .pboot__sub { left: calc(748 * var(--px)); top: calc(804 * var(--px)); width: calc(430 * var(--px)); height: calc(58 * var(--px)); display: block; padding: 0; background: none; clip-path: none; animation: pboot-in 260ms 300ms ease-out both; }
 .pboot .pboot__sub img { display: block; width: 100%; height: 100%; object-fit: fill; }
 @keyframes pboot-ring-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }

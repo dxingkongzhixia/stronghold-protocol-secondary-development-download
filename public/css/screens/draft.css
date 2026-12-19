@@ -713,3 +713,116 @@
   .draft--official .draft-order.is-lone .dorder.is-cur::before { left: -.14rem; right: -.14rem; top: -.06rem; bottom: -.06rem; }
   .draft--official .draft-order.is-lone .dorder.is-cur::after { left: -.32rem; width: .32rem; height: .28rem; }
 }
+
+
+/* ===== official 本局信息 dialog right panel (auto_chess_stage_info_* prefabs) ===== */
+.minfo-dlg__content.has-enemies { grid-template-columns: minmax(0, 5.1rem) minmax(0, 1fr); gap: max(.22rem, 12px); align-items: start; }
+.minfo-dlg__enemies, .minfo-dlg__bonds { gap: max(.1rem, 5px); }
+.minfo-dlg .brief-boss { padding: max(.16rem, 9px) max(.2rem, 10px); }
+.minfo-dlg .brief-bonds {
+  padding: 0;
+  background-color: #0d0f0e;
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .032) 0 1px, transparent 1px 4px);
+  border: 1px solid rgba(255, 255, 255, .09);
+  box-shadow: 0 .04rem .14rem rgba(0, 0, 0, .35);
+}
+.minfo-dlg .brief-sec__head {
+  display: flex; align-items: center; gap: max(.12rem, 6px);
+  height: max(.46rem, 30px); margin: 0; padding: 0 max(.24rem, 10px) 0 max(.1rem, 4px);
+  border: 0; overflow: hidden;
+  background: var(--sec-bg, url('/assets/local/ui/outer/img_group_title.png')) center / 100% 100% no-repeat,
+    linear-gradient(90deg, #3c3f3f, #282b2b 70%, #1b1e1e);
+}
+.minfo-dlg .brief-sec__icon { flex: none; height: max(.36rem, 22px); width: auto; object-fit: contain; opacity: .95; }
+.minfo-dlg .brief-sec__title {
+  color: #f2f4f3; font-size: max(calc(.26 * var(--t)), 15px); font-weight: 600; letter-spacing: .02em;
+  white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, .7);
+}
+.minfo-dlg .brief-sec__sub {
+  display: inline-flex; align-items: center; gap: max(.05rem, 3px);
+  height: max(.27rem, 17px); margin-left: max(.16rem, 8px); padding: 0 max(.16rem, 8px) 0 max(.14rem, 7px);
+  background: var(--tip-bg, url('/assets/local/ui/outer/img_bond_title_tip_bkg.png')) left center / auto 100% no-repeat, rgba(18, 20, 20, .78);
+  color: #d6d9d8; font-size: max(calc(.16 * var(--t)), 11px); white-space: nowrap;
+}
+.minfo-dlg .brief-sec__sub .icon { width: max(.14rem, 9px); height: max(.14rem, 9px); opacity: .72; }
+.minfo-dlg .brief-bonds__row { padding: max(.18rem, 8px) max(.16rem, 8px) max(.22rem, 10px); gap: max(.14rem, 6px) max(.04rem, 2px); }
+.minfo-dlg .brief-bond { width: max(1.16rem, 68px); min-width: 1.16rem; }
+.minfo-dlg .brief-bond .bond { --disc: max(.68rem, 40px); gap: 0; }
+.minfo-dlg .brief-bond .bond__ring { display: none; }
+.minfo-dlg .brief-bond .bond__disc { width: calc(var(--disc) * 1.32); height: calc(var(--disc) * 1.32); }
+.minfo-dlg .brief-bond .bond__core,
+.minfo-dlg .brief-bond .bond.is-active .bond__core {
+  border-radius: 0;
+  background: url('/assets/local/ui/outer/img_bond_bkg.png') center / 100% 100% no-repeat;
+  box-shadow: none; filter: none; opacity: 1;
+}
+.minfo-dlg .brief-bond .bond.is-disabled .bond__core {
+  background-image: url('/assets/local/ui/outer/img_bond_banned_bkg.png');
+  box-shadow: none; filter: none; opacity: .95;
+}
+.minfo-dlg .brief-bond .bond__icon { width: 46%; height: 46%; filter: brightness(0) opacity(.86); }
+.minfo-dlg .brief-bond .bond.is-active .bond__icon { filter: brightness(0) opacity(.86); }
+.minfo-dlg .brief-bond .bond.is-disabled .bond__icon { filter: brightness(0) opacity(.5); }
+.minfo-dlg .brief-bond .bond__name {
+  margin-top: max(.03rem, 2px); font-size: max(calc(.17 * var(--t)), 11px); line-height: 1.15;
+  color: #e9edec; text-shadow: 0 1px 2px #000;
+}
+.minfo-dlg .brief-bond .bond.is-disabled .bond__name { color: rgba(255, 255, 255, .42); }
+.minfo-dlg .brief-bond__lack {
+  position: absolute; top: max(0rem, -2px); right: max(.02rem, 2px); z-index: 2; pointer-events: none;
+  width: max(.27rem, 16px); height: max(.27rem, 16px);
+  background: var(--lack, url('/assets/local/ui/outer/img_bond_banned.png')) center / contain no-repeat;
+}
+.minfo-dlg .brief-bond__ban {
+  top: max(.02rem, 1px); right: max(.02rem, 2px); display: inline-flex; align-items: center; gap: 1px;
+  height: max(.19rem, 14px); padding: 0 max(.05rem, 4px); background: #c6342d;
+  font-size: max(calc(.13 * var(--t)), 10px); line-height: 1; box-shadow: 0 0 0 1px rgba(0, 0, 0, .65);
+}
+.minfo-dlg .brief-bond__ban .icon { width: max(.13rem, 9px); height: max(.13rem, 9px); }
+.minfo-dlg .brief-legend { margin-top: max(.02rem, 1px); font-size: max(calc(.14 * var(--t)), 10px); color: rgba(255, 255, 255, .42); }
+
+/* 本局禁用干员: official grouped list (BannedByBond) inside the dialog */
+.minfo-dlg .brief-banned.reg-ban { padding: 0; background: none; border: 0; }
+.minfo-dlg .reg-ban__head {
+  display: flex; align-items: center; gap: max(.1rem, 5px);
+  height: max(.48rem, 32px); padding: 0 max(.24rem, 12px) 0 max(.1rem, 4px);
+  background: var(--ban-title, url('/assets/local/ui/outer/img_group_title.png')) center / 100% 100% no-repeat,
+    linear-gradient(90deg, #3c3f3f, #282b2b 70%, #1b1e1e);
+  border: 0; box-shadow: 0 .04rem .14rem rgba(0, 0, 0, .35); overflow: hidden;
+}
+.minfo-dlg .reg-ban__head-icon { flex: none; height: max(.32rem, 20px); width: auto; object-fit: contain; opacity: .95; }
+.minfo-dlg .reg-ban__title {
+  color: #f2f4f3; font-size: max(calc(.26 * var(--t)), 15px); font-weight: 600; letter-spacing: .02em;
+  white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, .7);
+}
+.minfo-dlg .reg-ban__n { margin-left: auto; font-size: max(calc(.2 * var(--t)), 12px); color: #ff5a52; }
+.minfo-dlg .reg-ban__groups { gap: max(.1rem, 5px); margin-top: max(.08rem, 4px); }
+.minfo-dlg .reg-ban__group {
+  min-height: max(1.24rem, 78px);
+  background-color: #0e100f;
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .032) 0 1px, transparent 1px 4px);
+  border: 1px solid rgba(255, 255, 255, .07);
+}
+.minfo-dlg .reg-ban__bond { width: max(1.34rem, 84px); padding: max(.06rem, 4px) max(.04rem, 2px); }
+.minfo-dlg .reg-ban__bond-icon { width: max(.56rem, 36px); height: max(.56rem, 36px); margin-top: 0; filter: grayscale(1) brightness(.82); opacity: .95; }
+.minfo-dlg .reg-ban__bond-ban { top: max(.07rem, 4px); right: max(.12rem, 7px); width: max(.32rem, 20px); height: max(.32rem, 20px); }
+.minfo-dlg .reg-ban__bond-name { margin-top: 0; font-size: max(calc(.15 * var(--t)), 10px); color: rgba(244, 244, 244, .66); }
+.minfo-dlg .reg-ban__split { height: max(.86rem, 54px); }
+.minfo-dlg .reg-ban__ops {
+  grid-template-columns: repeat(auto-fill, max(1.08rem, 60px));
+  align-content: center; gap: max(.1rem, 5px) max(.04rem, 2px);
+  padding: max(.1rem, 5px) max(.1rem, 6px) max(.08rem, 4px) max(.08rem, 5px);
+}
+.minfo-dlg .reg-ban__ops--rest { padding-left: max(1.42rem, 82px); }
+.minfo-dlg .reg-ban__thumb { width: max(1.08rem, 60px); }
+.minfo-dlg .reg-ban__ops .uthumb { --ut: max(.98rem, 54px); }
+.minfo-dlg .reg-ban__ops .uthumb--banned .uthumb__art { border: .02rem solid rgba(214, 220, 218, .6); background: #171b1a; box-shadow: 0 .02rem .05rem rgba(0, 0, 0, .55); }
+.minfo-dlg .reg-ban__ops .uthumb--banned .uthumb__art img { filter: none; }
+.minfo-dlg .reg-ban__ops .uthumb--banned::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--ban-mask, none) center / 100% 100% no-repeat; }
+.minfo-dlg .reg-ban__ops .uthumb__ban { top: calc(var(--ut) * -.12); right: calc(var(--ut) * -.06); width: calc(var(--ut) * .58); height: calc(var(--ut) * .58); }
+.minfo-dlg .reg-ban__ops .uthumb.uthumb--banned .uthumb__tier { top: auto; bottom: calc(var(--ut) * -.04); left: calc(var(--ut) * -.03); z-index: 3; transform: scale(.8); transform-origin: bottom left; }
+.minfo-dlg .reg-ban__none { margin: max(.08rem, 4px) 0 0; font-size: max(.15rem, 10px); }
+@media (max-width: 1000px) {
+  .minfo-dlg__content.has-enemies { grid-template-columns: minmax(0, 1fr); }
+  .minfo-dlg .brief-bonds { padding: 0; }
+}

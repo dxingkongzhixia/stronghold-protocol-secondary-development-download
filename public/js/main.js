@@ -470,14 +470,7 @@ function wireNet() {
  */
 function warmGameData() {
   // a room with gameplay plugins: content.js downloads its content set's files instead (DESIGN §32.6)
-  const go = () => {
-    if (store.get().room?.content?.vanilla === false) return;
-    // after the data files land, warm the battle-entry Spine models (chibi / boss / minions) in the
-    // background while the room is still open — entering 协议启动！ then hits PIXI's loaded cache.
-    data.loadAll(GAME_FILES)
-      .then(() => import('./ui/protocolBoot.js').then((m) => m.warmBootSpines?.()).catch(() => {}))
-      .catch(() => {});
-  };
+  const go = () => { if (store.get().room?.content?.vanilla === false) return; data.loadAll(GAME_FILES).catch(() => {}); };
   if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(go, { timeout: 2500 });
   else setTimeout(go, 600);
 }

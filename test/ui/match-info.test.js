@@ -93,24 +93,30 @@ test('matchInfoModel: the two greyed kinds, the briefing order, banned operators
 test('MatchBondRow: greyed by state (✕ disc), the banned-member badge, the red ring on an enabled bond that lost members, the tip', () => {
   const m = model();
   const row = MatchBondRow({ title: '附加盟约', micro: 'ADD-ON BONDS', bonds: m.addon, model: m });
-  assert.match(textOf(row), /附加盟约ADD-ON BONDS/);
+  assert.match(textOf(row), /附加盟约/);
+  assert.doesNotMatch(textOf(row), /ADD-ON BONDS/);
   const cell = (id) => [...walk(row)].find((v) => v.props?.['data-bond'] === id);
   const disc = (id) => [...walk(cell(id))].find((v) => v.type === BondDisc);
   const badge = (id) => [...walk(cell(id))].find((v) => hasClass(v, 'brief-bond__ban'));
+  const lack = (id) => [...walk(cell(id))].find((v) => hasClass(v, 'brief-bond__lack'));
   const tipOf = (id) => [...walk(row)].find((v) => v.type === Tooltip && v.key === id);
   // 奥术: switched off by the mode — greyed, ✕, no tier, badge 2, tip 本局禁用
   assert.ok(hasClass(cell('arcaneShip'), 'is-off') && !hasClass(cell('arcaneShip'), 'is-incomplete'));
   assert.deepEqual([disc('arcaneShip').props.disabled, disc('arcaneShip').props.active, disc('arcaneShip').props.tier], [true, false, 0]);
-  assert.match(textOf(badge('arcaneShip')), /^2$/);
+  assert.equal(badge('arcaneShip'), undefined, 'greyed bonds carry the official corner marker, not a numeric badge');
+  assert.ok(lack('arcaneShip'), 'greyed bond corner marker');
   assert.equal(tipOf('arcaneShip').props.text, '奥术：本局禁用（该盟约不会激活）');
   // 坚守: drawn (D) — greyed as well, marked incomplete, the 阵容不完整 tip
   assert.ok(hasClass(cell('steadShip'), 'is-off') && hasClass(cell('steadShip'), 'is-incomplete'));
+  assert.equal(badge('steadShip'), undefined);
+  assert.ok(lack('steadShip'));
   assert.equal(tipOf('steadShip').props.text, briefingBondTip('坚守', 'drawn', m.perBond.get('steadShip')));
   assert.match(tipOf('steadShip').props.text, /部分盟约所含干员阵容不完整/);
   // 精准: enabled, but 2 of its members are banned — lit disc, red ring (is-partial), badge 2
   assert.ok(!hasClass(cell('preciShip'), 'is-off') && hasClass(cell('preciShip'), 'is-partial'));
   assert.deepEqual([disc('preciShip').props.disabled, disc('preciShip').props.active], [false, true]);
   assert.match(textOf(badge('preciShip')), /^2$/);
+  assert.equal(lack('preciShip'), undefined, 'an enabled partial bond keeps the numeric badge only');
   assert.equal(tipOf('preciShip').props.text, '精准：部分盟约所含干员阵容不完整（2 名干员无法出现）');
   // 助力: untouched — lit, no badge, the plain name
   assert.ok(!hasClass(cell('deputShip'), 'is-off') && !hasClass(cell('deputShip'), 'is-partial'));
@@ -139,13 +145,15 @@ test('MatchLegend: the grey and the badge; "或本模式禁用" only when the mo
   assert.doesNotMatch(textOf(MatchLegend({ model: hard })), /本模式禁用/);
 });
 
-test('BannedOperators: the count and dimmed avatars in tier order; none ⇒ 本局没有禁用干员', () => {
+test('BannedOperators: the count and official banned portraits in tier order; none ⇒ 本局没有禁用干员', () => {
   const m = model();
   const block = BannedOperators({ model: m });
   assert.match(textOf(block), /本局禁用干员BANNED OPERATORS4/);
-  const thumbs = [...walk(block)].filter((v) => v.type === UnitThumb);
+  const thumbs = [...walk(block)].filter((v) => v.type === BannedThumb);
   assert.deepEqual(thumbs.map((v) => v.props.id), m.banned);
-  assert.ok(thumbs.every((v) => v.props.kind === 'chess' && v.props.dim === true && v.props.size === 'sm'));
+  const units = [...walk(block)].filter((v) => v.type === UnitThumb);
+  assert.ok(units.every((v) => v.props.kind === 'chess' && v.props.dim === false && /uthumb--banned/.test(v.props.class)));
+  assert.ok(units.every((v) => !!v.props.badge), 'official disabled corner badge');
   const none = BannedOperators({ model: matchInfoModel({}, SRC('mode_single_normal')) });
   assert.match(textOf(none), /本局没有禁用干员/);
   assert.equal([...walk(none)].filter((v) => v.type === UnitThumb).length, 0);
@@ -193,6 +201,19 @@ test('BannedThumb + briefing wiring: official full-colour portrait with corner b
   }
 });
 
+test('本局信息 dialog right panel uses the official bond discs and banned portraits', () => {
+  const css = read('public/css/screens/draft.css');
+  for (const token of [
+    "img_bond_bkg.png", "img_bond_banned_bkg.png", ".minfo-dlg .reg-ban__group", ".minfo-dlg .reg-ban__ops .uthumb--banned::before",
+    ".minfo-dlg .brief-bond .bond__ring { display: none; }", "grid-template-columns: minmax(0, 5.1rem) minmax(0, 1fr)",
+    ".minfo-dlg .brief-bond__lack", "img_group_title.png", "img_bond_title_tip_bkg.png",
+  ]) assert.ok(css.includes(token), `draft.css has ${token}`);
+  const js = read('public/js/ui/matchInfo.js');
+  assert.match(js, /img_title_icon_temp_bond/);
+  assert.match(js, /img_title_icon_perm_bond/);
+  assert.match(js, /banned="byBond"/);
+});
+
 test('MatchInfoDialog retains the briefing bonds, enemy information, 关闭 and the status line', () => {
   const m = model();
   const parts = MatchInfo({ model: m }).filter((v) => v && typeof v === 'object');
@@ -209,6 +230,7 @@ test('MatchInfoDialog retains the briefing bonds, enemy information, 关闭 and 
   assert.equal(dlg.props.class, 'minfo-dlg');
   const inner = [...walk(dlg.props.children)].find((v) => v.type === MatchInfo);
   assert.equal(inner?.props.model, m, 'the very blocks of the briefing');
+  assert.equal(inner?.props.banned, 'byBond', 'the dialog draws the official grouped banned list');
   assert.match(textOf(dlg.props.children), /本局没有特训敌人/);
   const close = [...walk(dlg.props.actions)].find((v) => v.type === Button);
   assert.equal(close.props.onClick, onClose);

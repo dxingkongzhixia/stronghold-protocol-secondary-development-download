@@ -86,6 +86,7 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
     await myTurnAgain(page);
     await page.waitForSelector('[data-testid="turn-banner"]', { timeout: 3000 });
     assert.equal(await page.$eval('.tbanner__text', (e) => e.textContent), '请选择策略');
+    await page.waitForFunction(() => { const e = document.querySelector('.tbanner__head'); return !!e && e.naturalWidth > 0; }, { timeout: 4000 }).catch(() => {});
     assert.ok(await page.$eval('.tbanner__head', (e) => e.naturalWidth > 0), 'the official robot head');
     await page.waitForFunction(() => !document.querySelector('[data-testid="turn-banner"]'), { timeout: 4000 });
     assert.deepEqual(problems, []);

@@ -105,15 +105,15 @@ export function MatchBondRow({ title, micro, bonds, model, kind = null }) {
   const banned = new Set(model.banned);
   const k = kind || (bonds?.[0]?.isCore ? 'core' : 'addon');
   const headBg = localAsset('ui/outer', 'img_group_title');
+  const tipBg = localAsset('ui/outer', 'img_bond_title_tip_bkg');
   // the client's sprites: the star marks 核心盟约 (temp_bond icon), the pennant 附加盟约 (perm_bond icon)
-  const headIcon = localAsset('ui/outer', k === 'core' ? 'img_group_title_icon_temp_bond' : 'img_group_title_icon_perm_bond');
+  const headIcon = localAsset('ui/outer', k === 'core' ? 'img_title_icon_temp_bond' : 'img_title_icon_perm_bond');
   const lack = localAsset('ui/outer', 'img_bond_banned');
   return html`<div class="brief-bonds">
     <h3 class="brief-sec__head" style=${headBg ? `--sec-bg:url("${headBg}")` : undefined}>
       ${headIcon ? html`<img class="brief-sec__icon" src=${headIcon} alt="" draggable="false" />` : null}
       <span class="brief-sec__title">${title}</span>
-      <${MicroLabel}>${micro}</${MicroLabel}>
-      <span class="brief-sec__sub"><${Icon} name="user" />${t('部分盟约所含干员阵容不完整')}</span>
+      <span class="brief-sec__sub" style=${tipBg ? `--tip-bg:url("${tipBg}")` : undefined}><${Icon} name="user" />${t('部分盟约所含干员阵容不完整')}</span>
     </h3>
     <div class="brief-bonds__row">
       ${bonds.map((b) => {
@@ -125,8 +125,8 @@ export function MatchBondRow({ title, micro, bonds, model, kind = null }) {
           <div class=${cx('brief-bond', off && 'is-off', state === 'drawn' && 'is-incomplete', !off && bannedN > 0 && 'is-partial')} data-bond=${b.bondId}>
             <${BondDisc} name=${b.name} icon=${bondIconUrl(m, b.bondId)} active=${!off} disabled=${off} tier=${off ? 0 : (b.thresholds?.length || 1)}
               maxTier=${Math.max(1, b.thresholds?.length || 1)} size="md" />
-            ${off && lack ? html`<span class="brief-bond__lack" style=${`--lack:url("${lack}")`} aria-hidden="true"></span>` : null}
-            ${bannedN > 0 ? html`<span class="brief-bond__ban num"><${Icon} name="user" />${bannedN}</span>` : null}
+            ${off ? html`<span class="brief-bond__lack" style=${lack ? `--lack:url("${lack}")` : undefined} aria-hidden="true"></span>` : null}
+            ${!off && bannedN > 0 ? html`<span class="brief-bond__ban num"><${Icon} name="user" />${bannedN}</span>` : null}
           </div>
         <//>`;
       })}
@@ -151,7 +151,7 @@ export function BannedOperators({ model }) {
   return html`<div class="brief-banned">
     <h3 class="brief-h"><span>${t('本局禁用干员')}</span><${MicroLabel}>BANNED OPERATORS</${MicroLabel}><b class="num brief-banned__n">${banned.length}</b></h3>
     ${banned.length ? html`<div class="brief-banned__grid">
-      ${banned.map((id) => html`<${UnitThumb} key=${id} kind="chess" id=${id} size="sm" dim=${true} />`)}
+      ${banned.map((id) => html`<${BannedThumb} key=${id} id=${id} />`)}
     </div>` : html`<p class="t-dim">${t('本局没有禁用干员')}</p>`}
     <${DiyBannedLine} model=${model} />
   </div>`;
@@ -261,7 +261,7 @@ export function MatchInfoDialog({ open, onClose, model, enemies = null, status =
       <${Button} variant="secondary" icon="close" data-autofocus data-testid="match-info-close" onClick=${onClose}>${t('关闭')}<//>`}>
     ${open && model ? html`<div class=${cx('minfo-dlg__content', enemies && 'has-enemies')}>
       ${enemies ? html`<section class="minfo-dlg__enemies">${enemies}</section>` : null}
-      <section class="minfo-dlg__bonds"><${MatchInfo} model=${model} /></section>
+      <section class="minfo-dlg__bonds"><${MatchInfo} model=${model} banned="byBond" /></section>
     </div>` : null}
   <//>`;
 }

@@ -132,7 +132,7 @@ import { BriefingScreen } from './briefing.js';
 import { BandDraftScreen } from './bandDraft.js';
 import { CustomScreen } from './custom.js';
 import { ResultScreen } from './settle.js';
-import { ProtocolBoot, preloadBootArt, warmBootSpines, bootArtReady, onBootArtReady, BOOT_LEAVE_MS } from '../ui/protocolBoot.js';
+import { ProtocolBoot, preloadBootArt, bootArtReady, onBootArtReady, BOOT_LEAVE_MS } from '../ui/protocolBoot.js';
 import { net } from '../net.js';
 import { store, useStore, shallowEqual, serverNow, isSpectating } from '../store.js';
 import { contentSet } from '../content.js';
@@ -209,12 +209,6 @@ export function GameScreen() {
   const gd = useGameData();
   // 协议启动！'s official sprites (ui/protocolBoot.js), fetched while the briefing and the band draft run
   useEffect(() => { if (gd.ready) preloadBootArt(); }, [gd.ready]);
-  // Warm the exact chibi / boss / minion Spines of this match ahead of the BATTLE_CHECK entry screen.
-  const warmPlayers = pub ? sortedPlayers(pub) : [];
-  const warmKey = `${myId || ''}|${pub?.bossId || ''}|${(pub?.factions || []).join(',')}|${warmPlayers.map((p) => `${p?.playerId || ''}:${JSON.stringify(p?.skins || null)}:${(p?.bonds || []).map((b) => `${b?.bondId}:${b?.active ? 1 : 0}:${b?.tier ?? ''}:${b?.layers ?? ''}`).join(';')}`).join('|')}`;
-  useEffect(() => {
-    if (gd.ready && pub) warmBootSpines(pub, sortedPlayers(pub), myId);
-  }, [gd.ready, warmKey]);
   if (!pub || !gd.ready) {
     return html`<div class="screen gload">
       <${Spinner} size="lg" label=${pub ? 'LOADING DATA' : 'ENTERING SIMULATION'} />
