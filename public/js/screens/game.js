@@ -97,6 +97,8 @@ import { FinalAssaultPlate, HiddenCorePlate, EndPlate, preloadBossPlateArt, boss
 import { DownedPlate, downedDue, preloadDownedArt, downedArtReady } from '../ui/downedPlate.js';
 import { ChoiceOverlay, spMarks } from '../ui/choiceOverlay.js';
 import { EnemyDrawer } from '../ui/enemyDrawer.js';
+import { MatchInfoDialog, matchInfoModel } from '../ui/matchInfo.js';
+import { MatchEnemies } from '../ui/matchEnemies.js';
 import { Ticker } from '../ui/ticker.js';
 import { EmoteWheel } from '../ui/emotes.js';
 import { ChatDock, ChatBubble, activeChatBubbles } from '../ui/chat.js';
@@ -275,7 +277,8 @@ function MatchScreen() {
 
   const [watching, setWatching] = useState(null);        // fieldId the player chose to watch (null = home)
   const [watchWho, setWatchWho] = useState(null);        // { fieldId, playerId }: the teammate picked with 前往查看
-  const [drawer, setDrawer] = useState(null);            // 'enemies' | 'info' | null
+  const [drawer, setDrawer] = useState(null);            // 'enemies' | 'equip' | null (the 敌方情报 / 装备报告 drawer)
+  const [infoOpen, setInfoOpen] = useState(false);       // the official 本局信息 dialog (left 🔍, same as the draft's)
   const [bondOpen, setBondOpen] = useState(null);        // { id, ownerId, from }: the bond popup and whose bond it shows
   const [detail, setDetail] = useState(null);            // detail target
   // every shop / reward card opened by a tap is a new tap — `tap` in the target: two cards of one operator (the pool
@@ -340,10 +343,24 @@ function MatchScreen() {
   }, [alive, !!(priv || meP)]);
   const home = homeFieldId(pub, myId);
   const watchingOther = !!watching && watching !== home && watching !== ownFieldId(myId);
-  // watching a teammate's prep board: the 本局信息 drawer shows THEIR 策略 in place of one's own (user playtest #2 item 2)
+  // watching a teammate's prep board: the right-edge BandViewer shows THEIR 策略 in place of one's own (user playtest #2 item 2)
   const scoutPid = watchingOther && field?.prep && typeof field.fieldId === 'string' && field.fieldId.startsWith('n:') ? field.fieldId.slice(2) : null;
   const scoutBandId = scoutPid ? ownerBandId(pub, scoutPid) : null;
   const scoutBandOwner = scoutPid ? (players.find((p) => p.playerId === scoutPid)?.name || null) : null;
+  // the in-game 本局信息 dialog uses the same official blocks and enemy column as the strategy draft (ui/matchInfo.js)
+  const info = infoOpen ? matchInfoModel(pub, {
+    bonds: gd.list('bonds'), chess: gd.chess, mode: gd.config?.modes?.[pub?.modeId],
+    priv: scoutBandOwner ? null : priv, diyData: { chess: data.get('chess'), backups: data.get('backups') },
+  }) : null;
+  const equipReport = (gd.config?.economy?.equipHandSize ?? 0) > 0;
+  const toggleInfo = () => {
+    if (infoOpen) { setInfoOpen(false); return; }
+    if (drawer) { setDrawer(null); return; }
+    setDetail(null);
+    setBondOpen(null);
+    setInfoOpen(true);
+  };
+  const openAuxDrawer = (tab) => { setInfoOpen(false); setDrawer(tab); };
   const personalChoice = !spectator && alive ? normalizePersonalChoice(pub, priv, myId) : null;
   const hasPersonalChoice = !!personalChoice;
   const hasOffers = !!pub?.offers?.length;
@@ -467,6 +484,7 @@ function MatchScreen() {
       setPen(true);
       setSel(null);
       setDrawer(null);                                   // the pen replaces the list
+      setInfoOpen(false);
       setBondOpen(null);                                 // the bond strip hides: its popup must not float over the pen
       setDetail((d) => (d?.kind === 'enemy' ? d : null)); // a shop card / unit card belongs to the board view
       setCollapsed(true);
@@ -1443,8 +1461,8 @@ function MatchScreen() {
   //     so a card opened from a shop card / bond member / the drawer stayed up until its ✕. The underframe / facing
   //     wheel (their buttons must act, not deselect), the bond popup and the modals keep it open.
   //   * the bond popup — the strip's own discs and the detail card are kept open so their chips still toggle / switch it.
-  //   * the 本局信息 / 敌方情报 drawer (.edrawer) — its two 🔍 toggle buttons in the top bar (.gtop__iconbtn) keep their
-  //     own open / close toggle.
+  //   * the 敌方情报 / 装备报告 drawer (.edrawer) — the top bar's left 🔍 (.gtop__iconbtn) keeps its own toggle; the
+  //     本局信息 dialog is a Modal and handles its own backdrop / Esc.
   useEffect(() => {
     if (!detail && !bondOpen && !drawer) return undefined;
     const onDown = (e) => {
@@ -1880,8 +1898,8 @@ function MatchScreen() {
     ${showPrep && view && viewKind !== 'loading' && priv && !pen ? html`<${StandInTags} view=${view} priv=${priv} getChess=${gd.chess} backups=${gd.backups} diyData=${{ chess: data.get('chess'), backups: data.get('backups') }} />` : null}
 
     <div class="gm__hud" ref=${hudElRef}>
-      <${TopBar} pub=${pub} priv=${priv} conn=${conn} hud=${hud} total=${total} drawer=${drawer}
-        onExit=${() => setExitOpen(true)} onDrawer=${(t) => setDrawer((d) => (d ? null : t))} onReady=${toggleReady}
+      <${TopBar} pub=${pub} priv=${priv} conn=${conn} hud=${hud} total=${total} drawer=${infoOpen ? 'info' : drawer}
+        onExit=${() => setExitOpen(true)} onDrawer=${(t) => (t === 'info' ? toggleInfo() : setDrawer((d) => (d === t ? null : t)))} onReady=${toggleReady}
         readyBusy=${readyBusy} readyCount=${readyCount} playerCount=${solo ? 1 : aliveCount}
         pen=${pen} penAvail=${penAvail} onPen=${togglePen} config=${gd.config} frozenAt=${frozenAt}
         pause=${canPause || paused ? { show: canPause, paused, busy: pauseBusy, onToggle: () => togglePause(!paused) } : null}
@@ -1966,9 +1984,15 @@ function MatchScreen() {
         <${FullscreenButton} class="gm__gear gm__fs" />
       </div>
 
+      ${infoOpen && info ? html`<${MatchInfoDialog} open=${infoOpen} onClose=${() => setInfoOpen(false)} model=${info}
+        enemies=${html`<${MatchEnemies} pub=${pub} gd=${gd} />`}
+        status=${html`<div class="minfo-dlg__tools">
+          <${Button} variant="secondary" size="sm" data-testid="match-info-enemies" onClick=${() => openAuxDrawer('enemies')}>${t('敌方情报')}<//>
+          ${equipReport ? html`<${Button} variant="secondary" size="sm" data-testid="match-info-equip" onClick=${() => openAuxDrawer('equip')}>${t('装备报告')}<//>` : null}
+        </div>`} />` : null}
+
       ${drawer ? html`<${EnemyDrawer} tab=${drawer} onTab=${setDrawer} pub=${pub} priv=${priv} onClose=${() => setDrawer(null)}
-        bandId=${scoutBandId} bandOwner=${scoutBandOwner}
-        onEnemy=${(k, n) => setDetail({ kind: 'enemy', id: k, count: n })} onChess=${(id) => setDetail({ kind: 'chess', id, foreign: true })} />` : null}
+        onEnemy=${(k, n) => setDetail({ kind: 'enemy', id: k, count: n })} />` : null}
 
       ${bondPop ? html`<${BondPopup} bondId=${bondPop.bondId} entry=${bondPop.entry} priv=${bondPop.priv} banned=${pub?.bannedChess || []} owner=${bondPop.name}
         off=${offBonds.has(bondPop.bondId)}

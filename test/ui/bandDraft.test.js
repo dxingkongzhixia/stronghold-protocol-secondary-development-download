@@ -321,20 +321,22 @@ describe('UI: one countdown and the highlighted band (user playtest #4 item 4)',
     assert.equal(draftTip({ timed: false, autoName: '华法琳' }), '联合模拟在选择策略时可以进行一次跳过；本局不限时');
   });
 
-  test('a single human with AI teammates: the draft is untimed (soloUntimed), keeps the co-op order and its skip', () => {
+  test('a single human with AI teammates: the draft is timed (countdown), keeps the co-op order and its skip, and times out', () => {
     const h = draftOf({ humans: 1, bots: 3, seed: 4 });
     const m = h.m;
     h.run(() => m.draftTurn() === 'p_0' || m.phase !== PHASE.BAND_DRAFT, { maxTime: 1000 });
     assert.equal(m.draftTurn(), 'p_0');
     const pub = m.publicView();
-    assert.equal(pub.deadline, 0);
-    assert.equal(pub.draft.untimed, true);
-    assert.equal(pub.draft.turnSeconds, 0);
-    assert.equal(draftClock(pub), null);
-    h.sched.advance(10 * 60_000);
-    assert.equal(m.phase, PHASE.BAND_DRAFT, 'waits for the player');
-    assert.equal(m.draftTurn(), 'p_0');
+    assert.equal(pub.draft.untimed, false);
+    assert.equal(pub.deadline, pub.draft.turnDeadline, 'one countdown');
+    assert.equal(pub.draft.turnSeconds, BAND_TURN_SECONDS);
+    assert.ok(pub.deadline > h.sched.now(), 'the header gets a running clock');
+    assert.deepEqual(draftClock(pub), { deadline: pub.deadline, total: BAND_TURN_SECONDS });
     if (m.draft.order.length - m.draft.idx > 1) assert.deepEqual(m.handle('p_0', { t: 'g.bandSkip' }), { ok: true }, 'the co-op skip stays');
+    const before = m.draftTurn();
+    h.sched.advance(TURN_MS + 1);
+    assert.ok(m.draft.picks[before] || m.players.get(before).bandId, 'the timeout auto-picks the current seat');
+    assert.ok(h.run(() => m.phase !== PHASE.BAND_DRAFT, { maxTime: 6000 }), 'the draft moves on after the turn times out');
     m.dispose();
   });
 });

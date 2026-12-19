@@ -32,13 +32,14 @@ export function phaseMode(phase) {
 }
 
 /**
- * The number of official pre-game steps in this data (`config.timers.enterSteps`): 规程's INFO_CHECK / BAND_CHECK /
- * CUSTOM_CHECK / BATTLE_CHECK = 4; the default 盟约 flow has 3 (no 选择自编). The step header says `n / this`.
+ * The number of pre-game steps shown in the step header (`config.timers.enterSteps`): INFO_CHECK → BAND_CHECK →
+ * CUSTOM_CHECK (when someone has 自编) → BATTLE_CHECK, but the header counts at most 3 (1/3 确认本局信息, 2/3 选择策略,
+ * 3/3 确定自选编队); the final BATTLE_CHECK is the loading screen, not another numbered step.
  * @param {any} config
  */
 export function preGameSteps(config) {
   const steps = config?.timers?.enterSteps;
-  return Array.isArray(steps) && steps.length ? steps.length : 2;
+  return Array.isArray(steps) && steps.length ? Math.min(3, steps.length) : 2;
 }
 
 export const isCombatPhase = (phase) => COMBAT_PHASES.has(phase);

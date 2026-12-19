@@ -274,7 +274,8 @@ LOBBY → INFO_CHECK → BAND_DRAFT → BATTLE_CHECK
 ```
 
 - 计时统一用可注入的 `scheduler.js`（测试用虚拟时间）；`setDeadline` 发布 `deadline`(ms) + `serverNow` 给客户端做时钟校正。
-- 单人/单人人类在非战斗阶段除 INFO_CHECK 外**不计时**（`soloUntimed`；INFO_CHECK 统一 50 秒倒计时，全员确认立即进入或超时自动进入 BAND_DRAFT）；独立模拟可暂停（`setPause` 会平移所有时钟）。
+- 独立模拟和只有一名真人的同盟在非战斗阶段大多**不计时**（`soloUntimed`）；例外是 INFO_CHECK 统一 50 秒倒计时，且同盟的策略选择（BAND_DRAFT）无论是否只有一名真人**始终计时**（每回合 50 秒，超时自动选当前高亮策略）；只有独立模拟的策略选择不限时。同盟的 SP_DRAFT / PREP 与固定过场对单人真人仍不计时。独立模拟可暂停（`setPause` 会平移所有时钟）。
+- 局前步骤页头最多 **3 步**（`preGameSteps` 取 `min(3, enterSteps.length)`：1/3 确认本局信息、2/3 选择策略、3/3 确定自选编队；协议启动加载屏不编号）。选完策略后仅当 `enterSteps` 含 `CUSTOM_CHECK` 且**任一存活玩家**有自己的自选编队槽位时才进入 `CUSTOM_CHECK`；没人配置自选干员时直接进入 `BATTLE_CHECK`，无自选槽位的玩家与 AI 在该步自动就绪。
 - 战斗强制 **2× 实速**（60 tick/实秒）；`TICK = 1/30` 游戏秒。
 
 ### 4.4 战斗模拟引擎（`sim/Battle.js`）

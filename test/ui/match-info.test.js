@@ -2,8 +2,8 @@
 // strategy draft there was no way to see the disabled bonds and the banned operators again, though players choose a
 // strategy partly by them. ui/matchInfo.js is now the one implementation of the briefing's bond rows (greyed: the drawn
 // set D and the mode's static inactive bonds; the banned-member badge; briefingBondTip), the legend and the 本局禁用干员
-// grid (by tier): the briefing renders it (MatchInfo), the draft's 本局信息 dialog renders the same blocks
-// (MatchInfoDialog), and the in-game 本局信息 tab reads the same model (matchInfoModel). The dialog's status line repeats
+// grid (by tier): the briefing renders it (MatchInfo), the draft's and the in-game 本局信息 dialogs render the same
+// blocks (MatchInfoDialog) from the same model (matchInfoModel). The dialog's status line repeats
 // the turn and its countdown (bandDraft.js draftInfoStatus) and a turn change closes it. Browser: test/ui/match-info.e2e.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -336,7 +336,7 @@ test('draftInfoStatus: the dialog repeats the turn and its seconds (warning at �
   assert.equal(draftInfoStatus({ myPick: 'band_bldsk', pickName: '华法琳', myTurn: false }).text, '已选择「华法琳」');
 });
 
-test('the briefing, the strategy draft and the in-game 本局信息 tab all read ui/matchInfo.js (no second copy to drift)', () => {
+test('the briefing, the strategy draft and the in-game 本局信息 dialog all read ui/matchInfo.js (no second copy to drift)', () => {
   const brief = read('public/js/screens/briefing.js');
   assert.match(brief, /import \{ MatchInfo, matchInfoModel \} from '\.\.\/ui\/matchInfo\.js';/);
   assert.match(brief, /<section class="brief__left">\s*<\$\{CoreBondChoice\}[\s\S]*?<\$\{MatchInfo\} model=\$\{info\} banned="byBond" \/>/, 'official layout: bonds + banned operators in the wide left column');
@@ -351,8 +351,12 @@ test('the briefing, the strategy draft and the in-game 本局信息 tab all read
   assert.match(draft, /<\$\{MatchInfoDialog\} open=\$\{infoOpen\} onClose=\$\{\(\) => setInfoOpen\(false\)\} model=\$\{info\}/);
   // a turn change or my pick closes it; the draft's end unmounts the screen
   assert.match(draft, /const turnKey = `\$\{draft\.turnPid \|\| ''\}\|\$\{myPick \|\| ''\}`;\n\s*useEffect\(\(\) => \{ setInfoOpen\(false\); \}, \[turnKey\]\);/);
+  const game = read('public/js/screens/game.js');
+  assert.match(game, /import \{ MatchInfoDialog, matchInfoModel \} from '\.\.\/ui\/matchInfo\.js';/);
+  assert.match(game, /matchInfoModel\(pub, \{\s*bonds: gd\.list\('bonds'\), chess: gd\.chess, mode: gd\.config\?\.modes\?\.\[pub\?\.modeId\],/);
+  assert.match(game, /<\$\{MatchInfoDialog\} open=\$\{infoOpen\} onClose=\$\{\(\) => setInfoOpen\(false\)\} model=\$\{info\}/);
+  assert.match(game, /data-testid="match-info-enemies"/);
+  assert.match(game, /data-testid="match-info-equip"/);
   const drawer = read('public/js/ui/enemyDrawer.js');
-  assert.match(drawer, /import \{ matchInfoModel, DiyBannedLine \} from '\.\/matchInfo\.js';/);
-  assert.match(drawer, /matchInfoModel\(pub, \{\s*bonds: data\.list\('bonds'\), chess: \(id\) => data\.lookup\('chess', id\), mode: data\.get\('config'\)\?\.modes\?\.\[pub\?\.modeId\],/);
-  assert.doesNotMatch(drawer, /bannedPerBond|disabledBondSets/, 'the drawer derives nothing on its own');
+  assert.doesNotMatch(drawer, /matchInfoModel|bannedPerBond|disabledBondSets|InfoTab/, 'the auxiliary drawer keeps no second copy of 本局信息');
 });

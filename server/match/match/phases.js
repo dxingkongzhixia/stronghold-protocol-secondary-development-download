@@ -89,7 +89,8 @@ export class MatchPhases {
    * m.public.deadline is the current turn's end (= draft.turnDeadline; the step header and the turn indicator show the
    * same number). No separate step cap: the turns bound the step (≤ (seats + skips) × turn). AI seats pick at once. A
    * turn that runs out takes the strategy the player has highlighted (g.bandFocus) while it is free, else the default
-   * (timeoutBand). Solo, and any single-human match (soloUntimed): untimed. Solo also keeps seat order and has no skip.
+   * (timeoutBand). Every 同盟 room is timed — even with only one human (and AI teammates), so the strategy screen always
+   * shows the countdown; only solo is untimed. Solo also keeps seat order and has no skip.
    */
   enterBandDraft() {
     if (this.phase !== PHASE.INFO_CHECK) return;
@@ -98,7 +99,7 @@ export class MatchPhases {
     if (!this.isSolo) this.rngDraft.shuffle(order);
     order = this.humansFirst(order);
     const skips = this.isSolo ? 0 : this.gd.bandDraft.skipsPerPlayer;
-    const untimed = this.soloUntimed;
+    const untimed = this.isSolo;
     this.draft = {
       order, idx: 0, picks: {}, skipsLeft: Object.fromEntries(order.map((pid) => [pid, skips])), untimed, turnDeadline: 0,
       /** playerId → the strategy highlighted in the draft screen (g.bandFocus) */
@@ -471,15 +472,17 @@ export class MatchPhases {
       this.markPrivate(ps);
     }
     void timeout;
-    if (this.gd.customStep) this.enterCustomCheck();
+    // enter 选择自编 only when someone in the match actually brought 自编 slots (any player, not just me)
+    const anyCustom = !!this.gd.customStep && this.alivePlayers().some((ps) => this.customSlotsOf(ps).length > 0);
+    if (anyCustom) this.enterCustomCheck();
     else this.enterBattleCheck();
   }
 
   /**
    * 选择自编 (`CUSTOM_CHECK`, official enterSteps): the player takes at most 2 tier-5 and 2 tier-6 自编 slots of the ones
-   * their 自选编队 already picked into the match. The step exists only in data whose `timers.enterSteps` names it (规程);
-   * the default 盟约 config has no such step. Players with no 自编 picks (and bots) are ready at once, so the step is
-   * invisible for them. A timeout applies the current (default) selection.
+   * their 自选编队 already picked into the match. Entered only when at least one living player has 自编 slots (and the
+   * data's `timers.enterSteps` names the step). Players with no 自编 picks (and bots) are ready at once. A timeout
+   * applies the current (default) selection.
    */
   enterCustomCheck() {
     if (this.phase !== PHASE.BAND_DRAFT) return;

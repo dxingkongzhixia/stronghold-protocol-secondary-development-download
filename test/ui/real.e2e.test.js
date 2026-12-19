@@ -283,7 +283,7 @@ class Client {
     return true;
   }
 
-  /** Enemy preview: 🔍▶▶ pans to the pen (🔍◀◀ back); the list is the 敌方情报 tab of the 本局信息 dialog (left 🔍). */
+  /** Enemy preview: 🔍▶▶ pans to the pen (🔍◀◀ back); the list is the 敌方情报 panel opened from the 本局信息 dialog (left 🔍). */
   async openEnemies() {
     await this.click('.enemybtn');
     const pen = await this.page.waitForFunction(() => document.querySelector('.gm')?.dataset.camera === 'pen', { timeout: 5000 }).then(() => true, () => false);
@@ -294,8 +294,9 @@ class Client {
       await this.page.waitForFunction(() => document.querySelector('.gm')?.dataset.camera !== 'pen', { timeout: 4000 });
     }
     await this.click('.gtop__iconbtn[aria-label="本局信息"]');
-    await this.page.waitForSelector('.edrawer', { timeout: 5000 });
-    await this.click('.edrawer .tabs__tab:nth-child(2)');
+    await this.page.waitForSelector('.minfo-dlg', { timeout: 5000 });
+    await this.click('.minfo-dlg [data-testid="match-info-enemies"]');
+    await this.page.waitForSelector('.edrawer .erow', { timeout: 5000 });
     await sleep(250);
     const rows = await this.page.$$eval('.edrawer .erow', (els) => els.length);
     await this.shot(`enemies-${this.label}`);

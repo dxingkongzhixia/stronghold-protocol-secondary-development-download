@@ -833,6 +833,7 @@
 .minfo-dlg .reg-ban__ops .uthumb__ban { top: calc(var(--ut) * -.12); right: calc(var(--ut) * -.06); width: calc(var(--ut) * .58); height: calc(var(--ut) * .58); }
 .minfo-dlg .reg-ban__ops .uthumb.uthumb--banned .uthumb__tier { top: auto; bottom: calc(var(--ut) * -.04); left: calc(var(--ut) * -.03); z-index: 3; transform: scale(.8); transform-origin: bottom left; }
 .minfo-dlg .reg-ban__none { margin: max(.08rem, 4px) 0 0; font-size: max(.15rem, 10px); }
+.minfo-dlg__tools { display: inline-flex; align-items: center; gap: max(.08rem, 5px); flex-wrap: wrap; }
 @media (max-width: 1000px) {
   .minfo-dlg__content.has-enemies { grid-template-columns: minmax(0, 1fr); }
   .minfo-dlg .brief-bonds { padding: 0; }

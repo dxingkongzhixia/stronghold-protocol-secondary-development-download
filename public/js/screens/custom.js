@@ -80,7 +80,6 @@ export function CustomScreen() {
   const roomCount = Math.max(1, Math.min(4, players.length || Number(pub?.custom?.total) || 1));
     const step = (gd.config?.timers?.enterSteps || []).find((s) => s && s.step === 'CUSTOM_CHECK');
   const totalSteps = preGameSteps(gd.config);
-  const shownSteps = Math.min(3, totalSteps);
   const mode = gd.config?.modes?.[pub?.modeId] || null;
   const info = infoOpen ? matchInfoModel(pub, {
     bonds: gd.list('bonds'), chess: gd.chess, mode, priv,
@@ -171,7 +170,7 @@ export function CustomScreen() {
     <div class="brief__bg" aria-hidden="true"></div>
     <${StepHeader}
       step=${3}
-      of=${shownSteps}
+      of=${totalSteps}
       title=${t('确定自选编队')}
       micro="CUSTOM // CUSTOM CHECK"
       pub=${pub}

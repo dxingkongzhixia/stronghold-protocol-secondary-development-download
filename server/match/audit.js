@@ -36,10 +36,10 @@
 //   result        each title ≤ once, ≤ 1 title per player, onlyOnWin titles only on a win, roundsPassed per player,
 //                 Σ alive players' LP = the merged team LP after the Final Assault
 //   deadlines     every timed phase's m.public deadline equals its configured duration × timerScale; the co-op
-//                 strategy draft has one countdown: the deadline is the current turn's (Match.BAND_TURN_SECONDS). A match
-//                 with a single human (solo, or a 同盟 room with AI teammates only: Match.soloUntimed) times nothing
-//                 outside its battles — no INFO_CHECK / draft / 机变 / prep deadline, BATTLE_CHECK / ROUND_START / SETTLE
-//                 silent (deadline 0)
+//                 strategy draft has one countdown: the deadline is the current turn's (Match.BAND_TURN_SECONDS) in every
+//                 同盟 room, single human included. Solo times nothing outside its battles (BAND_DRAFT / 机变 / prep
+//                 untimed, BATTLE_CHECK / ROUND_START / SETTLE silent); a single human in 同盟 keeps INFO_CHECK and
+//                 BAND_DRAFT timed, while 机变 / prep stay untimed and BATTLE_CHECK / ROUND_START / SETTLE stay silent
 // Checks never throw into the match: an exception inside a check is itself recorded as a violation.
 
 import { PHASE, REVIVE } from '../../shared/constants.js';
@@ -335,8 +335,12 @@ export function attachAudit(m, { invariants = true, limit = 200 } = {}) {
       const d = m.draft;
       const ids = m.order.map((p) => p.playerId).sort();
       if (JSON.stringify(d.order.slice().sort()) !== JSON.stringify(ids)) fail(`draft order ${d.order} != seats ${ids}`);
-      // one countdown (user playtest #4 item 4): the step's deadline IS the current turn's, BAND_TURN_SECONDS long
-      if (m.soloUntimed) { if (m.deadline || d.turnDeadline) fail('untimed band draft is timed'); } else {
+      // one countdown (user playtest #4 item 4): the step's deadline IS the current turn's, BAND_TURN_SECONDS long;
+      // only solo is untimed, every 同盟 room (single human included) shows the countdown
+      if (m.isSolo) {
+        if (!d.untimed || m.deadline || d.turnDeadline) fail('untimed band draft is timed');
+      } else {
+        if (d.untimed) fail('co-op band draft is untimed');
         if (m.deadline !== d.turnDeadline) fail(`BAND_DRAFT: deadline ${m.deadline} is not the turn's ${d.turnDeadline}`);
         expectDeadline(BAND_TURN_SECONDS, 'BAND_DRAFT turn');
       }

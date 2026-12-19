@@ -1,5 +1,6 @@
 // INFO_CHECK, band draft (order / skip / one turn clock / timeouts / highlighted band / 队友已选) and 机变 SP drafts (order /
-// timers / auto-assign / effects); a single human (solo or co-op with AI teammates) is never timed outside battles.
+// timers / auto-assign / effects); a single human in 同盟 keeps the briefing and strategy-draft countdowns, while 机变 /
+// prep and fixed transitions stay untimed outside battles (only solo is wholly untimed).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ERR, PHASE } from '../../shared/constants.js';
@@ -238,7 +239,7 @@ test('机变 tactic defaults: team cards reach teammates; layers / funds / free 
 
 const awaitImport = await import('../../server/match/choices.js');
 
-test('a single human (a 同盟 room started alone or with AI teammates only) is never timed outside battles — user playtest #4 item 3', () => {
+test('a single human in 同盟 (started alone or with AI teammates only): the strategy draft is timed like the briefing, other non-battle phases stay untimed', () => {
   for (const bots of [0, 3]) {
     const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 1, bots, seed: 12, fake: true, instant: false }).start();
     const m = h.m;
@@ -250,21 +251,30 @@ test('a single human (a 同盟 room started alone or with AI teammates only) is 
     h.onBroadcast.push((msg) => { if (msg.t === 'm.public') note(msg); });
     assert.equal(m.phase, PHASE.INFO_CHECK);
     assert.equal(m.deadline - h.sched.now(), m.scaled(m.gd.timer('infoCheck') * 1000), 'briefing keeps the official countdown');
-    h.sched.advance(10 * 60_000);
+    h.sched.advance(m.deadline - h.sched.now() + 1);
     assert.equal(m.phase, PHASE.BAND_DRAFT, `briefing timeout enters the strategy draft (${bots} AI)`);
-    h.run(() => m.draftTurn() === 'p_0', { maxTime: 1000 });
-    h.sched.advance(10 * 60_000);
-    assert.equal(m.phase, PHASE.BAND_DRAFT, 'the strategy draft waits');
+    h.run(() => m.phase !== PHASE.BAND_DRAFT || m.draftTurn() === 'p_0', { maxTime: 1000 });
+    assert.equal(m.phase, PHASE.BAND_DRAFT);
+    assert.equal(m.draftTurn(), 'p_0');
+    const pub = m.publicView();
+    assert.equal(pub.draft.untimed, false, 'even a lone human in 同盟 sees the strategy countdown');
+    assert.equal(pub.deadline, pub.draft.turnDeadline, 'one countdown');
+    assert.equal(pub.draft.turnSeconds, BAND_TURN_SECONDS);
+    assert.ok(Math.abs(pub.deadline - h.sched.now() - TURN_MS) <= 5, 'a whole turn left on the human turn');
+    h.sched.advance(TURN_MS + 1);
+    assert.ok(m.players.get('p_0').bandId || m.draft.picks['p_0'], 'the turn timeout auto-picks the strategy');
+    assert.ok(h.run(() => m.phase !== PHASE.BAND_DRAFT, { maxTime: 6000 }), `draft finishes after the timeout (${bots} AI)`);
     assert.ok(h.drive(() => m.phase === PHASE.PREP && m.round === 2), 'reached PREP R2');
     h.sched.advance(60 * 60_000);
     assert.equal(m.phase, PHASE.PREP, 'prep waits');
     assert.ok(h.drive(() => m.phase === PHASE.PREP && m.round === 4), 'past the R3 机变');
     h.flushAll();
-    for (const ph of [PHASE.INFO_CHECK, PHASE.BAND_DRAFT, PHASE.BATTLE_CHECK, PHASE.ROUND_START, PHASE.SP_DRAFT, PHASE.PREP, PHASE.SETTLE]) {
+    for (const ph of [PHASE.INFO_CHECK, PHASE.BATTLE_CHECK, PHASE.ROUND_START, PHASE.SP_DRAFT, PHASE.PREP, PHASE.SETTLE]) {
       assert.ok(seen.has(ph), `saw ${ph}`);
       if (ph === PHASE.INFO_CHECK) assert.ok(seen.get(ph).every((d) => d > 0), 'briefing is timed');
       else assert.ok(seen.get(ph).every((d) => d === 0), `${ph}: no countdown with a single human (${bots} AI): ${seen.get(ph)}`);
     }
+    assert.ok(seen.get(PHASE.BAND_DRAFT).some((d) => d > 0), 'the strategy draft publishes its countdown');
     assert.ok(seen.get(PHASE.COMBAT).some((d) => d > 0), 'the battles keep their clock');
     m.dispose();
   }

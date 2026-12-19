@@ -635,10 +635,12 @@ describe('in-match UI (mock harness, headless Chrome)', { skip: !ENABLED && 'set
     await page.mouse.down();
     await page.mouse.up();
     await sleep(800);
-    await page.waitForSelector('.edrawer');
+    await page.waitForSelector('.minfo-dlg');
     const tip = await page.$eval('.tooltip', (el) => ({ shown: el.classList.contains('is-shown'), text: el.textContent })).catch(() => null);
     assert.ok(!tip || !tip.shown, `no tooltip after the click (got ${JSON.stringify(tip)})`);
-    // leaving and coming back shows the current text
+    // close the modal, leave, and come back: the button shows its current text again
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.minfo-dlg'));
     await page.mouse.move(5, 500);
     await sleep(200);
     await page.mouse.move((btn.left + btn.right) / 2, (btn.top + btn.bottom) / 2);
@@ -713,7 +715,7 @@ describe('in-match UI (mock harness, headless Chrome)', { skip: !ENABLED && 'set
     await page.close();
   });
 
-  test('pen: only in 休整期 — in combat the right 🔍 is grey and inert; the left 🔍 opens 本局信息 with the enemy list as its 2nd tab', async () => {
+  test('pen: only in 休整期 — in combat the right 🔍 is grey and inert; the left 🔍 opens the official 本局信息 dialog with the enemy list and equipment report in its footer', async () => {
     const { page, problems } = await open('phase=COMBAT');
     const b = await sprite(page, '.enemybtn');
     assert.equal(b.sprite, 'btn_check_enemy_unfold');
@@ -722,18 +724,21 @@ describe('in-match UI (mock harness, headless Chrome)', { skip: !ENABLED && 'set
     await page.click('.enemybtn');
     await sleep(400);
     assert.equal(await camera(page), cam0, 'no pen outside prep');
+    assert.deepEqual(problems, []);
     await page.close();
     const p2 = await open('phase=PREP');
     await p2.page.click('.gtop__iconbtn');
-    await p2.page.waitForSelector('.edrawer');
-    const tabs = await p2.page.$$eval('.edrawer .tabs__tab', (els) => els.map((el) => el.textContent.trim()));
-    assert.deepEqual(tabs, ['本局信息', '敌方情报']);
-    assert.equal(await p2.page.$eval('.edrawer .tabs__tab.is-active', (el) => el.textContent.trim()), '本局信息', 'info first');
-    await p2.page.click('.edrawer .tabs__tab:nth-child(2)');
+    await p2.page.waitForSelector('.minfo-dlg .brief-bonds');
+    assert.equal(await p2.page.$$eval('.minfo-dlg .brief-bonds', (els) => els.length), 2, '核心盟约 + 附加盟约');
+    assert.ok(await p2.page.$('.minfo-dlg .brief-boss'), 'the enemy information column is the left column');
+    assert.ok(await p2.page.$('.minfo-dlg .reg-ban__groups'), 'the official banned-operator groups');
+    await p2.page.click('.minfo-dlg [data-testid="match-info-enemies"]');
     await p2.page.waitForSelector('.edrawer .erow');
+    const tabs = await p2.page.$$eval('.edrawer .tabs__tab', (els) => els.map((el) => el.textContent.trim()));
+    assert.deepEqual(tabs, ['敌方情报']);
     await p2.page.click('.gtop__iconbtn');
     await sleep(200);
-    assert.equal(await p2.page.$('.edrawer'), null, 'the left 🔍 closes the dialog again');
+    assert.equal(await p2.page.$('.edrawer'), null, 'the left 🔍 closes the auxiliary drawer again');
     assert.deepEqual([...problems, ...p2.problems], []);
     await p2.page.close();
   });
@@ -986,19 +991,19 @@ describe('in-match UI (mock harness, headless Chrome)', { skip: !ENABLED && 'set
     await page.close();
   });
 
-  test('R / F / D / Space do nothing behind the 本局信息 / 敌方情报 drawer; Esc closes it', async () => {
+  test('R / F / D / Space do nothing behind the 本局信息 dialog; Esc closes it', async () => {
     const { page, problems } = await open('phase=PREP');
     await page.evaluate(() => globalThis.__MOCK__.mutate((S) => { S.priv.funds = 40; }));
     await sleep(100);
     const before = await mockState(page);
     await page.click('.gtop__iconbtn[aria-label="本局信息"]');
-    await page.waitForSelector('.edrawer');
+    await page.waitForSelector('.minfo-dlg');
     for (const k of ['KeyR', 'KeyF', 'KeyD', 'Space']) { await page.keyboard.press(k); await sleep(150); }
     const s = await mockState(page);
-    assert.deepEqual([s.funds, s.shop.frozen, s.shop.level, s.ready], [before.funds, before.shop.frozen, before.shop.level, before.ready], 'nothing acted behind the drawer');
+    assert.deepEqual([s.funds, s.shop.frozen, s.shop.level, s.ready], [before.funds, before.shop.frozen, before.shop.level, before.ready], 'nothing acted behind the dialog');
     await page.keyboard.press('Escape');
     await sleep(200);
-    assert.equal(await page.$('.edrawer'), null, 'Esc closes the drawer');
+    assert.equal(await page.$('.minfo-dlg'), null, 'Esc closes the dialog');
     await page.keyboard.press('KeyF');
     await sleep(300);
     assert.equal((await mockState(page)).shop.frozen, !before.shop.frozen, 'the shortcuts work again');

@@ -1,5 +1,5 @@
 // test/ui/custom.test.js — 选择自编: the selection helper (≤2 per tier), the CUSTOM_CHECK phase routing and the official
-// step count (规程 4 steps, the default 盟约 3).
+// step count (at most 3 numbered pre-game steps; the BATTLE_CHECK loading screen is not numbered).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,8 +26,9 @@ test('toggle: add, remove, and the per-tier limit', () => {
 
 test('CUSTOM_CHECK routes to the custom screen and counts the official steps', () => {
   assert.equal(phaseMode('CUSTOM_CHECK'), 'custom');
-  assert.equal(preGameSteps(load('data/versions/act3autochess-v3_1/config.json')), 4);
-  assert.equal(preGameSteps(load('data/config.json')), 4);
+  assert.equal(preGameSteps(load('data/versions/act3autochess-v3_1/config.json')), 3);
+  assert.equal(preGameSteps(load('data/config.json')), 3);
+  assert.equal(preGameSteps({ timers: { enterSteps: [{ step: 'INFO_CHECK' }, { step: 'BAND_CHECK' }] } }), 2, 'two-step configs stay two');
   assert.equal(preGameSteps(null), 2);
 });
 

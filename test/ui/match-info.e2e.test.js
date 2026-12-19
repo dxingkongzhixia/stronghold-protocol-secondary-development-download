@@ -166,10 +166,10 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
         off: el.classList.contains('is-off'), incomplete: el.classList.contains('is-incomplete'), partial: el.classList.contains('is-partial'),
         x: !!el.querySelector('.bond.is-disabled .bond__ban'), ban: el.querySelector('.brief-bond__ban')?.textContent.trim() || '',
       })),
-      rows: [...scope.querySelectorAll('.brief-bonds .brief-h > span:first-child')].map((el) => el.textContent),
+      rows: [...scope.querySelectorAll('.brief-bonds .brief-sec__title, .brief-bonds .brief-h > span:first-child')].map((el) => el.textContent),
       legend: scope.querySelector('.brief-legend')?.textContent.trim() || '',
-      count: scope.querySelector('.brief-banned__n')?.textContent.trim() || '',
-      banned: [...scope.querySelectorAll('.brief-banned__grid .uthumb')].map((el) => el.getAttribute('title')),
+      count: (scope.querySelector('.reg-ban__n') || scope.querySelector('.brief-banned__n'))?.textContent.trim() || '',
+      banned: [...scope.querySelectorAll('.reg-ban__group .uthumb, .brief-banned__grid .uthumb')].map((el) => el.getAttribute('title')),
     };
   }, root);
   /** What the server says: greyed = the drawn set ∪ the mode's inactive bonds; banned names by tier. */
@@ -278,21 +278,16 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
     const s1 = await waitSt(page, (s) => s.phase !== 'BAND_DRAFT', 'the draft to end');
     assert.equal(s1.bandId, 'band_amiya');
 
-    // the in-game 本局信息 tab (left 🔍) lists the same greyed bonds, badges and banned operators (by tier)
+    // the in-game 本局信息 dialog (left 🔍) is the same official dialog as the draft's
     await waitSt(page, (s) => s.phase === 'PREP', 'the first prep', 60000);
     await page.waitForFunction(() => !document.querySelector('.pbanner'), { timeout: 10000 }); // the 休整期 banner has played
     await press(p, '.gtop__iconbtn');
-    await page.waitForSelector('.edrawer .ibanned', { visible: true, timeout: 5000 });
-    const tab = await page.evaluate(() => ({
-      off: [...document.querySelectorAll('.edrawer .ibond.is-off')].map((el) => el.querySelector(':scope > span:not([class])')?.textContent || ''),
-      ban: Object.fromEntries([...document.querySelectorAll('.edrawer .ibond')].map((el) => [el.querySelector(':scope > span:not([class])')?.textContent || '', el.querySelector('.ibond__ban')?.textContent.trim() || ''])),
-      banned: [...document.querySelectorAll('.edrawer .ibanned .uthumb')].map((el) => el.getAttribute('title')),
-      count: document.querySelector('.edrawer .ihead small')?.textContent.trim() || '',
-    }));
-    assert.deepEqual(tab.off.sort(), brief.bonds.filter((b) => b.off).map((b) => b.name).sort(), 'the same greyed bonds');
-    for (const b of brief.bonds) if (b.ban) assert.equal(tab.ban[b.name], b.ban, `${b.name}: the same badge`);
-    assert.deepEqual(tab.banned, brief.banned, 'the same banned operators, in the same (tier) order');
-    assert.equal(tab.count, brief.count);
+    await page.waitForSelector('.minfo-dlg .reg-ban__groups', { visible: true, timeout: 5000 });
+    const ingame = await readInfo(page, '.minfo-dlg');
+    assert.deepEqual(ingame, brief, 'the in-game 本局信息 dialog shows the same enemies, battlefield, bonds and banned operators as the briefing');
+    assert.deepEqual(ingame.rows, ['核心盟约', '附加盟约']);
+    const tabs = await page.$$eval('.minfo-dlg__tools [data-testid]', (els) => els.map((el) => el.textContent.trim()));
+    assert.deepEqual(tabs, ['敌方情报'], 'the default 盟约 has no 装备报告');
     await shot(page, 'solo-ingame-tab');
     assert.deepEqual(p.problems, []);
   });

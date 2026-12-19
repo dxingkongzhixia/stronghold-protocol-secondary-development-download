@@ -85,8 +85,9 @@ export class MatchInfra {
    * 限制"; the strategy draft is free too): INFO_CHECK always keeps the official countdown (25 s default / 50 s
    * regulation) and enters BAND_DRAFT on timeout; BAND_DRAFT / SP_DRAFT / PREP are untimed for a lone human, and the fixed
    * presentation steps (BATTLE_CHECK, ROUND_START, SETTLE) run silently (no countdown). The same holds for any match
-   * with a single human (loneHuman: a 同盟 room started alone or with AI teammates only — user playtest #4 item 3):
-   * the timers only ever made humans wait on each other; AI seats act at once.
+   * with a single human (loneHuman: a 同盟 room started alone or with AI teammates only — user playtest #4 item 3),
+   * except that 同盟's strategy draft always shows its countdown (BAND_DRAFT is timed for every !isSolo room); AI seats
+   * act at once.
    */
   get soloUntimed() { return this.isSolo || this.loneHuman; }
 

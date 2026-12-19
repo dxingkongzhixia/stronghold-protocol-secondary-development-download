@@ -50,7 +50,7 @@ legal from R14 into R15. The client mirrors it
 | Timer (real s, × `opts.timerScale`) | Value |
 |---|---|
 | INFO_CHECK | `config.timers.infoCheck` 50 (unified) |
-| band draft turn | `Match.BAND_TURN_SECONDS` 50 (owner official-play report, 2026-10-10) (= `timers.bandTurn`), the step's only countdown: `m.public.deadline` = the current turn's end, no step cap (`timers.bandDraft` 50 = the official whole step, informational) (co-op; solo / single human untimed) |
+| band draft turn | `Match.BAND_TURN_SECONDS` 50 (owner official-play report, 2026-10-10) (= `timers.bandTurn`), the step's only countdown: `m.public.deadline` = the current turn's end, no step cap (`timers.bandDraft` 50 = the official whole step, informational) (every 同盟 room, single human included; solo untimed) |
 | BATTLE_CHECK | `battleCheck` 3 |
 | 机变 first / other pickers | `spFirst` 30 / `spTurn` 16 (co-op; solo / single human untimed) |
 | PREP | `modes[m].rounds[r].prepTime` (co-op; solo / single human untimed) |
@@ -60,9 +60,11 @@ legal from R14 into R15. The client mirrors it
 | bot action delay | 0.9 s (+0.35 s per seat) |
 
 A match with a single human seat at the start (独立模拟, or a 同盟 room started alone / with AI teammates only:
-`Match.loneHuman` → `Match.soloUntimed`, user playtest #4 item 3) keeps only the official INFO_CHECK countdown outside its
-battles: no band draft / 机变 / PREP deadline, and BATTLE_CHECK / ROUND_START / SETTLE run silently (deadline 0); the
-co-op rules (draft order and skip, 6 机变 cards, 联防) stay.
+`Match.loneHuman` → `Match.soloUntimed`, user playtest #4 item 3) keeps the official INFO_CHECK countdown, and a 同盟
+room's strategy draft is always timed (BAND_TURN_SECONDS per turn, single human included); 机变 / PREP have no deadline
+and BATTLE_CHECK / ROUND_START / SETTLE run silently (deadline 0), while only 独立模拟 also leaves BAND_DRAFT untimed.
+The co-op rules (draft order and skip, 6 机变 cards, 联防) stay. The step header numbers at most 3 pre-game steps
+(1/3 确认本局信息, 2/3 选择策略, 3/3 确定自选编队; BATTLE_CHECK is not numbered) via `preGameSteps` = `min(3, enterSteps.length)`.
 `m.public.deadline` is the absolute end of the current timer (ms epoch, 0 = untimed; combat: estimated end at 2×;
 最终攻势 / 隐秘核心: the boss level's `levelMaxPlayTime` countdown, 120 real s — the battle goes on past it — with
 `m.public.overtimeAt` = when the overtime drain starts: 120 real s for all-human teams, 150 real s with an AI teammate at fight start; both on the field clock).
@@ -76,7 +78,7 @@ free strategy by sortId (`defaultBand`; a departing seat gets `defaultBand` too)
 player moves to the end of the order; refused when nobody is left to pass to). The draft screen disables skip when
 no other unpicked player remains; finished players stay in the published order but are not skip targets. A strategy a teammate already took is
 refused (队友已选); band must list the mode type in `modeTypeList`. A single human (co-op with AI teammates only):
-untimed. Solo: free pick, no timer, no skip. Starting LP = `bands[id].totalHp`.
+timed like any 同盟 draft (50 s per turn, timeout auto-picks; skip stays). Solo: free pick, no timer, no skip. Starting LP = `bands[id].totalHp`. After the draft, `CUSTOM_CHECK` is entered only when `timers.enterSteps` names it AND at least one living player has 自选编队 slots; players without slots and bots are ready at once, and nobody having 自选编队 skips straight to `BATTLE_CHECK`.
 
 ### 1.2 机变 (SP draft)
 Family = weighted pick from `choices.schedule[modeId].rounds[r].families`; cards: co-op 6 shared (each player takes 1,

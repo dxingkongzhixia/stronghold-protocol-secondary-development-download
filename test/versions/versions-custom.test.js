@@ -105,14 +105,38 @@ test('规程: a timeout applies the current (default) selection', () => {
   assert.deepEqual(Object.keys(ps.diy).sort(), before.slice().sort());
 });
 
-test('the default 盟约 flow also carries the 选择自编 step', () => {
+test('规程: CUSTOM_CHECK enters when at least one player has 自编 slots; players without any are ready at once', () => {
+  const data = act3();
+  const seats = [
+    { seat: 0, playerId: 'p_0', name: 'P0', isBot: false, connected: true, diy: diyPicks(data) },
+    { seat: 1, playerId: 'p_1', name: 'P1', isBot: false, connected: true },
+    { seat: 2, playerId: 'ai_0', name: 'AI0', isBot: true, connected: true },
+  ];
+  const h = makeMatch({ mode: 'coop', difficulty: 'HARD', humans: 2, seats, seed: 35, data, fake: true });
+  h.start();
+  reachCustom(h);
+  const m = h.m;
+  assert.equal(m.publicView().custom.total, 3);
+  assert.equal(m.publicView().custom.ready, 2, 'the player without 自编 slots and the bot are ready');
+  assert.equal(h.ps('p_1').privateView().custom.slots.length, 0);
+  assert.equal(h.ps('p_0').privateView().custom.ready, false);
+  m.handle('p_0', { t: 'g.customReady', ready: true });
+  assert.equal(m.phase, 'BATTLE_CHECK');
+});
+
+test('the default 盟约 config carries the 选择自编 step, but a match where nobody picked 自编 skips CUSTOM_CHECK', () => {
   setData(DATA);
   assert.deepEqual(DATA.config.timers.enterSteps.find((x) => x.step === 'CUSTOM_CHECK'), { step: 'CUSTOM_CHECK', time: 30, hint: 10, title: '选择自编' });
-  const h = makeMatch({ mode: 'solo', humans: 1, seed: 34, data: DATA, fake: true });
-  h.start();
-  assert.deepEqual(h.m.gd.customStep, { time: 30, hint: 10 });
-  h.autoHumans();
-  h.toPrep(1);
+  const h = makeMatch({ mode: 'solo', humans: 1, seed: 34, data: DATA, fake: true }).start();
+  const m = h.m;
+  assert.deepEqual(m.gd.customStep, { time: 30, hint: 10 });
+  m.handle('p_0', { t: 'g.infoReady' });
+  h.sched.advance(1);
+  assert.equal(m.phase, 'BAND_DRAFT');
+  assert.deepEqual(m.handle('p_0', { t: 'g.band', bandId: 'band_orchid' }), { ok: true });
+  h.sched.advance(1);
+  assert.equal(m.phase, 'BATTLE_CHECK', 'nobody picked 自编 slots: BAND_DRAFT goes straight to BATTLE_CHECK');
   const ps = h.ps('p_0');
   assert.equal(ps.privateView().custom, null);
+  m.dispose();
 });
