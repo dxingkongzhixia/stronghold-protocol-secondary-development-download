@@ -762,19 +762,22 @@
   background: url('/assets/local/ui/outer/img_bond_bkg.png') center / 100% 100% no-repeat;
   box-shadow: none; filter: none; opacity: 1;
 }
+/* Official disabled disc (auto_chess_stage_info_bond_item panel_banned): light grey/white ring + glow around a dark
+   grey core (the raw img_bond_banned_bkg.png is low-luma; grayscale + lift + contrast restores the client look)
+   with the prefab's 0.79 grey glyph on top. */
 .minfo-dlg .brief-bond .bond.is-disabled .bond__core {
   background-image: url('/assets/local/ui/outer/img_bond_banned_bkg.png');
-  box-shadow: none; filter: none; opacity: .95;
+  box-shadow: none; filter: grayscale(1) brightness(1.18) contrast(1.08); opacity: 1;
 }
 .minfo-dlg .brief-bond .bond__icon { width: 46%; height: 46%; filter: brightness(0) opacity(.86); }
 .minfo-dlg .brief-bond .bond.is-active .bond__icon { filter: brightness(0) opacity(.86); }
-.minfo-dlg .brief-bond .bond.is-disabled .bond__icon { filter: brightness(0) opacity(.5); }
+.minfo-dlg .brief-bond .bond.is-disabled .bond__icon { filter: brightness(0) invert(.62); opacity: 1; }
 .minfo-dlg .brief-bond .bond__name {
   position: relative; z-index: 3;
   margin-top: -.33rem; font-size: max(calc(.21 * var(--t)), 12px); line-height: 1.15;
   color: #e9edec; text-shadow: 0 1px 2px #000; white-space: nowrap;
 }
-.minfo-dlg .brief-bond .bond.is-disabled .bond__name { color: rgba(255, 255, 255, .42); }
+.minfo-dlg .brief-bond .bond.is-disabled .bond__name { color: rgba(255, 255, 255, .68); }
 /* official 缺员 corner marker (prefab auto_chess_stage_info_bond_item panel_banned > img_banned_icon:
    img_bond_banned, 38x38 at (29,47) over the 131x130 img_bond_banned_bkg): one sprite for every incomplete bond. */
 .minfo-dlg .brief-bond__lack {

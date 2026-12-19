@@ -83,7 +83,7 @@ export const slotFrozen = (slot, toggle = false) => !!slot?.frozen || !!toggle;
  *  (the reason itself is only toasted on the second tap; no sub-line, so the strip stays compact). */
 function ArmedTag({ reason, free }) {
   if (reason) return html`<span class="scard__confirm is-no" role="status"><b>${t('无法购买')}</b></span>`;
-  return html`<span class="scard__confirm" role="status"><b>${free ? t('确认选择') : t('确认购买')}</b><small>${t('再次点击')}</small></span>`;
+  return html`<span class="scard__confirm" role="status"><b>${free ? t('确认选择') : t('确认购买')}</b></span>`;
 }
 
 /**

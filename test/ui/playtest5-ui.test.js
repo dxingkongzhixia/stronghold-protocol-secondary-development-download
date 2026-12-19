@@ -229,7 +229,8 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shopSrc, /<span class="scard__confirm is-no" role="status"><b>\$\{t\('无法购买'\)\}<\/b><\/span>/);
     assert.doesNotMatch(shopSrc, /<b>\$\{t\('无法购买'\)\}<\/b><small>/);
     assert.doesNotMatch(shopSrc, /if \(lvReason\) \{ onRefuse/);
-    assert.match(shopSrc, /<span class="scard__confirm" role="status"><b>\$\{free \? t\('确认选择'\) : t\('确认购买'\)\}<\/b><small>\$\{t\('再次点击'\)\}<\/small><\/span>/);
+    assert.match(shopSrc, /<span class="scard__confirm" role="status"><b>\$\{free \? t\([^)]*\) : t\([^)]*\)\}<\/b><\/span>/);
+    assert.doesNotMatch(shopSrc, /scard__confirm[^\n]*<small>/);
     // the refusal strip is centred at the bottom edge with compact padding (official double-check text placement)
     assert.match(shop, /\.shopbar \.scard__confirm\.is-no \{ padding: \.11rem 0 \.10rem; background: linear-gradient\(0deg, rgba\(90, 26, 19, \.97\), rgba\(53, 16, 12, \.97\)\); color: #ffb0a6; \}/);
     assert.match(shop, /\.shopbar \.scard__confirm\.is-no b \{ font-size: calc\(\.195 \* var\(--t\)\); font-weight: 900; letter-spacing: \.08em; padding-left: \.08em; \}/);
@@ -240,7 +241,7 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shop, /\.shopbar \.hex__fill \{ width: 100%; height: 100%; min-width: 0; padding: 0; display: grid; place-items: center; background: none; clip-path: none; color: inherit; \}/);
     // the cost_bg art is not optically centred (rim centre 46.9% x / 43.8% y) and the digit ink sits low in its
     // line box; the nudge puts every price digit on the ring centre instead of the lower-right
-    assert.match(shop, /\.shopbar \.hex__value \{ position: relative; left: -\.015rem; top: -\.038rem; font-family: 'Novecento Wide', var\(--font-display\); font-size: max\(calc\(\.205 \* var\(--t\)\), 12px\); font-weight: 500;/);
+    assert.match(shop, /\.shopbar \.hex__value \{ position: relative; left: -\.010rem; top: 0; font-family: 'Novecento Wide', var\(--font-display\); font-size: max\(calc\(\.205 \* var\(--t\)\), 12px\); font-weight: 500;/);
     assert.match(shop, /\.shopbar \.hex\.is-poor, \.shopbar \.hex--dark \{\n[^}]*background-image: url\('\/assets\/local\/ui\/shop\/skin\/cost_bg_2\.png'\); color: #f3f5f6;/);
     assert.match(shop, /\.shopbar \.lvcard\.is-disabled \.lvcard__price\.hex, \.shopbar \.lvcard\.is-max \.lvcard__price\.hex \{\n[^}]*background-image: url\('\/assets\/local\/ui\/shop\/skin\/cost_bg_2\.png'\); color: #f3f5f6;/);
     assert.match(shop, /\.shopbar \.lvcard\.is-disabled \.lvcard__key, \.shopbar \.lvcard\.is-max \.lvcard__key \{ display: none; \}/);

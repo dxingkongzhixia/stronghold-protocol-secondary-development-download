@@ -204,7 +204,7 @@ test('BannedThumb + briefing wiring: official full-colour portrait with corner b
 test('本局信息 dialog right panel uses the official bond discs and banned portraits', () => {
   const css = read('public/css/screens/draft.css');
   for (const token of [
-    "img_bond_bkg.png", "img_bond_banned_bkg.png", ".minfo-dlg .reg-ban__group", ".minfo-dlg .reg-ban__ops .uthumb--banned::before",
+    "img_bond_bkg.png", "img_bond_banned_bkg.png", "filter: grayscale(1) brightness(1.18) contrast(1.08)", ".minfo-dlg .brief-bond .bond.is-disabled .bond__icon { filter: brightness(0) invert(.62); opacity: 1; }", ".minfo-dlg .brief-bond .bond.is-disabled .bond__name { color: rgba(255, 255, 255, .68); }", ".minfo-dlg .reg-ban__group", ".minfo-dlg .reg-ban__ops .uthumb--banned::before",
     ".minfo-dlg .reg-ban__bond {", "height: max(1.25rem, 78px)", "align-self: center",
     ".minfo-dlg .brief-bond .bond__ring, .minfo-dlg .brief-bond .bond__ban { display: none; }", "grid-template-columns: minmax(0, 5.1rem) minmax(0, 1fr)",
     ".minfo-dlg .brief-bond__lack {", ".minfo-dlg .brief-bond__ban { display: none; }", "grid-template-columns: repeat(8, minmax(0, 1fr))",

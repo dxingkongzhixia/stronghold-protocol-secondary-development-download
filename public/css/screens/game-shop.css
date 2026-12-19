@@ -334,7 +334,7 @@
 /* The 48x40 cost_bg_1/2 art is not optically centred (gold rim centre 46.9% x, 43.8% y) and Novecento
    Wide's digit ink sits low in its 1em line box: measured on the 4x render the ink centre was (50%, 53.6%)
    vs the rim at (47.0%, 44.0%), i.e. every price digit hugged the lower-right. Nudge it onto the rim centre. */
-.shopbar .hex__value { position: relative; left: -.015rem; top: -.038rem; font-family: 'Novecento Wide', var(--font-display); font-size: max(calc(.205 * var(--t)), 12px); font-weight: 500; line-height: 1; color: inherit; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); font-variant-numeric: tabular-nums; }
+.shopbar .hex__value { position: relative; left: -.010rem; top: 0; font-family: 'Novecento Wide', var(--font-display); font-size: max(calc(.205 * var(--t)), 12px); font-weight: 500; line-height: 1; color: inherit; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); font-variant-numeric: tabular-nums; }
 .shopbar .hex.is-poor, .shopbar .hex--dark {
   background-image: url('/assets/local/ui/shop/skin/cost_bg_2.png'); color: #f3f5f6;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .65));
@@ -640,11 +640,11 @@
 }
 .shopbar .scard__ice img, .shopbar .scard__ice svg { width: 100%; height: 100%; object-fit: contain; }
 .shopbar .scard__confirm {
-  left: 0; right: 0; bottom: 0; z-index: 7; padding: .08rem 0 .07rem;
+  left: 0; right: 0; bottom: 0; z-index: 7; padding: .11rem 0 .10rem;
   font-family: 'SourceHanSansCN-Heavy', var(--font-cjk);
   background: linear-gradient(0deg, rgba(183, 138, 37, .97), rgba(125, 92, 18, .97)); color: #fff6dc; text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
 }
-.shopbar .scard__confirm b { font-size: calc(.195 * var(--t)); font-weight: 900; letter-spacing: .10em; padding-left: .10em; }
+.shopbar .scard__confirm b { font-size: calc(.195 * var(--t)); font-weight: 900; letter-spacing: .08em; padding-left: .08em; }
 .shopbar .scard__confirm small { font-size: calc(.125 * var(--t)); font-weight: 500; }
 /* refusal strip: one compact line 无法购买 (no 资金不足 sub-line) centred near the bottom edge like the client's
    btn_double_check text; the reason is toasted on the confirming second tap instead of taking a second line. */
