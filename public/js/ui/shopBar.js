@@ -79,9 +79,10 @@ export function mergeHint(priv, chessId) {
  */
 export const slotFrozen = (slot, toggle = false) => !!slot?.frozen || !!toggle;
 
-/** The armed (first-tapped) card's confirm strip: 确认购买 / 确认选择, or 无法购买 + why. */
+/** The armed (first-tapped) card's confirm strip: 确认购买 / 确认选择, or a one-line 无法购买
+ *  (the reason itself is only toasted on the second tap; no sub-line, so the strip stays compact). */
 function ArmedTag({ reason, free }) {
-  if (reason) return html`<span class="scard__confirm is-no" role="status"><b>${t('无法购买')}</b><small>${reason}</small></span>`;
+  if (reason) return html`<span class="scard__confirm is-no" role="status"><b>${t('无法购买')}</b></span>`;
   return html`<span class="scard__confirm" role="status"><b>${free ? t('确认选择') : t('确认购买')}</b><small>${t('再次点击')}</small></span>`;
 }
 

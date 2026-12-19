@@ -200,22 +200,39 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     // not CSS text), bond watermark, gold-on-dark prices (silver when the upgrade card is disabled / max),
     // no funds caption, horizontal 收起 ✕
     assert.match(shop, /\.shopbar \.scard__class \{[\s\S]*?linear-gradient\(90deg, rgba\(26, 128, 108, \.62\) 0%/);
-    assert.match(shop, /\.shopbar \.scard__class \{[\s\S]*?height: \.60rem; padding: 0 \.07rem \.07rem \.06rem;/);
-    assert.match(shop, /\.shopbar \.scard__class::before \{\n[^}]*left: \.07rem; top: \.07rem; width: \.54rem; height: \.07rem;[^}]*mask: url\('\/assets\/local\/ui\/shop\/dec_stronghold_protocol\.png'\)/);
+    // footer measured against the live client capture: teal band is 72/257 of the card width → .44rem (was .60rem)
+    assert.match(shop, /\.shopbar \.scard__class \{[\s\S]*?height: \.44rem; padding: 0 \.07rem \.045rem \.06rem;/);
+    assert.match(shop, /\.shopbar \.scard__class::before \{\n[^}]*left: \.06rem; top: \.045rem; width: \.50rem; height: \.06rem;[^}]*mask: url\('\/assets\/local\/ui\/shop\/dec_stronghold_protocol\.png'\)/);
     assert.doesNotMatch(shop, /content: 'STRONGHOLD PROTOCOL'/);
     read('public/assets/local/ui/shop/dec_stronghold_protocol.png');
     // bottom-right system micro-label: client texture frame_lv2_bottomtxt (AUTO CHESS SYSTEM)
-    assert.match(shop, /\.shopbar \.scard__class::after \{\n[^}]*right: \.06rem; bottom: \.06rem; width: \.48rem; height: \.04rem;[^}]*mask: url\('\/assets\/local\/ui\/shop\/frame_bottomtxt\.png'\)/);
+    assert.match(shop, /\.shopbar \.scard__class::after \{\n[^}]*right: \.06rem; bottom: \.04rem; width: \.46rem; height: \.035rem;[^}]*mask: url\('\/assets\/local\/ui\/shop\/frame_bottomtxt\.png'\)/);
     read('public/assets/local/ui/shop/frame_bottomtxt.png');
-    assert.match(shop, /\.shopbar \.scard__name \{\n[^}]*font-size: max\(calc\(\.23 \* var\(--t\)\), 12px\); line-height: 1\.08; font-weight: 500;/);
+    assert.match(shop, /\.shopbar \.scard__name \{\n[^}]*font-size: max\(calc\(\.19 \* var\(--t\)\), 12px\); line-height: 1\.08; font-weight: 500;/);
     assert.match(shop, /\.shopbar \.scard__itemicon \{ width: \.25rem; height: \.25rem; \}/);
     assert.match(shop, /\.shopbar \.scard__water \{\n[^}]*left: \.09rem; top: \.44rem;[^}]*width: \.74rem; height: \.74rem;/);
-    assert.match(shop, /\.shopbar \.scard__bonds \{\n[^}]*bottom: \.67rem;/);
+    assert.match(shop, /\.shopbar \.scard__bonds \{\n[^}]*bottom: \.51rem;/);
     assert.match(shop, /\.shopbar \.scard__bond \{[\s\S]*?font-size: max\(calc\(\.18 \* var\(--t\)\), 11px\);/);
     assert.match(shop, /\.shopbar \.scard__water img \{ filter: grayscale\(1\) brightness\(0\) invert\(\.45\); opacity: \.30; \}/);
     assert.match(shopSrc, /bonds\[0\] \? html`<\$\{BondGlyph\} bondId=\$\{bonds\[0\]\}/);
     assert.match(shop, /\.shopbar \.scard__bond \{[\s\S]*?background: none;/);
-    assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*top: 0;/);
+    // card portrait restored to the initial small head/shoulder display: 180x360 portrait cropped to the head and
+    // feathered on every edge (elliptical mask), instead of the oversized masked fill; mask_char was removed
+    assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*right: -\.02rem; top: \.10rem; z-index: 1; width: \.80rem; height: 1\.20rem; max-width: none;/);
+    assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*mask-image: radial-gradient\(ellipse 56% 52% at 50% 42%, #000 52%, transparent 100%\);/);
+    assert.doesNotMatch(shop, /mask_char\.png/);
+    assert.match(shop, /\.shopbar \.scard\.is-disabled \.scard__art \{ filter: saturate\(\.78\) brightness\(\.84\) contrast\(1\.02\); \}/);
+    // blocked cards keep the two-tap refusal: first tap arms + opens a one-line 无法购买 strip (no 资金不足 sub-line,
+    // so the strip stays compact); the second tap toasts the reason through onRefuse.
+    assert.match(shopSrc, /if \(reason\) \{ onRefuse\?\.\(reason\); return; \}/);
+    assert.match(shopSrc, /if \(armed !== key\) \{ setArmed\(key\);/);
+    assert.match(shopSrc, /<span class="scard__confirm is-no" role="status"><b>\$\{t\('无法购买'\)\}<\/b><\/span>/);
+    assert.doesNotMatch(shopSrc, /<b>\$\{t\('无法购买'\)\}<\/b><small>/);
+    assert.doesNotMatch(shopSrc, /if \(lvReason\) \{ onRefuse/);
+    assert.match(shopSrc, /<span class="scard__confirm" role="status"><b>\$\{free \? t\('确认选择'\) : t\('确认购买'\)\}<\/b><small>\$\{t\('再次点击'\)\}<\/small><\/span>/);
+    // the refusal strip is centred at the bottom edge with compact padding (official double-check text placement)
+    assert.match(shop, /\.shopbar \.scard__confirm\.is-no \{ padding: \.11rem 0 \.10rem; background: linear-gradient\(0deg, rgba\(90, 26, 19, \.97\), rgba\(53, 16, 12, \.97\)\); color: #ffb0a6; \}/);
+    assert.match(shop, /\.shopbar \.scard__confirm\.is-no b \{ font-size: calc\(\.20 \* var\(--t\)\); letter-spacing: \.08em; padding-left: \.08em; \}/);
     assert.match(shop, /\.shopbar \.hex \{\n[^}]*width: \.48rem; height: \.40rem;[^}]*background: url\('\/assets\/local\/ui\/shop\/skin\/cost_bg_1\.png'\) center \/ 100% 100% no-repeat; clip-path: none; color: #ffd24a;/);
     assert.match(shop, /\.shopbar \.hex \{\n[^}]*filter: drop-shadow\(0 0 \.04rem rgba\(255, 190, 60, \.55\)\)/);
     assert.match(shop, /\.shopbar \.scard__top \.scard__price, \.shopbar \.scard__top \.scard__free \{\n[^}]*top: -\.11rem;/);
@@ -254,7 +271,7 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shop, /\.shopbar \.funds__collapse \{\n[^}]*display: flex; flex-direction: row-reverse;/);
     // 1.37x anchored right/bottom: a real browser viewport (rem~90.7) then matches the 2559x1440 capture
     // (card frames 257 physical px, freeze plate 242x81 physical px)
-    assert.match(shop, /\.shopbar \{\n[^}]*transform: scale\(1\.37\); transform-origin: 100% 100%;/);
+    assert.match(shop, /\.shopbar \{\n[^}]*width: calc\(100% \/ 1\.37\);[^}]*transform: scale\(1\.37\); transform-origin: 100% 100%;/);
     // close-button mascot: official Spine trap_1096_acshopup (ac_n_initial fold_mask_spine, Idle @ 0.5x)
     for (const f of ['trap_1096_acshopup.json', 'trap_1096_acshopup.atlas', 'trap_1096_acshopup.png']) {
       read(`public/assets/local/ui/shop/trap_1096_acshopup/${f}`);

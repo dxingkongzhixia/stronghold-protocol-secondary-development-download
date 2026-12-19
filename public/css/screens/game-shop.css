@@ -255,10 +255,11 @@
 /* 1920x1080 geometry from the client prefabs: root 1920x286, upgrade card 112x190, slots 155x187 (gap 7),
    right money column 192x213, tools 168x72. The old rules above stay untouched (exact-match tests). */
 .shopbar {
-  position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 2.86rem; display: block; align-items: initial;
+  position: absolute; left: auto; right: 0; bottom: 0; width: calc(100% / 1.37); height: 2.86rem; display: block; align-items: initial;
   gap: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; pointer-events: none;
   /* real-browser viewport (~955px tall -> rem 88.6) + 1.37 scale reproduces the official 2559x1440 capture
-     (card borders 257 physical px = 193 CSS, freeze plate 242x81 physical = 181x61 CSS). Anchored bottom-right. */
+     (card borders 257 physical px = 193 CSS, freeze plate 242x81 physical = 181x61 CSS). Anchored bottom-right;
+     the layout width is divided by the scale so the transformed box stays exactly on screen. */
   transform: scale(1.37); transform-origin: 100% 100%;
 }
 .gm__hud > .shopbar.shopbar { bottom: calc(0rem - var(--sa-b)); }
@@ -501,12 +502,16 @@
 .shopbar .scard__water img, .shopbar .scard__water svg { width: 100%; height: 100%; object-fit: contain; }
 .shopbar .scard__water img { filter: grayscale(1) brightness(0) invert(.45); opacity: .30; }
 .shopbar .scard__water .bglyph__txt { color: #98a39f; opacity: .30; font-size: .58rem; font-weight: 900; }
+/* Portrait display restored to the initial shop look the user asked for: the 180x360 half-body portrait is shown
+   smaller (0.80x0.66 card ratio) in the upper-right, cropped to the head/shoulders and feathered on every edge with
+   an elliptical mask so it dissolves into the dark card instead of filling the right half. */
 .shopbar .scard__art {
-  position: absolute; right: -.095rem; top: 0; z-index: 1; width: 1.12rem; height: 2.24rem; max-width: none;
+  position: absolute; right: -.02rem; top: .10rem; z-index: 1; width: .80rem; height: 1.20rem; max-width: none;
   object-fit: cover; object-position: top center; opacity: 1; filter: saturate(.95) brightness(.96) contrast(1.03); pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 60%, rgba(0, 0, 0, .42) 82%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, #000 60%, rgba(0, 0, 0, .42) 82%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 56% 52% at 50% 42%, #000 52%, transparent 100%);
+  mask-image: radial-gradient(ellipse 56% 52% at 50% 42%, #000 52%, transparent 100%);
 }
+.shopbar .scard.is-disabled .scard__art { filter: saturate(.78) brightness(.84) contrast(1.02); }
 .shopbar .scard:hover { transform: translateY(-.035rem); border-color: rgba(136, 222, 202, .62); box-shadow: 0 .10rem .24rem rgba(0, 0, 0, .64); filter: brightness(1.05); }
 .shopbar .scard__top { position: absolute; inset: 0; z-index: 4; display: block; pointer-events: none; }
 .shopbar .scard__top .tier {
@@ -540,7 +545,7 @@
 .shopbar .scard__body { position: absolute; inset: 0; z-index: 3; display: block; padding: 0; background: none; pointer-events: none; }
 .shopbar .scard__skill { display: none; }
 .shopbar .scard__bonds {
-  position: absolute; left: .055rem; bottom: .67rem; z-index: 3; width: 1.48rem; display: flex; flex-direction: column;
+  position: absolute; left: .055rem; bottom: .51rem; z-index: 3; width: 1.48rem; display: flex; flex-direction: column;
   align-items: flex-start; justify-content: flex-end; flex-wrap: nowrap; gap: .02rem;
 }
 .shopbar .scard__bond {
@@ -552,8 +557,10 @@
 .shopbar .scard__bond .bglyph { flex: none; width: .18rem; height: .18rem; }
 .shopbar .scard__bond > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shopbar .scard__bond.is-off { color: #c48a83; }
+/* Footer height measured against the live client capture: the teal band is 72/257 of the card width (~26% of the
+   card) → .44rem for a 1.55rem card. The old .60rem band took a third of the card and crowded the bonds/portrait. */
 .shopbar .scard__class {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; width: auto; height: .60rem; padding: 0 .07rem .07rem .06rem;
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; width: auto; height: .44rem; padding: 0 .07rem .045rem .06rem;
   display: flex; align-items: flex-end; gap: .04rem; color: #f6faf8; font-size: max(calc(.16 * var(--t)), 11px);
   background:
     linear-gradient(90deg, rgba(26, 128, 108, .62) 0%, rgba(20, 110, 94, .28) 48%, rgba(12, 86, 74, .06) 100%),
@@ -564,7 +571,7 @@
 /* footer decal: the client texture `dec_stronghold_protocol` (Texture2D, [uc]autochessbattle bundle, 192x24) —
    crest + STRONGHOLD PROTOCOL wordmark, used as a mask and tinted teal like the live client capture. */
 .shopbar .scard__class::before {
-  content: ''; position: absolute; left: .07rem; top: .07rem; width: .54rem; height: .07rem; pointer-events: none;
+  content: ''; position: absolute; left: .06rem; top: .045rem; width: .50rem; height: .06rem; pointer-events: none;
   background-color: #5fe8cc;
   -webkit-mask: url('/assets/local/ui/shop/dec_stronghold_protocol.png') left center / contain no-repeat;
   mask: url('/assets/local/ui/shop/dec_stronghold_protocol.png') left center / contain no-repeat;
@@ -572,14 +579,14 @@
 }
 /* bottom-right system micro-label: client texture `frame_lv2_bottomtxt` (132x8, ac_s_closur) = AUTO CHESS SYSTEM */
 .shopbar .scard__class::after {
-  content: ''; position: absolute; right: .06rem; bottom: .06rem; width: .48rem; height: .04rem; pointer-events: none;
+  content: ''; position: absolute; right: .06rem; bottom: .04rem; width: .46rem; height: .035rem; pointer-events: none;
   background-color: #8ff0dc; opacity: .55;
   -webkit-mask: url('/assets/local/ui/shop/frame_bottomtxt.png') right center / contain no-repeat;
   mask: url('/assets/local/ui/shop/frame_bottomtxt.png') right center / contain no-repeat;
 }
 .shopbar .scard__prof { flex: none; width: .25rem; height: .25rem; margin-bottom: .005rem; object-fit: contain; opacity: 1; filter: brightness(0) invert(.94) drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); }
 .shopbar .scard__name {
-  flex: 1; min-width: 0; font-size: max(calc(.23 * var(--t)), 12px); line-height: 1.08; font-weight: 500; letter-spacing: .01em;
+  flex: 1; min-width: 0; font-size: max(calc(.19 * var(--t)), 12px); line-height: 1.08; font-weight: 500; letter-spacing: .01em;
   color: #f6faf8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .95);
 }
 .shopbar .scard__sub { display: none; }
@@ -636,7 +643,10 @@
 }
 .shopbar .scard__confirm b { font-size: calc(.19 * var(--t)); letter-spacing: .10em; padding-left: .10em; }
 .shopbar .scard__confirm small { font-size: calc(.125 * var(--t)); }
-.shopbar .scard__confirm.is-no { background: linear-gradient(0deg, rgba(90, 26, 19, .97), rgba(53, 16, 12, .97)); color: #ffb0a6; }
+/* refusal strip: one compact line 无法购买 (no 资金不足 sub-line) centred near the bottom edge like the client's
+   btn_double_check text; the reason is toasted on the confirming second tap instead of taking a second line. */
+.shopbar .scard__confirm.is-no { padding: .11rem 0 .10rem; background: linear-gradient(0deg, rgba(90, 26, 19, .97), rgba(53, 16, 12, .97)); color: #ffb0a6; }
+.shopbar .scard__confirm.is-no b { font-size: calc(.20 * var(--t)); letter-spacing: .08em; padding-left: .08em; }
 .shopbar .scard.is-armed {
   z-index: 3; transform: translateY(-.08rem) scale(1.06) !important; border-color: var(--gold);
   box-shadow: 0 0 0 2px var(--gold), 0 0 .3rem rgba(255, 198, 0, .4);

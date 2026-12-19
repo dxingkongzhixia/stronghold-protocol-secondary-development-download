@@ -8,7 +8,7 @@
 //   1. the surfaces exist, have a size, and stay inside the 1600×900 viewport (no horizontal overflow);
 //   2. 准备就绪 paints the button (dark → mint): aria-pressed, the label, and the mean colour of the button's own crop;
 //   3. an armed shop card paints the gold border, the confirm strip, and dims its siblings;
-//   4. a broke player's card is disabled and its confirm strip says 无法购买 with a reason (a visible refusal);
+//   4. a broke player's card is disabled; the first tap arms it and shows a compact one-line 无法购买 strip (no sub-line), the second toasts the reason;
 //   5. a low LP paints `.lp--danger` in the danger red, not the mint of a healthy one;
 //   6. the 最终攻势 plate is visible, has rows, and stays in the viewport.
 //
@@ -224,7 +224,7 @@ describe('in-match visual contract (mock harness, headless Chrome)', { skip: !EN
     await context.close();
   });
 
-  test('a broke player sees a disabled card and a visible refusal', async () => {
+  test('a broke player sees a disabled card with a compact one-line refusal and a toast on the second tap', async () => {
     const { page, context, errors } = await open();
     await page.evaluate(async () => {
       globalThis.__MOCK__.mutate((s) => { s.priv.funds = 0; });
@@ -236,14 +236,23 @@ describe('in-match visual contract (mock harness, headless Chrome)', { skip: !EN
     const cursor = (await styleOf(page, card, ['cursor'])).cursor;
     assert.equal(cursor, 'not-allowed', 'a disabled card does not say so with the cursor');
 
-    // the first tap still answers, in words — the refusal is drawn, not silent
+    // the first tap still arms and answers in words — 无法购买 on one line, no 资金不足 sub-line crowding the card
     await page.click(card);
     await page.waitForSelector('.scard.is-armed .scard__confirm.is-no', { timeout: 5000 });
     await page.mouse.move(20, 20);
     const refusal = await page.$eval('.scard.is-armed .scard__confirm.is-no', (el) => el.textContent.replace(/\s+/g, ''));
-    assert.match(refusal, /无法购买/, `no refusal text: ${refusal}`);
+    assert.match(refusal, /^无法购买$/, `unexpected refusal text: ${refusal}`);
+    assert.equal(await page.$('.scard__confirm.is-no small'), null, 'the refusal strip must stay a single line');
     const red = await styleOf(page, '.scard.is-armed.is-disabled', ['borderTopColor']);
     assert.equal(red.borderTopColor, DANGER, 'the refused card is not red');
+
+    // the confirming second tap reports the reason by toast and leaves the refusal strip in place
+    await page.click(card);
+    const toastText = await page.waitForFunction(() => {
+      const t = [...document.querySelectorAll('.toast')].find((n) => /资金不足/.test(n.textContent));
+      return t ? t.textContent.trim() : null;
+    }, { timeout: 5000 });
+    assert.match(await toastText.jsonValue(), /资金不足/, 'the refusal toast did not mention 资金不足');
 
     await shot(page, 'shop-refused');
     assert.deepEqual(errors, []);
