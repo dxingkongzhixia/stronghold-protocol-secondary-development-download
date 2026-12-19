@@ -132,6 +132,17 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.equal(HUD_REM.shopBarBorderPx, 3);
     // the bar stays on the viewport's bottom edge on a notched phone (DESIGN §18.1): no bottom inset to add
     assert.match(read('public/css/devices.css'), /\.gm__hud > \.shopbar \{ bottom: calc\(\.2rem - var\(--sa-b\)\); \}/);
+    // official shop bar reskin: panel_shop_main / autochess_shop_card_item art layered over the base rules
+    assert.match(shop, /\/\* ---- official shop bar \(panel_shop_main prefab \+ shopPanel \/ shopCard art\)/);
+    for (const art of ['frozen_bg_normal', 'frozen_bg_unselect', 'refresh_bg_normal', 'bg_lock', 'frame', 'bg_close']) {
+      assert.match(shop, new RegExp(`/assets/ui/shopPanel/${art}\\.png`));
+    }
+    for (const art of ['frame_lv1', 'frame_lv2', 'frame_lv3', 'bg_black']) {
+      assert.match(shop, new RegExp(`/assets/ui/shopCard/${art}\\.png`));
+    }
+    const shopSrc = read('public/js/ui/shopBar.js');
+    assert.match(shopSrc, /shopPanel\/frozen_icon_lock/);
+    assert.match(shopSrc, /shopPanel\/refresh_icon_lock/);
   });
 
   test('hudBands: prep / Final Assault prep only; rem-scaled; below the top safe-area inset; clamped', () => {
