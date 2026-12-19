@@ -100,15 +100,15 @@ test('MatchBondRow: greyed by state (✕ disc), the banned-member badge, the red
   const badge = (id) => [...walk(cell(id))].find((v) => hasClass(v, 'brief-bond__ban'));
   const lack = (id) => [...walk(cell(id))].find((v) => hasClass(v, 'brief-bond__lack'));
   const tipOf = (id) => [...walk(row)].find((v) => v.type === Tooltip && v.key === id);
-  // 奥术: switched off by the mode — greyed, ✕, no tier, badge 2, tip 本局禁用
+  // 奥术: switched off by the mode — greyed, ✕, no tier, numeric badge 2 (dialog shows it, briefing CSS keeps the grey corner), tip 本局禁用
   assert.ok(hasClass(cell('arcaneShip'), 'is-off') && !hasClass(cell('arcaneShip'), 'is-incomplete'));
   assert.deepEqual([disc('arcaneShip').props.disabled, disc('arcaneShip').props.active, disc('arcaneShip').props.tier], [true, false, 0]);
-  assert.equal(badge('arcaneShip'), undefined, 'greyed bonds carry the official corner marker, not a numeric badge');
-  assert.ok(lack('arcaneShip'), 'greyed bond corner marker');
+  assert.match(textOf(badge('arcaneShip')), /^2$/, 'every incomplete bond carries the numeric banned count (the dialog hides the grey corner)');
+  assert.ok(lack('arcaneShip'), 'greyed bond corner marker kept for the briefing');
   assert.equal(tipOf('arcaneShip').props.text, '奥术：本局禁用（该盟约不会激活）');
   // 坚守: drawn (D) — greyed as well, marked incomplete, the 阵容不完整 tip
   assert.ok(hasClass(cell('steadShip'), 'is-off') && hasClass(cell('steadShip'), 'is-incomplete'));
-  assert.equal(badge('steadShip'), undefined);
+  assert.match(textOf(badge('steadShip')), new RegExp('^' + m.perBond.get('steadShip') + '$'));
   assert.ok(lack('steadShip'));
   assert.equal(tipOf('steadShip').props.text, briefingBondTip('坚守', 'drawn', m.perBond.get('steadShip')));
   assert.match(tipOf('steadShip').props.text, /部分盟约所含干员阵容不完整/);
@@ -205,8 +205,9 @@ test('本局信息 dialog right panel uses the official bond discs and banned po
   const css = read('public/css/screens/draft.css');
   for (const token of [
     "img_bond_bkg.png", "img_bond_banned_bkg.png", ".minfo-dlg .reg-ban__group", ".minfo-dlg .reg-ban__ops .uthumb--banned::before",
-    ".minfo-dlg .brief-bond .bond__ring { display: none; }", "grid-template-columns: minmax(0, 5.1rem) minmax(0, 1fr)",
-    ".minfo-dlg .brief-bond__lack", "img_group_title.png", "img_bond_title_tip_bkg.png",
+    ".minfo-dlg .brief-bond .bond__ring, .minfo-dlg .brief-bond .bond__ban { display: none; }", "grid-template-columns: minmax(0, 5.1rem) minmax(0, 1fr)",
+    ".minfo-dlg .brief-bond__lack { display: none; }", "grid-template-columns: repeat(8, minmax(0, 1fr))",
+    "img_group_title.png", "img_bond_title_tip_bkg.png",
   ]) assert.ok(css.includes(token), `draft.css has ${token}`);
   const js = read('public/js/ui/matchInfo.js');
   assert.match(js, /img_title_icon_temp_bond/);

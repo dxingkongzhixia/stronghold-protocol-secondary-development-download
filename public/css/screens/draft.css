@@ -745,10 +745,13 @@
   color: #d6d9d8; font-size: max(calc(.16 * var(--t)), 11px); white-space: nowrap;
 }
 .minfo-dlg .brief-sec__sub .icon { width: max(.14rem, 9px); height: max(.14rem, 9px); opacity: .72; }
-.minfo-dlg .brief-bonds__row { padding: max(.18rem, 8px) max(.16rem, 8px) max(.22rem, 10px); gap: max(.14rem, 6px) max(.04rem, 2px); }
-.minfo-dlg .brief-bond { width: max(1.16rem, 68px); min-width: 1.16rem; }
+.minfo-dlg .brief-bonds__row {
+  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); justify-items: center; align-items: start;
+  padding: max(.12rem, 6px) max(.4rem, 10px) max(.16rem, 8px); gap: max(.06rem, 4px) 0;
+}
+.minfo-dlg .brief-bond { width: 100%; min-width: 0; }
 .minfo-dlg .brief-bond .bond { --disc: max(.68rem, 40px); gap: 0; }
-.minfo-dlg .brief-bond .bond__ring { display: none; }
+.minfo-dlg .brief-bond .bond__ring, .minfo-dlg .brief-bond .bond__ban { display: none; }
 .minfo-dlg .brief-bond .bond__disc { width: calc(var(--disc) * 1.32); height: calc(var(--disc) * 1.32); }
 .minfo-dlg .brief-bond .bond__core,
 .minfo-dlg .brief-bond .bond.is-active .bond__core {
@@ -768,13 +771,12 @@
   color: #e9edec; text-shadow: 0 1px 2px #000;
 }
 .minfo-dlg .brief-bond .bond.is-disabled .bond__name { color: rgba(255, 255, 255, .42); }
-.minfo-dlg .brief-bond__lack {
-  position: absolute; top: max(0rem, -2px); right: max(.02rem, 2px); z-index: 2; pointer-events: none;
-  width: max(.27rem, 16px); height: max(.27rem, 16px);
-  background: var(--lack, url('/assets/local/ui/outer/img_bond_banned.png')) center / contain no-repeat;
-}
+/* the official stage-info panel numbers every incomplete bond (enabled or greyed) with the red banned count;
+   the grey img_bond_banned corner stays on the 10-column briefing row (.brief--official) only. */
+.minfo-dlg .brief-bond__lack { display: none; }
 .minfo-dlg .brief-bond__ban {
-  top: max(.02rem, 1px); right: max(.02rem, 2px); display: inline-flex; align-items: center; gap: 1px;
+  top: max(0rem, -1px); left: calc(50% + max(.06rem, 3px)); right: auto; z-index: 2;
+  display: inline-flex; align-items: center; gap: 1px;
   height: max(.19rem, 14px); padding: 0 max(.05rem, 4px); background: #c6342d;
   font-size: max(calc(.13 * var(--t)), 10px); line-height: 1; box-shadow: 0 0 0 1px rgba(0, 0, 0, .65);
 }

@@ -126,7 +126,7 @@ export function MatchBondRow({ title, micro, bonds, model, kind = null }) {
             <${BondDisc} name=${b.name} icon=${bondIconUrl(m, b.bondId)} active=${!off} disabled=${off} tier=${off ? 0 : (b.thresholds?.length || 1)}
               maxTier=${Math.max(1, b.thresholds?.length || 1)} size="md" />
             ${off ? html`<span class="brief-bond__lack" style=${lack ? `--lack:url("${lack}")` : undefined} aria-hidden="true"></span>` : null}
-            ${!off && bannedN > 0 ? html`<span class="brief-bond__ban num"><${Icon} name="user" />${bannedN}</span>` : null}
+            ${bannedN > 0 ? html`<span class="brief-bond__ban num"><${Icon} name="user" />${bannedN}</span>` : null}
           </div>
         <//>`;
       })}
