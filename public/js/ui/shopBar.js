@@ -26,8 +26,9 @@
 // piece (0.2.0, m.private.diy — a DIY slot the player filled, only ever in its own shop) shows the operator — name,
 // portrait, class, the bonds of its factions, the pick's skill and module — with a mint 「自选」 badge.
 
-import { useEffect, useState } from '../../vendor/hooks.module.js';
-import { html, Icon, HexBadge, TierChip, Tooltip, MicroLabel } from './components.js';
+import { useEffect, useRef, useState } from '../../vendor/hooks.module.js';
+import { html, Icon, HexBadge, TierChip, Tooltip } from './components.js';
+import { mountShopChibi } from './shopChibi.js';
 import { Img, BondGlyph, CoinGlyph, GIcon, RichText } from './gameComponents.js';
 import { priceTone, mergeProgress, mergeTarget, shopBlockReason, chessLoadout, offerHeader, briefingBondTip, ownStandIn, standInLoadout, standInLabel, standInTip, standInForText, ownDiyRecord, diyGetter } from './gameLogic.js';
 import { chessPortraitUrl, itemIconUrl, profIconUrl, uiUrl, skillIconUrl, skillRecordIconUrl, moduleTypeIconUrl } from './assetUrls.js';
@@ -36,6 +37,10 @@ import { hotkeyLabelOf } from './settings.js';
 import { t } from '../../../shared/i18n.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
+
+/** Current-season client shop skin (ac_n_initial btnsmall / btnmain + battle cost_bg_1/2), extracted verbatim. */
+const SHOP_SKIN = '/assets/local/ui/shop/skin';
+const skinUrl = (name) => `${SHOP_SKIN}/${name}.png`;
 
 function PriceHex({ slot, free, poor = false }) {
   const tone = priceTone(slot);
@@ -48,6 +53,13 @@ function PriceHex({ slot, free, poor = false }) {
 
 /** Data lookups (merge progress / target, the loadout; shopBlockReason ignores them — a full hand refuses every purchase). */
 const LOOKUPS = { getChess: (id) => data.lookup('chess', id), getItem: (id) => data.lookup('items', id) };
+
+/** Official square profession glyphs (extracted from arts/profession_no_shadow_hub) for the shop card's name row. */
+const PROF_GLYPH = { PIONEER: 'pioneer', WARRIOR: 'warrior', TANK: 'tank', SNIPER: 'sniper', CASTER: 'caster', MEDIC: 'medic', SUPPORT: 'support', SPECIAL: 'special' };
+const profGlyphUrl = (profession) => {
+  const k = PROF_GLYPH[String(profession || '').toUpperCase()];
+  return k ? `/assets/ui/prof/icon_profession_${k}.png` : null;
+};
 
 /**
  * Where a merge-completing buy sends the elite (DESIGN §20.11), null when the card completes no merge: the 可晋升 tag's
@@ -107,9 +119,26 @@ export function ChessCard({ slot, idx, priv, frozen = false, reason = null, free
       title=${free || reason ? undefined : t('购买鼠标指向的商品 · {key}', { key: hotkeyLabelOf('buy') })}
       onClick=${tap} onContextMenu=${(e) => { e.preventDefault(); onDetail(slot.id, 'chess', hint); }}
       aria-label=${`${t('{name}，价格 {price}', { name, price: slot.price })}${armed ? (disabled ? t('，无法购买') : t('，再次点击确认')) : ''}`} aria-pressed=${onTap ? String(!!armed) : undefined}>
-    <span class="scard__bg" aria-hidden="true"></span>
-    <span class="scard__water" aria-hidden="true">${eliteUrl ? html`<img src=${eliteUrl} alt="" />` : bonds[0] ? html`<${BondGlyph} bondId=${bonds[0]} />` : null}</span>
-    <${Img} src=${chessPortraitUrl(m, c)} class="scard__art" />
+    <span class="scard__clip">
+      <span class="scard__bg" aria-hidden="true"></span>
+      <span class="scard__water" aria-hidden="true">${bonds[0] ? html`<${BondGlyph} bondId=${bonds[0]} />` : eliteUrl ? html`<img src=${eliteUrl} alt="" />` : null}</span>
+      <${Img} src=${chessPortraitUrl(m, c)} class="scard__art" />
+      <span class="scard__body">
+        ${lo?.skill ? html`<${SkillBadge} chess=${c} lo=${lo} standIn=${!!si} />` : null}
+        <span class="scard__bonds">
+          ${bonds.slice(0, 3).map((b) => {
+            const name = data.lookup('bonds', b)?.name || b;
+            const off = !!(offBonds && offBonds.has(b)); // a bond this mode never activates (gameLogic modeOffBonds)
+            return html`<span key=${b} class=${cx('scard__bond', off && 'is-off')} title=${off ? briefingBondTip(name, 'off') : undefined}><${BondGlyph} bondId=${b} /><span>${name}</span></span>`;
+          })}
+        </span>
+        <span class="scard__class">
+          <${Img} src=${profGlyphUrl(c?.profession) || profIconUrl(m, c?.profession)} class="scard__prof" />
+          <span class="scard__name">${c?.name || slot.id}</span>
+          <span class="scard__sub">${c?.subProfessionName || ''}</span>
+        </span>
+      </span>
+    </span>
     <span class="scard__top">
       <${TierChip} tier=${tier} size="md" />
       <${PriceHex} slot=${slot} free=${free} poor=${reason === t('资金不足')} />
@@ -119,23 +148,8 @@ export function ChessCard({ slot, idx, priv, frozen = false, reason = null, free
     </span>
     ${si ? html`<span class="scard__standin" data-standin=${si.charId} data-for=${c0.chessId} title=${standInTip(si, c0.name)}>${standInLabel(si)}</span>` : null}
     ${dr ? html`<span class="scard__diy" data-diy=${dr.charId} title=${t('自选编队：{name}（只在你的商店出现）', { name: dr.name })}>${t('自选')}</span>` : null}
-    <span class="scard__body">
-      ${lo?.skill ? html`<${SkillBadge} chess=${c} lo=${lo} standIn=${!!si} />` : null}
-      <span class="scard__name">${c?.name || slot.id}</span>
-      <span class="scard__bonds">
-        ${bonds.slice(0, 3).map((b) => {
-          const name = data.lookup('bonds', b)?.name || b;
-          const off = !!(offBonds && offBonds.has(b)); // a bond this mode never activates (gameLogic modeOffBonds)
-          return html`<span key=${b} class=${cx('scard__bond', off && 'is-off')} title=${off ? briefingBondTip(name, 'off') : undefined}><${BondGlyph} bondId=${b} /><span>${name}</span></span>`;
-        })}
-      </span>
-      <span class="scard__class">
-        <${Img} src=${profIconUrl(m, c?.profession)} class="scard__prof" />
-        <span>${c?.subProfessionName || ''}</span>
-      </span>
-    </span>
     ${willMerge ? html`<span class="scard__mergetag" title=${hint}>${t('可晋升')}</span>` : null}
-    ${frozen ? html`<span class="scard__ice" aria-hidden="true"><${Icon} name="snow" /></span>` : null}
+    ${frozen ? html`<span class="scard__ice" aria-hidden="true"><${Img} src=${uiUrl(m, 'shopCard/icon_ice')} fallback=${html`<${Icon} name="snow" />`} /></span>` : null}
     ${armed ? html`<${ArmedTag} reason=${reason} free=${free} />` : null}
   </button>`;
   return reason && reason !== t('已售出') && !armed ? html`<${Tooltip} text=${reason} block=${true} class="scard-wrap">${card}<//>` : card;
@@ -172,17 +186,22 @@ export function ItemCard({ slot, idx, frozen = false, reason = null, free = fals
       onClick=${tap} onContextMenu=${(e) => { e.preventDefault(); onDetail(slot.id, 'item'); }}
       aria-label=${`${t('{name}，价格 {price}', { name: it?.name || t('装备'), price: slot.price })}${armed ? (disabled ? t('，无法购买') : t('，再次点击确认')) : ''}`}
       aria-pressed=${onTap ? String(!!armed) : undefined}>
-    <span class="scard__bg" aria-hidden="true"></span>
+    <span class="scard__clip">
+      <span class="scard__bg" aria-hidden="true"></span>
+      <span class="scard__itemart"><${Img} src=${itemIconUrl(m, it)} fallback=${html`<${GIcon} name="bolt" />`} /></span>
+      <span class="scard__body">
+        <span class="scard__idesc"><${RichText} text=${it?.descRaw || it?.desc || ''} /></span>
+        <span class="scard__class scard__class--item">
+          <${Img} src=${uiUrl(m, 'shopCard/icon_item')} class="scard__prof scard__itemicon" fallback=${html`<${GIcon} name="bolt" />`} />
+          <span class="scard__name">${it?.name || slot.id}</span>
+        </span>
+      </span>
+    </span>
     <span class="scard__top">
       <${TierChip} tier=${it?.tier ?? 1} size="md" />
       <${PriceHex} slot=${slot} free=${free} poor=${reason === t('资金不足')} />
     </span>
-    <span class="scard__itemart"><${Img} src=${itemIconUrl(m, it)} fallback=${html`<${GIcon} name="bolt" />`} /></span>
-    <span class="scard__body">
-      <span class="scard__name">${it?.name || slot.id}</span>
-      <span class="scard__idesc"><${RichText} text=${it?.descRaw || it?.desc || ''} /></span>
-    </span>
-    ${frozen ? html`<span class="scard__ice" aria-hidden="true"><${Icon} name="snow" /></span>` : null}
+    ${frozen ? html`<span class="scard__ice" aria-hidden="true"><${Img} src=${uiUrl(m, 'shopCard/icon_ice')} fallback=${html`<${Icon} name="snow" />`} /></span>` : null}
     ${armed ? html`<${ArmedTag} reason=${reason} free=${free} />` : null}
   </button>`;
   return reason && reason !== t('已售出') && !armed ? html`<${Tooltip} text=${reason} block=${true} class="scard-wrap">${card}<//>` : card;
@@ -190,7 +209,7 @@ export function ItemCard({ slot, idx, frozen = false, reason = null, free = fals
 
 function SoldCard({ item = false }) {
   return html`<div class=${cx('scard', 'scard--sold', item && 'scard--item')} aria-label=${t('已售出')}>
-    <span class="scard__soldtxt"><${MicroLabel}>SOLD OUT</${MicroLabel}><span>${item ? t('已购买') : t('已招募')}</span></span>
+    <span class="scard__soldtxt"><span>${item ? t('已购买') : t('已招募')}</span></span>
   </div>`;
 }
 
@@ -212,9 +231,12 @@ function LevelCard({ shop, reason, armed = false, onTap }) {
   return html`<button type="button" class=${cx('lvcard', max && 'is-max', reason && 'is-disabled', armed && 'is-armed')} onClick=${() => !reason && onTap()}
       title=${reason || (armed ? t('再次点击确认升级（{price} 资金）', { price }) : t('升级调度中心（{price} 资金） · {key}', { price, key: hotkeyLabelOf('levelUp') }))} aria-disabled=${reason ? 'true' : 'false'}
       aria-pressed=${String(!!armed)}>
+    <span class="lvcard__deco lvcard__deco--up" aria-hidden="true"></span>
+    <span class="lvcard__deco lvcard__deco--down" aria-hidden="true"></span>
     ${!max ? html`<${HexBadge} value=${price} tone=${reason && reason !== t('调度中心已达最高等级') ? 'dark' : 'gold'} size="md" class="lvcard__price" />` : null}
     <span class="lvcard__frame">
-      <span class="lvcard__micro">LEVEL</span>
+      <span class="lvcard__glyph" aria-hidden="true"></span>
+      <span class="lvcard__micro" aria-hidden="true">LEVEL</span>
       <b class="lvcard__num num">${lv}</b>
     </span>
     <span class="lvcard__label">${max ? t('已满级') : armed ? t('确认升级') : t('升级')}</span>
@@ -334,6 +356,14 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
   const armedSig = armedSlot ? `${armedSlot.kind}:${armedSlot.id}` : '';
   useEffect(() => { onArm?.(armedSlot ? { kind: armedSlot.kind === 'item' ? 'item' : 'chess', id: armedSlot.id } : null); }, [armedSig]);
   useEffect(() => () => onArm?.(null), []);
+  // the official fold mascot (Spine trap_1096_acshopup, ac_n_initial bundle) drawn over the money column; torn down
+  // with the expanded bar (collapsed tab) or the screen unmount.
+  const chibiRef = useRef(null);
+  useEffect(() => {
+    if (collapsed || !chibiRef.current) return undefined;
+    const m = mountShopChibi(chibiRef.current);
+    return () => m.destroy();
+  }, [collapsed]);
   /** First tap arms + opens the detail; the second buys (or says why it can't). */
   const tapCard = (kind, idx, slot, detailKind, reason, buy) => {
     const key = armKey(kind, idx, slot);
@@ -362,13 +392,13 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
       <span class="shopbar__remain">${t('剩余可放置角色：')}<b class=${cx('num', remaining === 0 && 't-orange')}>${remaining}</b></span>
       <button type="button" class=${cx('toolbtn', 'toolbtn--ice', frozen && 'is-on')} disabled=${!!frzReason} onClick=${onFreeze}
         title=${frzReason || (frozen ? t('解冻商店 · {key}', { key: hk.freeze }) : t('冻结商店（下回合保留） · {key}', { key: hk.freeze }))}>
-        <${Img} src=${uiUrl(data.get('assets'), frzReason ? 'shopPanel/frozen_icon_lock' : frozen ? 'shopPanel/frozen_icon2' : 'shopPanel/frozen_icon')} class="toolbtn__img" fallback=${html`<${Icon} name="snow" />`} />
+        <${Img} src=${skinUrl(frzReason ? 'frozen_icon_lock' : frozen ? 'frozen_icon2' : 'frozen_icon')} class="toolbtn__img" fallback=${html`<${Icon} name="snow" />`} />
         <span>${frozen ? t('解冻') : t('冻结')}</span><kbd>${hk.freeze}</kbd>
       </button>
       <button type="button" class="toolbtn toolbtn--amber" disabled=${!!refReason || refreshBusy} onClick=${onRefresh} title=${refReason || (refreshBusy ? t('正在刷新…') : t('刷新商店 · {key}', { key: hk.refresh }))}>
-        <${Img} src=${uiUrl(data.get('assets'), refReason || refreshBusy ? 'shopPanel/refresh_icon_lock' : 'shopPanel/refresh_icon')} class="toolbtn__img" fallback=${html`<${Icon} name="refresh" />`} />
+        <${Img} src=${skinUrl(refReason || refreshBusy ? 'refresh_icon_lock' : 'refresh_icon')} class="toolbtn__img" fallback=${html`<${Icon} name="refresh" />`} />
         <span>${t('刷新')}</span>
-        ${free > 0 ? html`<span class="toolbtn__free">${t('免费 ×{free}', { free })}</span>` : html`<${HexBadge} value=${shop.refreshPrice ?? 1} tone=${refReason || refreshBusy ? 'dark' : 'gold'} size="sm" />`}
+        ${free > 0 ? html`<span class="toolbtn__free" title=${t('免费 ×{free}', { free })}><b>${free}</b></span>` : html`<${HexBadge} value=${shop.refreshPrice ?? 1} tone=${refReason || refreshBusy ? 'dark' : 'gold'} size="sm" />`}
         <kbd>${hk.refresh}</kbd>
       </button>
     </div>
@@ -396,12 +426,14 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
           : html`<${SoldCard} item=${true} />`}
       </div>
       <div class="funds">
+        <span class="funds__chibi" ref=${chibiRef} aria-hidden="true"></span>
         <div class="funds__hex">
           <${CoinGlyph} class="funds__coin" />
           <b class="funds__num num">${funds}</b>
         </div>
-        <span class="funds__label">${t('目前资金')}</span>
-        <button type="button" class="funds__collapse" onClick=${() => onCollapse(true)}><${Icon} name="close" />${t('收起')}</button>
+        <span class="funds__label">${t('当前资金')}</span>
+        <button type="button" class="funds__collapse" onClick=${() => onCollapse(true)}><${Img} src=${skinUrl('icon_x')} class="funds__collapse-x" fallback=${html`<${Icon} name="close" />`} /><span>${t('收起')}</span></button>
+        <kbd class="funds__key" aria-hidden="true">A</kbd>
       </div>
     </div>
   </section>`;

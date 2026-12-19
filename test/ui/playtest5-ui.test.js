@@ -134,15 +134,134 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(read('public/css/devices.css'), /\.gm__hud > \.shopbar \{ bottom: calc\(\.2rem - var\(--sa-b\)\); \}/);
     // official shop bar reskin: panel_shop_main / autochess_shop_card_item art layered over the base rules
     assert.match(shop, /\/\* ---- official shop bar \(panel_shop_main prefab \+ shopPanel \/ shopCard art\)/);
-    for (const art of ['frozen_bg_normal', 'frozen_bg_unselect', 'refresh_bg_normal', 'bg_lock', 'frame', 'bg_close']) {
+    // current-season skin (ac_n_initial btnsmall / battle cost_bg_1+2): flat blue/gold buttons, black-tile icons,
+    // client price-badge plates and the FREE pill — replacing the old shopPanel-sized buttons and the CSS hexagon
+    for (const art of ['frozen_bg_normal', 'frozen_bg_unselect', 'refresh_bg_normal', 'bg_lock', 'bg_money', 'cost_bg_1', 'cost_bg_2', 'cost_free']) {
+      assert.match(shop, new RegExp(`/assets/local/ui/shop/skin/${art}\\.png`));
+      read(`public/assets/local/ui/shop/skin/${art}.png`);
+    }
+    for (const art of ['frozen_icon', 'frozen_icon2', 'frozen_icon_lock', 'refresh_icon', 'refresh_icon_lock', 'icon_x']) {
+      read(`public/assets/local/ui/shop/skin/${art}.png`);
+    }
+    for (const art of ['frame', 'bg_close']) {
       assert.match(shop, new RegExp(`/assets/ui/shopPanel/${art}\\.png`));
     }
-    for (const art of ['frame_lv1', 'frame_lv2', 'frame_lv3', 'bg_black']) {
+    for (const art of ['frame_lv1', 'frame_lv2', 'frame_lv3', 'bg_black', 'bg_empty', 'deco_item', 'repeat_line', 'ice_matte']) {
       assert.match(shop, new RegExp(`/assets/ui/shopCard/${art}\\.png`));
     }
+    for (const art of ['shadow_total', 'close_text_shadow', 'deco_up', 'deco_down', 'stripe_line', 'frame', 'frame_glow']) {
+      assert.match(shop, new RegExp(`/assets/ui/shopPanel/${art}\\.png`));
+    }
+    assert.doesNotMatch(shop, /\/assets\/ui\/shopCard\/stripe_line\.png/);
+    // client panel_shop_main geometry: 112x190 upgrade, 155x187 cards, 192x213 money column
+    assert.match(shop, /\.shopbar \.lvcard \{\n[^}]*width: 1\.12rem; height: 1\.90rem;/);
+    assert.match(shop, /\.shopbar \.scard \{\n[^}]*width: 1\.55rem; height: 1\.87rem;/);
+    assert.match(shop, /\.shopbar \.scard__clip \{\n[^}]*position: absolute; inset: 0;/);
+    assert.match(shop, /\.shopbar \.funds \{\n[^}]*width: 1\.92rem; height: 2\.13rem;/);
+    assert.match(shop, /\.shopbar \.scard__skill \{ display: none; \}/);
     const shopSrc = read('public/js/ui/shopBar.js');
-    assert.match(shopSrc, /shopPanel\/frozen_icon_lock/);
-    assert.match(shopSrc, /shopPanel\/refresh_icon_lock/);
+    assert.match(shopSrc, /SHOP_SKIN = '\/assets\/local\/ui\/shop\/skin'/);
+    assert.match(shopSrc, /skinUrl\(frzReason \? 'frozen_icon_lock' : frozen \? 'frozen_icon2' : 'frozen_icon'\)/);
+    assert.match(shopSrc, /skinUrl\(refReason \|\| refreshBusy \? 'refresh_icon_lock' : 'refresh_icon'\)/);
+    assert.match(shopSrc, /class="scard__clip"/);
+    assert.match(shopSrc, /class="funds__collapse-x"/);
+    assert.match(shopSrc, /skinUrl\('icon_x'\)/);
+    assert.match(shopSrc, /shopCard\/icon_ice/);
+    assert.match(shopSrc, /shopCard\/icon_item/);
+    // disabled / max upgrade plates carry the baked LEVEL box: our frame, glyph and LEVEL overlay are switched off
+    assert.match(shop, /\.shopbar \.lvcard\.is-disabled \.lvcard__frame::before, \.shopbar \.lvcard\.is-max \.lvcard__frame::before,[\s\S]*?display: none;/);
+    // the bond list hugs the name row (prefab bond_list childAlignment LowerLeft) even with a single bond
+    assert.match(shop, /\.shopbar \.scard__bonds \{\n[^}]*justify-content: flex-end;/);
+    // square official profession glyphs for the shop name row (arts/profession_no_shadow_hub)
+    for (const k of ['pioneer', 'warrior', 'tank', 'sniper', 'caster', 'medic', 'support', 'special']) {
+      read(`public/assets/ui/prof/icon_profession_${k}.png`);
+    }
+    assert.match(shopSrc, /icon_profession_\$\{k\}\.png/);
+    assert.match(shopSrc, /profGlyphUrl\(c\?\.profession\)/);
+    assert.match(shop, /\.shopbar \.scard__prof \{[^}]*width: \.25rem; height: \.25rem;[^}]*object-fit: contain; opacity: 1; filter: brightness\(0\) invert\(\.94\)/);
+    // live official screenshot pass: teal footer strip with the client STRONGHOLD PROTOCOL decal (used as a mask,
+    // not CSS text), bond watermark, gold-on-dark prices (silver when the upgrade card is disabled / max),
+    // no funds caption, horizontal 收起 ✕
+    assert.match(shop, /\.shopbar \.scard__class \{[\s\S]*?linear-gradient\(90deg, rgba\(26, 128, 108, \.62\) 0%/);
+    assert.match(shop, /\.shopbar \.scard__class \{[\s\S]*?height: \.60rem; padding: 0 \.07rem \.07rem \.06rem;/);
+    assert.match(shop, /\.shopbar \.scard__class::before \{\n[^}]*left: \.07rem; top: \.07rem; width: \.54rem; height: \.07rem;[^}]*mask: url\('\/assets\/local\/ui\/shop\/dec_stronghold_protocol\.png'\)/);
+    assert.doesNotMatch(shop, /content: 'STRONGHOLD PROTOCOL'/);
+    read('public/assets/local/ui/shop/dec_stronghold_protocol.png');
+    // bottom-right system micro-label: client texture frame_lv2_bottomtxt (AUTO CHESS SYSTEM)
+    assert.match(shop, /\.shopbar \.scard__class::after \{\n[^}]*right: \.06rem; bottom: \.06rem; width: \.48rem; height: \.04rem;[^}]*mask: url\('\/assets\/local\/ui\/shop\/frame_bottomtxt\.png'\)/);
+    read('public/assets/local/ui/shop/frame_bottomtxt.png');
+    assert.match(shop, /\.shopbar \.scard__name \{\n[^}]*font-size: max\(calc\(\.23 \* var\(--t\)\), 12px\); line-height: 1\.08; font-weight: 500;/);
+    assert.match(shop, /\.shopbar \.scard__itemicon \{ width: \.25rem; height: \.25rem; \}/);
+    assert.match(shop, /\.shopbar \.scard__water \{\n[^}]*left: \.09rem; top: \.44rem;[^}]*width: \.74rem; height: \.74rem;/);
+    assert.match(shop, /\.shopbar \.scard__bonds \{\n[^}]*bottom: \.67rem;/);
+    assert.match(shop, /\.shopbar \.scard__bond \{[\s\S]*?font-size: max\(calc\(\.18 \* var\(--t\)\), 11px\);/);
+    assert.match(shop, /\.shopbar \.scard__water img \{ filter: grayscale\(1\) brightness\(0\) invert\(\.45\); opacity: \.30; \}/);
+    assert.match(shopSrc, /bonds\[0\] \? html`<\$\{BondGlyph\} bondId=\$\{bonds\[0\]\}/);
+    assert.match(shop, /\.shopbar \.scard__bond \{[\s\S]*?background: none;/);
+    assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*top: 0;/);
+    assert.match(shop, /\.shopbar \.hex \{\n[^}]*width: \.48rem; height: \.40rem;[^}]*background: url\('\/assets\/local\/ui\/shop\/skin\/cost_bg_1\.png'\) center \/ 100% 100% no-repeat; clip-path: none; color: #ffd24a;/);
+    assert.match(shop, /\.shopbar \.hex \{\n[^}]*filter: drop-shadow\(0 0 \.04rem rgba\(255, 190, 60, \.55\)\)/);
+    assert.match(shop, /\.shopbar \.scard__top \.scard__price, \.shopbar \.scard__top \.scard__free \{\n[^}]*top: -\.11rem;/);
+    assert.match(shop, /\.shopbar \.lvcard \{\n[^}]*background: linear-gradient\(180deg, #12806c 0%, #0f7463 46%, #0b5c50 100%\);/);
+    assert.match(shop, /\.shopbar \.lvcard__price \{ position: absolute; top: -\.16rem;/);
+    assert.match(shop, /\.shopbar \.hex__fill \{ width: 100%; height: 100%; min-width: 0; padding: 0; display: grid; place-items: center; background: none; clip-path: none; \}/);
+    assert.match(shop, /\.shopbar \.hex\.is-poor, \.shopbar \.hex--dark \{\n[^}]*background-image: url\('\/assets\/local\/ui\/shop\/skin\/cost_bg_2\.png'\); color: #f3f5f6;/);
+    assert.match(shop, /\.shopbar \.lvcard\.is-disabled \.lvcard__price\.hex, \.shopbar \.lvcard\.is-max \.lvcard__price\.hex \{\n[^}]*background-image: url\('\/assets\/local\/ui\/shop\/skin\/cost_bg_2\.png'\); color: #f3f5f6;/);
+    assert.match(shop, /\.shopbar \.lvcard\.is-disabled \.lvcard__key, \.shopbar \.lvcard\.is-max \.lvcard__key \{ display: none; \}/);
+    // official tool buttons: source/prefab 168x72 box (never squashed), hanging keycap, FREE pill
+    assert.match(shop, /\.shopbar__tools \{\n[^}]*bottom: 2\.15rem;/);
+    assert.match(shop, /\.shopbar__remain \{\n[^}]*bottom: calc\(100% \+ \.26rem\);[^}]*height: \.36rem;[^}]*background: rgba\(18, 20, 19, \.68\); border-left: 0;/);
+    assert.match(shop, /\.shopbar \.toolbtn \{\n[^}]*top: \.04rem; width: 1\.68rem; height: \.72rem; min-width: 0; padding: 0 0 \.18rem \.54rem;[^}]*font-weight: 500;/);
+    // icon and label sit on the visible plate centre (prefab: bg y=-9 of the 72px box -> 37.5%), not the box middle
+    assert.match(shop, /\.shopbar \.toolbtn__img \{\n[^}]*position: absolute; left: \.19rem; top: 37\.5%; transform: translateY\(-50%\);[^}]*width: \.35rem; height: \.35rem;/);
+    // hanging keycap is attached under the visible plate bottom (plate ends 52/72 into the 72px box), not the
+    // transparent box bottom; the whole tool row moved down so the keycap sits just above the card price badges
+    assert.match(shop, /\.shopbar \.toolbtn kbd \{\n[^}]*display: inline-grid; place-items: center; position: absolute; left: 50%; top: calc\(100% - \.23rem\);[^}]*min-width: \.34rem; height: \.24rem;[^}]*border: 1\.5px solid rgba\(205, 208, 206, \.78\);[^}]*font-size: max\(calc\(\.16 \* var\(--t\)\), 11px\);/);
+    // the old base `.toolbtn:hover:not(:disabled)` has higher specificity and would swap the skin plate for a
+    // dark color-mix shorthand (dark text on dark plate), so hover/active must re-state each skin background
+    assert.match(shop, /\.shopbar \.toolbtn--ice:hover:not\(:disabled\), \.shopbar \.toolbtn--ice:active:not\(:disabled\) \{\n  background: url\('\/assets\/local\/ui\/shop\/skin\/frozen_bg_normal\.png'\) center \/ 100% 100% no-repeat; color: #0b1920;\n\}/);
+    assert.match(shop, /\.shopbar \.toolbtn--ice\.is-on:hover:not\(:disabled\), \.shopbar \.toolbtn--ice\.is-on:active:not\(:disabled\) \{\n  background: url\('\/assets\/local\/ui\/shop\/skin\/frozen_bg_unselect\.png'\) center \/ 100% 100% no-repeat; color: #10201c;\n\}/);
+    assert.match(shop, /\.shopbar \.toolbtn--amber:hover:not\(:disabled\), \.shopbar \.toolbtn--amber:active:not\(:disabled\) \{\n  background: url\('\/assets\/local\/ui\/shop\/skin\/refresh_bg_normal\.png'\) center \/ 100% 100% no-repeat; color: #2b2106;\n\}/);
+    assert.match(shop, /\.shopbar \.toolbtn__free \{\n[^}]*background: url\('\/assets\/local\/ui\/shop\/skin\/cost_free\.png'\) center \/ 100% 100% no-repeat;/);
+    assert.match(shop, /\.shopbar \.scard \.scard__free \{\n[^}]*background: url\('\/assets\/local\/ui\/shop\/skin\/cost_free\.png'\) center \/ 100% 100% no-repeat;/);
+    assert.match(shopSrc, /class="toolbtn__free" title=\$\{t\('免费 ×\{free\}', \{ free \}\)\}><b>\$\{free\}<\/b><\/span>/);
+    assert.match(shop, /\.shopbar \.funds__label \{ display: none; \}/);
+    // total funds number centred in the empty right slot of the bg_money plate (official capture: ~62% of the plate)
+    assert.match(shop, /\.shopbar \.funds__hex \{\n[^}]*padding: 0;\n  display: block;/);
+    assert.match(shop, /\.shopbar \.funds__num \{\n[^}]*position: absolute; left: 62%; top: 50%; transform: translate\(-50%, -50%\);/);
+    assert.match(shop, /\.shopbar \.funds__num \{\n[^}]*font-size: max\(calc\(\.21 \* var\(--t\)\), 12px\);[^}]*color: #ffc21a;/);
+    assert.match(shop, /\.shopbar \.funds__collapse \{\n[^}]*display: flex; flex-direction: row-reverse;/);
+    // 1.37x anchored right/bottom: a real browser viewport (rem~90.7) then matches the 2559x1440 capture
+    // (card frames 257 physical px, freeze plate 242x81 physical px)
+    assert.match(shop, /\.shopbar \{\n[^}]*transform: scale\(1\.37\); transform-origin: 100% 100%;/);
+    // close-button mascot: official Spine trap_1096_acshopup (ac_n_initial fold_mask_spine, Idle @ 0.5x)
+    for (const f of ['trap_1096_acshopup.json', 'trap_1096_acshopup.atlas', 'trap_1096_acshopup.png']) {
+      read(`public/assets/local/ui/shop/trap_1096_acshopup/${f}`);
+    }
+    const chibiSrc = read('public/js/ui/shopChibi.js');
+    assert.match(chibiSrc, /P\.Assets\.load\(SKEL\)/);
+    assert.match(chibiSrc, /trap_1096_acshopup\.json/);
+    assert.match(chibiSrc, /opts\.idle \|\| 'Idle'/);
+    assert.match(chibiSrc, /setAnimation\(0, anim\.name, true\)/);
+    assert.match(chibiSrc, /timeScale = 0\.5/);
+    assert.match(shopSrc, /mountShopChibi/);
+    assert.match(shopSrc, /class="funds__chibi"/);
+    assert.match(shop, /\.shopbar \.funds__chibi \{\n[^}]*position: absolute; left: \.10rem; top: \.09rem; width: 1\.74rem; height: 2\.24rem;/);
+    // official prefab initialFlipX=1: mirrored chibi (paper left, fist right), scaled up and clipped by the money column
+    assert.match(chibiSrc, /const flipX = opts\.flipX !== false;/);
+    assert.match(chibiSrc, /const s = 0\.48 \* u;/);
+    assert.match(chibiSrc, /spine\.scale\.set\(-s, s\)/);
+    assert.match(chibiSrc, /96\.7 \* u \+ s \* \(box\.x \+ bw \/ 2\)/);
+    assert.match(chibiSrc, /234\.2 \* u - s \* \(box\.y \+ bh\)/);
+    assert.match(shop, /\.shopbar \.funds \{[^}]*overflow: hidden;/);
+    assert.match(shop, /\.shopbar \.funds__collapse \{\n[^}]*bottom: \.29rem;[^}]*font-size: max\(calc\(\.21 \* var\(--t\)\), 12px\);/);
+    // official A keycap under 收起 ✕ and the live A-key fold shortcut
+    assert.match(shop, /\.shopbar \.funds__key \{\n[^}]*left: 50%; bottom: \.06rem;[^}]*min-width: \.34rem; height: \.24rem;[^}]*background: rgba\(56, 59, 58, \.96\); border: 1\.5px solid rgba\(205, 208, 206, \.78\);/);
+    assert.match(shopSrc, /<kbd class="funds__key" aria-hidden="true">A<\/kbd>/);
+    const gameSrc = read('public/js/screens/game.js');
+    assert.match(gameSrc, /e\.code === 'KeyA'/);
+    assert.match(gameSrc, /setCollapsed\(!L\.collapsedNow\)/);
+    assert.match(gameSrc, /L\.pub\?\.phase === PHASE\.SP_DRAFT \|\| L\.pub\?\.phase === PHASE\.ROUND_START/);
   });
 
   test('hudBands: prep / Final Assault prep only; rem-scaled; below the top safe-area inset; clamped', () => {

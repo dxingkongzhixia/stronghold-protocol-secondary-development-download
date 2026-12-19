@@ -2193,5 +2193,6 @@
   "第 {round} 回合，生命值 {lp}": "Round {round}, HP {lp}",
   "确定自选编队": "Confirm Lineup",
   "尚不存在{tier}阶自选编队": "No tier-{tier} custom lineup yet",
-  "阵容不完整的盟约难以在模拟中激活": "*Alliances with an incomplete lineup are hard to activate in simulation"
+  "阵容不完整的盟约难以在模拟中激活": "*Alliances with an incomplete lineup are hard to activate in simulation",
+  "当前资金": "Current Funds"
 }

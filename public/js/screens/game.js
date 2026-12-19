@@ -1658,8 +1658,8 @@ function MatchScreen() {
       const act = shortcutFor(e, settingsStore.get().keys); // the player's key map (Settings > Shortcuts)
       const L = live.current;
       if (typeof document !== 'undefined' && document.querySelector('.offerov[role="dialog"]')) return;
-      // dialogs / the guide own the keyboard; behind the 本局信息 / 敌方情报 drawer only Esc (closing it) acts
-      if (shortcutBlocked(act, { modal: !!document.querySelector('.modal, .guide'), drawer: !!L.drawer })) return;
+      const modalOpen = typeof document !== 'undefined' && !!document.querySelector('.modal, .guide');
+      const drawerOpen = !!L.drawer;
       // Spectating, eliminated, watching another board, or AI 托管: prep shortcuts do nothing. Esc still closes,
       // except a pending 教鞭 choice, whose overlay keeps Escape. Solo pause is below and does not run for these seats.
       const suspended = prepShortcutsSuspended({
@@ -1670,12 +1670,24 @@ function MatchScreen() {
         autoplay: Array.isArray(L.pub?.players) && L.pub.players.some((p) => p && p.playerId === L.myId && p.autoplay),
       });
       if (suspended) {
+        // dialogs / the guide own the keyboard; behind the 本局信息 / 敌方情报 drawer only Esc (closing it) acts
+        if (shortcutBlocked(act, { modal: modalOpen, drawer: drawerOpen })) return;
         if (act === 'escape' && L.hasPersonalChoice) return;
         if (act !== 'escape') {
           if (L.pub?.phase === PHASE.PREP) e.preventDefault();
           return;
         }
       }
+      // official shop fold key: A collapses / expands the shop bar in the active shop phases (keycap under 收起).
+      // It is not a remappable action, so it only fires when no shortcut owns KeyA; dialogs/drawers keep the keyboard.
+      if (!modalOpen && !drawerOpen && !act && e.code === 'KeyA' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && L.priv
+        && (L.pub?.phase === PHASE.PREP || L.pub?.phase === PHASE.SP_DRAFT || L.pub?.phase === PHASE.ROUND_START)) {
+        e.preventDefault();
+        setCollapsed(!L.collapsedNow);
+        return;
+      }
+      // dialogs / the guide own the keyboard; behind the 本局信息 / 敌方情报 drawer only Esc (closing it) acts
+      if (shortcutBlocked(act, { modal: modalOpen, drawer: drawerOpen })) return;
       if (L.hasPersonalChoice) {
         if (act !== 'escape') e.preventDefault();
         if (act === 'ready') {
