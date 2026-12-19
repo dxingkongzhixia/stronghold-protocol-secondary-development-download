@@ -747,10 +747,13 @@
 .minfo-dlg .brief-sec__sub .icon { width: max(.14rem, 9px); height: max(.14rem, 9px); opacity: .72; }
 .minfo-dlg .brief-bonds__row {
   display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); justify-items: center; align-items: start;
-  padding: max(.12rem, 6px) max(.4rem, 10px) max(.16rem, 8px); gap: max(.06rem, 4px) 0;
+  padding: max(.08rem, 4px) max(.4rem, 10px) max(.28rem, 14px); gap: 0;
 }
+/* prefab auto_chess_stage_info_bond_item: 110-wide cell holding a 131-wide img_bond_bkg (discs overlap their
+   neighbours' glow) with the name tucked just under the visible disc; rows sit one cell pitch apart. */
+.minfo-dlg .brief-bonds__row > * { margin-bottom: min(-.15rem, -8px); }
 .minfo-dlg .brief-bond { width: 100%; min-width: 0; }
-.minfo-dlg .brief-bond .bond { --disc: max(.68rem, 40px); gap: 0; }
+.minfo-dlg .brief-bond .bond { --disc: max(1.15rem, 44px); gap: 0; }
 .minfo-dlg .brief-bond .bond__ring, .minfo-dlg .brief-bond .bond__ban { display: none; }
 .minfo-dlg .brief-bond .bond__disc { width: calc(var(--disc) * 1.32); height: calc(var(--disc) * 1.32); }
 .minfo-dlg .brief-bond .bond__core,
@@ -767,20 +770,20 @@
 .minfo-dlg .brief-bond .bond.is-active .bond__icon { filter: brightness(0) opacity(.86); }
 .minfo-dlg .brief-bond .bond.is-disabled .bond__icon { filter: brightness(0) opacity(.5); }
 .minfo-dlg .brief-bond .bond__name {
-  margin-top: max(.03rem, 2px); font-size: max(calc(.17 * var(--t)), 11px); line-height: 1.15;
-  color: #e9edec; text-shadow: 0 1px 2px #000;
+  position: relative; z-index: 3;
+  margin-top: -.33rem; font-size: max(calc(.21 * var(--t)), 12px); line-height: 1.15;
+  color: #e9edec; text-shadow: 0 1px 2px #000; white-space: nowrap;
 }
 .minfo-dlg .brief-bond .bond.is-disabled .bond__name { color: rgba(255, 255, 255, .42); }
-/* the official stage-info panel numbers every incomplete bond (enabled or greyed) with the red banned count;
-   the grey img_bond_banned corner stays on the 10-column briefing row (.brief--official) only. */
-.minfo-dlg .brief-bond__lack { display: none; }
-.minfo-dlg .brief-bond__ban {
-  top: max(0rem, -1px); left: calc(50% + max(.06rem, 3px)); right: auto; z-index: 2;
-  display: inline-flex; align-items: center; gap: 1px;
-  height: max(.19rem, 14px); padding: 0 max(.05rem, 4px); background: #c6342d;
-  font-size: max(calc(.13 * var(--t)), 10px); line-height: 1; box-shadow: 0 0 0 1px rgba(0, 0, 0, .65);
+/* official 缺员 corner marker (prefab auto_chess_stage_info_bond_item panel_banned > img_banned_icon:
+   img_bond_banned, 38x38 at (29,47) over the 131x130 img_bond_banned_bkg): one sprite for every incomplete bond. */
+.minfo-dlg .brief-bond__lack {
+  position: absolute; top: max(.16rem, 10px); left: calc(50% + max(.115rem, 7px)); right: auto; z-index: 2; pointer-events: none;
+  width: max(.44rem, 22px); height: max(.44rem, 22px);
+  background: var(--lack, url('/assets/local/ui/outer/img_bond_banned.png')) center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .65));
 }
-.minfo-dlg .brief-bond__ban .icon { width: max(.13rem, 9px); height: max(.13rem, 9px); }
+.minfo-dlg .brief-bond__ban { display: none; }
 .minfo-dlg .brief-legend { margin-top: max(.02rem, 1px); font-size: max(calc(.14 * var(--t)), 10px); color: rgba(255, 255, 255, .42); }
 
 /* 本局禁用干员: official grouped list (BannedByBond) inside the dialog */
@@ -805,7 +808,13 @@
   background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .032) 0 1px, transparent 1px 4px);
   border: 1px solid rgba(255, 255, 255, .07);
 }
-.minfo-dlg .reg-ban__bond { width: max(1.34rem, 84px); padding: max(.06rem, 4px) max(.04rem, 2px); }
+/* one fixed bond tile per group, centred vertically in the row: a wrapped operator row must not stretch its
+   background disc or shift its glyph/name relative to the other groups */
+.minfo-dlg .reg-ban__bond {
+  width: max(1.34rem, 84px); height: max(1.25rem, 78px); align-self: center; box-sizing: border-box;
+  justify-content: center; padding: max(.06rem, 4px) max(.04rem, 2px);
+  background-position: center; background-size: 100% 100%;
+}
 .minfo-dlg .reg-ban__bond-icon { width: max(.56rem, 36px); height: max(.56rem, 36px); margin-top: 0; filter: grayscale(1) brightness(.82); opacity: .95; }
 .minfo-dlg .reg-ban__bond-ban { top: max(.07rem, 4px); right: max(.12rem, 7px); width: max(.32rem, 20px); height: max(.32rem, 20px); }
 .minfo-dlg .reg-ban__bond-name { margin-top: 0; font-size: max(calc(.15 * var(--t)), 10px); color: rgba(244, 244, 244, .66); }

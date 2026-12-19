@@ -100,23 +100,23 @@ test('MatchBondRow: greyed by state (✕ disc), the banned-member badge, the red
   const badge = (id) => [...walk(cell(id))].find((v) => hasClass(v, 'brief-bond__ban'));
   const lack = (id) => [...walk(cell(id))].find((v) => hasClass(v, 'brief-bond__lack'));
   const tipOf = (id) => [...walk(row)].find((v) => v.type === Tooltip && v.key === id);
-  // 奥术: switched off by the mode — greyed, ✕, no tier, numeric badge 2 (dialog shows it, briefing CSS keeps the grey corner), tip 本局禁用
+  // 奥术: switched off by the mode — greyed, ✕, no tier, official gray 缺员 corner marker (img_bond_banned), tip 本局禁用
   assert.ok(hasClass(cell('arcaneShip'), 'is-off') && !hasClass(cell('arcaneShip'), 'is-incomplete'));
   assert.deepEqual([disc('arcaneShip').props.disabled, disc('arcaneShip').props.active, disc('arcaneShip').props.tier], [true, false, 0]);
-  assert.match(textOf(badge('arcaneShip')), /^2$/, 'every incomplete bond carries the numeric banned count (the dialog hides the grey corner)');
-  assert.ok(lack('arcaneShip'), 'greyed bond corner marker kept for the briefing');
+  assert.equal(badge('arcaneShip'), undefined, 'no CSS numeric badge: the corner uses the official img_bond_banned sprite');
+  assert.ok(lack('arcaneShip'), 'greyed bond official corner marker');
   assert.equal(tipOf('arcaneShip').props.text, '奥术：本局禁用（该盟约不会激活）');
   // 坚守: drawn (D) — greyed as well, marked incomplete, the 阵容不完整 tip
   assert.ok(hasClass(cell('steadShip'), 'is-off') && hasClass(cell('steadShip'), 'is-incomplete'));
-  assert.match(textOf(badge('steadShip')), new RegExp('^' + m.perBond.get('steadShip') + '$'));
+  assert.equal(badge('steadShip'), undefined);
   assert.ok(lack('steadShip'));
   assert.equal(tipOf('steadShip').props.text, briefingBondTip('坚守', 'drawn', m.perBond.get('steadShip')));
   assert.match(tipOf('steadShip').props.text, /部分盟约所含干员阵容不完整/);
-  // 精准: enabled, but 2 of its members are banned — lit disc, red ring (is-partial), badge 2
+  // 精准: enabled, but 2 of its members are banned — lit disc, red ring (is-partial), the same official corner marker
   assert.ok(!hasClass(cell('preciShip'), 'is-off') && hasClass(cell('preciShip'), 'is-partial'));
   assert.deepEqual([disc('preciShip').props.disabled, disc('preciShip').props.active], [false, true]);
-  assert.match(textOf(badge('preciShip')), /^2$/);
-  assert.equal(lack('preciShip'), undefined, 'an enabled partial bond keeps the numeric badge only');
+  assert.equal(badge('preciShip'), undefined, 'incomplete bonds use the official corner sprite, not a numeric badge');
+  assert.ok(lack('preciShip'), 'enabled partial bond also carries the official corner marker');
   assert.equal(tipOf('preciShip').props.text, '精准：部分盟约所含干员阵容不完整（2 名干员无法出现）');
   // 助力: untouched — lit, no badge, the plain name
   assert.ok(!hasClass(cell('deputShip'), 'is-off') && !hasClass(cell('deputShip'), 'is-partial'));
@@ -205,9 +205,10 @@ test('本局信息 dialog right panel uses the official bond discs and banned po
   const css = read('public/css/screens/draft.css');
   for (const token of [
     "img_bond_bkg.png", "img_bond_banned_bkg.png", ".minfo-dlg .reg-ban__group", ".minfo-dlg .reg-ban__ops .uthumb--banned::before",
+    ".minfo-dlg .reg-ban__bond {", "height: max(1.25rem, 78px)", "align-self: center",
     ".minfo-dlg .brief-bond .bond__ring, .minfo-dlg .brief-bond .bond__ban { display: none; }", "grid-template-columns: minmax(0, 5.1rem) minmax(0, 1fr)",
-    ".minfo-dlg .brief-bond__lack { display: none; }", "grid-template-columns: repeat(8, minmax(0, 1fr))",
-    "img_group_title.png", "img_bond_title_tip_bkg.png",
+    ".minfo-dlg .brief-bond__lack {", ".minfo-dlg .brief-bond__ban { display: none; }", "grid-template-columns: repeat(8, minmax(0, 1fr))",
+    "img_bond_banned.png", "img_group_title.png", "img_bond_title_tip_bkg.png",
   ]) assert.ok(css.includes(token), `draft.css has ${token}`);
   const js = read('public/js/ui/matchInfo.js');
   assert.match(js, /img_title_icon_temp_bond/);
