@@ -27,6 +27,7 @@
 // the SP_DRAFT callback in which a bot's pick landed. Wall-clock numbers depend on the host load: compare runs made
 // back to back with --jobs 1.
 
+import './versions/runtime.mjs';
 import { performance } from 'node:perf_hooks';
 import { runMatch, strategyMetrics } from './ai/run-match.mjs';
 import { writeFileSync, readFileSync } from 'node:fs';
@@ -60,6 +61,18 @@ if (opt.compare) {
 }
 
 const data = getData({ log: { warn() {}, error() {}, info() {} } });
+// --bot alpha-ark: the AlphaArk attention economy policy (vendored under server/ai/alphaark, V3_1_1 solo mode_single_20)
+let alphaAI = null;
+if (opt.bot === 'alpha-ark') {
+  const { makeAlphaArkBot } = await import('../server/match/botAlphaArk.js');
+  const genPorts = String(process.env.UPEVAL_GEN_PORTS || process.env.SP_ALPHAARK_GEN_PORTS || '').split(',').map((x) => +x.trim()).filter((x) => Number.isInteger(x) && x > 0);
+  const pot = /^[1-6]$/.test(process.env.ECON_POTENTIAL || '') ? +process.env.ECON_POTENTIAL : 1;
+  const cult = /^([1-6*]=[0-3])(,[1-6*]=[0-3])*$/.test(process.env.ECON_CULTIVATE || '') ? Object.fromEntries(process.env.ECON_CULTIVATE.split(',').map((x) => x.split('=')).map(([k, v]) => [k, +v])) : { 6: 3, '*': 0 };
+  alphaAI = await makeAlphaArkBot({
+    data, model: process.env.UPEVAL_NET || process.env.SP_ALPHAARK_NET || 'D:/DOTK/alpha-ark/models/econ-v0.3.1',
+    genPorts, potential: pot, cultivate: cult, coreChoice: process.env.UPEVAL_CORE === 'off' ? 'off' : 'model', autosell: process.env.UPEVAL_AUTOSELL === '1',
+  });
+}
 const configs = String(opt.configs || 'solo:FUNNY,solo:HARD,coop4:FUNNY,coop4:HARD').split(',').map((s) => {
   const [m, d] = s.split(':');
   const solo = m === 'solo';
@@ -76,12 +89,17 @@ async function runOne(cfg, seed) {
   let summary = null;
   const errors = [];
   const log = { info() {}, debug() {}, warn() {}, error: (...a) => errors.push(a.map(String).join(' ')) };
+  const modeId = opt['mode-id'] && opt['mode-id'] !== true && cfg.mode === 'solo'
+    ? String(opt['mode-id']) : null;
+  const difficulty = modeId && data.config?.modes?.[modeId]?.difficulty ? data.config.modes[modeId].difficulty : cfg.difficulty;
   const m = new Match({
-    roomCode: 'BENCH', mode: cfg.mode, difficulty: cfg.difficulty, seats, seed, data, log, scheduler: sched, botRehearsal: rehearsal,
+    roomCode: 'BENCH', mode: cfg.mode, difficulty, ...(modeId ? { modeId } : {}), seats, seed, data, log, scheduler: sched,
+    botRehearsal: alphaAI && rehearsal === undefined ? 0 : rehearsal,
     // --bot ID selects a registered strategy (server/match/botStrategies.js): legacy (default), ioleta, adaptive, ...
-    ...(opt.bot && opt.bot !== true ? { botStrategy: String(opt.bot) } : {}),
+    ...(alphaAI ? { botStrategy: alphaAI.strategy } : (opt.bot && opt.bot !== true ? { botStrategy: String(opt.bot) } : {})),
     send: () => true, broadcast: () => {}, onEnd: (s) => { summary = s; },
   });
+  if (alphaAI) for (const p of m.order) if (p.isBot) alphaAI.setup(m, p);
   // --band: the only strategy on offer (botPickBand draws from gd.bandIds()) — also one built around a bond the mode
   // switches off, which botPickBand would otherwise skip for the default band (DESIGN §21.26)
   if (opt.band && cfg.mode === 'solo') { m.gd.bandIds = () => [String(opt.band)]; m.gd.bandBondIds = () => []; }

@@ -25,6 +25,18 @@ fonts under `public/fonts/` are committed; only the npm sources are not. `tools/
 | [puppeteer-core](https://github.com/puppeteer/puppeteer) | 25.12.0 | Apache-2.0 | optional browser tests (dev dependency) | no (npm) | no |
 | [Ark-Unpacker](https://github.com/isHarryh/Ark-Unpacker) LZ4AK decoder | — | BSD-3-Clause | `tools/local-extract/aklz4.py` (optional local extraction) | **yes** — keeps its notice; full text also in `tools/local-extract/LICENSE-Ark-Unpacker.txt` | yes |
 | [UnityPy](https://github.com/K0lb3/UnityPy) (via MooncellWiki/UnityPy), [lz4](https://github.com/python-lz4/python-lz4), [Pillow](https://github.com/python-pillow/Pillow) | see `tools/local-extract/requirements.txt` | MIT / BSD-3-Clause / MIT-CMU | optional local extraction; installed by pip into `.venv-extract` only when the host opts in | no | no |
+| [AlphaArk](https://github.com/Archettto/alpha-ark) 经济模型推理模块与 V3_1_1 表（`server/ai/alphaark/econ/`、`shared/itemRules.js`、`shared/diyBring.js`） | derivation of v0.3.1 (upstream `training/econ/full/` + `shared/`) | **GPL-3.0-or-later** (code); **CC BY-NC 4.0** (model weights, not committed); game data/table numbers remain with their original rights holders | `--bot alpha-ark` server bot economy decisions and `tools/botbench.mjs` | **yes** — JS inference modules and tables; weights are external (`SP_ALPHAARK_NET` / `UPEVAL_NET`) and **not** in the repository | yes (JS code; weights not bundled) |
+
+### AlphaArk
+
+[AlphaArk](https://github.com/Archettto/alpha-ark) is an unofficial, non-commercial AI project for Stronghold Protocol
+built on [sganggs/Stronghold-Protocol](https://github.com/sganggs/Stronghold-Protocol). Its economy-inference JavaScript
+modules and V3_1_1 data tables are vendored under `server/ai/alphaark/econ/` (with `shared/itemRules.js` and
+`shared/diyBring.js`) under **GPL-3.0-or-later**; its released model weights are **CC BY-NC 4.0** and are **not**
+committed or bundled here (the default path `D:/DOTK/alpha-ark/models/econ-v0.3.1` and `SP_ALPHAARK_NET` / `UPEVAL_NET`
+are user-supplied local files). Game data and derived table numbers remain subject to the rights holders' terms as
+described under "Game data, art and audio". The AlphaArk repository's `LICENSE` and `NOTICE.md` remain authoritative
+for the upstream project.
 
 The Spine Runtimes License requires, among other things, that redistributions include its licence and copyright notice
 (reproduced below) and that "each user of the Products must obtain their own Spine Editor license" unless the

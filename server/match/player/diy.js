@@ -148,8 +148,8 @@ export class PlayerDiy {
    *   widen it to slot an operator whose kit is still being written)
    * @returns {boolean} false when the picks are malformed (nothing changes) or the player is a bot
    */
-  setDiy(picks, { kitted = KITTED_CHARS } = {}) {
-    if (this.isBot) return false;
+  setDiy(picks, { kitted = KITTED_CHARS, allowBot = false } = {}) {
+    if (this.isBot && !allowBot) return false;
     const gd = this.m.gd;
     const data = gd.raw;
     const res = checkDiyPicks(picks, { data, kitted });

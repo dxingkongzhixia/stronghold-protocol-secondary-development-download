@@ -388,6 +388,13 @@ blackboard 后，先处理了这几类：
 本仓库此前误加到我方干员身上，现改用主线实现；镜眼（受到法术伤害使来源攻速 -50）同样改用主线版本。
 
 
+### AlphaArk 经济策略接入（2026-12-20）
+
+- 参考 AlphaArk（GPL-3.0-or-later，权重 CC BY-NC 4.0，外部权重不入库；署名见 `THIRD-PARTY-NOTICES.md`）接入规程 V3_1_1 单人 20 模式：`server/match/botAlphaArk.js` 的异步工厂 `makeAlphaArkBot` 不在静态 `BOT_STRATEGIES` 注册表里，由 `tools/botbench.mjs --bot alpha-ark --version act3autochess@V3_1_1 --mode-id mode_single_20` 或 `Match` 的 `botStrategy` 对象启用。
+- 纯 JS 推理与查表文件放在 `server/ai/alphaark/econ/`；纯规则辅助在 `shared/itemRules.js`、`shared/diyBring.js`。仅由规程 V3_1_1 数据与模式触发，不改默认盟约数据/黄金结果。
+- 本 fork 兼容钩子：`gamedata.js` 的 `diyBringLimits` / `equipSlots`，`player/pieces.js` 的 `handSlot` / `itemCards` / `sellPriceOf`，`player/diy.js` 的 `setDiy(..., { allowBot })`；选组、选择自编在适配器内按本 fork 的 `coreBondGroups` / `CUSTOM_CHECK` 流程结算。`cands.mjs` 的候选生成与连线落位按 `ps.deployMap()` 的原生 36×55 多区域坐标取范围；地图特征在原生地图行格式尚未对齐前由适配器置为未知（零特征）。
+- 训练与评估沿用 AlphaArk 的 Rust `sh_env` + Python PPO 链（本机 `D:\DOTK\alpha-ark`，数据为上游补丁版 V3_1_1，和本 fork 的原生多区域数据仍有差异）；fork 侧效果用 `botbench` 对照。
+
 ### 待办（后续做）
 
 已完成的机制（保留记录）：

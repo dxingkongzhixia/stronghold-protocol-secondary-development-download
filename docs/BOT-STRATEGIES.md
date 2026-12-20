@@ -4,7 +4,7 @@
 
 > 代码：`server/match/botStrategies.js`（注册表）、`botStrategyContract.js`（契约）、
 > `bot.js`（内置 `legacy` 实现 + 备战生成器）、`botPrep.js`、`botFormationCandidates.js`、
-> `botAdaptive.js`、`botIoleta.js`、`botIoletaPolicy.js`。
+> `botAdaptive.js`、`botIoleta.js`、`botIoletaPolicy.js`、`botAlphaArk.js`（AlphaArk 经济策略工厂）。
 > 外部 AI 见 [`EXTERNAL-AI.md`](EXTERNAL-AI.md)；打法与顾问见 [`AI-STRATEGY.md`](AI-STRATEGY.md)。
 
 ## 1. 为什么有策略层
@@ -58,6 +58,33 @@ getBotStrategy();          // legacy
 getBotStrategy('ioleta');  // 冻结的策略对象
 getBotStrategy('typo');    // throw: Unknown bot strategy: typo; available: legacy, ioleta, ...
 ```
+
+### AlphaArk 经济策略（`alpha-ark`，异步工厂，不在静态注册表）
+
+`server/match/botAlphaArk.js` 导出 `async makeAlphaArkBot({ data, model, genPorts?, genMode?, genK?, coreChoice?,
+potential?, cultivate? })`，返回 `{ strategy, setup, stateOf, net, diyPool }`。它不属于 `BOT_STRATEGIES` 静态注册表
+（`Object.keys(BOT_STRATEGIES)` 保持 `legacy, external, ioleta, adaptive, ioleta-adaptive`），而是把返回的 `strategy`
+对象直接传给 `new Match({ botStrategy, ... })`，并在开局对每个 AI 座位调用一次 `setup(m, ps)`（选核心盟约组、
+自选编配、`ps.ops`/`ps.loadout`）。`tools/botbench.mjs --bot alpha-ark` 已封装整套调用：
+
+```bash
+node tools/botbench.mjs --bot alpha-ark --version act3autochess@V3_1_1 --mode-id mode_single_20 \
+  --configs solo:ABYSS --seeds 10 --json alphaark.json
+```
+
+- 策略/候选/注意力前向的纯 JS 模块与 V3_1_1 表 vendored 在 `server/ai/alphaark/econ/`，物品与自选辅助规则在
+  `shared/itemRules.js`、`shared/diyBring.js`（GPL-3.0-or-later，出处与许可见 [`THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md)）。
+- **权重不入库**：默认从 `D:/DOTK/alpha-ark/models/econ-v0.3.1` 读取（路径前缀，实际文件为无扩展名的 f32 权重 +
+  `.json`），可用 `SP_ALPHAARK_NET` / `UPEVAL_NET` 覆盖；模型权重为 CC BY-NC 4.0。`SP_POOL_FEAT` 必须与模型的
+  `pool_emb` 一致（当前 v0.3.1 为 `0`）；`ECON_POTENTIAL` / `ECON_CULTIVATE` 控制 `potential`/`cultivate` 默认值。
+- **站位侧车**：默认用本仓 `legacy` 的 `planLayoutSteps`；设置 `UPEVAL_GEN_PORTS` 或 `SP_ALPHAARK_GEN_PORTS`
+  （逗号分隔端口）后调用 AlphaArk `training/train/gen/serve_gen.py` 的 `POST /`，返回的 `plan` 通过本仓
+  `PlayerState.move` 校验并落位（`coreChoice` 默认 `model`，可用 `UPEVAL_CORE=off` 关闭）。
+- **本仓适配**：核心盟约组按模型估值在 `ensureCoreBond` 前选组；`CUSTOM_CHECK` 通过 `DIYS.bring` 写入 `ps.diy`
+  （`setDiy(..., { allowBot: true })`）；本仓规程原生 36x55 多区域地图与上游 19x21 训练布局不同，`setup()` 会设
+  `m.mapFeatUnknown = true`，地图输入保持零行；`cands.mjs` 的 `field`/`placeLinks` 落在 `ps.deployMap()` 的边界内。
+- **训练/评估环境**：上游训练栈（Rust `sh_env` + `training/econ/full/attn/ppo_attn.py` + `serve_gen.py`）在
+  AlphaArk 仓库单独运行，本仓只包含推理端与基准工具；权重/训练产物的替换只需更新 `SP_ALPHAARK_NET` 指向的前缀。
 
 ## 4. 选择策略
 
@@ -134,3 +161,4 @@ export const MY_BOT = defineBotStrategy({
 | `test/match/bot-strategies-scenarios.test.js` | 各策略在真实对局中的行为边界 |
 | `test/server/bot-strategy-startup.test.js` | 启动校验（策略 ID / 座位 / 外部传输）与真实房间 |
 | `test/match/bot.test.js`、`bot-prior.test.js`、`bot-smarter.test.js` | 内置 bot 的经济、站位、演练、托管的回归 |
+| `test/match/alphaark-adapter.test.js` | AlphaArk 帮助规则（`shared/itemRules.js`、`shared/diyBring.js`）、GameData/PlayerPieces 兼容方法与工厂导出 |

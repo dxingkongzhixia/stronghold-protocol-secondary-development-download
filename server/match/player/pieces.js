@@ -10,6 +10,23 @@ import { tileKey, boardOrder, freeSlot } from '../board.js';
 import { TEMP_SIZE } from './common.js';
 
 export class PlayerPieces {
+  /** Free slot in the card's regular row (equipment has its own row only in 规程). */
+  handSlot(kind) {
+    return freeSlot(this.equipHand && this.equipHand.length && kind === 'item' ? this.equipHand : this.hand);
+  }
+
+  /** Unequipped item cards: the regular hand and the 规程 equipment row (overflow stays in temp). */
+  itemCards() {
+    return [...this.hand, ...(this.equipHand || [])].filter((p) => p?.kind === 'item');
+  }
+
+  /** What selling this chess pays: the table plus any stored sell bonus, or a resolved meta price. */
+  sellPriceOf(piece) {
+    const n = piece && piece.meta && piece.meta.sellPrice;
+    if (typeof n === 'number' && Number.isFinite(n)) return Math.max(0, Math.trunc(n));
+    return this.gd.sellPrice(piece && piece.id) + Math.max(0, Number(piece && piece.sellBonus) || 0);
+  }
+
   newPiece(kind, id, extra = {}) {
     return { uid: this.m.nextUid(), kind, id, items: kind === 'chess' ? [] : undefined, count: kind === 'token' ? 1 : undefined, ownerUid: undefined, poolCopies: 0, boughtRound: this.m.round, meta: {}, ...extra };
   }

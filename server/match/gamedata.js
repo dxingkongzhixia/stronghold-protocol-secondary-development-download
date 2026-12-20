@@ -350,6 +350,16 @@ export class GameData {
     return s ? { time: Math.max(1, Number(s.time) || 30), hint: Math.max(0, Number(s.hint) || 0) } : null;
   }
 
+  /** Per-tier 选择自编 caps for this data (`{5:2,6:2}` when the CUSTOM_CHECK step exists). */
+  get diyBringLimits() {
+    return this.customStep ? { 5: 2, 6: 2 } : null;
+  }
+
+  /** Alias used by the AlphaArk economy candidate encoder. */
+  equipSlots(chessId) {
+    return this.equipSlotsOf(chessId);
+  }
+
   /**
    * Equipment slots of one operator: its official per-chess `equipSlotNum` (`data/chess.json equipSlots`, written only by a
    * version build that has the field — Ironhide's 4 / 6), else the mode's `economy.equipPerChess`.
