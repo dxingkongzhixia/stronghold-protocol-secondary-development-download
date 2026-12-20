@@ -513,12 +513,15 @@
   -webkit-mask-image: radial-gradient(ellipse 56% 52% at 50% 42%, #000 52%, transparent 100%);
   mask-image: radial-gradient(ellipse 56% 52% at 50% 42%, #000 52%, transparent 100%);
 }
-.shopbar .scard.is-disabled .scard__art { filter: saturate(.78) brightness(.84) contrast(1.02); }
-/* Official disable_matte: the client's 155x187 grey matte (disable_color, rgba(91,91,91,.6)) lies over the whole card
-   while it cannot be bought; the 无法购买 strip (z7) and the frozen lock (z6) still draw above it. */
+.shopbar .scard.is-disabled .scard__art { filter: saturate(.95) brightness(.96) contrast(1.03); }
+.shopbar .scard.is-disabled .scard__itemart { filter: none; }
+/* Official disable_matte: the client's disable_color sprite (155x187, RGBA 91/91/91/153 = one .6-alpha grey sheet)
+   is the only veil while a card cannot be bought; no extra background colour or darkening filter underneath, or the
+   two layers stack to an ~84% grey that is far darker than the client. The 无法购买 strip (z7), frozen lock (z6) and
+   ice stay above it. */
 .shopbar .scard.is-disabled:not(.scard--sold)::after {
   content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; border: 0;
-  background: rgba(91, 91, 91, .6) url('/assets/local/themes/ac_n_initial/sprites/disable_color.webp') center / 100% 100% no-repeat;
+  background: url('/assets/local/themes/ac_n_initial/sprites/disable_color.webp') center / 100% 100% no-repeat;
 }
 .shopbar .scard:hover { transform: translateY(-.035rem); border-color: rgba(136, 222, 202, .62); box-shadow: 0 .10rem .24rem rgba(0, 0, 0, .64); filter: brightness(1.05); }
 .shopbar .scard__top { position: absolute; inset: 0; z-index: 4; display: block; pointer-events: none; }
@@ -594,7 +597,7 @@
 }
 .shopbar .scard__prof { flex: none; width: .25rem; height: .25rem; margin-bottom: .005rem; object-fit: contain; opacity: 1; filter: brightness(0) invert(.86) drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); }
 /* client profession sprite is a glyph-only white symbol (icon_profession_*); soft grey, and dimmer on blocked cards */
-.shopbar .scard.is-disabled .scard__prof { filter: brightness(0) invert(.68) drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); opacity: .9; }
+.shopbar .scard.is-disabled .scard__prof { filter: brightness(0) invert(.86) drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); opacity: 1; }
 .shopbar .scard__name {
   flex: 1; min-width: 0; font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.165 * var(--t)), 11px); line-height: 1.1; font-weight: 500; letter-spacing: 0;
   color: #b4bcb9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .75);

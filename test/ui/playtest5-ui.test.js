@@ -197,7 +197,7 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shopSrc, /icon_profession_\$\{k\}\.png/);
     assert.match(shopSrc, /profGlyphUrl\(c\?\.profession\)/);
     assert.match(shop, /\.shopbar \.scard__prof \{[^}]*width: \.25rem; height: \.25rem;[^}]*object-fit: contain; opacity: 1; filter: brightness\(0\) invert\(\.86\)/);
-    assert.match(shop, /\.shopbar \.scard\.is-disabled \.scard__prof \{ filter: brightness\(0\) invert\(\.68\)/);
+    assert.match(shop, /\.shopbar \.scard\.is-disabled \.scard__prof \{ filter: brightness\(0\) invert\(\.86\) drop-shadow\(0 1px 1px rgba\(0, 0, 0, \.8\)\); opacity: 1; \}/);
     // client profession sprites are glyph-only (76x80 white symbol on transparent), not white tiles
     for (const k of ['pioneer', 'warrior', 'tank', 'sniper', 'caster', 'medic', 'support', 'special']) {
       read(`public/assets/ui/prof/icon_profession_${k}.png`);
@@ -227,10 +227,13 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*right: -\.02rem; top: \.10rem; z-index: 1; width: \.80rem; height: 1\.20rem; max-width: none;/);
     assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*mask-image: radial-gradient\(ellipse 56% 52% at 50% 42%, #000 52%, transparent 100%\);/);
     assert.doesNotMatch(shop, /mask_char\.png/);
-    assert.match(shop, /\.shopbar \.scard\.is-disabled \.scard__art \{ filter: saturate\(\.78\) brightness\(\.84\) contrast\(1\.02\); \}/);
-    // official disable_matte: unaffordable cards wear the client's grey disable_color overlay over the whole card
-    // (the 无法购买 strip z7 and frozen lock z6 stay above it); the LEVEL plate counts in Roman numerals (I…VI)
-    assert.match(shop, /\.shopbar \.scard\.is-disabled:not\(\.scard--sold\)::after \{\n[^}]*inset: 0; z-index: 5; pointer-events: none;[^}]*url\('\/assets\/local\/themes\/ac_n_initial\/sprites\/disable_color\.webp'\) center \/ 100% 100% no-repeat;/);
+    assert.match(shop, /\.shopbar \.scard\.is-disabled \.scard__art \{ filter: saturate\(\.95\) brightness\(\.96\) contrast\(1\.03\); \}/);
+    assert.match(shop, /\.shopbar \.scard\.is-disabled \.scard__itemart \{ filter: none; \}/);
+    // official disable_matte: unaffordable cards wear only the client's grey disable_color sprite (one .6-alpha grey
+    // sheet) over the whole card — no stacked background colour or darkening filter (the 无法购买 strip z7 and frozen
+    // lock z6 stay above it); the LEVEL plate counts in Roman numerals (I…VI)
+    assert.match(shop, /\.shopbar \.scard\.is-disabled:not\(\.scard--sold\)::after \{\n[^}]*inset: 0; z-index: 5; pointer-events: none; border: 0;\n  background: url\('\/assets\/local\/themes\/ac_n_initial\/sprites\/disable_color\.webp'\) center \/ 100% 100% no-repeat;/);
+    assert.doesNotMatch(shop, /background: rgba\(91, 91, 91, \.6\) url\('\/assets\/local\/themes\/ac_n_initial\/sprites\/disable_color\.webp'\)/);
     read('public/assets/local/themes/ac_n_initial/sprites/disable_color.webp');
     assert.match(shopSrc, /<b class="lvcard__num num">\$\{romanLevel\(lv\)\}<\/b>/);
     assert.deepEqual([1, 2, 3, 4, 5, 6, 9, 14].map(romanLevel), ['I', 'II', 'III', 'IV', 'V', 'VI', 'IX', 'XIV']);
