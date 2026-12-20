@@ -90,52 +90,27 @@
   .pboot__veil { opacity: 0; }
 }
 
-/* 「请选择策略」 (ui/turnBanner.js, the band draft when the pick becomes the player's; video 7:18–7:20): over a dimmed
-   screen a light-grey band slides in from the left (the STRONGHOLD PROTOCOL mark, the contour map, the ship's outline),
-   a teal fill wipes over it with 请选择策略 and the ring, the robot's square beside it; then it folds shut (1.7 s). */
-.tbanner {
-  --px: min(.01rem, calc(100vw / 1920), calc(100dvh / 1080));
-  --teal: #52d6b0;
-  --ink: #0b1f1b;
-  position: fixed; inset: 0; z-index: 70; pointer-events: none;
-}
-.tbanner__dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); animation: tbanner-dim 1700ms linear both; }
-.tbanner__band { position: absolute; left: 0; right: 0; top: calc(50% - 110 * var(--px)); height: calc(220 * var(--px)); display: flex;
-  gap: calc(12 * var(--px)); padding-right: calc(15 * var(--px)); transform-origin: 50% 50%; animation: tbanner-band 1700ms both; }
-.tbanner__bar { position: relative; flex: 1; overflow: hidden; }
-.tbanner__grey, .tbanner__teal { position: absolute; inset: 0; overflow: hidden; }
-.tbanner__grey { background: #c6c7c9; color: #4a4c4f; }
-.tbanner__teal { background: var(--teal); color: var(--ink); clip-path: inset(0 100% 0 0); animation: tbanner-wipe 300ms 600ms cubic-bezier(.4, 0, .2, 1) forwards; }
-.tbanner__topo, .tbanner__ship, .tbanner__logo, .tbanner__ring { position: absolute; display: block; background: currentColor;
-  -webkit-mask: var(--src) center / 100% 100% no-repeat; mask: var(--src) center / 100% 100% no-repeat; }
-.tbanner__topo { left: 0; top: calc(-120 * var(--px)); width: calc(1190 * var(--px)); height: calc(916 * var(--px)); opacity: .22; }
-.tbanner__ship { right: calc(120 * var(--px)); top: calc(-260 * var(--px)); width: calc(290 * var(--px)); height: calc(487 * var(--px)); transform: rotate(53deg); opacity: .45; }
-.tbanner__logo { left: calc(40 * var(--px)); top: calc(-5 * var(--px)); width: calc(455 * var(--px)); height: calc(230 * var(--px)); color: #3c3e41; }
-.tbanner__ring { right: calc(120 * var(--px)); top: calc(-10 * var(--px)); width: calc(240 * var(--px)); height: calc(240 * var(--px)); opacity: .85; }
-.tbanner__text { position: absolute; right: calc(390 * var(--px)); top: calc(58 * var(--px)); font-size: calc(56 * var(--px)); font-weight: 900; letter-spacing: .04em;
-  white-space: nowrap; animation: tbanner-text 200ms 850ms ease-out both; }
-.tbanner__sub { position: absolute; right: calc(390 * var(--px)); top: calc(138 * var(--px)); width: calc(310 * var(--px)); height: calc(22 * var(--px));
-  display: grid; place-items: center end; padding-right: calc(10 * var(--px)); background: var(--ink); color: var(--teal);
-  font-family: var(--font-display); font-size: calc(14 * var(--px)); letter-spacing: .08em; animation: tbanner-text 200ms 900ms ease-out both; }
-.tbanner__cross { position: absolute; width: calc(30 * var(--px)); height: calc(30 * var(--px)); opacity: .6;
-  background: linear-gradient(currentColor, currentColor) center / 100% calc(2 * var(--px)) no-repeat,
-    linear-gradient(currentColor, currentColor) center / calc(2 * var(--px)) 100% no-repeat; }
-.tbanner__cross--tl { left: calc(18 * var(--px)); top: calc(18 * var(--px)); }
-.tbanner__cross--bl { left: calc(18 * var(--px)); bottom: calc(18 * var(--px)); }
-.tbanner__cross--tr { right: calc(18 * var(--px)); top: calc(18 * var(--px)); }
-.tbanner__cross--br { right: calc(18 * var(--px)); bottom: calc(18 * var(--px)); }
-.tbanner__bot { flex: none; width: calc(250 * var(--px)); display: grid; place-items: center; background: #0f1f1d;
-  box-shadow: inset 0 0 calc(30 * var(--px)) rgba(82, 214, 176, .25); }
-.tbanner__head { width: calc(120 * var(--px)); height: auto; image-rendering: pixelated; }
-@keyframes tbanner-dim { 0% { opacity: 0; } 9% { opacity: 1; } 91% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes tbanner-band {
-  0% { transform: translateX(-105%); } 15% { transform: none; } 91% { transform: none; opacity: 1; }
-  97% { transform: scaleY(.04); opacity: 1; } 100% { transform: scaleY(0); opacity: 0; }
-}
-@keyframes tbanner-wipe { to { clip-path: inset(0); } }
-@keyframes tbanner-text { from { opacity: 0; transform: translateX(calc(40 * var(--px))); } }
+/* 「请选择策略」 (ui/turnBanner.js): the official theme prefab banner/effect_choose_self_select (ac_n_initial),
+   clip panel_your_turn_show (1.3333 s), drawn by PrefabView (ui/prefab/view.js) from the theme asset pack. The
+   full-screen layer only centres the prefab's emblem (≈ 7.8 × 7.2 rem at the official 1.44 scale). */
+.tbanner { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; pointer-events: none; }
+.tbanner__text { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%);
+  white-space: nowrap; border: 0; }
+.tbanner__prefab { filter: drop-shadow(0 0 .18rem rgba(0, 0, 0, .45)); }
+/* PrefabView core layout (same rules as css/screens/hub.css .pf*; scoped here so the banner also draws on screens/dev
+   pages that do not load hub.css) */
+.tbanner .pf { position: relative; display: block; flex: none; pointer-events: none; }
+.tbanner .pf__stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.tbanner .pf__root { position: absolute; }
+.tbanner .pf__n { position: absolute; box-sizing: border-box; }
+.tbanner .pf__g { position: absolute; inset: 0; display: block; box-sizing: border-box; font-style: normal; }
+.tbanner .pf__t { display: flex; white-space: nowrap; line-height: 1.15; letter-spacing: 0; }
+.tbanner .pf__btext { display: flex; width: 100%; height: 100%; }
+.tbanner .pf__glyph { display: block; flex: none; background-repeat: no-repeat; }
+.tbanner .pf--still .pf__n, .tbanner .pf--still .pf__fx { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .tbanner { display: none; }
+  .tbanner .pf .pf__n, .tbanner .pf .pf__fx { animation: none !important; }
 }
 
 

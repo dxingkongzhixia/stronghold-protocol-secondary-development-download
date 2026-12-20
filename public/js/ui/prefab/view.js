@@ -122,6 +122,16 @@ export function prefabPackUrl(groups, themeId, opts = {}) {
 }
 
 /**
+ * Start loading a pack's prefabs.json before a component mounts, so its first frame is not delayed by the fetch.
+ * @param {Record<string, any>|null|undefined} groups @param {string|null|undefined} themeId @param {{ includeDefault?: boolean }} [opts]
+ * @returns {Promise<any>|null}
+ */
+export function prefetchPrefabPack(groups, themeId, opts = {}) {
+  const url = prefabPackUrl(groups, themeId, opts);
+  return url ? packEntry(url).promise : null;
+}
+
+/**
  * @param {Record<string, any>|null|undefined} groups @param {string|null|undefined} themeId @param {{ includeDefault?: boolean }} [opts]
  * @returns {{ group: string, doc: any, fonts: Record<string, any>, sprite: (name: string|null|undefined, file?: string|null) => string } | null}
  */

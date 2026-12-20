@@ -30,6 +30,7 @@ import { useStore } from '../store.js';
 import { data } from '../data.js';
 import { audio } from '../audio.js';
 import { TurnBanner } from '../ui/turnBanner.js';
+import { prefetchPrefabPack } from '../ui/prefab/view.js';
 import { bootArtReady, onBootArtReady } from '../ui/protocolBoot.js';
 import { reducedMotion } from '../ui/device.js';
 import { modeOffBonds, bandOffBonds, bandOffLine } from '../ui/gameLogic.js';
@@ -258,6 +259,14 @@ export function BandDraftScreen() {
     if (next !== sel) setSel(next);
   }, [bands.length, myPick, myTurn, takenKey]);
   // "your turn" cue: the sound, and the event's 请选择策略 band (ui/turnBanner.js) once its art is in
+  // warm its official prefab pack while the draft is showing, so the first turn is not delayed by the fetch
+  useEffect(() => {
+    const warm = () => { const g = data.get('local')?.groups; if (g) prefetchPrefabPack(g, 'ac_n_initial', { includeDefault: true }); };
+    if (data.get('local')) { warm(); return undefined; }
+    let live = true;
+    Promise.resolve(data.load?.('local')).then(() => { if (live) warm(); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
   const [turnBanner, setTurnBanner] = useState(0);
   useEffect(() => {
     if (!myTurn || solo) return undefined;

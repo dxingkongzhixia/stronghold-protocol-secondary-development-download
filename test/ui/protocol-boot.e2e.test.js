@@ -81,13 +81,18 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
     await context.close();
   });
 
-  test('the band draft: when the pick becomes mine, the 请选择策略 band plays and leaves', async () => {
+  test('the band draft: when the pick becomes mine, the official 请选择策略 prefab plays and leaves', async () => {
     const { page, problems, context } = await open({ phase: 'BAND_DRAFT' });
     await myTurnAgain(page);
     await page.waitForSelector('[data-testid="turn-banner"]', { timeout: 3000 });
     assert.equal(await page.$eval('.tbanner__text', (e) => e.textContent), '请选择策略');
-    await page.waitForFunction(() => { const e = document.querySelector('.tbanner__head'); return !!e && e.naturalWidth > 0; }, { timeout: 4000 }).catch(() => {});
-    assert.ok(await page.$eval('.tbanner__head', (e) => e.naturalWidth > 0), 'the official robot head');
+    // the official theme prefab banner/effect_choose_self_select: robot cube (square1) sprite and its title text
+    await page.waitForFunction(() => {
+      const g = document.querySelector('.tbanner .pf__n[data-n="square1"] .pf__g');
+      const title = document.querySelector('.tbanner .pf__t');
+      const running = document.getAnimations().some((a) => a.playState === 'running' && a.effect?.target?.closest?.('.tbanner'));
+      return !!g && /square_1\.webp/.test(getComputedStyle(g).backgroundImage) && title?.textContent === '请选择策略' && running;
+    }, { timeout: 3000 });
     await page.waitForFunction(() => !document.querySelector('[data-testid="turn-banner"]'), { timeout: 4000 });
     assert.deepEqual(problems, []);
     await context.close();
