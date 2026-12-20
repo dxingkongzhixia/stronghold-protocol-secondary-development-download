@@ -230,6 +230,54 @@ describe('content.js', () => {
     assert.equal(data.get('assets'), data.getRaw('assets'), 'uninstalled: the file as downloaded');
   });
 
+  test('installContent: a checked room document is kept by vs — coming back to it lays the art again without another request; an in-flight visit shares its fetch and a failure is tried afresh', async () => {
+    const app = createStore({ room: null });
+    const data = createDataStore({ fetch: async () => res(200, BASE), retryDelays: [], timeoutMs: 0 });
+    await data.load('assets');
+    const layers = createCosmeticLayers();
+    const red = roomDoc('red');
+    const blue = roomDoc('blue');
+    const redUrl = `/vs/${red.visual.vs.slice(0, 16)}/overlay.json`;
+    const blueUrl = `/vs/${blue.visual.vs.slice(0, 16)}/overlay.json`;
+    const badUrl = `/vs/${'ab'.repeat(8)}/overlay.json`;
+    const counts = new Map();
+    const pending = new Map();
+    const fetch = (u) => { counts.set(u, (counts.get(u) || 0) + 1); return new Promise((resolve) => pending.set(u, resolve)); };
+    const toasts = [];
+    const off = installContent({ store: app, data, layers, fetch, toast: (text, kind) => toasts.push([text, kind]), retryDelays: [] });
+    app.set({ room: { code: 'ABCD', content: { vs: red.visual.vs } } });
+    pending.get(redUrl)(res(200, red));
+    await until(() => data.get('assets').chars.char_102_texas.avatar === urlOf('red', 'a.png'), 'the room art');
+    app.set({ room: null });
+    assert.equal(layers.room, null);
+    assert.equal(data.get('assets').chars.char_102_texas.avatar, BASE.chars.char_102_texas.avatar);
+    app.set({ room: { code: 'ABCD', content: { vs: red.visual.vs } } });
+    assert.equal(layers.room?.visual.vs, red.visual.vs, 'laid again from the kept document');
+    assert.equal(data.get('assets').chars.char_102_texas.avatar, urlOf('red', 'a.png'));
+    await tick();
+    assert.equal(counts.get(redUrl), 1, 'checked once, not downloaded or hashed again');
+    // leave while blue's document is still on its way and come back: the same fetch is shared, not started twice
+    app.set({ room: { code: 'ABCD', content: { vs: blue.visual.vs } } });
+    assert.equal(layers.room?.visual.vs, red.visual.vs, 'the old document stays until blue arrives');
+    app.set({ room: null });
+    app.set({ room: { code: 'ABCD', content: { vs: blue.visual.vs } } });
+    assert.equal(counts.get(blueUrl), 1);
+    pending.get(blueUrl)(res(200, blue));
+    await until(() => layers.room?.visual.vs === blue.visual.vs, 'blue laid');
+    // a failure is not remembered: entering that vs again asks again (the toast stays once)
+    app.set({ room: { content: { vs: 'ab'.repeat(32) } } });
+    pending.get(badUrl)(res(404, ''));
+    await until(() => toasts.length === 1, 'the toast');
+    assert.equal(layers.room, null);
+    app.set({ room: null });
+    app.set({ room: { content: { vs: 'ab'.repeat(32) } } });
+    assert.equal(counts.get(badUrl), 2, 'tried afresh');
+    pending.get(badUrl)(res(404, ''));
+    await tick();
+    assert.equal(toasts.length, 1, 'said once');
+    off();
+  });
+
   test('installContent: outside a room the welcome default visual set is the lobby preview; a room without vs clears it', async () => {
     const red = roomDoc('red');
     const app = createStore({ room: null, content: { vanilla: 'ab'.repeat(32), defaultVs: red.visual.vs } });

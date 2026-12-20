@@ -122,6 +122,48 @@ describe('room.setPlugins (P1a: cosmetic plugins)', () => {
     assert.deepEqual([busy.t, busy.code], ['error', ERR.ROOM_STARTED]);
   });
 
+  test('a live page that checked a content set joins a room of that set as ready without a loading state; a reconnect, a failed check or another set starts over', async () => {
+    const host = await player('Rosmontis');
+    const other = await player('Mizuki');
+    const s0 = await room(host);
+    assert.equal((await host.request({ t: 'room.setPlugins', plugins: [{ id: 'faction-yan' }] })).t, 'ok');
+    const mod = await host.waitFor('room.state', (s) => s.content?.vanilla === false && Array.isArray(s.content.plugins) && s.content.plugins.length > 0);
+    const cs = mod.content.cs;
+    // before the page reports its check, the seat is loading
+    assert.equal(mod.seats.find((x) => x && x.playerId === host.id).content, 'loading');
+    assert.equal((await host.request({ t: 'room.contentReady', cs })).t, 'ok');
+    const ready = await host.waitFor('room.state', (s) => s.seats.some((x) => x && x.playerId === host.id && x.content === 'ready'));
+    assert.equal(ready.content.cs, cs);
+    // another room with the same content set: joining it starts ready on the seat
+    assert.equal((await other.request({ t: 'room.create', mode: 'coop', difficulty: 'NORMAL' })).t, 'ok');
+    await other.waitFor('room.state', (s) => s.hostId === other.id);
+    assert.equal((await other.request({ t: 'room.setPlugins', plugins: [{ id: 'faction-yan' }] })).t, 'ok');
+    const oMod = await other.waitFor('room.state', (s) => s.content?.vanilla === false && s.content.cs === cs);
+    assert.equal(oMod.code !== s0.code, true);
+    host.clearInbox();
+    assert.equal((await host.request({ t: 'room.join', code: oMod.code })).t, 'ok');
+    const joined = await host.waitFor('room.state', (s) => s.code === oMod.code && s.seats.some((x) => x && x.playerId === host.id));
+    assert.equal(joined.seats.find((x) => x && x.playerId === host.id).content, 'ready', 'no loading state for a set this live page checked');
+    // a reload/reconnect forgets it: the reconnected page is loading until it reports its check again
+    await host.terminate();
+    const back = await TestClient.connect(srv.url.replace('http', 'ws') + '/ws');
+    open.push(back);
+    const w = await back.hello('Rosmontis', host.welcome.token);
+    back.id = w.playerId;
+    const re = await back.waitFor('room.state', (s) => s.seats.some((x) => x && x.playerId === back.id && x.content === 'loading'));
+    assert.equal(re.code, oMod.code);
+    assert.equal((await back.request({ t: 'room.contentReady', cs })).t, 'ok');
+    await back.waitFor('room.state', (s) => s.seats.some((x) => x && x.playerId === back.id && x.content === 'ready'));
+    // a failed check clears the remembered set: leaving and rejoining shows loading again
+    assert.equal((await back.request({ t: 'room.contentReady', cs, ok: false })).t, 'ok');
+    await back.waitFor('room.state', (s) => s.seats.some((x) => x && x.playerId === back.id && x.content === 'failed'));
+    assert.equal((await back.request({ t: 'room.leave' })).t, 'ok');
+    back.clearInbox();
+    assert.equal((await back.request({ t: 'room.join', code: oMod.code })).t, 'ok');
+    const rejoined = await back.waitFor('room.state', (s) => s.code === oMod.code && s.seats.some((x) => x && x.playerId === back.id));
+    assert.equal(rejoined.seats.find((x) => x && x.playerId === back.id).content, 'loading');
+  });
+
   test('the built-in 阵营加强 plugin is a room choice like any content plugin (off = vanilla, on = non-vanilla)', async () => {
     const host = await player('Wang');
     const s0 = await room(host);

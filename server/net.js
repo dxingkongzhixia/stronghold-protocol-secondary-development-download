@@ -112,6 +112,8 @@ export class Session {
     this.disconnectedAt = now;
     /** @type {string | null} room code — owned and maintained by server/lobby.js */
     this.roomCode = null;
+    /** @type {string | null} content set cs this live connection's page has loaded and checked (lobby-owned; cleared on disconnect) */
+    this.checkedCs = null;
     /** @type {string | null} pending `room.closed` reason to deliver on the next resume (lobby-owned) */
     this.notice = null;
     /** @type {string[] | null} encoded frames (final m.public + m.result) to deliver on the next resume (lobby-owned) */

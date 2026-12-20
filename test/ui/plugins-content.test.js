@@ -49,6 +49,10 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const pluginsDir = path.join(tmp, 'plugins');
 writePlugin(path.join(pluginsDir, 'bond-def'), { manifest: 2, version: '1.0.0', app: '*', api: 1, class: 'content', scope: ['room'], permissions: ['data.patch'], data: ['p.json'] },
   { 'p.json': { patch: 1, ops: [['bb', 'base_def'], ['buffs', 0, 'bb', 'base_def']].map((p) => ({ op: 'set', file: 'bonds', id: 'deputShip', path: p, value: 0.3 })) } });
+// four more tiny content sets for the per-page cache test (bond-def itself plus these is five)
+const EXTRA_IDS = ['bond-set-2', 'bond-set-3', 'bond-set-4', 'bond-set-5'];
+EXTRA_IDS.forEach((id, i) => writePlugin(path.join(pluginsDir, id), { manifest: 2, version: '1.0.0', app: '*', api: 1, class: 'content', scope: ['room'], permissions: ['data.patch'], data: ['p.json'] },
+  { 'p.json': { patch: 1, ops: [['bb', 'base_def'], ['buffs', 0, 'bb', 'base_def']].map((p) => ({ op: 'set', file: 'bonds', id: 'deputShip', path: p, value: 0.31 + i * 0.01 })) } }));
 const registry = createPluginRegistry({ publicDir: path.join(ROOT, 'public'), dataDir: path.join(ROOT, 'data'), packsDir: path.join(tmp, 'packs'), pluginsDir }, { log: quiet });
 registry.refresh(true);
 const contents = createContentSets({ registry, vanillaData: getData({ log: quiet }), log: quiet });
@@ -56,6 +60,8 @@ const built = contents.resolve(['bond-def']);
 assert.ok(built.ok, JSON.stringify(built));
 const CS = built.set.cs;
 const CS16 = CS.slice(0, 16);
+const EXTRA_SETS = EXTRA_IDS.map((id) => { const r = contents.resolve([id]); assert.ok(r.ok, JSON.stringify(r)); return r.set; });
+const ALL_SETS = [built.set, ...EXTRA_SETS];
 
 /** A response of `bytes` (a Buffer). */
 const bytesRes = (buf, status = 200) => ({ ok: status >= 200 && status < 300, status, arrayBuffer: async () => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length) });
@@ -197,6 +203,63 @@ describe('loading and checking a room\'s content set (public/js/content.js)', ()
       assert.equal(data.contentId(), CS);
       assert.equal(data.get('bonds').deputShip.bb.base_def, 0.3);
     } finally { stop(); }
+  });
+
+  test('installContentSet: the last four checked sets are kept — coming back to one lays it at once with no loading state or request; a fifth evicts the oldest', async () => {
+    const byCs16 = new Map(ALL_SETS.map((s) => [s.cs.slice(0, 16), s]));
+    const seen = [];
+    const fetchFn = async (url) => {
+      seen.push(url);
+      const u = new URL(url, 'http://x');
+      const m = /^\/cs\/([0-9a-f]{16})\//.exec(u.pathname);
+      if (m && byCs16.has(m[1])) {
+        const body = contents.file(m[1], u.pathname.slice(m[0].length))?.body;
+        return body ? bytesRes(Buffer.from(body)) : bytesRes(Buffer.from('not found'), 404);
+      }
+      if (u.pathname.startsWith('/data/')) {
+        try { return bytesRes(fs.readFileSync(path.join(ROOT, 'data', decodeURIComponent(u.pathname.slice(6))))); } catch { return bytesRes(Buffer.from('not found'), 404); }
+      }
+      return bytesRes(Buffer.from('not found'), 404);
+    };
+    const store = createStore(initialState);
+    const data = createDataStore({ fetch: async () => ({ ok: true, json: async () => ({ vanilla: true }) }), retryDelays: [] });
+    const net = { request: async () => ({ t: 'ok' }) };
+    const stop = installContentSet({ store, data, net, fetch: fetchFn, wait: noWait });
+    const mod = (cs) => ({ code: 'ABCD', seats: [{ seat: 0, playerId: 'p1', content: 'loading' }], content: { cs, vanilla: false, plugins: [] } });
+    const plain = { cs: 'ab'.repeat(32), vanilla: true, plugins: [] };
+    const statuses = [];
+    const offStatus = contentSet.subscribe(() => { statuses.push(contentSet.get().status); });
+    try {
+      for (const s of ALL_SETS.slice(0, 4)) {
+        store.set({ room: mod(s.cs) });
+        await until(() => contentSet.get().status === 'ready', `set ${s.cs.slice(0, 8)} ready`);
+        assert.equal(data.contentId(), s.cs);
+        store.set({ room: { ...mod(s.cs), content: plain } });
+        await until(() => contentSet.get().status === 'idle', 'back to the original');
+      }
+      // the first set is still kept: laid again in the same tick, no loading state, no download
+      const before = seen.length;
+      statuses.length = 0;
+      store.set({ room: mod(CS) });
+      assert.equal(contentSet.get().status, 'ready', 'laid at once');
+      assert.equal(contentSet.get().cs, CS);
+      assert.deepEqual(statuses, ['ready'], 'never loading in between');
+      assert.equal(seen.length, before, 'no request for a kept set');
+      store.set({ room: { ...mod(CS), content: plain } });
+      await until(() => contentSet.get().status === 'idle', 'back again');
+      // a fifth different set evicts the oldest (the first)
+      const fifth = EXTRA_SETS[3];
+      store.set({ room: mod(fifth.cs) });
+      await until(() => contentSet.get().status === 'ready', 'fifth ready');
+      assert.equal(data.contentId(), fifth.cs);
+      store.set({ room: { ...mod(fifth.cs), content: plain } });
+      await until(() => contentSet.get().status === 'idle', 'back from the fifth');
+      const missed = seen.length;
+      store.set({ room: mod(CS) });
+      assert.equal(contentSet.get().status, 'loading', 'evicted: fetched and checked again');
+      await until(() => contentSet.get().status === 'ready', 'checked again');
+      assert.ok(seen.slice(missed).some((u) => u.startsWith(`/cs/${CS16}/`)), 'its files were requested again');
+    } finally { offStatus(); stop(); }
   });
 
   test('installContentSet: a set that does not check is told once ({ ok: false }) and toasted; the runner\'s wait gets null', async () => {

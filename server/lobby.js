@@ -868,6 +868,7 @@ export class Lobby {
     this.mm.leave(session.playerId);
     this.bootRelease(session); // never let a closed tab hold the preload slot
     this.clearResync(session.playerId); // the next resume resyncs immediately
+    session.checkedCs = null; // a reloaded or reconnected page has to load and check the room's content again
     const room = this.roomOf(session);
     // a solo run may be resumed within singleReconnectTime (24 h); everything else keeps the registry's window
     session.resumeWindowMs = room && room.match && room.mode === 'solo' ? this.soloResumeWindowMs() : null;
@@ -983,6 +984,7 @@ export class Lobby {
     // 公开同盟 opt-out: only a hand-made co-op room can be listed, and only when the creator left it public.
     room.public = mode === 'coop' && isPublic !== false;
     room.seats[0] = this.humanSeat(0, session);
+    this.markChecked(room.seats[0], session, room);
     room.hostId = session.playerId;
     this.rooms.set(code, room);
     session.roomCode = code;
@@ -1009,6 +1011,7 @@ export class Lobby {
     if (cur) this.removeMember(cur, session.playerId);
     this.mm.leave(session.playerId); // joining a room leaves the 野排 shared pool
     room.seats[idx] = this.humanSeat(idx, session);
+    this.markChecked(room.seats[idx], session, room);
     session.roomCode = room.code;
     session.notice = null;
     session.pendingResult = null;
@@ -1044,7 +1047,9 @@ export class Lobby {
     if (room.mode === 'solo') return fail(ERR.ROOM_FULL, 'solo room');
     if (room.spectators.length >= MAX_SPECTATORS) return fail(ERR.ROOM_FULL, 'no free spectator seat');
     if (cur) this.removeMember(cur, session.playerId);
-    room.spectators.push({ playerId: session.playerId, name: session.name, role: session.role ?? null, connected: session.connected, art: session.art ?? null, avatar: session.avatar ?? null });
+    const spectator = { playerId: session.playerId, name: session.name, role: session.role ?? null, connected: session.connected, art: session.art ?? null, avatar: session.avatar ?? null };
+    room.spectators.push(spectator);
+    this.markChecked(spectator, session, room);
     session.roomCode = room.code;
     session.notice = null;
     session.pendingResult = null;
@@ -1084,6 +1089,7 @@ export class Lobby {
       delete s.agent;
       delete s.agentOwner;
       delete s.agentOwnerName;
+      if (room.modded) { s.content = null; this.markChecked(s, session, room); }
     }
     session.roomCode = room.code;
     session.notice = null;
@@ -1125,7 +1131,9 @@ export class Lobby {
     delete seat.agentOwner;
     delete seat.agentOwnerName;
     delete seat.agentDirectives;
-    room.spectators.push({ playerId: session.playerId, name: session.name, role: session.role ?? null, connected: session.connected, art: session.art ?? null, avatar: session.avatar ?? null });
+    const spectator = { playerId: session.playerId, name: session.name, role: session.role ?? null, connected: session.connected, art: session.art ?? null, avatar: session.avatar ?? null };
+    room.spectators.push(spectator);
+    this.markChecked(spectator, session, room);
     session.roomCode = room.code;
     if (room.activeHumans().length === 0) {
       // no human player is left (spectators are not players): the last player released its seat → destroy the room
@@ -1831,6 +1839,8 @@ export class Lobby {
     if (!room.modded || room.content.cs !== cs) return OK;
     const seat = room.seatOf(session.playerId) || room.spectatorOf(session.playerId);
     const state = ok === false ? 'failed' : 'ready';
+    if (state === 'ready') session.checkedCs = cs;
+    else if (session.checkedCs === cs) session.checkedCs = null;
     if (seat.content === state) return OK;
     seat.content = state;
     if (state === 'failed') this.log.warn(`[lobby] ${room.code} ${session.name}: the room's content ${cs.slice(0, 8)} did not load or check on that page`);
@@ -1849,7 +1859,11 @@ export class Lobby {
     const changed = (seat.consentCs === cs) !== accept;
     seat.consentCs = accept ? cs : null;
     if (changed) seat.content = null;
-    if (!accept) { seat.ready = false; seat.content = null; }
+    if (!accept) {
+      seat.ready = false;
+      seat.content = null;
+      if (session.checkedCs === cs) session.checkedCs = null;
+    }
     this.broadcastState(room);
     return OK;
   }
@@ -2830,6 +2844,12 @@ export class Lobby {
       if (inv.seat === seat) return inv;
     }
     return null;
+  }
+
+  /** A seat/spectator this live page joins for a content set it already checked shows ready at once (no loading flash). */
+  markChecked(seat, session, room) {
+    if (room.modded && session.connected && session.checkedCs && room.content?.cs === session.checkedCs) seat.content = 'ready';
+    return seat;
   }
 
   /** @returns {Seat} */

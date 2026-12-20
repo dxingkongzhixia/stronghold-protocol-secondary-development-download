@@ -305,8 +305,26 @@ export function installContent({ store = appStore, data = dataStore, layers = co
 
   // The room's visual set; outside a room the owner's default room art gives the lobby loadout
   // its skin picker and preview. A room that names no vs never falls back to that default.
+  // A vs names one immutable document: the last few checked ones stay here so leaving a room and coming back (or the
+  // lobby's default in between) lays the art again without downloading and checking it a second time. Failures are
+  // not kept — visiting that vs again tries afresh.
   let roomVs = null;
   let roomReq = 0;
+  /** @type {Map<string, { doc: any, promise: Promise<{ doc: any } | { error: string }> }>} */
+  const roomDocs = new Map();
+  const loadRoomDoc = (vs) => {
+    const old = roomDocs.get(vs);
+    if (old) { roomDocs.delete(vs); roomDocs.set(vs, old); return old; }
+    const entry = { doc: null, promise: null };
+    entry.promise = fetchVisualDoc(vs, { fetch: doFetch, retryDelays }).then((r) => {
+      if ('error' in r) { if (roomDocs.get(vs) === entry) roomDocs.delete(vs); return r; }
+      entry.doc = r.doc;
+      return r;
+    });
+    roomDocs.set(vs, entry);
+    while (roomDocs.size > 4) roomDocs.delete(roomDocs.keys().next().value);
+    return entry;
+  };
   const syncRoom = (s) => {
     const room = s?.room;
     const vs = room
@@ -316,7 +334,9 @@ export function installContent({ store = appStore, data = dataStore, layers = co
     roomVs = vs;
     const req = ++roomReq;
     if (!vs) { layers.setRoom(null); return; }
-    fetchVisualDoc(vs, { fetch: doFetch, retryDelays }).then((r) => {
+    const entry = loadRoomDoc(vs);
+    if (entry.doc) { layers.setRoom(entry.doc); return; }
+    entry.promise.then((r) => {
       if (req !== roomReq) return; // another room (or none) meanwhile
       if ('error' in r) { layers.setRoom(null); tell(r.error); return; }
       layers.setRoom(r.doc);
@@ -713,12 +733,14 @@ export function installContentSet({ store = appStore, data = dataStore, net = ap
   retryDelays = CONTENT_RETRY_MS, wait = sleep } = {}) {
   let req = 0;
   let told = false;
-  /** The last two checked sets of this page, by cs: switching a content plugin off and back does not download it again. */
+  /** The last few checked sets of this page, by cs: going back to a room (or switching a content plugin off and on
+   *  again) lays the set it already checked without downloading it again. */
+  const CHECKED_SETS = 4;
   const checked = new Map();
   const remember = (set) => {
     checked.delete(set.cs);
     checked.set(set.cs, set);
-    while (checked.size > 2) checked.delete(checked.keys().next().value);
+    while (checked.size > CHECKED_SETS) checked.delete(checked.keys().next().value);
   };
   /** room.contentReady on its way (one at a time) and the cs it named */
   let telling = null;
@@ -792,21 +814,29 @@ export function installContentSet({ store = appStore, data = dataStore, net = ap
     const extra = store.get()?.room?.content?.kittedExtra;
     const native = Array.isArray(set.native) ? set.native : [];
     const nativeConsent = !native.length || hasNativeConsent(set.cs);
-    contentSet.set({ kind: 'plugins', version: null, status: 'ready', error: null, native, nativeConsent, kitted: Array.isArray(extra) ? extra.filter((x) => typeof x === 'string').slice(0, 200) : null });
+    contentSet.set({ cs: set.cs, kind: 'plugins', version: null, status: 'ready', error: null, native, nativeConsent, kitted: Array.isArray(extra) ? extra.filter((x) => typeof x === 'string').slice(0, 200) : null });
     settleWaiting(set.cs);
     if ((set.canSim && nativeConsent) || !store.get()?.room?.seats?.some(s => s?.playerId === store.get()?.me?.playerId)) tell(set.cs, true);
     // A native-code set the player has not accepted yet: keep the seat un-ready and let the room show the consent bar.
   };
   const load = (cs, consent = false) => {
+    // A set without scripts is self-contained: its checked values can be laid again when the host switches the same
+    // plugin back on, or the player comes back to a room this page has already checked. Lay it at once — the screen
+    // keeps what it had until the swap and the room hears ready without a loading state in between. (Script sets stay
+    // on the consent/import path below.)
+    const cached = checked.get(cs);
+    if (cached && !cached.scripts.length) {
+      req++;
+      settleWaiting(null);
+      settleNative(null, false);
+      apply(cached);
+      return;
+    }
     const mine = ++req;
     if (held) { held = null; data.setContent(null); }
     settleWaiting(null);
     settleNative(null, false);
     contentSet.set({ cs, kind: 'plugins', version: null, status: 'loading', loaded: 0, total: 0, error: null, kitted: null, native: [], nativeConsent: true });
-    // A set without scripts is self-contained: its checked values can be laid again when the host switches the same
-    // plugin back on. (Script sets stay on the consent/import path above.)
-    const cached = checked.get(cs);
-    if (cached && !cached.scripts.length) { apply(cached); return; }
     loadContentSet(cs, { consent, base: data, fetch: doFetch, retryDelays, wait, onProgress: (loaded, total) => { if (mine === req) contentSet.set({ loaded, total }); } })
       .then(async (set) => {
         if (mine !== req) return;

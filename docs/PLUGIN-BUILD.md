@@ -34,7 +34,7 @@ i18n 用 `canonicalJson` 序列化两遍、所有文件重算 sha256、整树再
 | 进程内构建缓存 | `cs` | `contentSet.js` 的 `caches`（按 registry） | 用已有集，不重新组装 |
 | rooms 的 memo | `ids` + 每个插件的 `content.hash` + `manifest` + `status` + 归一化 `settings` | `contentSets.js` 的 `memo` | 未命中 → 走下一层 |
 | 落盘缓存 | 上面的 memo key **+ vanilla 身份**（`app` / `sim` 代码哈希 / data 文件哈希） | `.cache/content-sets/<sha32>/` | 未命中 → 真正构建 |
-| 浏览器 | `cs` | 页面内存 `checked` | 未命中 → 重新下载 + 逐字节校验 |
+| 浏览器 | `cs` | 页面内存 `checked`（最近 4 套无脚本集；命中同步应用不重下） | 未命中 → 重新下载 + 逐字节校验 |
 
 **关键点：memo 的键里必须同时包含「插件 id 的顺序」和「插件内容哈希」。** `resolve()` 拿到的是
 `resolvePluginOrder` 排好序、补全依赖之后的列表；如果预热（prebuild）用原始请求列表算键，两者永远对不上，
