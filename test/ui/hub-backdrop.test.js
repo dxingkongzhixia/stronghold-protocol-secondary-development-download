@@ -3,7 +3,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HUB_THEMES, sanitizeBackdrop, backdropScene, backdropTheme } from '../../public/js/ui/hub/appearance.js';
@@ -46,5 +46,14 @@ describe('Hub backdrop themes', () => {
       assert.ok(x.name.trim(), `${x.file}: the source image name is shown in the chooser`);
       assert.ok(existsSync(path.join(ROOT, 'public', x.file)), x.file);
     }
+  });
+
+  test('protocol difficulty selection copies the client: accent frame + tinted check panel on the right', () => {
+    const css = readFileSync(path.join(ROOT, 'public/css/screens/hub.css'), 'utf8');
+    assert.match(css, /\.pcard\.is-on \{ border-color: var\(--d-color\);[^}]*box-shadow: 0 0 0 1px color-mix\(in srgb, var\(--d-color\) 55%, transparent\)/);
+    assert.doesNotMatch(css, /\.pcard\.is-on \{ transform: translateX/);
+    assert.match(css, /\.pcard__stamp \{ position: absolute; right: calc\(0\.09 \* var\(--ui-unit, 1rem\)\); top: calc\(0\.09 \* var\(--ui-unit, 1rem\)\); bottom: calc\(0\.09 \* var\(--ui-unit, 1rem\)\); display: none; width: max\(calc\(1\.36 \* var\(--ui-unit, 1rem\)\)/);
+    assert.match(css, /\.pcard__stamp \{[^}]*border: 2px solid color-mix\(in srgb, var\(--d-color\) 64%, #fff\)/);
+    assert.match(css, /\.pcard__tick \{[^}]*background: #f3f4f3;[^}]*transform: rotate\(-8deg\)/);
   });
 });
