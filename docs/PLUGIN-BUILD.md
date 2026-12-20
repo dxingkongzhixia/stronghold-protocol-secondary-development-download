@@ -34,7 +34,10 @@ i18n 用 `canonicalJson` 序列化两遍、所有文件重算 sha256、整树再
 | 进程内构建缓存 | `cs` | `contentSet.js` 的 `caches`（按 registry） | 用已有集，不重新组装 |
 | rooms 的 memo | `ids` + 每个插件的 `content.hash` + `manifest` + `status` + 归一化 `settings` | `contentSets.js` 的 `memo` | 未命中 → 走下一层 |
 | 落盘缓存 | 上面的 memo key **+ vanilla 身份**（`app` / `sim` 代码哈希 / data 文件哈希） | `.cache/content-sets/<sha32>/` | 未命中 → 真正构建 |
-| 浏览器 | `cs` | 页面内存 `checked`（最近 4 套无脚本集；命中同步应用不重下） | 未命中 → 重新下载 + 逐字节校验 |
+| 浏览器内存 | `cs` | 页面内存 `checked`（最近 4 套无脚本集；命中同步应用不重下） | 未命中 → 读持久缓存或网络下载 + 逐字节校验 |
+| 浏览器持久缓存 | `cs` / `vs` / `p:<id>/<hash8>` | Cache Storage `sp-plugins-v1`（旧纯 HTTP 入口用 IndexedDB `sp-plugin-cache`），元数据 localStorage `sp.pluginCache.meta.v1`，LRU 上限 2 GiB | 未命中 → 依次尝试中转（`/asset-mirrors.json` `fullSources`）与同源服务器，长度 + SHA-256 校验通过才写入；损坏条目删除重下 |
+
+浏览器持久缓存与页内 `checked` 是两层：`public/js/pluginCache.js` 缓存 `/cs/<16hex>/**`、`/vs/<16hex>/**`、`/p/<id>/<hash8>/**` 的**已校验字节**（不缓存 `/data/*.json` 或 `/plugins/*.json` 这类未校验的清单/基础表；清单仍是唯一校验权威），`content.js` 读缓存时重新核对长度/SHA-256/`contentHashOf`/`checkVisualDoc`，所以离线/中转返回的字节不会被信任第二次。`public/js/pluginPrefetch.js` 在启动空闲后按 `/plugins/prefetch.json`（目录中每个插件外观集 `vs`，以及服务端 `contents.known()` 当前持有的内容集 `cs`）一次性全量预下载外观 overlay + `/p/` 素材 + 内容集数据/bounds/i18n，进度在设置页「插件缓存」里可见，可开关/立即预下载/清除。生产环境由 `tools/relay/sp-relay.nginx.conf` 在宿迁中转上以 nginx `proxy_cache`（`/srv/sp-relay-cache`，2 GB）缓存这些不可变路径并回源到游戏服务器；客户端总是先尝试中转，失败或校验不过再回退同源。
 
 **关键点：memo 的键里必须同时包含「插件 id 的顺序」和「插件内容哈希」。** `resolve()` 拿到的是
 `resolvePluginOrder` 排好序、补全依赖之后的列表；如果预热（prebuild）用原始请求列表算键，两者永远对不上，

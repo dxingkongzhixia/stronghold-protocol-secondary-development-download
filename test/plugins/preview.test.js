@@ -65,3 +65,17 @@ test('unknown ids and empty ids are refused / vanilla', { skip }, async () => {
   const none = await preview('');
   assert.deepEqual(await none.json(), { cs: null });
 });
+
+test('prefetch list: the catalogue visual sets and the content sets the server holds', { skip }, async () => {
+  const { cs } = await (await preview('faction-yan')).json();
+  const r = await fetch(`${srv.url}/plugins/prefetch.json`);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('cache-control') || '', /no-store|no-cache/);
+  const doc = await r.json();
+  assert.equal(doc.version, 1);
+  assert.ok(Array.isArray(doc.visuals) && doc.visuals.every((v) => /^[0-9a-f]{64}$/.test(v)), 'visual hashes');
+  assert.ok(Array.isArray(doc.sets) && doc.sets.every((v) => /^[0-9a-f]{64}$/.test(v)), 'content hashes');
+  assert.ok(doc.sets.includes(cs), 'the composed content set is listed for prefetch');
+  const index = await (await fetch(`${srv.url}/plugins/index.json`)).json();
+  for (const p of index.plugins) if (p.vs) assert.ok(doc.visuals.includes(p.vs), `${p.id}'s visual set is listed`);
+});

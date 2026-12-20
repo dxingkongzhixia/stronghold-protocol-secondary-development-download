@@ -138,6 +138,8 @@ export function createKeelContentSets({ plugins, legacy = null, vanillaData, log
     holdContent: (cs) => contents.hold(cs),
     releaseContent: (cs) => contents.release(cs),
     onStale: (fn) => contents.onStale(fn),
+    /** Content sets kept right now (rooms' sets and recently built ones), for the browser prefetch list. */
+    known: () => contents.known?.() ?? [],
     contentInUse: () => contents.contentInUse(),
     stats: () => contents.stats(),
   };

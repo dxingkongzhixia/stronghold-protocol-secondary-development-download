@@ -55,6 +55,7 @@ import { contentHashOf, csUrlPart, isContentHash, isContentHash as isVisualHash 
 import { resolveThemeVars, themeVarsOf } from '../../shared/plugins/theme.js';
 import { applyThemeProperties } from './themeVars.js';
 import { sha256HexAsync } from '../../shared/sha256.js';
+import { cacheRead, cacheWrite, cacheDelete, isPluginCacheUrl, pluginCandidates, pluginCacheBackend } from './pluginCache.js';
 import { getLang, langChain, t, N_ } from '../../shared/i18n.js';
 import { DEV_BUILD } from '../../shared/constants.js';
 import { DEFAULT_VERSION, versionById, versionSlug } from '../../shared/versions.js';
@@ -240,36 +241,60 @@ export function setPersonalPlugin(id, on) {
  * Fetch a visual set's document (/vs/<vs16>/overlay.json) as text, parse it and check it against `vs`
  * (shared/plugins/visual.js checkVisualDoc). A network error, an attempt over `timeoutMs` (VISUAL_TIMEOUT_MS) or HTTP 5xx
  * / 408 / 429 is tried again (VISUAL_RETRY_MS).
+ * A document already in the persistent plugin cache (pluginCache.js) is checked again and returned without a request;
+ * a network miss tries the full mirrors (relay first) and then the same-origin server, keeping only a document that
+ * passed the check.
  * @param {string} vs the full visual hash the room (or the catalogue) named
- * @param {{ fetch?: typeof fetch, retryDelays?: readonly number[], wait?: (ms: number) => Promise<void>, timeoutMs?: number }} [opts]
+ * @param {{ fetch?: typeof fetch, retryDelays?: readonly number[], wait?: (ms: number) => Promise<void>, timeoutMs?: number, sources?: string[] | null }} [opts]
  * @returns {Promise<{ doc: any } | { error: string }>}
  */
-export async function fetchVisualDoc(vs, { fetch: doFetch = defaultFetch, retryDelays = VISUAL_RETRY_MS, wait = sleep, timeoutMs = VISUAL_TIMEOUT_MS } = {}) {
+export async function fetchVisualDoc(vs, { fetch: doFetch = defaultFetch, retryDelays = VISUAL_RETRY_MS, wait = sleep, timeoutMs = VISUAL_TIMEOUT_MS, sources = null } = {}) {
   if (!isVisualHash(vs)) return { error: 'no visual hash' };
   let visual = visualNow();
   if (!visual) { try { visual = await loadVisual(); } catch { return { error: 'shared/plugins/visual.js did not load' }; } }
   const { VISUAL_SETS_URL, VISUAL_DOC_FILE, vsUrlPart, checkVisualDoc } = visual;
   const url = `${VISUAL_SETS_URL}${vsUrlPart(vs)}/${VISUAL_DOC_FILE}`;
+  const cacheOn = pluginCacheBackend() !== 'none';
+  const cached = cacheOn ? await cacheRead(url) : null;
+  if (cached && cached.ok && cached.bytes) {
+    let doc;
+    try { doc = JSON.parse(new TextDecoder('utf-8').decode(new Uint8Array(cached.bytes))); } catch { doc = null; }
+    if (doc && !checkVisualDoc(doc, vs)) return { doc };
+    await cacheDelete(url);
+  }
+  const candidates = pluginCandidates(url, sources ?? undefined);
   for (let attempt = 0; ; attempt++) {
-    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    let timer = null;
-    const timedOut = new Promise((resolve) => { timer = setTimeout(() => { ctrl?.abort(); resolve(null); }, timeoutMs); });
-    let res;
-    let text = null;
-    try {
-      res = await Promise.race([doFetch(url, { cache: 'no-cache', signal: ctrl?.signal }), timedOut]);
-      if (res && res.ok) text = await Promise.race([res.text(), timedOut]);
-    } catch { res = null; }
-    clearTimeout(timer);
-    const transient = !res || res.status >= 500 || res.status === 408 || res.status === 429 || (res.ok && text === null);
-    if (res && res.ok && text !== null) {
-      let doc;
-      try { doc = JSON.parse(text); } catch { return { error: `${url}: not JSON` }; }
-      const bad = checkVisualDoc(doc, vs);
-      return bad ? { error: `${url}: ${bad}` } : { doc };
+    let transientAny = false;
+    let lastError = null;
+    let badDoc = null;
+    for (const cand of candidates) {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      let timer = null;
+      const timedOut = new Promise((resolve) => { timer = setTimeout(() => { ctrl?.abort(); resolve(null); }, timeoutMs); });
+      let res;
+      let text = null;
+      try {
+        res = await Promise.race([doFetch(cand, { cache: 'no-cache', signal: ctrl?.signal }), timedOut]);
+        if (res && res.ok) text = await Promise.race([res.text(), timedOut]);
+      } catch { res = null; }
+      clearTimeout(timer);
+      const transient = !res || res.status >= 500 || res.status === 408 || res.status === 429 || (res.ok && text === null);
+      if (res && res.ok && text !== null) {
+        let doc;
+        try { doc = JSON.parse(text); } catch { badDoc = `${url}: not JSON`; continue; }
+        const bad = checkVisualDoc(doc, vs);
+        if (!bad) {
+          if (cacheOn) await cacheWrite(url, new TextEncoder().encode(text), null).catch(() => {});
+          return { doc };
+        }
+        badDoc = `${url}: ${bad}`;
+        continue; // a bad mirror copy must not win over the game server's own answer
+      }
+      if (transient) transientAny = true;
+      lastError = `${url}: ${res ? `HTTP ${res.status}` : 'unreachable'}`;
     }
-    if (transient && attempt < retryDelays.length) { await wait(retryDelays[attempt]); continue; }
-    return { error: `${url}: ${res ? `HTTP ${res.status}` : 'unreachable'}` };
+    if (transientAny && attempt < retryDelays.length) { await wait(retryDelays[attempt]); continue; }
+    return { error: badDoc || lastError || `${url}: unreachable` };
   }
 }
 
@@ -441,36 +466,63 @@ const waitingNative = new Map();
  * One file of a content set as bytes, checked against its manifest entry (size and SHA-256 of the bytes), then decoded
  * and parsed. Transient failures (network, a timeout, HTTP 5xx / 408 / 429) are tried again.
  * @param {string} url @param {{ sha256?: string, bytes?: number } | null} want null: the manifest itself (checked later)
+ * A verified file already in the persistent plugin cache (pluginCache.js) is checked again (self hash + the caller's
+ * sha256 / byte length) and returned with no request. On a miss each candidate source is tried in order — the full
+ * mirrors (relay first) and then the same-origin server — and only bytes that pass the check are stored; a bad mirror
+ * copy falls through to the next source.
  * @param {{ fetch: typeof fetch, retryDelays?: readonly number[], wait?: (ms: number) => Promise<void>, timeoutMs?: number,
- *   onBytes?: (n: number) => void, priority?: 'high' | 'low' | 'auto' }} opts
+ *   onBytes?: (n: number) => void, priority?: 'high' | 'low' | 'auto', sources?: string[] | null }} opts
  * @returns {Promise<any>} the parsed JSON (rejects with the reason)
  */
-export async function fetchChecked(url, want, { fetch: doFetch, retryDelays = CONTENT_RETRY_MS, wait = sleep, timeoutMs = CONTENT_TIMEOUT_MS, onBytes = null, parse = 'json', cache = 'default', priority = null }) {
-  for (let attempt = 0; ; attempt++) {
-    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    let timer = null;
-    const timedOut = new Promise((resolve) => { timer = setTimeout(() => { ctrl?.abort(); resolve(null); }, timeoutMs); });
-    let res;
-    let buf = null;
-    try {
-      res = await Promise.race([doFetch(url, { cache, signal: ctrl?.signal, ...(priority ? { priority } : {}) }), timedOut]);
-      if (res && res.ok) buf = await Promise.race([res.arrayBuffer(), timedOut]);
-    } catch { res = null; }
-    clearTimeout(timer);
-    if (res && res.ok && buf) {
-      const bytes = new Uint8Array(buf);
-      if (want) {
-        if (Number.isFinite(want.bytes) && bytes.length !== want.bytes) throw new Error(`${url}: ${bytes.length} bytes, not ${want.bytes}`);
-        if (await sha256HexAsync(bytes) !== want.sha256) throw new Error(`${url}: its bytes do not hash to the content set's entry`);
-      }
-      onBytes?.(bytes.length);
-      // decoded after the check (a BOM is part of the bytes, not of the JSON)
-      if (parse === 'text') return new TextDecoder('utf-8').decode(bytes);
-      try { return JSON.parse(new TextDecoder('utf-8').decode(bytes)); } catch { throw new Error(`${url}: not JSON`); }
+export async function fetchChecked(url, want, { fetch: doFetch, retryDelays = CONTENT_RETRY_MS, wait = sleep, timeoutMs = CONTENT_TIMEOUT_MS, onBytes = null, parse = 'json', cache = 'default', priority = null, sources = null }) {
+  const cacheable = pluginCacheBackend() !== 'none' && !!want && isPluginCacheUrl(url);
+  if (cacheable) {
+    const hit = await cacheRead(url, want);
+    if (hit.ok && hit.bytes) {
+      const bytes = new Uint8Array(hit.bytes);
+      try {
+        // decoded after the check (a BOM is part of the bytes, not of the JSON)
+        const out = parse === 'bytes' ? bytes : parse === 'text' ? new TextDecoder('utf-8').decode(bytes) : JSON.parse(new TextDecoder('utf-8').decode(bytes));
+        onBytes?.(bytes.length);
+        return out;
+      } catch { await cacheDelete(url); }
     }
-    const transient = !res || res.status >= 500 || res.status === 408 || res.status === 429 || (res.ok && !buf);
-    if (transient && attempt < retryDelays.length) { await wait(retryDelays[attempt]); continue; }
-    throw new Error(`${url}: ${res ? `HTTP ${res.status}` : 'unreachable'}`);
+  }
+  const candidates = pluginCandidates(url, sources ?? undefined);
+  for (let attempt = 0; ; attempt++) {
+    let transientAny = false;
+    let lastError = null;
+    for (const cand of candidates) {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      let timer = null;
+      const timedOut = new Promise((resolve) => { timer = setTimeout(() => { ctrl?.abort(); resolve(null); }, timeoutMs); });
+      let res;
+      let buf = null;
+      try {
+        res = await Promise.race([doFetch(cand, { cache, signal: ctrl?.signal, ...(priority ? { priority } : {}) }), timedOut]);
+        if (res && res.ok) buf = await Promise.race([res.arrayBuffer(), timedOut]);
+      } catch { res = null; }
+      clearTimeout(timer);
+      if (res && res.ok && buf) {
+        const bytes = new Uint8Array(buf);
+        if (want) {
+          if (Number.isFinite(want.bytes) && bytes.length !== want.bytes) { lastError = new Error(`${url}: ${bytes.length} bytes, not ${want.bytes}`); continue; }
+          if (await sha256HexAsync(bytes) !== want.sha256) { lastError = new Error(`${url}: its bytes do not hash to the content set's entry`); continue; }
+        }
+        try {
+          // decoded after the check (a BOM is part of the bytes, not of the JSON)
+          const out = parse === 'bytes' ? bytes : parse === 'text' ? new TextDecoder('utf-8').decode(bytes) : JSON.parse(new TextDecoder('utf-8').decode(bytes));
+          if (cacheable) await cacheWrite(url, buf, want.sha256).catch(() => {});
+          onBytes?.(bytes.length);
+          return out;
+        } catch { lastError = new Error(`${url}: not JSON`); continue; }
+      }
+      const transient = !res || res.status >= 500 || res.status === 408 || res.status === 429 || (res.ok && !buf);
+      if (transient) transientAny = true;
+      lastError = new Error(`${url}: ${res ? `HTTP ${res.status}` : 'unreachable'}`);
+    }
+    if (transientAny && attempt < retryDelays.length) { await wait(retryDelays[attempt]); continue; }
+    throw lastError || new Error(`${url}: unreachable`);
   }
 }
 

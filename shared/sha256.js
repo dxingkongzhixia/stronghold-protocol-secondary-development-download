@@ -225,5 +225,14 @@ export async function sha256HexAsync(bytes) {
       return out;
     }
   } catch { /* fall through to the JS implementation */ }
-  return sha256Hex(bytes);
+  // Insecure origins (the old plain-HTTP entry) have no SubtleCrypto: hash in slices and yield between them so a
+  // multi-megabyte content file does not freeze the page while it is checked.
+  const CHUNK = 256 * 1024;
+  if (bytes.length <= CHUNK) return sha256Hex(bytes);
+  const h = createSha256();
+  for (let off = 0; off < bytes.length; off += CHUNK) {
+    h.update(bytes.subarray(off, Math.min(bytes.length, off + CHUNK)));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  return h.hex();
 }

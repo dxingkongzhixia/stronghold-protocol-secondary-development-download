@@ -76,7 +76,7 @@ import { createVisualSets } from '../plugins/visualSet.js';
 import { isStudioPath } from '../studio/paths.js';
 import { PACKS_URL, PACK_INDEX_FILE } from '../../shared/packs.js';
 import { PLUGINS_URL, PLUGIN_INDEX_VERSION, buildPluginIndex, extOf, isPackPath, isPluginId } from '../../shared/plugins/manifest.js';
-import { csUrlPart } from '../../shared/plugins/identity.js';
+import { csUrlPart, isContentHash } from '../../shared/plugins/identity.js';
 import { FILE_URL_DIGITS, PLUGIN_AUDIO_EXTS, PLUGIN_FILES_URL, VISUAL_DOC_FILE, VISUAL_SETS_URL, VS_URL_DIGITS } from '../../shared/plugins/visual.js';
 import { UI_FRAME_CSP } from '../../shared/plugins/ui.js';
 import { SIM_WORKER_CSP } from './csp.js';
@@ -289,6 +289,17 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
       const vanilla = vanillaContent().cs;
       // a registry of 0.2.0's shape (a caller's own `packs`) has no catalogue: an empty one
       sendJson(req, res, 200, typeof registry.pluginIndex === 'function' ? registry.pluginIndex({ vanilla }) : buildPluginIndex([], { vanilla }));
+      return;
+    }
+    // What a browser may prefetch into its local plugin cache: every catalogue visual set (each names all the /p/ art
+    // files it uses) and every content set this server keeps now (rooms' sets and recently built ones). The browser
+    // still checks each file and each document itself — this list is only a hint, never trusted as content.
+    if (decoded === `${PLUGINS_URL}prefetch.json`) {
+      const vanilla = vanillaContent().cs;
+      const index = typeof registry.pluginIndex === 'function' ? registry.pluginIndex({ vanilla }) : buildPluginIndex([], { vanilla });
+      const visuals = [...new Set((Array.isArray(index?.plugins) ? index.plugins : []).map((p) => p && p.vs).filter(isContentHash))];
+      const sets = contents && typeof contents.known === 'function' ? [...new Set(contents.known().map((x) => x && x.cs).filter(isContentHash))] : [];
+      sendJson(req, res, 200, { version: 1, visuals, sets });
       return;
     }
     // The main interface's personal plugin preview (owner 2026-10-24): the browser stores which content plugins it wants

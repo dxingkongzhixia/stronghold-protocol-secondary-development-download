@@ -481,6 +481,8 @@ export function createContentSets({ registry, vanillaData, log = noopLog, maxSet
       }
       return out;
     },
+    /** The content sets this server keeps right now (rooms' sets and recently built ones): `[{ cs, plugins }]`. */
+    known: () => [...sets.values()].map((s) => ({ cs: s.cs, plugins: Array.isArray(s.plugins) ? s.plugins.map((p) => p && p.id).filter(Boolean) : [] })),
     /** Content sets rooms hold now (/healthz content.sets). */
     inUse: () => held.size,
     stats: () => ({ sets: sets.size, held: held.size, builds, requests, memoHits, cacheHits, refused, lastBuildMs, maxBuildMs, dataBytes: [...sets.values()].reduce((n, s) => n + (Number(s.dataBytes) || 0), 0) }),

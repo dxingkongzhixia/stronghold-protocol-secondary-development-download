@@ -82,7 +82,10 @@ import { t, N_, translateWire } from '../../shared/i18n.js';
 import { recordError, installTrafficMeter } from './diag.js';
 import { initAssetMirror, installImageFallback, mirrorRouteUrl, mirrorCandidates } from './assetMirror.js';
 import { idbSupported, setIdbEnabled } from './assetIdb.js';
-import { installContent, installContentSet } from './content.js';
+import { installContent, installContentSet, installedCount } from './content.js';
+import { initPluginSources } from './pluginCache.js';
+import { startPluginPrefetch } from './pluginPrefetch.js';
+import { E2E } from './e2eMode.js';
 import { sanitizeVersions } from './versions.js';
 import { initPreviewPlugins } from './ui/previewPlugins.js';
 import { installCoreSkins } from './coreSkins.js';
@@ -806,6 +809,8 @@ async function boot() {
   // browser that cannot run one answers `error` and the server rehearses itself. Nothing happens while the server
   // does not delegate.
   rehearsal = installRehearsal({ net });
+  // Where plugin sets download from: the relay sources listed in /asset-mirrors.json (fullSources), game server last.
+  void initPluginSources().catch(() => {});
   // the room's cosmetic plugins and the player's own over the art manifest (content.js; nothing is fetched without them)
   installContent({ toast });
   // 核心皮肤：skins/catalogue.json is laid under the plugin layers (docs/SKINS.md); a missing catalogue is harmless.
@@ -841,6 +846,23 @@ async function boot() {
   setTimeout(() => {
     void preloadArt().catch((err) => console.warn('[app] art preload failed', err));
   }, 800);
+  // Plugin prefetch (pluginPrefetch.js): once per page, idle, in the background, only on a server that sent plugins.
+  // E2E runs stay offline (the automated pages stub their own plugin sets).
+  if (!E2E) {
+    let prefetchSoon = false;
+    const idle = () => {
+      if (prefetchSoon || E2E) return;
+      if (!installedCount(store.get())) {
+        const un = store.subscribe(() => { if (installedCount(store.get()) > 0) { un(); idle(); } });
+        return;
+      }
+      prefetchSoon = true;
+      const go = () => { void startPluginPrefetch({ auto: true }).catch(() => {}); };
+      if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(go, { timeout: 5000 });
+      else setTimeout(go, 0);
+    };
+    setTimeout(idle, 3500);
+  }
 
   const splash = document.getElementById('boot');
   if (splash) {

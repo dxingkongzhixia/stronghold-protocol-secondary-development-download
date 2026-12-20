@@ -2194,5 +2194,17 @@
   "确定自选编队": "Confirm Lineup",
   "尚不存在{tier}阶自选编队": "No tier-{tier} custom lineup yet",
   "阵容不完整的盟约难以在模拟中激活": "*Alliances with an incomplete lineup are hard to activate in simulation",
-  "当前资金": "Current Funds"
+  "当前资金": "Current Funds",
+  "插件缓存": "Plugin cache",
+  "正在预下载插件… 已处理 {size}": "Prefetching plugins… {size} processed",
+  "插件已全部预下载": "All plugin content has been prefetched",
+  "预下载有 {n} 个文件未完成": "{n} files did not finish prefetching",
+  "后台预下载已关闭": "Background prefetch is off",
+  "等待后台预下载": "Waiting for background prefetch",
+  "缓存上限 {size}，超出后自动清理最久未用的插件": "Cache limit {size}; least recently used plugins are cleared when exceeded",
+  "后台自动预下载全部插件内容": "Prefetch all plugin content in the background",
+  "立即预下载": "Prefetch now",
+  "清除插件缓存": "Clear plugin cache",
+  "已清除插件缓存": "Plugin cache cleared",
+  "已开始预下载插件": "Started prefetching plugins"
 }

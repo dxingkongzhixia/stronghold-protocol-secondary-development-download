@@ -42,6 +42,7 @@ import { settingMatches } from './settingsSearch.js';
 import { resolveOfficialFx } from '../render/vfx/tier.js';
 import { openBugReport } from './community.js';
 import { AssetCacheSection } from './assetMode.js';
+import { PluginCacheSection } from './pluginCacheSection.js';
 import { ScreenFitSection } from './screenFit.js';
 import { pluginMicro } from './pluginTag.js';
 import { activateThemePack, activeThemePackId, installThemePack, installThemeZip, listThemePacks, removeThemePack } from '../themePacks.js';
@@ -577,6 +578,7 @@ export function SettingsModal({ open, onClose }) {
       <${HotkeySection} keys=${s.keys} touchUi=${touchUi} />
       <div class="set-cat" data-cat>${t('外观与内容')}</div>
       <${AssetCacheSection} />
+      <${PluginCacheSection} />
       <${Toggle} label=${t('显示其他玩家的皮肤')} micro="OTHER PLAYERS' SKINS" value=${s.otherSkins !== false} onChange=${(v) => updateSettings({ otherSkins: v })} />
       <p class="set-hint">${t('关闭后，其他博士的干员会显示默认外观；你的干员仍显示你选择的皮肤。')}</p>
       <${CosmeticSection} />
