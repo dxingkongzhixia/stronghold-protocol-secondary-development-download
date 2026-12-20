@@ -85,6 +85,17 @@ node tools/botbench.mjs --bot alpha-ark --version act3autochess@V3_1_1 --mode-id
   `m.mapFeatUnknown = true`，地图输入保持零行；`cands.mjs` 的 `field`/`placeLinks` 落在 `ps.deployMap()` 的边界内。
 - **训练/评估环境**：上游训练栈（Rust `sh_env` + `training/econ/full/attn/ppo_attn.py` + `serve_gen.py`）在
   AlphaArk 仓库单独运行，本仓只包含推理端与基准工具；权重/训练产物的替换只需更新 `SP_ALPHAARK_NET` 指向的前缀。
+- **分叉版自建训练链路**：`tools/alphaark/fork-data.mjs` 把规程原生 36×55 多区域关卡/波次转换成 AlphaArk Rust
+  `sh_env` 可读的 19×21 标准布局（`sub_01`/`sub_02`/`sub_03` 图块拼合、部署格/装置/地图字符重映射、波次模板偏移与
+  数字 motion 转字符串、`groundPaths` 重算；不改 `data/`）；`tools/alphaark/fork-training.mjs` 建立暂存仓并用本仓
+  服务端代码生成 `tables`/`diy`/`simdata`，再把 fork 特有的 `chess_char_1027_greyy2_a` / `chess_char_4231_clemnt_a`
+  映射到 Rust 已实现的 `char_1027_greyy2` / `char_4231_clemnt`，丢弃 Rust 未实现的 4 个副职业、5 个 token kit 与
+  11 个敌人 kit 标志。命令：`node tools/alphaark/fork-training.mjs prepare|smoke|eval|train`；默认产物在
+  `<alphaark>/runs/fork-v3_1_1`（`--out` / `ALPHAARK_FORK_OUT` 可改；不要放本仓检出目录下，Windows 沙箱下 `sh_env`
+  无法在那里创建输出文件）。`train --python <python>` 调 `ppo_attn.py`（`ALPHAARK_PYTHON` 可改，默认从
+  `econ-v0.3.1.pt` 起、run 目录 `<out>/runs/<run>`），`ALPHAARK_ROOT` 指向 AlphaArk 仓库。已知差异：fork 原生波次用
+  数字 motion，而本仓 JS `normalizeRoute`/`routeByMotion` 目前把数字 1 当 WALK；训练数据按 0=WALK/1=FLY/2=E_NUM 转换，
+  评测时需留意该差异。
 
 ## 4. 选择策略
 
@@ -162,3 +173,4 @@ export const MY_BOT = defineBotStrategy({
 | `test/server/bot-strategy-startup.test.js` | 启动校验（策略 ID / 座位 / 外部传输）与真实房间 |
 | `test/match/bot.test.js`、`bot-prior.test.js`、`bot-smarter.test.js` | 内置 bot 的经济、站位、演练、托管的回归 |
 | `test/match/alphaark-adapter.test.js` | AlphaArk 帮助规则（`shared/itemRules.js`、`shared/diyBring.js`）、GameData/PlayerPieces 兼容方法与工厂导出 |
+| `test/tools/alphaark-fork-data.test.js` | fork 原生关卡/波次转标准 19×21、暂存数据复制、`normalizeSimdata` 归一化与训练环境变量 |

@@ -1,0 +1,252 @@
+// AlphaArk fork training data: native 36x55 规程 stages/waves → standard 19x21 staging data.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  ALPHAARK_VERSION_SLUG, REPO_ROOT,
+  convertForkStage, convertForkStages, convertForkWave, convertForkWaves, convertVersionData,
+} from '../../tools/alphaark/fork-data.mjs';
+import { normalizeSimdata, alphaarkForkEnv } from '../../tools/alphaark/fork-training.mjs';
+
+const VDIR = path.join(REPO_ROOT, 'data', 'versions', ALPHAARK_VERSION_SLUG);
+const rawStages = JSON.parse(fs.readFileSync(path.join(VDIR, 'stages.json'), 'utf8'));
+const rawWaves = JSON.parse(fs.readFileSync(path.join(VDIR, 'waves.json'), 'utf8'));
+
+const M04_ROWS = [
+  'AAAAAAAAAA#AAAAAAAAAA',
+  '###IBBBBB###BBBBBI###',
+  '##Err###rrOrr###rrE##',
+  '###brrirrfffrrirrb###',
+  '###brrirrfffrrirrb###',
+  '###br###rfOfr###rb###',
+  '#####################',
+  'AAAAAAAAAA###########',
+  '####BBBBB############',
+  '##Err###rrSrr###rrS##',
+  '###brrirrf#brrirrf###',
+  '###brrirrf#brrirrf###',
+  '###br###rfSbr###rfS##',
+  'XXXXXXXXXXXXXXXXXXXXX',
+  '#######fffffff#######',
+  '#######Sffffff#######',
+  '#######ppppppp#######',
+  '#######fffffff#######',
+  '#######Sffffff#######',
+];
+
+const in19x21 = ([r, c]) => Number.isInteger(r) && Number.isInteger(c) && r >= 0 && r < 19 && c >= 0 && c < 21;
+
+test('m04 stage converts to the canonical 19x21 board, devices, mapChars and deployTiles', () => {
+  const s = convertForkStage('act3autochess_m04', rawStages.act3autochess_m04);
+  assert.deepEqual(s.size, [19, 21]);
+  assert.deepEqual(s.rows, M04_ROWS);
+  for (const k of ['layout', 'overviewRect', 'battleRects', 'regionSchema', 'regions', 'arena']) assert.equal(k in s, false, k);
+
+  // devices: sub_02 (normal field) first, then sub_03 left (boss + preview); the other 24 copies are dropped.
+  assert.equal(s.devices.length, 16);
+  assert.deepEqual(s.devices[0].pos, [12, 3]);
+  assert.deepEqual(s.devices[0].rangeTiles, [[12, 3]]);
+  assert.deepEqual(s.devices.slice(0, 8).map((d) => d.pos), [[12, 3], [12, 4], [12, 8], [12, 11], [12, 12], [12, 16], [13, 8], [13, 16]]);
+  assert.deepEqual(s.devices.slice(8).map((d) => d.pos), [[6, 8], [6, 12], [5, 3], [5, 4], [5, 8], [5, 17], [5, 16], [5, 12]]);
+  assert.equal(s.devices.some((d) => d.pos[0] === 34 || d.pos[1] === 37), false, 'native copies stay out');
+
+  // mapChars: 8 canonical entries, upstream order.
+  assert.deepEqual(s.mapChars.map((m) => [m.key, m.alias, m.pos, m.dir]), [
+    ['char_605_cmedic', 'char_605_cmedic#1', [10, 2], 'RIGHT'],
+    ['char_605_cmedic', 'char_605_cmedic#2_multi_only', [10, 10], 'RIGHT'],
+    ['char_613_acmedc', 'char_613_acmedc#1', [10, 2], 'RIGHT'],
+    ['char_613_acmedc', 'char_613_acmedc#2_multi_only', [10, 10], 'RIGHT'],
+    ['char_605_cmedic', 'char_605_cmedic#3', [3, 2], 'RIGHT'],
+    ['char_605_cmedic', 'char_605_cmedic#4_multi_only', [3, 18], 'LEFT'],
+    ['char_613_acmedc', 'char_613_acmedc#3', [3, 2], 'RIGHT'],
+    ['char_613_acmedc', 'char_613_acmedc#4_multi_only', [3, 18], 'LEFT'],
+  ]);
+
+  // deployTiles: normal +7 rows, bossLeft -7/-17, bossRight mirrors bossLeft; fork rangedOnly/values preserved.
+  assert.deepEqual(s.deployTiles.normal, {
+    melee: [[9, 3], [9, 4], [9, 8], [9, 9], [10, 3], [10, 4], [10, 5], [10, 6], [10, 7], [10, 8], [11, 3], [11, 4], [11, 5], [11, 6], [11, 7], [11, 8]],
+    rangedOnly: [],
+    changedByDevices: [[12, 3], [12, 4], [12, 8]],
+  });
+  assert.deepEqual(s.deployTiles.bossLeft, {
+    melee: [[2, 3], [2, 4], [2, 8], [2, 9], [3, 3], [3, 4], [3, 5], [3, 6], [3, 7], [3, 8], [4, 3], [4, 4], [4, 5], [4, 6], [4, 7], [4, 8]],
+    rangedOnly: [],
+    changedByDevices: [[5, 3], [5, 4], [5, 8]],
+  });
+  assert.deepEqual(s.deployTiles.bossRight, {
+    melee: [[2, 11], [2, 12], [2, 16], [2, 17], [3, 12], [3, 13], [3, 14], [3, 15], [3, 16], [3, 17], [4, 12], [4, 13], [4, 14], [4, 15], [4, 16], [4, 17]],
+    rangedOnly: [],
+    changedByDevices: [[5, 12], [5, 16], [5, 17]],
+  });
+
+  assert.equal(Object.keys(s.groundPaths).length, 12);
+  assert.equal(Object.keys(s.groundPathsWithDevices).length, 12);
+  assert.ok(s.groundPaths['9,10->9,2']);
+});
+
+test('escaped stages center their 5x17 template in the 19x21 board', () => {
+  const s = convertForkStage('act3autochess_escaped_single', rawStages.act3autochess_escaped_single);
+  assert.deepEqual(s.size, [19, 21]);
+  assert.equal(s.rows.length, 19);
+  for (let r = 0; r < 19; r++) assert.equal(s.rows[r].length, 21, `row ${r}`);
+  assert.equal(s.rows[9], '##ErrrrrrrSrrrrrrrS##');
+  assert.equal(s.rows[10], '###rrrrrrr#rrrrrrr###');
+  assert.equal(s.rows[11], '###rrrrrrr#rrrrrrr###');
+  assert.equal(s.rows[12], '###rrrrrrrSrrrrrrrS##');
+  for (const r of [0, 8, 13, 18]) assert.equal(s.rows[r], '#'.repeat(21));
+  assert.equal(s.devices.length, 0);
+  assert.deepEqual(Object.keys(s.groundPaths), Object.keys(s.groundPathsWithDevices));
+  assert.equal(s.deployTiles.normal.melee.length, 28);
+  assert.deepEqual(s.deployTiles.normal.melee[0], [9, 3]);
+  assert.deepEqual(s.deployTiles.bossLeft, { melee: [], rangedOnly: [], changedByDevices: [] });
+  assert.deepEqual(s.deployTiles.bossRight, { melee: [], rangedOnly: [], changedByDevices: [] });
+});
+
+test('all stages stay inside the standard board and keep their own legend', () => {
+  const all = convertForkStages(rawStages);
+  assert.equal(Object.keys(all).length, 12);
+  for (const [id, s] of Object.entries(all)) {
+    assert.equal(s.rows.length, 19, id);
+    for (const [r, row] of s.rows.entries()) {
+      assert.equal(row.length, 21, `${id} row ${r}`);
+      for (const ch of row) assert.ok(Object.hasOwn(s.tiles, ch), `${id}: glyph ${ch} missing from tiles`);
+    }
+    for (const field of ['normal', 'bossLeft', 'bossRight']) {
+      for (const list of Object.values(s.deployTiles[field])) for (const p of list) assert.ok(in19x21(p), `${id} ${field} ${p}`);
+    }
+    for (const d of s.devices) {
+      assert.ok(in19x21(d.pos), `${id} device ${d.alias || d.key}`);
+      for (const t of d.rangeTiles || []) assert.ok(in19x21(t), `${id} rangeTiles ${t}`);
+    }
+    for (const m of s.mapChars || []) assert.ok(in19x21(m.pos), `${id} mapChar ${m.alias}`);
+    for (const [maps, paths] of [[s.groundPaths, 'groundPaths'], [s.groundPathsWithDevices, 'groundPathsWithDevices']]) {
+      for (const [key, p] of Object.entries(maps)) assert.ok(Array.isArray(p) && p.length > 0, `${id} ${paths} ${key}`);
+    }
+  }
+});
+
+test('waves get standard coordinates, string motions and shifted devices; extra fork routes survive', () => {
+  const tr = convertForkWave('act1autochess_tr01', rawWaves.act1autochess_tr01);
+  assert.deepEqual(tr.routes[0].start, [9, 10]);
+  assert.deepEqual(tr.routes[0].end, [9, 2]);
+  assert.equal(tr.routes[0].motion, 'WALK');
+
+  const normal = convertForkWave('act3autochess_01', rawWaves.act3autochess_01);
+  assert.deepEqual(normal.routes[0].start, [9, 10]);
+  assert.deepEqual(normal.routes[0].end, [9, 2]);
+
+  const boss = convertForkWave('act3autochess_h07_04', rawWaves.act3autochess_h07_04);
+  assert.equal(boss.routes.length, 37);
+  assert.deepEqual(boss.routes[0], {
+    motion: 'WALK', start: [2, 10], end: [1, 3], checkpoints: [[1, 17]],
+    steps: [{ t: 'move', p: [1, 17] }, { t: 'disappear' }, { t: 'wait', s: 3 }, { t: 'appear', p: [5, 10] }],
+  });
+  assert.deepEqual(boss.devices, [
+    { key: 'trap_039_dstnta', alias: 'trap_039_dstnta#1', pos: [5, 9], dir: 'UP', hidden: true },
+    { key: 'trap_039_dstnta', alias: 'trap_039_dstnta#2', pos: [5, 11], dir: 'UP', hidden: true },
+    { key: 'trap_039_dstnta', alias: 'trap_039_dstnta#3', pos: [3, 9], dir: 'UP', hidden: true },
+    { key: 'trap_039_dstnta', alias: 'trap_039_dstnta#4', pos: [3, 11], dir: 'UP', hidden: true },
+  ]);
+
+  const waves = convertForkWaves(rawWaves);
+  assert.equal(Object.keys(waves).length, Object.keys(rawWaves).length);
+  for (const [id, w] of Object.entries(waves)) {
+    assert.equal(w.routes.length, rawWaves[id].routes.length, `${id} route count`);
+    assert.equal(w.extraRoutes.length, rawWaves[id].extraRoutes.length, `${id} extra route count`);
+    for (const route of [...w.routes, ...w.extraRoutes]) {
+      assert.ok(['WALK', 'FLY', 'E_NUM'].includes(route.motion), `${id} motion ${route.motion}`);
+      assert.ok(in19x21(route.start), `${id} start ${route.start}`);
+      assert.ok(in19x21(route.end), `${id} end ${route.end}`);
+      for (const p of route.checkpoints || []) assert.ok(in19x21(p), `${id} checkpoint ${p}`);
+      for (const st of route.steps || []) if (st.p) assert.ok(in19x21(st.p), `${id} step ${st.t} ${st.p}`);
+    }
+    for (const d of w.devices || []) {
+      assert.ok(in19x21(d.pos), `${id} device pos ${d.pos}`);
+      assert.equal(typeof d.dir, 'string', `${id} device dir`);
+    }
+  }
+});
+
+test('convertVersionData stages a converted copy and leaves the source untouched', async () => {
+  const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'sp-alphaark-data-'));
+  try {
+    const src = path.join(tmp, 'src');
+    const dst = path.join(tmp, 'dst');
+    await fsp.mkdir(path.join(src, 'i18n'), { recursive: true });
+    const stages = { act3autochess_m04: rawStages.act3autochess_m04 };
+    const waves = { act1autochess_tr01: rawWaves.act1autochess_tr01 };
+    await fsp.writeFile(path.join(src, 'config.json'), '{"version":{"id":"act3autochess@V3_1_1"}}');
+    await fsp.writeFile(path.join(src, 'stages.json'), JSON.stringify(stages));
+    await fsp.writeFile(path.join(src, 'waves.json'), JSON.stringify(waves));
+    await fsp.writeFile(path.join(src, 'i18n', 'zh.json'), '{"ok":1}');
+    await convertVersionData(src, dst);
+    assert.deepEqual(JSON.parse(await fsp.readFile(path.join(dst, 'stages.json'), 'utf8')).act3autochess_m04.rows, M04_ROWS);
+    assert.equal(JSON.parse(await fsp.readFile(path.join(dst, 'waves.json'), 'utf8')).act1autochess_tr01.routes[0].start[0], 9);
+    assert.equal(JSON.parse(await fsp.readFile(path.join(dst, 'i18n', 'zh.json'), 'utf8')).ok, 1);
+    assert.deepEqual(JSON.parse(await fsp.readFile(path.join(src, 'stages.json'), 'utf8')), stages, 'source stays native');
+  } finally {
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('normalizeSimdata aliases fork kits and drops entries the Rust port does not implement', async () => {
+  const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'sp-alphaark-norm-'));
+  try {
+    const root = path.join(tmp, 'alphaark');
+    const ekits = path.join(root, 'engine', 'src', 'sim', 'content', 'ekits.rs');
+    await fsp.mkdir(path.dirname(ekits), { recursive: true });
+    await fsp.writeFile(ekits, 'const X: &[&str] = &["enemy_kit_a", "enemy_key"];\n');
+    const p = path.join(tmp, 'simdata.json');
+    await fsp.writeFile(p, JSON.stringify({
+      chess: {
+        a: { kitKey: 'chess_char_1027_greyy2_a' },
+        b: { kitKey: 'chess_char_4231_clemnt_a' },
+        c: { kitKey: 'char_1027_greyy2' },
+      },
+      game: {
+        jsTables: { subProfessions: ['soulcaster', 'archer', 'watchman'] },
+        tokenKitIds: ['token_10073_morphs_ghost', 'token_keep'],
+      },
+      enemies: {
+        enemy_kit_a: { hasKit: true },
+        enemy_kit_bad: { hasKit: true },
+        enemy_kit_off: { hasKit: false },
+      },
+    }));
+    const counts = normalizeSimdata(p, root);
+    assert.deepEqual(counts, { changed: 2, droppedSubs: 2, droppedTokenKits: 1, droppedEnemyKits: 1 });
+    const out = JSON.parse(await fsp.readFile(p, 'utf8'));
+    assert.equal(out.chess.a.kitKey, 'char_1027_greyy2');
+    assert.equal(out.chess.b.kitKey, 'char_4231_clemnt');
+    assert.equal(out.chess.c.kitKey, 'char_1027_greyy2');
+    assert.deepEqual(out.game.jsTables.subProfessions, ['archer']);
+    assert.deepEqual(out.game.tokenKitIds, ['token_keep']);
+    assert.equal(out.enemies.enemy_kit_a.hasKit, true);
+    assert.equal(out.enemies.enemy_kit_bad.hasKit, false);
+    assert.equal(out.enemies.enemy_kit_off.hasKit, false);
+  } finally {
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('alphaarkForkEnv points the Rust env and PPO at the staging data', () => {
+  const P = { repo: 'R', tables: 'T', diy: 'D', simdata: 'S', alphaarkRoot: 'A', runs: 'X' };
+  const train = alphaarkForkEnv(P, { net: 'N', potential: 2 });
+  assert.equal(train.SP_REPO, 'R');
+  assert.equal(train.SH_TABLES, 'T');
+  assert.equal(train.SH_DIY, 'D');
+  assert.equal(train.SH_SIMDATA, 'S');
+  assert.equal(train.ECON_VERSION, 'act3autochess@V3_1_1');
+  assert.equal(train.NET, 'N');
+  assert.equal(train.ECON_POTENTIAL, '2');
+  assert.equal(train.ECON_DIY, '1');
+  assert.equal(train.SH_MAP_FEAT, '1');
+  assert.equal(train.ECON_SH_ENV, train.SH_BIN);
+  for (const k of ['SH_LITE', 'SH_TOK', 'SH_CORE_CHOICE', 'SH_BAN_W', 'ECON_GEN_SEARCH']) assert.equal(train[k], undefined, k);
+  const ev = alphaarkForkEnv(P, { net: 'N', evalMode: true });
+  assert.equal(ev.SH_LITE, '1');
+  assert.equal(ev.SH_CORE_CHOICE, 'model');
+});

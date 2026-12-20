@@ -394,6 +394,7 @@ blackboard 后，先处理了这几类：
 - 纯 JS 推理与查表文件放在 `server/ai/alphaark/econ/`；纯规则辅助在 `shared/itemRules.js`、`shared/diyBring.js`。仅由规程 V3_1_1 数据与模式触发，不改默认盟约数据/黄金结果。
 - 本 fork 兼容钩子：`gamedata.js` 的 `diyBringLimits` / `equipSlots`，`player/pieces.js` 的 `handSlot` / `itemCards` / `sellPriceOf`，`player/diy.js` 的 `setDiy(..., { allowBot })`；选组、选择自编在适配器内按本 fork 的 `coreBondGroups` / `CUSTOM_CHECK` 流程结算。`cands.mjs` 的候选生成与连线落位按 `ps.deployMap()` 的原生 36×55 多区域坐标取范围；地图特征在原生地图行格式尚未对齐前由适配器置为未知（零特征）。
 - 训练与评估沿用 AlphaArk 的 Rust `sh_env` + Python PPO 链（本机 `D:\DOTK\alpha-ark`，数据为上游补丁版 V3_1_1，和本 fork 的原生多区域数据仍有差异）；fork 侧效果用 `botbench` 对照。
+- **分叉版自建训练链路（2026-12-20）**：`tools/alphaark/fork-data.mjs` + `tools/alphaark/fork-training.mjs` 在暂存副本里把本 fork 规程 V3_1_1 原生 36×55 多区域 `stages`/`waves` 转换为标准 19×21 布局与标准波次（`sub_01`/`sub_02`/`sub_03` 图块拼合、部署格/装置/地图字符重映射、波次模板偏移、数字 motion 转字符串、`groundPaths` 重算；不改 `data/`），用暂存仓里的本 fork 服务端代码生成 `tables`/`diy`/`simdata`，并把 fork 独有的 `chess_char_1027_greyy2_a` / `chess_char_4231_clemnt_a` 映射为 Rust 已实现的 `char_1027_greyy2` / `char_4231_clemnt`，丢弃 Rust 未实现的 4 个副职业、5 个 token kit 与 11 个敌人 kit 标志。命令 `node tools/alphaark/fork-training.mjs prepare|smoke|eval|train`，默认产物在 `<alphaark>/runs/fork-v3_1_1`（`--out` / `ALPHAARK_FORK_OUT` 可覆盖），`ALPHAARK_ROOT` / `ALPHAARK_PYTHON` 可选。fork 暂存数据 smoke 1 局 0 错误；100 局基线（种子 9700000 贪心）FA 77.0%、隐藏核心到达 64.0%、隐藏核心通过 54.0%、阵亡 17.0%、均伤 167.9、0 错误、约 19s；不改默认盟约数据/黄金结果。
 
 ### 待办（后续做）
 
