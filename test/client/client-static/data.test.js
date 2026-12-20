@@ -62,6 +62,24 @@ describe('data.js', () => {
     assert.deepEqual(seen, ['config', 'config', 'config']);
   });
 
+  test('peek sees a server file entry without starting a download', async () => {
+    const { createDataStore } = await mod('data.js');
+    const fetch = fakeFetch({ 'bonds.json': [{ bondId: 'yanShip', name: '炎' }] });
+    const d = createDataStore({ fetch, retryDelays: [] });
+    assert.equal(d.peek('bonds'), null, 'idle: nothing to see and nothing fetched');
+    assert.equal(fetch.calls.length, 0);
+    const p = d.load('bonds');
+    const mid = d.peek('bonds');
+    assert.equal(mid.status, 'loading');
+    assert.equal(mid.promise, p);
+    await p;
+    assert.equal(d.peek('bonds').status, 'ready');
+    assert.equal(d.peek('bonds').value[0].name, '炎');
+    assert.equal(fetch.calls.length, 1, 'peek never fetches');
+    d.setContent({ id: 'cs', values: new Map([['bonds', [{ bondId: 'other', name: 'X' }]]]) });
+    assert.equal(d.peek('bonds'), null, 'a content set holds that name');
+  });
+
   test('invalidate during an in-flight load: the stale load stays silent, the refetch wins', async () => {
     const { createDataStore } = await mod('data.js');
     let n = 0;

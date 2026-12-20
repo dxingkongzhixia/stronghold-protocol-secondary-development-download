@@ -115,6 +115,29 @@ describe('loading and checking a room\'s content set (public/js/content.js)', ()
     assert.ok(seen.includes(`/cs/${CS16}/data/bonds.json`), 'the changed file is still checked');
   });
 
+  test('loadContentSet shares an unchanged base file already in flight in data.js instead of fetching it twice', async () => {
+    const { fetchFn, seen } = serverFetch();
+    let releaseChess;
+    const gate = new Promise((r) => { releaseChess = r; });
+    const baseFetch = async (url, init) => {
+      if (String(url).startsWith('/data/chess.json')) await gate;
+      const res = await fetchFn(url, init);
+      const body = await res.arrayBuffer();
+      return { ok: res.ok, status: res.status, json: async () => JSON.parse(Buffer.from(body).toString('utf8')) };
+    };
+    const base = createDataStore({ fetch: baseFetch, retryDelays: [], timeoutMs: 0 });
+    const warming = base.load('chess');
+    const loading = loadContentSet(CS, { fetch: fetchFn, wait: noWait, base });
+    releaseChess();
+    const [warm, set] = await Promise.all([warming, loading]);
+    assert.ok(warm && Object.keys(warm).length > 100);
+    assert.equal(set.values.get('chess'), warm, 'the same object the page is already warming');
+    const chessCalls = seen.filter((u) => u.startsWith('/data/chess.json'));
+    assert.equal(chessCalls.length, 1, `one request for chess.json, seen: ${chessCalls.join(', ')}`);
+    assert.ok(seen.includes(`/cs/${CS16}/data/bonds.json`), 'the changed file still comes checked from /cs/');
+    assert.ok(!seen.some((u) => u.startsWith('/data/chess.json?v=')), 'no duplicate ?v= download');
+  });
+
   test('loadContentSet refuses: a changed byte, a manifest of another cs or one that does not hash to it, an address outside the server\'s data', async () => {
     const flip = (target) => (p, b) => { if (p === target) b[b.length - 3] ^= 1; return b; };
     await assert.rejects(loadContentSet(CS, { fetch: serverFetch({ edit: flip(`/cs/${CS16}/data/bonds.json`) }).fetchFn, wait: noWait }), /do not hash/);

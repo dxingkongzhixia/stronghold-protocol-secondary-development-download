@@ -383,6 +383,18 @@ describe('resolution, merge, application', () => {
     assert.match(compose(VANILLA, { ...ab, writes: [...ab.writes].reverse() }).ui['hudPanel/icon_hp'], /^\/p\/b\//, 'the composition\'s load order: b, the later, applies');
   });
 
+  test('fx-library effects writes are not cosmetic writes: left to the renderer and never counted as dropped', () => {
+    const fx = { at: ['fx', 'p'], effects: { config: { official: false }, owners: ['p'], prefabs: {}, images: {} } };
+    const doc = setDoc([{ id: 'p', ops: [fx, { at: ['ui', 'hudPanel/icon_lp'], file: 'art/b.webp' }] }]);
+    const prep = prepareVisualDoc(doc);
+    assert.deepEqual([prep.droppedCount, prep.dropped], [0, []]);
+    assert.deepEqual(prep.ops.map((o) => o.at.join('.')), ['ui.hudPanel/icon_lp'], 'only the cosmetic write is kept');
+    // a cosmetic write after many fx payloads still fits the op budget (fx payloads do not spend it)
+    const many = Array.from({ length: VISUAL_LIMITS.ops }, () => fx);
+    const after = prepareVisualDoc(setDoc([{ id: 'p', ops: [...many, { at: ['ui', 'hudPanel/icon_lp'], file: 'art/b.webp' }] }]));
+    assert.deepEqual([after.droppedCount, after.ops.length], [0, 1]);
+  });
+
   test('an enemy\'s local-client model is taken away only with its new model: a model write dropped, failed or a reference missing leaves it', () => {
     const vanilla = { ...VANILLA, enemies: { enemy_1305_mhslim: { icon: '/assets/e.png', spine: { skel: '/assets/e.skel', atlas: '/assets/e.atlas', anims: { idle: 'Idle' } }, spineLocal: { group: 'spine/enemy/mh' } },
       enemy_1007_slime: { icon: '/assets/s.png', spine: { skel: '/assets/s.skel', atlas: '/assets/s.atlas', anims: { idle: 'Idle' } } } } };

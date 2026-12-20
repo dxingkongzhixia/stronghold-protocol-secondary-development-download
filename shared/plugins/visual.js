@@ -680,8 +680,12 @@ export function prepareVisualDoc(doc) {
     };
     /** @type {PreparedOp | null} what the previous write became (null: dropped) — an implied clear goes with it */
     let prev = null;
-    for (const [n, op] of list.entries()) {
-      if (n >= VISUAL_LIMITS.ops) { drop(null, `more than ${VISUAL_LIMITS.ops} writes`); break; }
+    let count = 0;
+    for (const op of list) {
+      // fx-library effect payloads are validated and applied by the renderer (render/vfx/pluginLibrary.js
+      // preparePluginFx): they are not cosmetic asset writes, so leave them out instead of dropping them
+      if (isObj(op) && isObj(op.effects) && Array.isArray(op.at) && op.at.length === 2 && op.at[0] === 'fx' && op.at[1] === id) continue;
+      if (count++ >= VISUAL_LIMITS.ops) { drop(null, `more than ${VISUAL_LIMITS.ops} writes`); break; }
       const before = ops.length;
       prepareOne(op);
       prev = ops.length > before ? ops[ops.length - 1] : null;

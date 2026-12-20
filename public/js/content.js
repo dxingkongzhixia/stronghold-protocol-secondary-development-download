@@ -397,8 +397,8 @@ export const personalApplied = () => cosmetics.personal.map((p) => ({ id: p.id }
 export const CONTENT_RETRY_MS = Object.freeze([600, 2000]);
 /** How long one attempt at one content file may take before it counts as a transient failure [ASSUMED]. */
 export const CONTENT_TIMEOUT_MS = 60000;
-/** Files of a content set fetched at once. [ASSUMED] */
-const CONTENT_PARALLEL = 4;
+/** Files of a content set fetched at once (the largest first). [ASSUMED] */
+const CONTENT_PARALLEL = 6;
 /** What the page says (once) when the room's content set will not load or check. */
 const CONTENT_FAILED = N_('房间的插件内容未能通过校验，请刷新页面重试');
 const VERSION_FAILED = N_('版本数据未能通过校验，请刷新页面重试');
@@ -422,10 +422,10 @@ const waitingNative = new Map();
  * and parsed. Transient failures (network, a timeout, HTTP 5xx / 408 / 429) are tried again.
  * @param {string} url @param {{ sha256?: string, bytes?: number } | null} want null: the manifest itself (checked later)
  * @param {{ fetch: typeof fetch, retryDelays?: readonly number[], wait?: (ms: number) => Promise<void>, timeoutMs?: number,
- *   onBytes?: (n: number) => void }} opts
+ *   onBytes?: (n: number) => void, priority?: 'high' | 'low' | 'auto' }} opts
  * @returns {Promise<any>} the parsed JSON (rejects with the reason)
  */
-export async function fetchChecked(url, want, { fetch: doFetch, retryDelays = CONTENT_RETRY_MS, wait = sleep, timeoutMs = CONTENT_TIMEOUT_MS, onBytes = null, parse = 'json', cache = 'default' }) {
+export async function fetchChecked(url, want, { fetch: doFetch, retryDelays = CONTENT_RETRY_MS, wait = sleep, timeoutMs = CONTENT_TIMEOUT_MS, onBytes = null, parse = 'json', cache = 'default', priority = null }) {
   for (let attempt = 0; ; attempt++) {
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     let timer = null;
@@ -433,7 +433,7 @@ export async function fetchChecked(url, want, { fetch: doFetch, retryDelays = CO
     let res;
     let buf = null;
     try {
-      res = await Promise.race([doFetch(url, { cache, signal: ctrl?.signal }), timedOut]);
+      res = await Promise.race([doFetch(url, { cache, signal: ctrl?.signal, ...(priority ? { priority } : {}) }), timedOut]);
       if (res && res.ok) buf = await Promise.race([res.arrayBuffer(), timedOut]);
     } catch { res = null; }
     clearTimeout(timer);
@@ -460,18 +460,20 @@ export async function fetchChecked(url, want, { fetch: doFetch, retryDelays = CO
  * the table the server validated the set against and its match host installs — the battle runner installs the same one,
  * public/js/battle/runner.js loadBrowserSim; checked by its bytes like a data file; null when the manifest lists none).
  *
- * `base` is the page's already-loaded server data (data.js: `getRaw`). An unchanged file (its URL is the plain
- * `/data/<file>?v=…` one) is taken from it instead of downloaded and hashed again; a changed file and a file the page
- * does not hold yet are always fetched and checked. The room's own copy wins: this only avoids fetching the same bytes
- * twice when a room switches a content plugin on in a page that already warmed the vanilla files.
+ * `base` is the page's server data (data.js: `peek` / `getRaw`). An unchanged file (its URL is the plain
+ * `/data/<file>?v=…` one) is taken from it instead of downloaded and hashed again — a load already in flight is awaited
+ * and shared, never requested twice; a changed file and a file the page does not hold yet are always fetched and
+ * checked. The room's own copy wins: this only avoids fetching the same bytes twice when a room switches a content
+ * plugin on in a page that warmed, or is warming, the vanilla files.
  * @param {string} cs
  * @param {{ fetch?: typeof fetch, retryDelays?: readonly number[], wait?: (ms: number) => Promise<void>, timeoutMs?: number,
- *   onProgress?: (loaded: number, total: number) => void, base?: { getRaw?: (name: string) => any } | ((name: string) => any) | null }} [opts]
+ *   onProgress?: (loaded: number, total: number) => void,
+ *   base?: { peek?: (name: string) => { status?: string, value?: any, promise?: Promise<any> } | null, getRaw?: (name: string) => any } | ((name: string) => any) | null }} [opts]
  * @returns {Promise<{ cs: string, index: any, values: Map<string, any>, bounds: any }>} (rejects with the reason)
  */
 export async function loadContentSet(cs, { fetch: doFetch = defaultFetch, retryDelays = CONTENT_RETRY_MS, wait = sleep, timeoutMs = CONTENT_TIMEOUT_MS, onProgress = null, consent = false, base = null } = {}) {
   if (!isContentHash(cs)) throw new Error('no content hash');
-  const index = await fetchChecked(`/cs/${csUrlPart(cs)}/index.json`, null, { fetch: doFetch, retryDelays, wait, timeoutMs });
+  const index = await fetchChecked(`/cs/${csUrlPart(cs)}/index.json`, null, { fetch: doFetch, retryDelays, wait, timeoutMs, priority: 'high' });
   if (!isObj(index) || index.cs !== cs || index.vanilla !== false || !isObj(index.data)) throw new Error('the manifest is not the room\'s content set');
   const listed = (files) => (isObj(files) ? Object.entries(files).filter(([, f]) => isObj(f) && typeof f.url === 'string' && isContentHash(f.sha256)) : []);
   const entries = listed(index.data);
@@ -497,14 +499,31 @@ export async function loadContentSet(cs, { fetch: doFetch = defaultFetch, retryD
     const v = typeof base === 'function' ? base(name) : base.getRaw?.(name);
     return v === null || v === undefined ? undefined : v;
   };
+  /** The page's server copy of an unchanged file: ready now, or awaited when data.js already has it in flight. */
+  const fromBase = async (name) => {
+    if (!base) return undefined;
+    if (typeof base !== 'function' && typeof base.peek === 'function') {
+      let cur = base.peek(name);
+      if (cur) {
+        if (cur.status === 'loading' && cur.promise) {
+          try { await cur.promise; } catch { /* the checked copy below decides */ }
+          cur = base.peek(name);
+        }
+        return cur && cur.status === 'ready' && cur.value !== null && cur.value !== undefined ? cur.value : undefined;
+      }
+    }
+    return baseValue(name);
+  };
+  // Largest files first so the slowest downloads start earliest across the workers.
+  const work = entries.slice().sort((a, b) => (Number(b[1].bytes) || 0) - (Number(a[1].bytes) || 0));
   const values = new Map();
   let next = 0;
   const worker = async () => {
-    while (next < entries.length) {
-      const [name, f] = entries[next++];
-      // An unchanged file at /data/ is already in the page's data store: reuse it instead of downloading the same
-      // bytes again. A changed file (or one this page has not warmed) still goes through fetchChecked.
-      const cached = f.url.startsWith('/data/') ? baseValue(name) : undefined;
+    while (next < work.length) {
+      const [name, f] = work[next++];
+      // An unchanged file at /data/ is already in the page's data store (or on its way): reuse it instead of
+      // downloading the same bytes again. A changed file (or one this page does not hold) still goes through fetchChecked.
+      const cached = f.url.startsWith('/data/') ? await fromBase(name) : undefined;
       if (cached !== undefined) {
         values.set(name, cached);
         loaded += Number(f.bytes) || 0;
@@ -514,8 +533,9 @@ export async function loadContentSet(cs, { fetch: doFetch = defaultFetch, retryD
       values.set(name, await fetchChecked(f.url, f, { fetch: doFetch, retryDelays, wait, timeoutMs, onBytes: (n) => { loaded += n; onProgress?.(loaded, total); } }));
     }
   };
-  await Promise.all(Array.from({ length: Math.min(CONTENT_PARALLEL, entries.length) }, worker));
-  const bounds = official ? await fetchChecked(official.url, official, { fetch: doFetch, retryDelays, wait, timeoutMs }) : null;
+  const workers = Promise.all(Array.from({ length: Math.min(CONTENT_PARALLEL, work.length) }, worker));
+  const boundsLoad = official ? fetchChecked(official.url, official, { fetch: doFetch, retryDelays, wait, timeoutMs }) : Promise.resolve(null);
+  const [, bounds] = await Promise.all([workers, boundsLoad]);
   if (official && (!isObj(bounds) || bounds.v !== 1)) throw new Error('bounds: not an official-bounds snapshot');
   const scripts = [];
   const scriptEntries = (index.plugins || []).filter(p => p.files?.['@script']).map(p => [p.id,index.scripts?.[p.id]]);

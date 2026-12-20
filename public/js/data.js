@@ -431,6 +431,15 @@ export function createDataStore(opts = {}) {
     },
     /** The file exactly as downloaded (Chinese texts), whatever the locale. */
     getRaw: (name) => entries.get(name)?.value ?? null,
+    /**
+     * A snapshot of the server file's entry without starting a download: { status, value, promise } or null when
+     * idle (or when a content set holds that file's name).
+     */
+    peek: (name) => {
+      if (content && content.values.has(name)) return null;
+      const e = entries.get(name);
+      return e ? { status: e.status, value: e.value, promise: e.promise } : null;
+    },
     /** 'idle' | 'loading' | 'ready' | 'missing' */
     status: (name) => entries.get(name)?.status ?? 'idle',
     /** Record by id from a loaded file (null when unknown / not loaded). */
