@@ -104,6 +104,10 @@ node tools/botbench.mjs --bot alpha-ark --version act3autochess@V3_1_1 --mode-id
   0.95/0.84/0.76、阵亡 0、均伤 184.4（隐藏核心到达/通过提升，FA 持平或小降）。
   已知差异：fork 原生波次用数字 motion，而本仓 JS `normalizeRoute`/`routeByMotion` 目前把数字 1 当 WALK；训练数据按
   0=WALK/1=FLY/2=E_NUM 转换，评测时需留意该差异。
+- **后续专门训练（2026-12-21 记录）**：后续以本 fork 的规程 V3_1_1 数据/规则为准，针对本项目 bot 做长程、更大批量的
+  专门 PPO 训练（`<out>/runs/<run>`，保持 `SH_ENEMY_BUFFS=''`、`SH_REAL_FIXES='all,-bossclock,-poolextra'`，`SH_HC_BRANCH`
+  仅评估启用）；评测同时用 fork `eval` 与 `botbench --bot alpha-ark --version act3autochess@V3_1_1 --mode-id mode_single_20`，
+  并优先补齐 kitKey 别名、副职业/token kit/敌人 kit 缺口与波次数字 motion 的 JS 处理差异。
 
 ## 4. 选择策略
 
