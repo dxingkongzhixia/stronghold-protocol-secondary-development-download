@@ -93,9 +93,17 @@ node tools/botbench.mjs --bot alpha-ark --version act3autochess@V3_1_1 --mode-id
   11 个敌人 kit 标志。命令：`node tools/alphaark/fork-training.mjs prepare|smoke|eval|train`；默认产物在
   `<alphaark>/runs/fork-v3_1_1`（`--out` / `ALPHAARK_FORK_OUT` 可改；不要放本仓检出目录下，Windows 沙箱下 `sh_env`
   无法在那里创建输出文件）。`train --python <python>` 调 `ppo_attn.py`（`ALPHAARK_PYTHON` 可改，默认从
-  `econ-v0.3.1.pt` 起、run 目录 `<out>/runs/<run>`），`ALPHAARK_ROOT` 指向 AlphaArk 仓库。已知差异：fork 原生波次用
-  数字 motion，而本仓 JS `normalizeRoute`/`routeByMotion` 目前把数字 1 当 WALK；训练数据按 0=WALK/1=FLY/2=E_NUM 转换，
-  评测时需留意该差异。
+  `econ-v0.3.1.pt` 起、run 目录 `<out>/runs/<run>`），`ALPHAARK_ROOT` 指向 AlphaArk 仓库。
+  **保真开关**：`SH_ENEMY_BUFFS` 留空，Rust 读取 fork `config.json` 的 `mode_single_20.enemyScale`（不套 AlphaArk 官方
+  实机增益表）；`SH_HC_BRANCH` 仅在 `eval`（全六隐藏核心）设置，训练按单隐藏核心；`SH_REAL_FIXES='all,-bossclock,-poolextra'`
+  保留 fork 的 2× Boss 倒计时与 500000 血池（不叠加 +1%）。修正后 100 局贪心基线（种子 9700000）FA/隐藏核心到达/
+  隐藏核心通过 0.94/0.78/0.73、阵亡 0.01、均伤 189.6、0 错误（修正前 0.77/0.64/0.54、阵亡 0.17、均伤 167.9）。
+  自 `econ-v0.3.1.pt` 起 14 轮×128 局 CPU PPO（先 8 轮，后以修正环境续训 6 轮，约 15.6 分钟，0 rollout
+  错误，产物 `<out>/runs/ppo-local-02/cur`）：种子 9700000 由 0.94/0.78/0.73、阵亡 0.01、均伤 189.6 →
+  0.91/0.83/0.77、阵亡 0.01、均伤 192.9；种子 9200000 由 0.95/0.70/0.68、阵亡 0、均伤 182.3 →
+  0.95/0.84/0.76、阵亡 0、均伤 184.4（隐藏核心到达/通过提升，FA 持平或小降）。
+  已知差异：fork 原生波次用数字 motion，而本仓 JS `normalizeRoute`/`routeByMotion` 目前把数字 1 当 WALK；训练数据按
+  0=WALK/1=FLY/2=E_NUM 转换，评测时需留意该差异。
 
 ## 4. 选择策略
 

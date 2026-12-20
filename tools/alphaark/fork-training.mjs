@@ -226,7 +226,9 @@ export function alphaarkForkEnv(P, extra = {}) {
     ECON_GEN_RS: genrs,
     ECON_GEN_MODE: 'b',
     ECON_MODE: 'mode_single_20',
-    SH_ENEMY_BUFFS: path.join(P.alphaarkRoot, 'training', 'econ', 'full', 'enemy_buffs_single20.json'),
+    // The fork's own V3_1_1 version data runs the official PRTS table (config.modes.mode_single_20.enemyScale):
+    // empty SH_ENEMY_BUFFS makes the Rust env read that table, not AlphaArk's in-game-recorded buff list.
+    SH_ENEMY_BUFFS: '',
     ECON_DIY_TIERS: '5',
     SH_BIN: shBin,
     ECON_SH_ENV: shBin,
@@ -242,19 +244,22 @@ export function alphaarkForkEnv(P, extra = {}) {
     SH_DEV_FIXES: 'all',
     SH_OFFER_LOCK: '1',
     SH_LIVE_LAYERS: 'all',
-    SH_REAL_FIXES: 'all',
+    // fork V3_1_1 plays the configured 2× boss clock (bossRules.timeScale) and its 500000 boss pool HP; the
+    // real-fix bossclock (1.5×) and poolextra (+1%) would diverge from the fork server
+    SH_REAL_FIXES: 'all,-bossclock,-poolextra',
     ECON_NO_ITEM_SELL: '1',
     SH_MAP_FEAT: '1',
     SH_BOSSES: '1',
-    SH_HC_BRANCH: 'boss_8:0.1666667,boss_9:0.1666667,boss_10:0.1666667,boss_14:0.1666667,boss_15:0.1666667,boss_16:0.1666665',
   };
   if (!env.OMP_NUM_THREADS) env.OMP_NUM_THREADS = '1';
   if (!env.MKL_NUM_THREADS) env.MKL_NUM_THREADS = '1';
   for (const k of ['SH_BAN_W', 'SH_CORE_BAN_W', 'SH_CORE_GROUP', 'SH_CORE_CHOICE', 'ECON_DYNBAN', 'ECON_DYNBAN_FILE',
-    'ECON_GEN_SEARCH', 'SH_TOK', 'SH_ITEM_W', 'SH_LITE']) delete env[k];
+    'ECON_GEN_SEARCH', 'SH_TOK', 'SH_ITEM_W', 'SH_LITE', 'SH_HC_BRANCH', 'SH_ENEMY_BLEND', 'ECON_GEN_LABEL_HARD']) delete env[k];
   if (extra.evalMode) {
     env.SH_LITE = '1';
     env.SH_CORE_CHOICE = 'model';
+    // formal AlphaArk evaluation (all six hidden cores from the Hidden Core round's start); training plays the primary path only
+    env.SH_HC_BRANCH = 'boss_8:0.1666667,boss_9:0.1666667,boss_10:0.1666667,boss_14:0.1666667,boss_15:0.1666667,boss_16:0.1666665';
   }
   return env;
 }

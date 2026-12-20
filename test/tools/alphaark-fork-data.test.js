@@ -245,8 +245,14 @@ test('alphaarkForkEnv points the Rust env and PPO at the staging data', () => {
   assert.equal(train.ECON_DIY, '1');
   assert.equal(train.SH_MAP_FEAT, '1');
   assert.equal(train.ECON_SH_ENV, train.SH_BIN);
-  for (const k of ['SH_LITE', 'SH_TOK', 'SH_CORE_CHOICE', 'SH_BAN_W', 'ECON_GEN_SEARCH']) assert.equal(train[k], undefined, k);
+  assert.equal(train.SH_ENEMY_BUFFS, '', 'empty: the Rust env reads the fork config mode enemyScale');
+  assert.equal(train.SH_REAL_FIXES, 'all,-bossclock,-poolextra', 'fork uses the configured 2x boss clock and plain 500000 pool HP');
+  assert.equal(train.SH_HC_BRANCH, undefined, 'training plays one hidden core, not the all-six eval branch');
+  for (const k of ['SH_LITE', 'SH_TOK', 'SH_CORE_CHOICE', 'SH_BAN_W', 'ECON_GEN_SEARCH', 'SH_ENEMY_BLEND', 'ECON_GEN_LABEL_HARD']) assert.equal(train[k], undefined, k);
   const ev = alphaarkForkEnv(P, { net: 'N', evalMode: true });
   assert.equal(ev.SH_LITE, '1');
   assert.equal(ev.SH_CORE_CHOICE, 'model');
+  assert.equal(ev.SH_ENEMY_BUFFS, '');
+  assert.equal(ev.SH_REAL_FIXES, 'all,-bossclock,-poolextra');
+  assert.match(ev.SH_HC_BRANCH, /^boss_8:0\.1666667,/);
 });
