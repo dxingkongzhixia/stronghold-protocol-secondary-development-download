@@ -53,3 +53,13 @@ test('parent receiver rejects forged log/boot-error/send/reply IPC before logger
   host.onMessage({type:'reply',matchId:p.matchId,id:1,result:{ok:true}});assert.deepEqual(await answer,{ok:true});
   host.onMessage({type:'log',level:'info',text:'accepted'});assert.match(lines.at(-1),/accepted$/);
 });
+test('MatchProxy forwards setSkins as a worker call and resolves with its reply', async (t) => {
+  const sent = [];
+  const p = new MatchProxy({ matchId: 'one', host: { post: (m) => sent.push(m) }, opts: { send() {}, broadcast() {}, onEnd() {} }, requestTimeoutMs: 1000 });
+  t.after(() => p.halt());
+  const answer = p.setSkins('p1', { char_1: 'skin' });
+  const call = sent.find((m) => m.type === 'call');
+  assert.deepEqual({ method: call.method, args: call.args }, { method: 'setSkins', args: ['p1', { char_1: 'skin' }] });
+  p.deliver({ type: 'reply', matchId: 'one', id: call.id, result: { ok: true } });
+  assert.deepEqual(await answer, { ok: true });
+});

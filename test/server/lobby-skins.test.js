@@ -150,3 +150,33 @@ describe('room.skins (lobby, stub match)', () => {
     assert.deepEqual(cap.errors, []);
   });
 });
+
+describe('room.skins (lobby, asynchronous match answer)', () => {
+  class AsyncSkinsStub extends StubMatch {
+    static calls = [];
+    setSkins(playerId, skins) {
+      AsyncSkinsStub.calls.push({ playerId, skins });
+      return new Promise((resolve) => setTimeout(() => resolve({ ok: true }), 15));
+    }
+  }
+  let srv;
+  let pool;
+  const cap = quietLog();
+  before(async () => {
+    srv = await startServer({ port: 0, host: '127.0.0.1', log: cap.log, MatchClass: AsyncSkinsStub, heavyBurst: 12, heavyPerSec: 4 });
+    pool = clientPool(() => `ws://127.0.0.1:${srv.port}/ws`);
+  });
+  afterEach(async () => { AsyncSkinsStub.calls = []; await pool.closeAll(); });
+  after(async () => { await srv?.close(); });
+
+  test('mid-match skin changes are forwarded and the reply waits for the match (hosted matches answer later)', async () => {
+    const host = await pool.player('Host');
+    await ok(host, { t: 'room.skins', skins: { [OPERATOR]: SKIN } });
+    await createRoom(host);
+    await ok(host, { t: 'room.start' });
+    await host.waitFor('m.public', (p) => p.phase === 'INFO_CHECK');
+    await ok(host, { t: 'room.skins', skins: { [OPERATOR]: SKIN_OTHER } });
+    assert.deepEqual(AsyncSkinsStub.calls, [{ playerId: host.id, skins: { [OPERATOR]: SKIN_OTHER } }]);
+    assert.deepEqual(cap.errors, []);
+  });
+});

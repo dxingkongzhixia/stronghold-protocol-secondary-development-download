@@ -2058,7 +2058,10 @@ export class Lobby {
     if (seat) seat.skins = kept;
     if (!room.match || !seat) return OK;
     if (typeof room.match.setSkins !== 'function') return fail(ERR.ROOM_STARTED, 'stored for the next match');
-    return matchAnswer(this.callMatch(room, 'setSkins', session.playerId, kept));
+    const r = this.callMatch(room, 'setSkins', session.playerId, kept);
+    // a match in a match host worker answers later (header "Gameplay plugins")
+    if (r && typeof r.then === 'function') return Promise.resolve(r).then(matchAnswer, () => fail(ERR.INTERNAL));
+    return matchAnswer(r);
   }
 
   // ---------------------------------------------------------------------------------------------------
