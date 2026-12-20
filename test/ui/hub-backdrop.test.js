@@ -48,12 +48,18 @@ describe('Hub backdrop themes', () => {
     }
   });
 
-  test('protocol difficulty selection copies the client: accent frame + tinted check panel on the right', () => {
+  test('protocol difficulty selection copies the upstream hub: sliding card, hand-drawn ring, tick and 已选定', () => {
     const css = readFileSync(path.join(ROOT, 'public/css/screens/hub.css'), 'utf8');
-    assert.match(css, /\.pcard\.is-on \{ border-color: var\(--d-color\);[^}]*box-shadow: 0 0 0 1px color-mix\(in srgb, var\(--d-color\) 55%, transparent\)/);
-    assert.doesNotMatch(css, /\.pcard\.is-on \{ transform: translateX/);
-    assert.match(css, /\.pcard__stamp \{ position: absolute; right: calc\(0\.09 \* var\(--ui-unit, 1rem\)\); top: calc\(0\.09 \* var\(--ui-unit, 1rem\)\); bottom: calc\(0\.09 \* var\(--ui-unit, 1rem\)\); display: none; width: max\(calc\(1\.36 \* var\(--ui-unit, 1rem\)\)/);
-    assert.match(css, /\.pcard__stamp \{[^}]*border: 2px solid color-mix\(in srgb, var\(--d-color\) 64%, #fff\)/);
-    assert.match(css, /\.pcard__tick \{[^}]*background: #f3f4f3;[^}]*transform: rotate\(-8deg\)/);
+    const js = readFileSync(path.join(ROOT, 'public/js/screens/hub/lobby.js'), 'utf8');
+    assert.match(css, /\.pcard\.is-on \{ transform: translateX\(calc\(-0\.44 \* var\(--ui-unit, 1rem\)\)\); border-color: #8f9496; \}/);
+    assert.match(css, /\.pcard__stamp \{ position: absolute; right: calc\(0\.2 \* var\(--ui-unit, 1rem\)\); top: 50%; display: none; width: max\(calc\(1\.3 \* var\(--ui-unit, 1rem\)\), calc\(0\.7 \* var\(--ui-unit, 1rem\)\)\); height: max\(calc\(1\.1 \* var\(--ui-unit, 1rem\)\), calc\(0\.6 \* var\(--ui-unit, 1rem\)\)\); transform: translateY\(-50%\) rotate\(-6deg\);/);
+    assert.match(css, /\.pcard__ring \{ position: absolute; inset: calc\(-0\.1 \* var\(--ui-unit, 1rem\)\) calc\(-0\.14 \* var\(--ui-unit, 1rem\)\);/);
+    assert.match(css, /\.pcard__ring path \{ fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: \.9; \}/);
+    assert.match(css, /\.pcard__tick \{[^}]*background: #f5f5f5;/);
+    assert.match(css, /\.pcard__ok \{[^}]*white-space: nowrap; \}/);
+    assert.match(js, /function StampRing\(\)/);
+    assert.match(js, /class="pcard__ring" viewBox="0 0 120 100"/);
+    assert.match(js, /<path pathLength="1" d="M18 62C6 34 34 8 70 10c34 2 48 30 38 54-10 24-46 32-72 22C20 80 10 66 16 50" \/>/);
+    assert.match(js, /<span class="pcard__stamp" aria-hidden="true"><\$\{StampRing\} \/><span class="pcard__tick"><\$\{Icon\} name="check" \/><\/span><span class="pcard__ok">\$\{t\('已选定'\)\}<\/span><\/span>/);
   });
 });

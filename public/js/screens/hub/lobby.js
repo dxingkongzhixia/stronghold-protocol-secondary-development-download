@@ -208,6 +208,14 @@ function QueuePanel({ mm, onCancel, onView }) {
   </div>`;
 }
 
+/** The hand-drawn ring of the 已选定 stamp (two loose strokes, copied from the upstream lobby). */
+function StampRing() {
+  return html`<svg class="pcard__ring" viewBox="0 0 120 100" aria-hidden="true" focusable="false">
+    <path pathLength="1" d="M18 62C6 34 34 8 70 10c34 2 48 30 38 54-10 24-46 32-72 22C20 80 10 66 16 50" />
+    <path pathLength="1" d="M30 20c22-14 62-12 78 10 12 18 4 44-16 54" />
+  </svg>`;
+}
+
 /** One difficulty card in the protocol page. */
 function ProtocolCard({ roomMode, difficulty, selected, onSelect }) {
   const info = difficultyInfo(roomMode, difficulty);
@@ -223,7 +231,7 @@ function ProtocolCard({ roomMode, difficulty, selected, onSelect }) {
       <span><b class="num">${info.rounds}</b> ${t('回合')}${info.hidden ? t(' + 隐秘核心') : ''}</span>
       ${info.stageNote ? html`<span>${info.stageNote}</span>` : null}
     </span>
-    <span class="pcard__stamp" aria-hidden="true"><span class="pcard__tick"><${Icon} name="check" /></span></span>
+    <span class="pcard__stamp" aria-hidden="true"><${StampRing} /><span class="pcard__tick"><${Icon} name="check" /></span><span class="pcard__ok">${t('已选定')}</span></span>
   </button>`;
 }
 
