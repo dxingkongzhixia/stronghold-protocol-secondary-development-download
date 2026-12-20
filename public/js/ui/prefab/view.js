@@ -203,16 +203,19 @@ export function makePack(groups, group, doc) {
  * material of its own (a shader effect: dissolve, flow, masks — [ASSUMED] left out until the effects are drawn).
  * @param {any} img @param {(name: string, file?: string|null) => string} sprite @param {any} [over]  pose colour channels
  * @param {number|null} [fillAmount] @param {((name: string) => string)|null} [texture]  effect material textures
+ * @param {boolean} [keepZero] draw a fully transparent Image too (opacity 0), for clips that fade it in
  */
-export function imageStyle(img, sprite, over = null, fillAmount = null, texture = null) {
+export function imageStyle(img, sprite, over = null, fillAmount = null, texture = null, keepZero = false) {
   if (!img.sprite && img.material?.base && texture) return effectStyle(img, over, texture);
   const [r, g, b, a] = mixColor(img.color, over);
   const tint = !(r === 255 && g === 255 && b === 255);
   const color = `rgb(${r} ${g} ${b})`;
   /** @type {Record<string, string>} */
   const st = {};
-  if (a <= 0) return null;
-  if (a < 1) st.opacity = String(Number(a.toFixed(3)));
+  if (a <= 0) {
+    if (!keepZero || (!img.sprite && (img.external || img.material))) return null;
+    st.opacity = '0';
+  } else if (a < 1) st.opacity = String(Number(a.toFixed(3)));
   if (!img.sprite) {
     if (img.external || img.material) return null;
     st.backgroundColor = color;
@@ -277,6 +280,30 @@ export function imageStyle(img, sprite, over = null, fillAmount = null, texture 
   return st;
 }
 
+/**
+ * An image drawn from art handed in by the caller instead of the pack's sprite table: a sprite-less external Image
+ * whose texture lives in another bundle (the turn banner's dissolve rings and additive glows). The sprite is an
+ * alpha shape tinted by the Image colour × the material tint; `screen` marks an additive material (m_add).
+ * @param {any} img @param {any} over pose colour channels @param {{ url: string, tint?: string, screen?: boolean }} art
+ */
+function artStyle(img, over, art) {
+  const [r, g, b, a] = mixColor(img.color, over);
+  const [tr, tg, tb] = parseHex(art.tint || '#FFFFFF');
+  const color = `rgb(${Math.round((r * tr) / 255)} ${Math.round((g * tg) / 255)} ${Math.round((b * tb) / 255)})`;
+  const src = `url("${art.url}")`;
+  /** @type {Record<string, string>} */
+  const st = {
+    backgroundColor: color, backgroundImage: src, backgroundBlendMode: 'multiply',
+    backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat', backgroundPosition: 'center',
+    WebkitMaskImage: src, maskImage: src, WebkitMaskSize: '100% 100%', maskSize: '100% 100%',
+    WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat', WebkitMaskPosition: 'center', maskPosition: 'center',
+  };
+  if (a <= 0) st.opacity = '0';
+  else if (a < 1) st.opacity = String(Number(a.toFixed(3)));
+  if (art.screen) st.mixBlendMode = 'screen';
+  return st;
+}
+
 /** Stop animations. @param {Animation[]} anims */
 function cancelAll(anims) {
   for (const a of anims) { try { a.cancel(); } catch { /* gone */ } }
@@ -298,10 +325,10 @@ function statusEntry(root, name) {
  * What a clip run needs on the drawn prefab: node → element, node → what the layout drew, the clips, the id index.
  * Null while still, under reduced motion, or before the first drawing.
  */
-function playContext(root, laid, prefab, pack, still) {
+function playContext(root, laid, prefab, pack, still, art = null) {
   if (!laid || !root || still || reducedMotionNow()) return null;
   const idx = nodeIndex(prefab);
-  const refs = drawnRefs(laid.box, laid.pose);
+  const refs = drawnRefs(laid.box, laid.pose, art);
   const els = new Map();
   for (const el of root.querySelectorAll('[data-pi]')) els.set(Number(el.getAttribute('data-pi')), el);
   return {
@@ -620,8 +647,8 @@ function BitmapText({ text, font, align }) {
   })}</span>`;
 }
 
-/** @param {{ box: any, pack: any, fit: Map<any, number>, pose: any, idx: Map<any, number>, spine?: any }} props */
-function PNodeView({ box, pack, fit, pose, idx, spine = null }) {
+/** @param {{ box: any, pack: any, fit: Map<any, number>, pose: any, idx: Map<any, number>, spine?: any, art?: Map<any, any>|null }} props */
+function PNodeView({ box, pack, fit, pose, idx, spine = null, art = null }) {
   const n = box.node;
   // a tween under a hidden group (alpha 0: the countdown's spare pictures) does not run: the browser cannot hand an
   // invisible layer's animation to the compositor and would restyle it every frame
@@ -660,7 +687,8 @@ function PNodeView({ box, pack, fit, pose, idx, spine = null }) {
   }
   let graphic = null;
   if (n.image) {
-    const st = imageStyle(n.image, pack.sprite, pose?.color.get(n), pose?.fill.get(n), pack.texture);
+    const extra = art?.get(n) || null;
+    const st = extra ? artStyle(n.image, pose?.color.get(n), extra) : imageStyle(n.image, pack.sprite, pose?.color.get(n), pose?.fill.get(n), pack.texture, true);
     const scroll = st && !n.image.sprite && n.image.material?.base && box.shown ? effectScroll(n.image.material, box) : null;
     if (scroll) { ensureKeyframes(scroll.name, scroll.body); st.animation = scroll.animation; }
     if (st) graphic = html`<i class=${scroll ? 'pf__g pf__fx' : 'pf__g'} style=${st}></i>`;
@@ -688,7 +716,7 @@ function PNodeView({ box, pack, fit, pose, idx, spine = null }) {
   return html`<div class="pf__n" data-n=${n.name} data-pi=${idx.get(n)} style=${style}>
     ${graphic}
     ${n.spine && spine ? html`<${SpineSlot} character=${spine} />` : null}
-    ${box.children.map((c, i) => html`<${PNodeView} key=${i} box=${c} pack=${pack} fit=${fit} pose=${pose} idx=${idx} spine=${spine} />`)}
+    ${box.children.map((c, i) => html`<${PNodeView} key=${i} box=${c} pack=${pack} fit=${fit} pose=${pose} idx=${idx} spine=${spine} art=${art} />`)}
   </div>`;
 }
 
@@ -727,13 +755,14 @@ export function nodeIndex(root) {
 }
 
 /** What the layout drew for each node, for the clip player: anchored position, size, scale, rotation, colour. */
-function drawnRefs(box, pose, out = new Map()) {
+function drawnRefs(box, pose, art = null, out = new Map()) {
   const n = box.node;
   const rect = n.rect || {};
   const base = Array.isArray(rect.anchoredPosition) ? rect.anchoredPosition : [0, 0];
   const pos = pose?.pos.get(n);
   const color = n.image?.color || n.text?.color || null;
   const [r, g, b] = mixColor(color, pose?.color.get(n));
+  const [mr, mg, mb] = parseHex(art?.get(n)?.tint || '#FFFFFF');
   out.set(n, {
     pos: [pos?.[0] ?? (Number(base[0]) || 0), pos?.[1] ?? (Number(base[1]) || 0)],
     size: [box.w, box.h],
@@ -742,10 +771,11 @@ function drawnRefs(box, pose, out = new Map()) {
     alpha: box.alpha,
     color,
     tinted: !!n.image && !(r === 255 && g === 255 && b === 255),
+    mul: [mr / 255, mg / 255, mb / 255],
     text: !!n.text,
     shown: box.shown && box.alpha > 0,
   });
-  for (const c of box.children) drawnRefs(c, pose, out);
+  for (const c of box.children) drawnRefs(c, pose, art, out);
   return out;
 }
 
@@ -824,7 +854,7 @@ export function buildPose(pack, prefab, { status = null, texts = null, active = 
  */
 export function PrefabView({ pack, prefab, texts = null, status = null, active = null, alpha = null, sliders = null,
   scale = 1, className = '', still = false, label = null, textFor = null, poses = null, fills = null, hide = null,
-  play = null, playKey = null, auto = true, spine = null, size = null }) {
+  play = null, playKey = null, auto = true, spine = null, size = null, art = null }) {
   const rootRef = useRef(null);
   const statusKey = (status || []).join('|');
   const posesKey = (poses || []).map((p) => `${p.on}:${p.clip}:${p.at}`).join('|');
@@ -844,7 +874,7 @@ export function PrefabView({ pack, prefab, texts = null, status = null, active =
   const hideKey = (hide || []).join('|');
   // the drawn nodes' own loops: restarted when the statuses (which nodes are drawn) change, not on a text change
   useLayoutEffect(() => {
-    const ctx = playContext(rootRef.current, laidRef.current, prefab, pack, still);
+    const ctx = playContext(rootRef.current, laidRef.current, prefab, pack, still, art);
     if (!ctx || !auto) return undefined;
     const jobs = [];
     for (const [node, ref] of ctx.refs) {
@@ -860,7 +890,7 @@ export function PrefabView({ pack, prefab, texts = null, status = null, active =
   useLayoutEffect(() => {
     const before = prevStatus.current;
     prevStatus.current = status ? [...status] : [];
-    const ctx = playContext(rootRef.current, laidRef.current, prefab, pack, still);
+    const ctx = playContext(rootRef.current, laidRef.current, prefab, pack, still, art);
     if (!ctx) return undefined;
     const jobs = [];
     if (before) {
@@ -875,11 +905,11 @@ export function PrefabView({ pack, prefab, texts = null, status = null, active =
     }
     for (const p of play || []) {
       const clip = ctx.clips[p?.clip];
-      if (clip) jobs.push({ clip, on: (Number.isInteger(p.on) ? ctx.ids.get(p.on) : null) || prefab, reverse: !!p.reverse, delay: p.delay || 0, rate: p.rate || 1 });
+      if (clip) jobs.push({ clip, on: (Number.isInteger(p.on) ? ctx.ids.get(p.on) : null) || prefab, reverse: !!p.reverse, delay: p.delay || 0, rate: p.rate || 1, fps: p.fps || 0 });
     }
     const anims = jobs.length ? runClips(jobs, ctx.elOf, ctx.refOf) : [];
     return () => cancelAll(anims);
-  }, [prefab, pack, statusKey, playKey, still]);
+  }, [prefab, pack, statusKey, playKey, still, art]);
   if (!laid) return null;
   const { box, bounds, fit, pose } = laid;
   const idx = nodeIndex(prefab);
@@ -887,7 +917,7 @@ export function PrefabView({ pack, prefab, texts = null, status = null, active =
       aria-hidden=${label ? undefined : 'true'} style=${{ '--pf-k': String(scale), width: rem(bounds.w * scale), height: rem(bounds.h * scale) }}>
     <div class="pf__stage" style=${{ width: rem(bounds.w), height: rem(bounds.h), transform: `scale(${scale})` }}>
       <div class="pf__root" ref=${rootRef} style=${{ left: rem(-bounds.left), top: rem(-bounds.top) }}>
-        <${PNodeView} box=${box} pack=${pack} fit=${fit} pose=${pose} idx=${idx} spine=${spine} />
+        <${PNodeView} box=${box} pack=${pack} fit=${fit} pose=${pose} idx=${idx} spine=${spine} art=${art} />
       </div>
     </div>
   </div>`;

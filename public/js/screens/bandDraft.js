@@ -29,8 +29,7 @@ import { normalizeDraft, sortedPlayers, preGameSteps } from '../ui/gameLogic.js'
 import { useStore } from '../store.js';
 import { data } from '../data.js';
 import { audio } from '../audio.js';
-import { TurnBanner } from '../ui/turnBanner.js';
-import { prefetchPrefabPack } from '../ui/prefab/view.js';
+import { TurnBanner, preloadTurnBanner } from '../ui/turnBanner.js';
 import { bootArtReady, onBootArtReady } from '../ui/protocolBoot.js';
 import { reducedMotion } from '../ui/device.js';
 import { modeOffBonds, bandOffBonds, bandOffLine } from '../ui/gameLogic.js';
@@ -259,9 +258,9 @@ export function BandDraftScreen() {
     if (next !== sel) setSel(next);
   }, [bands.length, myPick, myTurn, takenKey]);
   // "your turn" cue: the sound, and the event's 请选择策略 band (ui/turnBanner.js) once its art is in
-  // warm its official prefab pack while the draft is showing, so the first turn is not delayed by the fetch
+  // warm its official prefab pack and sprites while the draft is showing, so the first turn is not delayed by the fetch
   useEffect(() => {
-    const warm = () => { const g = data.get('local')?.groups; if (g) prefetchPrefabPack(g, 'ac_n_initial', { includeDefault: true }); };
+    const warm = () => { const g = data.get('local')?.groups; if (g) preloadTurnBanner(g); };
     if (data.get('local')) { warm(); return undefined; }
     let live = true;
     Promise.resolve(data.load?.('local')).then(() => { if (live) warm(); }).catch(() => {});

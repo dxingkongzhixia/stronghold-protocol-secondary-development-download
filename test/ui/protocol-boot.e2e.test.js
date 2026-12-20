@@ -86,12 +86,18 @@ describe('协议启动！ screen (headless Chrome)', { skip: !ENABLED && 'set SP
     await myTurnAgain(page);
     await page.waitForSelector('[data-testid="turn-banner"]', { timeout: 3000 });
     assert.equal(await page.$eval('.tbanner__text', (e) => e.textContent), '请选择策略');
-    // the official theme prefab banner/effect_choose_self_select: robot cube (square1) sprite and its title text
+    // the official theme prefab banner/effect_choose_self_select: robot cube (square1) sprite, title text, and the
+    // fx layers PrefabView used to skip (dissolve rings + additive glows)
     await page.waitForFunction(() => {
       const g = document.querySelector('.tbanner .pf__n[data-n="square1"] .pf__g');
       const title = document.querySelector('.tbanner .pf__t');
+      const ring = document.querySelector('.tbanner .pf__n[data-n="circle1"] .pf__g');
+      const glow = document.querySelector('.tbanner .pf__n[data-n="glow_behind"] .pf__g');
       const running = document.getAnimations().some((a) => a.playState === 'running' && a.effect?.target?.closest?.('.tbanner'));
-      return !!g && /square_1\.webp/.test(getComputedStyle(g).backgroundImage) && title?.textContent === '请选择策略' && running;
+      return !!g && /square_1\.webp/.test(getComputedStyle(g).backgroundImage) && title?.textContent === '请选择策略'
+        && !!ring && /uifx_ring\.webp/.test(getComputedStyle(ring).backgroundImage)
+        && !!glow && /uifx_basicglow\.webp/.test(getComputedStyle(glow).backgroundImage) && getComputedStyle(glow).mixBlendMode === 'screen'
+        && running;
     }, { timeout: 3000 });
     await page.waitForFunction(() => !document.querySelector('[data-testid="turn-banner"]'), { timeout: 4000 });
     assert.deepEqual(problems, []);

@@ -23,6 +23,24 @@ test('protocol boot: official name-card / enemy layers and image preload stay wi
   assert.match(css, /\.pboot__schematic/);
 });
 
+test('turn banner: official your-turn prefab draws its dissolve rings and additive glows', () => {
+  const banner = read('public/js/ui/turnBanner.js');
+  assert.match(banner, /export const TURN_BANNER_PREFAB = 'banner\/effect_choose_self_select';/);
+  assert.match(banner, /panel_your_turn_show', fps: 60/);
+  assert.match(banner, /uifx_ring\.webp/);
+  assert.match(banner, /uifx_basicglow\.webp/);
+  assert.match(banner, /export async function preloadTurnBanner\(/);
+  const view = read('public/js/ui/prefab/view.js');
+  assert.match(view, /function artStyle\(img, over, art\)/);
+  assert.match(view, /mixBlendMode = 'screen'/);
+  const player = read('public/js/ui/prefab/player.js');
+  assert.match(player, /export function sampleClip\(clip, wrapper, fps = FPS\)/);
+  assert.match(player, /sampleClip\(job\.clip, job\.on, Number\(job\.fps\) > 0 \? Number\(job\.fps\) : FPS\)/);
+  for (const f of ['uifx_ring.webp', 'uifx_basicglow.webp']) {
+    assert.ok(existsSync(path.join(ROOT, 'public/assets/local/themes/ac_n_initial/sprites', f)), `${f} present`);
+  }
+});
+
 test('protocol boot: Spine chibi / minion / boss models are temporarily left out', () => {
   const js = read('public/js/ui/protocolBoot.js');
   assert.doesNotMatch(js, /ensurePixi|loadSpineData|spineEntry|warmBootSpines|selectBootChibis|bootMinions|bootBossEntry/);

@@ -22,11 +22,12 @@ const rem = (u) => `${Number((u / 100).toFixed(4))}rem`;
 
 /**
  * Per-node tracks of a clip: node → { prop → value per frame }.
- * @param {any} clip @param {any} wrapper @returns {{ frames: number, tracks: Map<any, Record<string, (number|number[])[]>> }}
+ * @param {any} clip @param {any} wrapper @param {number} [fps] sampling rate (default 30; a one-shot may ask for 60)
+ * @returns {{ frames: number, tracks: Map<any, Record<string, (number|number[])[]>> }}
  */
-export function sampleClip(clip, wrapper) {
+export function sampleClip(clip, wrapper, fps = FPS) {
   const len = Math.max(0, Number(clip?.len) || 0);
-  const frames = Math.max(1, Math.round(len * FPS));
+  const frames = Math.max(1, Math.round(len * Math.max(1, Number(fps) || FPS)));
   /** @type {Map<any, Record<string, any[]>>} */
   const tracks = new Map();
   for (const [path, prop, keys] of clip?.curves || []) {
@@ -84,9 +85,10 @@ export function nodeKeyframes(tr, frames, ref) {
       };
       const a = pick('a', a0);
       const k = { offset, opacity: String(Math.max(0, Math.min(1, a))) };
-      const r = Math.round(pick('r', r0 / 255) * 255);
-      const g = Math.round(pick('g', g0 / 255) * 255);
-      const b = Math.round(pick('b', b0 / 255) * 255);
+      const mul = ref.mul || [1, 1, 1];
+      const r = Math.round(pick('r', r0 / 255) * 255 * mul[0]);
+      const g = Math.round(pick('g', g0 / 255) * 255 * mul[1]);
+      const b = Math.round(pick('b', b0 / 255) * 255 * mul[2]);
       if (ref.text) k.color = `rgb(${r} ${g} ${b})`;
       else if (ref.tinted) k.backgroundColor = `rgb(${r} ${g} ${b})`;
       gfx.push(k);
@@ -98,7 +100,7 @@ export function nodeKeyframes(tr, frames, ref) {
 /**
  * Run clips on a drawn prefab. `elOf(node)` gives a node's box element (null when not drawn), `refOf(node)` what the
  * layout drew for it. Returns the animations (cancel them to stop).
- * @param {{ clip: any, on: any, loop?: boolean, reverse?: boolean, delay?: number, rate?: number }[]} jobs  rate: playback speed
+ * @param {{ clip: any, on: any, loop?: boolean, reverse?: boolean, delay?: number, rate?: number, fps?: number }[]} jobs  rate: playback speed; fps: keyframe sampling (default 30)
  * @param {(node: any) => HTMLElement|null} elOf @param {(node: any) => any} refOf
  * @returns {Animation[]}
  */
@@ -107,7 +109,7 @@ export function runClips(jobs, elOf, refOf) {
   for (const job of jobs) {
     const len = Number(job.clip?.len) || 0;
     if (!job.clip || !job.on || len <= 0) continue;
-    const { frames, tracks } = sampleClip(job.clip, job.on);
+    const { frames, tracks } = sampleClip(job.clip, job.on, Number(job.fps) > 0 ? Number(job.fps) : FPS);
     const timing = {
       duration: (len * 1000) / Math.max(0.1, Number(job.rate) || 1),
       iterations: job.loop ? Infinity : 1,
