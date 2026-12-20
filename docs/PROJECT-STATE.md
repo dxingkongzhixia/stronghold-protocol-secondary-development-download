@@ -2,7 +2,7 @@
 
 <!-- doc: role=ops status=current -->
 
-> 给「新会话 / 新接手的人」看的一页纸。**最后核对：2026-12-15**（单树检出 + 线上实测；旧的双树布局记录保留为历史）。
+> 给「新会话 / 新接手的人」看的一页纸。**最后核对：2026-12-20**（单树检出 + 线上实测；旧的双树布局记录保留为历史）。
 > 插件 / Forge / studio / 控制台见 [`docs/PLUGINS.md`](PLUGINS.md) 与 [`docs/UPSTREAM-MERGES.md`](UPSTREAM-MERGES.md) §13.10。
 > 文档入口（2026-10-25 重新梳理）：人类 [`DEVELOPER.md`](DEVELOPER.md)、AI [`AI-AGENT.md`](AI-AGENT.md)、
 > 规则 [`RULES.md`](RULES.md)、插件 [`PLUGIN-DEV-GUIDE.md`](PLUGIN-DEV-GUIDE.md)。
@@ -22,12 +22,12 @@
 | 2026-12-19 自选编队盟约启用与就绪区剪影修复（**待提交**） | `tools/build-data.mjs` 重建默认盟约 `data/config.json` 的 `timers.enterSteps`，在 `BAND_CHECK` 与 `BATTLE_CHECK` 之间注入 `CUSTOM_CHECK`（30s、hint 10、标题「选择自编」）；盟约（act2autochess）与规程（act3）的 `enterSteps` 均含该步骤，运行时仅当任一玩家配置了自选编队才在选策略后进入「确定自选编队」界面（后来 `preGameSteps` 已改为最多 3 步；见上一行），服务端/客户端、mock 与既有 `CUSTOM_CHECK` 阶段逻辑完全复用；`public/js/screens/custom.js` 就绪区按房间人数渲染剪影（solo 1 个 / 满房 4 个，roomCount=clamp(1..4, players.length||custom.total)；前 readyN 个薄荷绿 .is-on、其余清晰灰色；修复上一版单人影过小过暗近似未渲染），SVG 去重类名 `custom__sil-svg`，`public/css/screens/game-panels.css` 放大提亮剪影（`.19×.36rem` / `#93a09b` / is-on `#7cf7d8` 光晕）并调整就绪框间距，修复单人就绪区仅一枚暗小人的问题。 |
 | 2026-12-18 战斗进入界面（协议启动）官方布局（**待提交**） | 按官方 规程 `autochess_battle_ready_state` 预制体重做 BATTLE_CHECK 的「协议启动！」加载界面（**规程与盟约共用**）：左上玩家名卡（头像/白名/`card_deco_left`/掉线红禁行徽标）、右上领袖（`pub.bossId`）+ 本局 `pub.factions` 特训敌人条目（`bootEnemies`/`factionIconUrl`/`enemyIconUrl` + `card_deco_right`）、中央官方 `rhodes` 俯视蓝图经 2× Lanczos+锐化派生 `rhodes_hd.png` / `rhodes_outline_hd.png` 直接渲染（`rotate(58.3deg)`、519×868.5、中心 (992.55,509.4)，同盒低透明叠加，去除重滤镜与投影糊化，不再用 CSS mask 剪影）+ 全屏暗蓝 `bg_terrain` 等高线 + `bg_ring_slice`/`bg_ring` 双环 + `bg_deco3`/`bg_deco2` 与 3 个圆点节点 + 4 个十字、斜体薄荷标题「协议启动！」+ 官方 `title_deco.png` 牌匾 + 右下「正在连接…」；`BOOT_ART` 16 项（7 张 `battleReady` 含 `rhodes_hd.png`/`rhodes_outline_hd.png` + 9 张 `outer`），`preloadBootArt` 预加载并触发 `data.load('local')`，`onBootArtReady` 通知 `game.js`（BATTLE_CHECK 晚到补挂并清回退 banner）与 `bandDraft.js`；`protocol-boot.css` 末尾 official middle 块与 reduced-motion 覆盖。**Spine 干员/小怪/Boss 模型与后台预热已按用户要求暂时移除**（无 PIXI/canvas、无 `warmBootSpines` 调用，加载界面仅保留官方背景图、名卡与标题）。测试 `test/ui/protocol-boot.test.js`（3 项：图层与预加载接线/模型暂移除守卫/官方 rhodes 场景与 16 图存在）、`test/ui/protocol-boot.e2e.test.js`（6 项 headless Chrome）；Puppeteer 1920×1080 验证无模型画面正常。 |
 | 2026-12-19 本局信息弹窗右侧按官方 prefab 重做（**待提交**） | 按客户端 prefab `auto_chess_stage_info_{temp,perm}_bond_title` / `bond_item` / `chess_banned_*` 与官方截图：`MatchInfoDialog` 的 `MatchInfo` 改为 `banned="byBond"`；核心/附加盟约标题栏用 `img_group_title.png`（右侧 RHODES ISLAND 水印）+ `img_title_icon_temp_bond/perm_bond` 图标 + `img_bond_title_tip_bkg.png` 的「部分盟约所含干员阵容不完整」副标（去掉 CORE/ADD-ON BONDS）；面板改为暗色竖条纹底；盟约圆徽改官方 `img_bond_bkg.png`（启用）/`img_bond_banned_bkg.png`（灰化）；缺员角标统一使用官方 prefab `panel_banned > img_banned_icon` 的 `img_bond_banned.png` 灰双人剪影（按 prefab 位置 (29,47)/38px 贴圆徽右上，弹窗与主简报一致；移除自绘红底数字角标 `brief-bond__ban` 并隐藏旧 `BondDisc` 的 `.bond__ban`）；盟约行为 8 列等宽网格铺满面板，圆徽按 prefab 比例放大（110 单元格放 131 宽 `img_bond_bkg`，相邻圆徽光晕自然相接）、名称上移紧贴圆底、行距收紧到与列距一致（不再 `flex-wrap` 左对齐留大片空白，也不再有小圆徽配大间隔）；本局禁用干员改官方分组列表（左侧固定尺寸灰化盟约列并垂直居中，圆徽底图不随分组行高拉伸，图标/名称/禁用角标跨组对齐；右侧 `BannedThumb`：`img_chess_banned_mask` 遮罩、`img_chess_banned` 红角标、阶级角标），标题栏同上官方水印条并保留红色总数；左列 5.1rem 贴近官方两栏比例。CSS `screens/draft.css` 末尾覆盖块；测试 `test/ui/match-info.test.js`（14 项）。 |
-| HEAD | 部署提交 `178aab281`（2026-12-19，文档随其后；以 store 的 `git log -1` 为准；工作树应干净） |
+| HEAD | 部署提交 `a623af5c2`（2026-12-20，文档随其后；以 store 的 `git log -1` 为准；工作树应干净） |
 | 版本 | `0.4.0`（`package.json` / README 徽章 / `APP_VERSION` 一致；`test/docs/docs-facts.test.js` 把关） |
-| 生产 | build **`87f5576ed6f2`**（2026-12-19 22:37 重启，`178aab281`；`/healthz` == 磁盘 `computeBuildTag()`） |
-| 中继 / GitHub / Gitee | 中继与 GitHub `master` 同源（本次发布 `178aab281` 及后续文档提交）；Gitee 是 code-only 快照 `193c3b9ef7` |
+| 生产 | build **`6eb483307749`**（2026-12-20 13:43 重启，pid 737255，`a623af5c2`；`/healthz` == 磁盘 `computeBuildTag()`） |
+| 中继 / GitHub / Gitee | 中继与 GitHub `master` 同源（本次发布 `a623af5c2` 及后续文档提交）；Gitee 是 code-only 快照 `d611681fb5` |
 | 测试 | `npm test` 全量绿（数量见输出，不写死）；`npm run test:fast` ≤2 分钟；`npm run test:browser:smoke` 无需素材常开；CI 会跑**完整** golden |
-| 本轮主题 | 休整期商店栏全面官方化 + 对局前流程与界面补全：商店按客户端当前赛季 `ac_n_initial` prefab 与官方 `shopPanel`/`shopCard`/`upgrade`/`skin` 素材重做（官方胶囊按钮与键帽、金环价格徽章、LEVEL 升级卡、资金栏与收起键 A、Spine 小人 `trap_1096_acshopup`、初始版本干员半身头像、卡片页脚/职业图标/自托管 Noto Sans SC 与 Novecento Wide 字体、数字居中与白色减淡等）；另含同盟（含单一真人）选择策略 50 秒倒计时、局前步骤上限 3 步、`CUSTOM_CHECK` 仅任一玩家有自选编队时进入、游戏内左上放大镜改开官方本局信息弹窗；此前 12-16~12-18 的策略选择/本局信息/自选编队/房间就绪/地图预览等也已一并上线 |
+| 本轮主题 | 首次进房间插件内容载入提速（`content.js` 复用 data.js 基础文件进行中/就绪加载、按字节大优先 6 并发、bounds 并行、索引高优先级）+ 外观插件 fx 效果写入不再误报 + 策略轮选「请选择策略」提示改为客户端官方主题 prefab `banner/effect_choose_self_select`（`panel_your_turn_show`）；上一批为战场商店栏官方化与对局前流程/界面补全（12-16~12-19 已上线） |
 | 交接 | 待办与延后项见 [`HANDOFF-2026-11-19.md`](archive/HANDOFF-2026-11-19.md)（§0、§7.6）；部署日志见 [`DEPLOYS.md`](DEPLOYS.md) |
 
 > §1–§3 是项目长期结构；当前线上版本只看本表，历史部署细节在 [`DEPLOYS.md`](DEPLOYS.md)。
