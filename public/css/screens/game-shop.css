@@ -514,6 +514,12 @@
   mask-image: radial-gradient(ellipse 56% 52% at 50% 42%, #000 52%, transparent 100%);
 }
 .shopbar .scard.is-disabled .scard__art { filter: saturate(.78) brightness(.84) contrast(1.02); }
+/* Official disable_matte: the client's 155x187 grey matte (disable_color, rgba(91,91,91,.6)) lies over the whole card
+   while it cannot be bought; the 无法购买 strip (z7) and the frozen lock (z6) still draw above it. */
+.shopbar .scard.is-disabled:not(.scard--sold)::after {
+  content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; border: 0;
+  background: rgba(91, 91, 91, .6) url('/assets/local/themes/ac_n_initial/sprites/disable_color.webp') center / 100% 100% no-repeat;
+}
 .shopbar .scard:hover { transform: translateY(-.035rem); border-color: rgba(136, 222, 202, .62); box-shadow: 0 .10rem .24rem rgba(0, 0, 0, .64); filter: brightness(1.05); }
 .shopbar .scard__top { position: absolute; inset: 0; z-index: 4; display: block; pointer-events: none; }
 .shopbar .scard__top .tier {

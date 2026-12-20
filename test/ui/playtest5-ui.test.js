@@ -21,6 +21,7 @@ const read = (p) => readFileSync(path.join(ROOT, p), 'utf8');
 const { GLYPHS, gearPath, GIcon } = await import('../../public/js/ui/gameComponents.js');
 const { hudBands, HUD_REM } = await import('../../public/js/ui/fieldHost.js');
 const { presetCamera, tileQuad } = await import('../../public/js/render/projection.js');
+const { romanLevel } = await import('../../public/js/ui/shopBar.js');
 
 // ---- 8: the gear ----------------------------------------------------------------------------------------------------
 
@@ -227,6 +228,12 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*mask-image: radial-gradient\(ellipse 56% 52% at 50% 42%, #000 52%, transparent 100%\);/);
     assert.doesNotMatch(shop, /mask_char\.png/);
     assert.match(shop, /\.shopbar \.scard\.is-disabled \.scard__art \{ filter: saturate\(\.78\) brightness\(\.84\) contrast\(1\.02\); \}/);
+    // official disable_matte: unaffordable cards wear the client's grey disable_color overlay over the whole card
+    // (the 无法购买 strip z7 and frozen lock z6 stay above it); the LEVEL plate counts in Roman numerals (I…VI)
+    assert.match(shop, /\.shopbar \.scard\.is-disabled:not\(\.scard--sold\)::after \{\n[^}]*inset: 0; z-index: 5; pointer-events: none;[^}]*url\('\/assets\/local\/themes\/ac_n_initial\/sprites\/disable_color\.webp'\) center \/ 100% 100% no-repeat;/);
+    read('public/assets/local/themes/ac_n_initial/sprites/disable_color.webp');
+    assert.match(shopSrc, /<b class="lvcard__num num">\$\{romanLevel\(lv\)\}<\/b>/);
+    assert.deepEqual([1, 2, 3, 4, 5, 6, 9, 14].map(romanLevel), ['I', 'II', 'III', 'IV', 'V', 'VI', 'IX', 'XIV']);
     // blocked cards keep the two-tap refusal: first tap arms + opens a one-line 无法购买 strip (no 资金不足 sub-line,
     // so the strip stays compact); the second tap toasts the reason through onRefuse.
     assert.match(shopSrc, /if \(reason\) \{ onRefuse\?\.\(reason\); return; \}/);

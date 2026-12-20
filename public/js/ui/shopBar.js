@@ -42,6 +42,16 @@ const cx = (...p) => p.flat().filter(Boolean).join(' ');
 const SHOP_SKIN = '/assets/local/ui/shop/skin';
 const skinUrl = (name) => `${SHOP_SKIN}/${name}.png`;
 
+/** The official shop's LEVEL plate counts in Roman numerals (I, II, III, IV, V, VI…). */
+export function romanLevel(n) {
+  let v = Math.max(1, Math.min(3999, Math.round(Number(n) || 1)));
+  let out = '';
+  for (const [value, glyph] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) {
+    while (v >= value) { out += glyph; v -= value; }
+  }
+  return out;
+}
+
 function PriceHex({ slot, free, poor = false }) {
   const tone = priceTone(slot);
   const price = Number(slot?.price) || 0;
@@ -238,7 +248,7 @@ function LevelCard({ shop, reason, armed = false, onTap }) {
     <span class="lvcard__frame">
       <span class="lvcard__glyph" aria-hidden="true"></span>
       <span class="lvcard__micro" aria-hidden="true">LEVEL</span>
-      <b class="lvcard__num num">${lv}</b>
+      <b class="lvcard__num num">${romanLevel(lv)}</b>
     </span>
     <span class="lvcard__label">${max ? t('已满级') : armed ? t('确认升级') : t('升级')}</span>
     <kbd class="lvcard__key">${hotkeyLabelOf('levelUp')}</kbd>
