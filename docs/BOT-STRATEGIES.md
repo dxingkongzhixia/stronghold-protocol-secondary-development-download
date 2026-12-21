@@ -83,15 +83,14 @@ node tools/botbench.mjs --bot alpha-ark --version act3autochess@V3_1_1 --mode-id
 - **本仓适配**：核心盟约组按模型估值在 `ensureCoreBond` 前选组；`CUSTOM_CHECK` 通过 `DIYS.bring` 写入 `ps.diy`
   （`setDiy(..., { allowBot: true })`）；本仓规程原生 36x55 多区域地图与上游 19x21 训练布局不同，`setup()` 会设
   `m.mapFeatUnknown = true`，地图输入保持零行；`cands.mjs` 的 `field`/`placeLinks` 落在 `ps.deployMap()` 的边界内。
-- **训练/评估环境**：上游训练栈（Rust `sh_env` + `training/econ/full/attn/ppo_attn.py` + `serve_gen.py`）在
-  AlphaArk 仓库单独运行，本仓只包含推理端与基准工具；权重/训练产物的替换只需更新 `SP_ALPHAARK_NET` 指向的前缀。
+- **训练/评估环境**：AlphaArk 训练栈（Rust `sh_env` 源码、生成器、`training/econ/full/attn/ppo_attn.py`、`training/train/gen/serve_gen.py` 等）已 vendored 到 `training/alphaark/`（GPL-3.0-or-later，见 `training/alphaark/README.md`）；权重（`econ-v0.3.1*`、`placement-v0.2.0*`，CC BY-NC 4.0）不入库，默认从 `training/alphaark/models/` 读取（忽略），可用 `ALPHAARK_ROOT` / `--alphaark` 覆盖，仅推理时更新 `SP_ALPHAARK_NET` 指向的前缀即可。
 - **分叉版自建训练链路**：`tools/alphaark/fork-data.mjs` 把规程原生 36×55 多区域关卡/波次转换成 AlphaArk Rust
   `sh_env` 可读的 19×21 标准布局（`sub_01`/`sub_02`/`sub_03` 图块拼合、部署格/装置/地图字符重映射、波次模板偏移与
   数字 motion 转字符串、`groundPaths` 重算；不改 `data/`）；`tools/alphaark/fork-training.mjs` 建立暂存仓并用本仓
   服务端代码生成 `tables`/`diy`/`simdata`，再把 fork 特有的 `chess_char_1027_greyy2_a` / `chess_char_4231_clemnt_a`
   映射到 Rust 已实现的 `char_1027_greyy2` / `char_4231_clemnt`，丢弃 Rust 未实现的 4 个副职业、5 个 token kit 与
   11 个敌人 kit 标志。命令：`node tools/alphaark/fork-training.mjs prepare|smoke|eval|train`；默认产物在
-  `<alphaark>/runs/fork-v3_1_1`（`--out` / `ALPHAARK_FORK_OUT` 可改；不要放本仓检出目录下，Windows 沙箱下 `sh_env`
+  `<alphaark>/.runs/fork-v3_1_1`（`--out` / `ALPHAARK_FORK_OUT` 可改；不要放本仓检出目录下，Windows 沙箱下 `sh_env`
   无法在那里创建输出文件）。`train --python <python>` 调 `ppo_attn.py`（`ALPHAARK_PYTHON` 可改，默认从
   `econ-v0.3.1.pt` 起、run 目录 `<out>/runs/<run>`），`ALPHAARK_ROOT` 指向 AlphaArk 仓库。
   **保真开关**：`SH_ENEMY_BUFFS` 留空，Rust 读取 fork `config.json` 的 `mode_single_20.enemyScale`（不套 AlphaArk 官方
@@ -102,8 +101,6 @@ node tools/botbench.mjs --bot alpha-ark --version act3autochess@V3_1_1 --mode-id
   错误，产物 `<out>/runs/ppo-local-02/cur`）：种子 9700000 由 0.94/0.78/0.73、阵亡 0.01、均伤 189.6 →
   0.91/0.83/0.77、阵亡 0.01、均伤 192.9；种子 9200000 由 0.95/0.70/0.68、阵亡 0、均伤 182.3 →
   0.95/0.84/0.76、阵亡 0、均伤 184.4（隐藏核心到达/通过提升，FA 持平或小降）。
-  已知差异：fork 原生波次用数字 motion，而本仓 JS `normalizeRoute`/`routeByMotion` 目前把数字 1 当 WALK；训练数据按
-  0=WALK/1=FLY/2=E_NUM 转换，评测时需留意该差异。
   **本地化与 GPU**：`SH_LOADOUT` 指向本仓 vendored `server/ai/alphaark/econ/versions/v3_1_1/loadout.json`；`ECON_DIY_POOL`
   指向暂存生成的 `generated/diy_pool.json`（`stageDiyPool` 从 fork 三选池滤掉 Rust 尚未实现 kit 的 `char_1035_wisdel`，保留
   莫菲丝/赤刃明霄陈 2 项）。训练默认启用 AlphaArk 官方课程开关（`SH_HC_BRANCH='random:2'`、`SH_STAGE_W='m09:5,m12:5,m04:2'`、
@@ -112,10 +109,13 @@ node tools/botbench.mjs --bot alpha-ark --version act3autochess@V3_1_1 --mode-id
   下 30 轮（最后 8 轮×256 局，约 6 分钟，GPU 更新 5-6s/轮 vs CPU 45-90s，0 错误，产物 `<out>/runs/ppo-local-02/cur`）：种子
   9700000 由 0.94/0.78/0.73、阵亡 0.01、均伤 189.6 → 0.95/0.83/0.75、阵亡 0.01、均伤 183.5；种子 9200000 由
   0.95/0.70/0.68、阵亡 0、均伤 182.3 → 0.93/0.90/0.81、阵亡 0.01、均伤 188.3（隐藏核心到达/通过继续提升，FA 基本持平）。
+  **内置与收口（2026-12-21）**：`fork-training.mjs` 默认 `ALPHAARK_ROOT` 指向本仓 `training/alphaark`（可用 `ALPHAARK_ROOT` / `--alphaark` 覆盖），权重、`engine/target`、`.runs`、`data` 不入库；奖励默认按 fork 记录写入 `FORK_REWARD`（`ECON_REAL_SURV=3`、`ECON_REAL_FA=15`、`ECON_REAL_HC=15`，线性时间奖励 `ECON_REAL_TB_FA/HC=0.5`，环境变量可覆盖）；环境带 `ALPHAARK_PROFILE=vanilla:act3autochess@V3_1_1`，含插件内容集的 `--content-set` / `--cs` / `--keel` / `--plugin` 会明确拒绝 `PLUGIN_UNSUPPORTED_FOR_RUST`（当前 Rust 训练环境只覆盖 vanilla V3_1_1；插件 profile 需另建内容集暂存与 vocab/规则映射）。模拟保真同时修正 fork JS 对数字波次 motion 的处理：新增 `shared/waveMotion.js`（0=WALK、1=FLY、2=E_NUM），`normalizeRoute` / `routeByMotion` / `groundPaths` / `battle/tiles` / `studio/console` / `bot.js` 统一使用，`test/sim/wave-motion.test.js` 覆盖；原「已知差异」不再存在。
 - **后续专门训练（2026-12-21 记录）**：后续以本 fork 的规程 V3_1_1 数据/规则为准，针对本项目 bot 做长程、更大批量的
   专门 PPO 训练（`<out>/runs/<run>`，保持 `SH_ENEMY_BUFFS=''`、`SH_REAL_FIXES='all,-bossclock,-poolextra'`，`SH_HC_BRANCH`
   仅评估启用）；评测同时用 fork `eval` 与 `botbench --bot alpha-ark --version act3autochess@V3_1_1 --mode-id mode_single_20`，
-  并优先补齐 kitKey 别名、副职业/token kit/敌人 kit 缺口与波次数字 motion 的 JS 处理差异。
+  并优先补齐 kitKey 别名、副职业/token kit/敌人 kit 缺口，推进站位生成器在 fork 数据上的细调与插件内容集档位。
+- **内置栈与新奖励首训（2026-12-21）**：`training/alphaark/.runs/fork-v3_1_1/runs/ppo-local-04/cur`（16 轮×256 局，RTX 4060，约 11.9 分钟，0 rollout 错误，`FORK_REWARD`）：种子 9700000 由基线 0.94/0.78/0.73、阵亡 0.01、均伤 189.6 → 0.93/0.81/0.71、阵亡 0.02、均伤 211.9；种子 9200000 由 0.95/0.70/0.68、阵亡 0、均伤 182.3 → 0.96/0.84/0.74、阵亡 0、均伤 232.9（隐藏核心到达/均伤提升，种子 9200000 隐藏核心通过 +6 点）。
+- **GPU 优先默认（2026-12-21 调整）**：训练环境默认 `ECON_OVERLAP=1`、`ECON_EPOCHS=3`、`ECON_UPD_FRAC=0.5`、`ECON_GPU_ROLL=1`、`ECON_BF16=1`；`train` 默认 12 轮 × 512 局（`--iters/--games/--jobs` 可覆盖），让 CUDA 更新与下一轮 CPU rollout 重叠并提高每次 rollout 的梯度利用率；CPU 或显存不足时可用环境变量调回。按该策略续训 8 轮×512 局（local-04 共 24 轮，约 10.7 分钟，0 错误）后：种子 9700000 0.94/0.87/0.75、阵亡 0.01、均伤 226.3；种子 9200000 0.97/0.90/0.82、阵亡 0.01、均伤 250.7（相对基线的隐藏核心到达 +9/+20、通过 +2/+14 点，均伤 +19%/+38%）。
 
 ## 4. 选择策略
 

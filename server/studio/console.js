@@ -3,6 +3,7 @@ import { newScenario, validateShape, scenarioDevices, fail, ScenarioError } from
 import { GEO } from '../../shared/constants.js';
 import { checkDiyPick, diyModuleOf, isDiyModule } from '../../shared/diy.js';
 import { attackRangeGrid } from '../../shared/loadoutRecord.js';
+import { normalizeMotion } from '../../shared/waveMotion.js';
 import { buildDeployMap, positionClass, canPlace, ownerRangeKeys } from '../match/board.js';
 import { GameData } from '../match/gamedata.js';
 import { diyGameData } from '../match/player/diy.js';
@@ -174,8 +175,8 @@ function build(input, raw) {
       if (!wave.routes[e.routeIndex]) fail('enemy.routeIndex', 'route');
       const isBoss = Object.values(raw.bosses).some(b => b.enemyKey === e.enemyKey);
       if (isBoss && (!bossLike(s) || raw.bosses[bossId].enemyKey !== e.enemyKey)) fail('enemyKey', 'leader');
-      const fly = rec.stats?.motion === 'FLY';
-      if ((wave.routes[e.routeIndex].motion === 'FLY') !== fly) fail('enemy.routeIndex', 'motion');
+      const fly = normalizeMotion(rec.stats?.motion) === 'FLY';
+      if ((normalizeMotion(wave.routes[e.routeIndex].motion) === 'FLY') !== fly) fail('enemy.routeIndex', 'motion');
       return { ...e, mods: isBoss ? { atkMul: gd.enemyScale(s.round).atkMul, speedMul: gd.enemyScale(s.round).speedMul } : roundMods(gd.enemyScale(s.round)),
         ...(isBoss ? { tag: 'boss', countInTotal: false } : {}), sourcePlayerId: playerId(0) };
     });

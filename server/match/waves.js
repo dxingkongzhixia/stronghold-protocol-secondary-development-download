@@ -36,6 +36,7 @@
 // largest owner group (client `_CalculateActionPredelayConsiderUid`, decoded).
 
 import { createRng, deriveSeed } from '../sim/rng.js';
+import { normalizeMotion } from '../../shared/waveMotion.js';
 
 const ACLOON = 'enemy_9012_acloon';
 const DEFAULT_PLACEHOLDERS = Object.freeze({
@@ -74,7 +75,7 @@ export function isFlyKey(gd, key) {
   const e = gd.enemy(key);
   if (!e) return false;
   if (typeof e.isFlyEnemy === 'boolean') return e.isFlyEnemy;
-  return !!(e.stats && e.stats.motion === 'FLY');
+  return !!(e.stats && normalizeMotion(e.stats.motion) === 'FLY');
 }
 
 /** Official attribute power P(k) (float32), enemies.json `attrPower`; derived from the stats when absent. */
@@ -447,7 +448,7 @@ const BOSS_MID_COL = 10;
  * that ends on that player's half of a boss field (pair templates route to both goals).
  */
 export function routeByMotion(routes, fly, side = null) {
-  const ok = (r) => r && (fly ? r.motion === 'FLY' : r.motion !== 'FLY' && r.motion !== 'E_NUM');
+  const ok = (r) => r && (fly ? normalizeMotion(r.motion) === 'FLY' : normalizeMotion(r.motion) === 'WALK');
   if (side === 'L' || side === 'R') {
     const j = routes.findIndex((r) => ok(r) && Array.isArray(r.end) && (side === 'R' ? r.end[1] > BOSS_MID_COL : r.end[1] < BOSS_MID_COL));
     if (j >= 0) return j;
@@ -550,7 +551,7 @@ function bountyPlan(gd, round, wave, bounties, playerId, side) {
       const { b, c, fly } = run.v;
       let routeIndex = hs && Number.isInteger(hs.routeIndex) ? hs.routeIndex : routeByMotion(routes, fly, side);
       const r = routes[routeIndex];
-      const motionOk = r && (fly ? r.motion === 'FLY' : r.motion !== 'FLY' && r.motion !== 'E_NUM');
+      const motionOk = r && (fly ? normalizeMotion(r.motion) === 'FLY' : normalizeMotion(r.motion) === 'WALK');
       const sideOk = !(side === 'L' || side === 'R') || (r && Array.isArray(r.end) && (side === 'R' ? r.end[1] > BOSS_MID_COL : r.end[1] < BOSS_MID_COL));
       if (!motionOk || !sideOk) routeIndex = routeByMotion(routes, fly, side);
       const spec = {

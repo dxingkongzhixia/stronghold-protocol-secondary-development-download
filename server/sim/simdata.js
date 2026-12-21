@@ -44,6 +44,7 @@ import { atPotential, isPotential, POTENTIAL_DEFAULT, cultivateMul } from '../..
 import { standInRecord } from '../../shared/standIn.js';
 import { diyRecordOf, diyTokenOwner } from '../../shared/diy.js';
 import { normHitArea } from './body.js';
+import { normalizeMotion } from '../../shared/waveMotion.js';
 
 // ---------------------------------------------------------------------------------------------------------------
 // generic helpers
@@ -289,7 +290,7 @@ export function normalizeEnemy(key, e) {
     moveSpeed: Math.max(0, num(st.moveSpeed ?? st.spd, 1)),
     massLevel: num(st.massLevel ?? st.mass, 1),
     lpr: num(st.lpr ?? e.lpr ?? e.lifePointReduce, 1),
-    motion: String(st.motion ?? e.motion ?? 'WALK').toUpperCase() === 'FLY' ? 'FLY' : 'WALK',
+    motion: normalizeMotion(st.motion ?? e.motion ?? 'WALK') === 'FLY' ? 'FLY' : 'WALK',
     applyWay,
     dmgType,
     immune,
@@ -407,8 +408,7 @@ function pairOf(v) {
 /** Normalise a route (research `{m,s,e,cp}` or data `{motion,start,end,checkpoints}`) into a RouteSpec. */
 export function normalizeRoute(r) {
   if (!r) return null;
-  const m = String(r.motion ?? r.m ?? 'W').toUpperCase();
-  const motion = m.startsWith('F') ? 'FLY' : 'WALK';
+  const motion = normalizeMotion(r.motion ?? r.m ?? 'W');
   const start = pairOf(r.start ?? r.s ?? r.startPosition);
   const end = pairOf(r.end ?? r.e ?? r.endPosition);
   const cps = [];

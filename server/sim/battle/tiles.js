@@ -5,6 +5,7 @@
 
 import { ROWS, COLS, DOWN_STATE } from '../constants.js';
 import { localOrder, localBefore } from '../dir.js';
+import { normalizeMotion } from '../../../shared/waveMotion.js';
 
 export class BattleTiles {
   /** Toggle a ground obstacle (enemies re-read their flow field). `kind` 'block' (default, impassable) | 'crate'. */
@@ -168,7 +169,7 @@ export class BattleTiles {
     const R = this.rect;
     const clampPt = (p) => [Math.max(R.r0, Math.min(R.r1, Math.round(p[0]))), Math.max(R.c0, Math.min(R.c1, Math.round(p[1])))];
     const ok = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]);
-    const walk = (route) => route && route.motion !== 'FLY' && ok(route.start);
+    const walk = (route) => route && normalizeMotion(route.motion) !== 'FLY' && ok(route.start);
     const routes = this.routes || [];
     const any = [...used].some((i) => walk(routes[i]));
     routes.forEach((route, i) => {

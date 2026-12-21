@@ -1,19 +1,21 @@
 // tools/alphaark/fork-training.mjs — self-contained training/evaluation chain for the FORK's V3_1_1 data.
 //
-// The upstream AlphaArk repository (D:/DOTK/alpha-ark, or ALPHAARK_ROOT) ships a Rust economy environment (sh_env) and a
-// Python PPO trainer (ppo_attn.py) that run on upstream's 19×21 stage snapshots. This CLI turns this fork's native
-// 36×55 multi-region V3_1_1 data into a staging snapshot (via ./fork-data.mjs), regenerates the AlphaArk tables /
-// DIY table / simdata from the FORK's own server code and data, and then runs sh_env / ppo_attn.py against that staging
-// snapshot. Nothing under data/ is modified; all outputs live under <alphaark>/runs/fork-v3_1_1 by default
-// (sh_env's output files cannot be created under this checkout on Windows sandboxed shells).
+// The AlphaArk engine/trainer is vendored under training/alphaark (GPL-3.0-or-later; see its README). Model weights
+// (econ-v0.3.1.*, placement-v0.2.0.*) are external CC BY-NC artifacts under training/alphaark/models (gitignored) or an
+// ALPHAARK_ROOT override. This CLI turns this fork's native 36×55 multi-region V3_1_1 data into a staging snapshot (via
+// ./fork-data.mjs), regenerates the tables / DIY table / simdata from the FORK's own server code and data, and then
+// runs sh_env / ppo_attn.py against that staging snapshot. Nothing under data/ is modified; all outputs live under
+// <alphaark>/.runs/fork-v3_1_1 by default (sh_env cannot create output files under this checkout on Windows sandboxed
+// shells). Training currently covers the vanilla V3_1_1 profile only; plugin/content-set profiles are rejected until
+// their data/sim capability is materialized for the Rust environment.
 //
 // Commands (options: --alphaark <alphaark root> --out <output root>):
-//   node tools/alphaark/fork-training.mjs prepare       build staging repo + generated/{tables,diy,simdata}
+//   node tools/alphaark/fork-training.mjs prepare       build staging repo + generated/{tables,diy,diy_pool,simdata}
 //   node tools/alphaark/fork-training.mjs smoke         one greedy sh_env game on the fork staging data
 //   node tools/alphaark/fork-training.mjs eval          greedy sh_env evaluation (default 100 games, seed 9700000)
-//   node tools/alphaark/fork-training.mjs train         PPO training via AlphaArk's ppo_attn.py on the fork staging data
+//   node tools/alphaark/fork-training.mjs train         PPO training via ppo_attn.py on the fork staging data
 //
-// Environment: ALPHAARK_ROOT (default D:/DOTK/alpha-ark), ALPHAARK_PYTHON (default "python"; use the interpreter with
+// Environment: ALPHAARK_ROOT (default training/alphaark), ALPHAARK_PYTHON (default "python"; use the interpreter with
 // numpy + torch). Extra options: --net <prefix> --games <n> --seed <n> --jobs <n> --iters <n> --run <name>
 // --init <.pt> --potential <1-6>.
 import fs from 'node:fs';
@@ -30,6 +32,29 @@ const ALPHAARK_GEN = {
   simdata: 'engine/tools/gen_simdata.mjs',
 };
 const VERSION_DIR = path.join(REPO_ROOT, 'data', 'versions', ALPHAARK_VERSION_SLUG);
+
+/** The fork-local AlphaArk engine/trainer checkout (models and build outputs are gitignored). */
+export const VENDORED_ALPHAARK_ROOT = path.join(REPO_ROOT, 'training', 'alphaark');
+export const TRAINING_PROFILE = 'vanilla:act3autochess@V3_1_1';
+/** Fork reward profile: lower survival-only credit, stronger Final Assault / Hidden Core completion and speed. */
+export const FORK_REWARD = Object.freeze({
+  ECON_REAL_SURV: '3',
+  ECON_REAL_FA: '15',
+  ECON_REAL_HC: '15',
+  ECON_REAL_TB_MODE: 'linear',
+  ECON_REAL_TB_FA: '0.5',
+  ECON_REAL_TB_HC: '0.5',
+});
+
+/** Training profiles with plugin/content-set patches are not yet representable in the Rust simulator: reject loudly. */
+export function assertTrainingProfile(opts = {}) {
+  const plugin = opts['content-set'] || opts.cs || opts.keel || opts.plugin;
+  if (plugin) {
+    throw new Error(`PLUGIN_UNSUPPORTED_FOR_RUST: training profile "${plugin}" needs a materialized content-set staging ` +
+      'data/sim capability profile; the Rust training environment currently covers the vanilla V3_1_1 data set only');
+  }
+  return TRAINING_PROFILE;
+}
 
 function parseArgs(argv) {
   const positional = [];
@@ -226,9 +251,6 @@ export function alphaarkForkEnv(P, extra = {}) {
     ECON_PICK_METRIC: 'mean',
     ECON_REAL_RW: '1',
     ECON_COMP: '0',
-    ECON_REAL_TB_MODE: 'linear',
-    ECON_REAL_TB_FA: '0.5',
-    ECON_REAL_TB_HC: '0.5',
     ECON_DIY: '1',
     ECON_DIY_POOL: P.diyPool || FORK_DIY_POOL,
     SH_DIY: P.diy,
@@ -274,7 +296,15 @@ export function alphaarkForkEnv(P, extra = {}) {
     SH_ETYPE_W: 'REBORN:3,FLY:2,TIMES:2,INVISIBLE:1.5',
     SH_ITEM_W: 'chess_item_5_03_e_a:3',
     ECON_TRAIN_ONLY: 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W',
+    ALPHAARK_PROFILE: TRAINING_PROFILE,
   };
+  // fork reward profile (unless the caller set a reward override in the environment)
+  for (const [k, v] of Object.entries(FORK_REWARD)) if (env[k] === undefined || env[k] === '') env[k] = v;
+  // GPU-heavy PPO defaults: the CUDA update is cheap (seconds), so overlap it with the next CPU rollout
+  // and take more gradient passes per rollout; all remain overridable via the caller's environment
+  if (env.ECON_OVERLAP === undefined) env.ECON_OVERLAP = '1';
+  if (env.ECON_EPOCHS === undefined) env.ECON_EPOCHS = '3';
+  if (env.ECON_UPD_FRAC === undefined) env.ECON_UPD_FRAC = '0.5';
   if (!env.OMP_NUM_THREADS) env.OMP_NUM_THREADS = '1';
   if (!env.MKL_NUM_THREADS) env.MKL_NUM_THREADS = '1';
   // GPU rollout / bf16 flags are only acted on by ppo_attn when torch sees CUDA; harmless on CPU
@@ -305,7 +335,7 @@ function evalGame(P, opts, { games, seed, jobs, greedy, tag, evalMode }) {
   fs.mkdirSync(P.runs, { recursive: true });
   // sh_env calls create_dir_all(out) and panics with PermissionDenied on Windows when the parent exists but out does not
   fs.mkdirSync(out, { recursive: true });
-  const env = alphaarkForkEnv(P, { net: opts.net, potential: opts.potential, evalMode });
+  const env = alphaarkForkEnv(P, { net: opts.net ? path.resolve(opts.net) : undefined, potential: opts.potential, evalMode });
   const exe = env.SH_BIN;
   if (!fs.existsSync(exe)) throw new Error(`sh_env not found: ${fmt(exe)} — build AlphaArk engine/target/release/sh_env`);
   run(exe, [out, 'policy', String(games), String(seed), env.NET, greedy ? '1' : '0', String(jobs)],
@@ -329,9 +359,10 @@ function train(P, opts, { iters, games, jobs }) {
 export function main(argv = process.argv.slice(2)) {
   const { positional, opts } = parseArgs(argv);
   const cmd = positional[0];
-  const alphaarkRoot = opts.alphaark || process.env.ALPHAARK_ROOT || 'D:/DOTK/alpha-ark';
+  assertTrainingProfile(opts);
+  const alphaarkRoot = opts.alphaark || process.env.ALPHAARK_ROOT || VENDORED_ALPHAARK_ROOT;
   const outRoot = opts.out || process.env.ALPHAARK_FORK_OUT
-    || path.join(alphaarkRoot, 'runs', `fork-${ALPHAARK_VERSION_SLUG.split('-').pop()}`);
+    || path.join(alphaarkRoot, '.runs', `fork-${ALPHAARK_VERSION_SLUG.split('-').pop()}`);
   const P = pathsOf(outRoot, alphaarkRoot);
   switch (cmd) {
     case 'prepare':
@@ -344,7 +375,7 @@ export function main(argv = process.argv.slice(2)) {
       evalGame(P, opts, { games: Number(opts.games ?? 100), seed: Number(opts.seed ?? 9700000), jobs: Number(opts.jobs ?? 10), greedy: true, tag: opts.tag || 'eval', evalMode: true });
       return;
     case 'train':
-      train(P, opts, { iters: Number(opts.iters ?? 10), games: Number(opts.games ?? 128), jobs: Number(opts.jobs ?? 12) });
+      train(P, opts, { iters: Number(opts.iters ?? 12), games: Number(opts.games ?? 512), jobs: Number(opts.jobs ?? 12) });
       return;
     default:
       console.log('usage: node tools/alphaark/fork-training.mjs <prepare|smoke|eval|train> [--alphaark DIR] [--out DIR] [options]');

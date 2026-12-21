@@ -101,6 +101,7 @@ import { HOVER_KEYS } from '../sim/content/enemies.js';
 import { attackRangeGrid, loadoutRecord, resolveRecordLoadout } from '../../shared/loadoutRecord.js';
 import { morphSlotPolicy, ruleOption } from '../../shared/plugins/rules.js';
 
+import { normalizeMotion } from '../../shared/waveMotion.js';
 /**
  * Drive a step generator (planLayoutSteps, createRehearsalSteps, arrangeSteps, botPrepBeginSteps …) to its end in one
  * go and return its value — the synchronous form every step generator also has (tools, tests, botPrep).
@@ -875,7 +876,7 @@ export function fieldModel(m, ps = null) {
       rt = mirrorRoute(rt);
       const cnt = a.boss ? 1 : a.n;
       const dwell = a.boss ? BOSS_DWELL : 0;
-      if (rt.motion === 'FLY') {
+      if (normalizeMotion(rt.motion) === 'FLY') {
         pushRoute(traceLine([rt.start, ...(Array.isArray(rt.checkpoints) ? rt.checkpoints : []), rt.end]), a.n, true, a.hp / cnt, a.spd / cnt, dwell);
       } else {
         const key = `${rt.start[0]},${rt.start[1]}->${rt.end[0]},${rt.end[1]}`;

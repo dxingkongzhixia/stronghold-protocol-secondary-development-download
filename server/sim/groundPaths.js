@@ -1,5 +1,6 @@
 // Shared build-time ground paths, using the exact sim Grid (DATA §12, DESIGN §32.5).
 import { Grid } from './grid.js';
+import { normalizeMotion } from '../../shared/waveMotion.js';
 const PAIRS = [
   [[9, 10], [9, 2]], [[12, 10], [9, 2]], [[9, 18], [9, 2]], [[12, 18], [9, 2]],
   [[2, 10], [2, 2]], [[5, 10], [2, 2]], [[2, 10], [1, 3]], [[5, 10], [1, 3]],
@@ -14,7 +15,7 @@ export function computeGroundPaths(stage, routes = []) {
     blocked.setObstacle(d.pos[0], d.pos[1], true, d.role === 'crate' ? 'crate' : undefined);
   }
   const groundPaths = {}, groundPathsWithDevices = {};
-  const pairs = [...PAIRS, ...routes.filter(r => r.motion !== 'FLY' && r.motion !== 'E_NUM').map(r => [r.start, r.end])];
+  const pairs = [...PAIRS, ...routes.filter(r => normalizeMotion(r.motion) === 'WALK').map(r => [r.start, r.end])];
   for (const [a, b] of pairs) {
     if (!a || !b || !empty.groundPassable(a[0], a[1]) || !empty.groundPassable(b[0], b[1])) continue;
     const key = `${a.join(',')}->${b.join(',')}`;
