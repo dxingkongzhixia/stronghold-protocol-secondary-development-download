@@ -10,8 +10,9 @@ import {
   convertForkStage, convertForkStages, convertForkWave, convertForkWaves, convertVersionData,
 } from '../../tools/alphaark/fork-data.mjs';
 import {
-  FORK_REWARD, TRAINING_PROFILE, assertTrainingProfile, normalizeSimdata, alphaarkForkEnv, stageDiyPool,
+  FORK_REWARD, TRAINING_PROFILE, assertTrainingProfile, normalizeSimdata, alphaarkForkEnv, stageDiyPool, versionInfo,
 } from '../../tools/alphaark/fork-training.mjs';
+import { checkLoadout } from '../../shared/protocol.js';
 
 const VDIR = path.join(REPO_ROOT, 'data', 'versions', ALPHAARK_VERSION_SLUG);
 const rawStages = JSON.parse(fs.readFileSync(path.join(VDIR, 'stages.json'), 'utf8'));
@@ -271,6 +272,70 @@ test('alphaarkForkEnv points the Rust env and PPO at the staging data', () => {
   assert.equal(ev.SH_REAL_FIXES, 'all,-bossclock,-poolextra');
   for (const k of ['SH_STAGE_W', 'SH_ETYPE_W', 'SH_ITEM_W', 'ECON_TRAIN_ONLY']) assert.equal(ev[k], undefined, `eval clears ${k}`);
   assert.match(ev.SH_HC_BRANCH, /^boss_8:0\.1666667,/);
+});
+
+test('alphaarkForkEnv uses the fork-localized V3_1 tables and loadout', () => {
+  const version = versionInfo({ version: 'act3autochess@V3_1' });
+  const P = { repo: 'R', tables: 'T', diy: 'D', diyPool: 'POOL', simdata: 'S', alphaarkRoot: 'A', runs: 'X', version };
+  const env = alphaarkForkEnv(P, { net: 'N' });
+  assert.equal(env.ECON_VERSION, 'act3autochess@v3_1', 'non-base lowercase tag reads econ/versions/v3_1/');
+  assert.equal(env.SH_DATA_DIR, path.join('R', 'data', 'versions', 'act3autochess-v3_1'));
+  assert.equal(env.SH_LOADOUT, path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'versions', 'v3_1', 'loadout.json'));
+  assert.equal(env.ECON_DIY, '0');
+  assert.equal(env.SH_DIY, '');
+  assert.equal(env.GENRS, '');
+  assert.equal(env.ECON_GEN_RS, '');
+  assert.equal(env.ALPHAARK_PROFILE, 'vanilla:act3autochess@V3_1');
+  assert.equal(assertTrainingProfile({ version: 'act3autochess@V3_1' }), 'vanilla:act3autochess@V3_1');
+  const ev = alphaarkForkEnv(P, { net: 'N', evalMode: true });
+  assert.equal(ev.SH_LITE, '1');
+  assert.equal(ev.SH_LOADOUT, env.SH_LOADOUT);
+});
+
+test('V3_1 localized tables are built from the fork V3_1 data and match across server/training', () => {
+  const vdir = path.join(REPO_ROOT, 'data', 'versions', 'act3autochess-v3_1');
+  const chess = JSON.parse(fs.readFileSync(path.join(vdir, 'chess.json'), 'utf8'));
+  const items = JSON.parse(fs.readFileSync(path.join(vdir, 'items.json'), 'utf8'));
+  const dirs = [
+    path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'versions', 'v3_1'),
+    path.join(REPO_ROOT, 'training', 'alphaark', 'training', 'econ', 'versions', 'v3_1'),
+  ];
+  const files = ['cycle_dps2.json', 'zones.json', 'rates.json', 'rates_user.json', 'rates_skillref.json', 'loadout.json', 'full/vocab.json'];
+  for (const f of files) {
+    const copies = dirs.map((d) => fs.readFileSync(path.join(d, f), 'utf8'));
+    assert.equal(copies[0], copies[1], `server/training versions/v3_1/${f} identical`);
+  }
+  const dir = dirs[0];
+  const loadout = JSON.parse(fs.readFileSync(path.join(dir, 'loadout.json'), 'utf8'));
+  assert.ok(Object.keys(loadout).length >= 13, 'V3_1_1 loadout choices carried over where valid');
+  const checked = checkLoadout(loadout, (id) => chess[id]);
+  assert.equal(checked.ok, true, JSON.stringify(checked));
+
+  const chessIds = new Set(Object.keys(chess));
+  const vocab = JSON.parse(fs.readFileSync(path.join(dir, 'full/vocab.json'), 'utf8'));
+  assert.deepEqual(vocab.chess, Object.keys(chess).sort());
+  assert.deepEqual(vocab.items, Object.keys(items).sort());
+  assert.equal(vocab.chess.length, 310);
+  const i101 = vocab.chess.indexOf('chess_char_1_01_a');
+  assert.ok(i101 >= 0);
+  assert.ok(Math.abs(vocab.chessStatic[i101][10] - chess.chess_char_1_01_a.stats.maxHp / 5000) < 1e-9, 'chessStatic uses fork V3_1 maxHp');
+  assert.ok(Math.abs(vocab.chessStatic[i101][11] - chess.chess_char_1_01_a.stats.def / 800) < 1e-9, 'chessStatic uses fork V3_1 def');
+  const iItem = vocab.items.indexOf('chess_item_3_11_e_a');
+  assert.ok(iItem >= 0);
+  assert.equal(vocab.itemStatic[iItem][2], 0, 'itemStatic uses the fork V3_1 item record');
+  const rootVocab = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'training', 'alphaark', 'training', 'econ', 'full', 'vocab.json'), 'utf8'));
+  assert.notDeepEqual(vocab.chessStatic, rootVocab.chessStatic, 'localized vocab differs from the upstream root vocab');
+
+  const tab = JSON.parse(fs.readFileSync(path.join(dir, 'cycle_dps2.json'), 'utf8'));
+  assert.ok(Object.keys(tab.ops).length >= 500);
+  for (const k of Object.keys(tab.ops)) assert.ok(chessIds.has(k) || k.startsWith('diy:'), `cycle_dps2 op ${k}`);
+  const zones = JSON.parse(fs.readFileSync(path.join(dir, 'zones.json'), 'utf8'));
+  assert.ok(Object.keys(zones.ops).length >= 500);
+  for (const k of Object.keys(zones.ops)) assert.ok(chessIds.has(k) || k.startsWith('diy:'), `zones op ${k}`);
+  for (const f of ['rates.json', 'rates_user.json', 'rates_skillref.json']) {
+    const rates = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    for (const k of Object.keys(rates)) assert.ok(chessIds.has(k), `${f} key ${k}`);
+  }
 });
 
 test('stageDiyPool stages the complete fork DIY pool', async () => {

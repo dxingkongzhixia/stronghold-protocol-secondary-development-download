@@ -62,7 +62,7 @@ pub struct Profile {
     pub ammo_max: Option<f64>, pub ammo_scale: Option<f64>,
     // effectiveProfile (skill overrides)
     pub is_skill: bool, pub skill_dmg_mul: Option<f64>, pub skill_on_hit: Option<super::skills::SkillHitFn>, pub skill_on_each_hit: Option<super::skills::SkillHitFn>,
-    pub fortress_melee: bool,
+    pub fortress_melee: std::cell::Cell<bool>,
     pub tb: Bb, pub extra: Map<String, Value>,
 }
 impl Profile {
@@ -348,6 +348,9 @@ pub fn resolve_profile(b: &mut Battle, u: UId, kit_trait: Option<&super::content
                 };
                 if front { fs } else { 1.0 }
             }));
+        }
+        "fortress" => {
+            p.fortress = true; p.splash_radius = 1.0; p.projectile = "bomb".into(); p.can_hit_fly = false; p.ground_only = true;
         }
         "skywalker" => {
             // P({ canHitFly, blockFly, install: installSkywalker }): a persistent 'trait:skywalker' blockFly flag

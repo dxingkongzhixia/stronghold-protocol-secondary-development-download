@@ -5,8 +5,13 @@
 use crate::sim::hooks::{Ctx, Owner};
 use crate::sim::unit::*;
 use crate::sim::{Battle, COLS, ROWS};
+use crate::sim::professions::Profile;
+use serde_json::Value;
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
+
+const TURRET_KEY: &str = "trap_1104_aclasert";
 
 const MIRE: u8 = 1; const SMOG: u8 = 2; const DEEPSEA: u8 = 3; const INFECTION: u8 = 4; const SPEEDUP: u8 = 5; const DUEL_GRASS: u8 = 6;
 fn buff_key(code: u8) -> &'static str { ["", "terrain:mire", "terrain:smog", "terrain:deepsea", "terrain:infection", "terrain:speedup", "terrain:duelGrass"][code as usize] }
@@ -17,7 +22,7 @@ fn num(v: Option<&serde_json::Value>, d: f64) -> f64 {
 fn aspd_of(v: f64) -> f64 { if v.abs() < 1.0 { v * 100.0 } else { v } }
 
 #[derive(Default)]
-struct St { terrain: Vec<u8>, has_terrain: bool, inf_damage: f64, inf_atk: f64, inf_aspd: f64, inf_duration: f64, ticking: bool,
+struct St { terrain: Vec<u8>, has_terrain: bool, inf_damage: f64, inf_atk: f64, inf_aspd: f64, inf_duration: f64, ticking: bool, turrets: Vec<UId>,
     mire_interval: f64, mire_aspd: f64, mire_move: f64, mire_max: f64, mire_heavy: f64,
     deep_damage: f64, deep_aspd: f64, deep_move: f64, speed_aspd: f64, speed_move: f64, grass_restore: f64,
     /// blower airflow per tile: (fx, fy, dir, bb)
@@ -29,7 +34,7 @@ fn mem_terrain(b: &Battle, u: UId) -> u8 { b.units[u].mem.get("terrain").and_the
 pub fn install(b: &mut Battle) {
     let mut st = St { terrain: vec![0; (ROWS * COLS) as usize], ..Default::default() };
     // band 机械援助 / map cards (auto_chess_change_map): band_bonus has none
-    for d in &b.stage.devices { if d.role.is_some() && d.active { /* stage devices: crates / turrets / platforms (below, todo) */ } }
+    let _ = &b.stage.devices;
     super::salt_cannon::install(b);
     // buildTerrain
     let r = b.rect;
@@ -97,21 +102,194 @@ pub fn install(b: &mut Battle) {
     let st3 = st.clone();
     b.on("battleStart", Rc::new(move |bt: &mut Battle, _c: &mut Ctx| {
         // crates switched on by overrides, turrets
-        if bt.stage.devices.iter().any(|d| d.key == "trap_1104_aclasert" || d.role.as_deref() == Some("turret")) { todo!("turrets"); }
+        let devices = bt.stage.devices.clone();
+        for d in devices.iter() {
+            if (d.key == TURRET_KEY || d.role.as_deref() == Some("turret")) && device_is_active(bt, d) {
+                spawn_turret(bt, &st3, d);
+            }
+        }
         ensure_tick(bt, &st3);
     }), 50.0, Owner::None, false);
 }
 
+// ---------------------------------------------------------------- device overrides
+fn add_overrides(m: &mut HashMap<String, bool>, obj: Option<&Value>) {
+    if let Some(o) = obj.and_then(|x| x.as_object()) {
+        for (k, v) in o { if k.contains('#') { m.insert(k.clone(), crate::jsv::truthy(Some(v))); } }
+    }
+}
+fn player_overrides(b: &Battle, pi: usize) -> HashMap<String, bool> {
+    let mut m = HashMap::new();
+    let p = &b.players[pi];
+    add_overrides(&mut m, p.input.get("deviceOverrides"));
+    if let Some(arr) = p.player_effects.as_array() { for e in arr { add_overrides(&mut m, e.get("params")); } }
+    m
+}
+fn global_overrides(b: &Battle) -> HashMap<String, bool> {
+    let mut m = HashMap::new();
+    add_overrides(&mut m, b.opts.get("deviceOverrides"));
+    m
+}
+fn owner_player(b: &Battle, d: &crate::sim::defs::DeviceDef) -> Option<usize> {
+    if b.players.is_empty() { return None; }
+    if b.players.len() == 1 { return Some(0); }
+    let half = if d.col >= 11.0 { 'R' } else { 'L' };
+    b.players.iter().position(|p| p.half == half).or(Some(0))
+}
+fn device_data_active(d: &crate::sim::defs::DeviceDef) -> bool {
+    d.raw.get("active").and_then(|x| x.as_bool()).unwrap_or(!d.hidden && d.active)
+}
+fn device_is_active(b: &Battle, d: &crate::sim::defs::DeviceDef) -> bool {
+    let alias = d.raw.get("alias").and_then(|x| x.as_str());
+    if let Some(a) = alias {
+        if let Some(pi) = owner_player(b, d) { if let Some(v) = player_overrides(b, pi).get(a) { return *v; } }
+        if let Some(v) = global_overrides(b).get(a) { return *v; }
+    }
+    device_data_active(d)
+}
+
+// ---------------------------------------------------------------- turrets
+fn top_layers(b: &Battle, owner: &str) -> f64 {
+    let p = match b.players.iter().find(|p| p.player_id == owner) { Some(p) => p, None => return 0.0 };
+    let mut l = 0.0f64;
+    if let Some(o) = p.bonds.as_object() {
+        for v in o.values() { let n = num(v.get("layers"), 0.0); if n > l { l = n; } }
+    }
+    l
+}
+fn device_tile(b: &Battle, r0: i32, c0: i32) -> Option<(i32, i32)> {
+    let r = b.rect;
+    let mut best: Option<(i32, i32)> = None;
+    let mut bs: Option<[f64; 4]> = None;
+    for rr in r.r0..=r.r1 {
+        for cc in r.c0..=r.c1 {
+            if b.is_reserved_tile(rr, cc) { continue; }
+            let exact = rr == r0 && cc == c0;
+            if !exact && b.grid.tile(rr, cc).build != "NONE" { continue; }
+            let walk = if !exact && b.grid.ground_passable(rr, cc, true) { 1.0 } else { 0.0 };
+            let s = [if exact { 0.0 } else { 1.0 }, walk, crate::detmath::hypot((rr - r0) as f64, (cc - c0) as f64), (rr * COLS + cc) as f64];
+            let mut less = bs.is_none();
+            if let Some(x) = bs {
+                for i in 0..4 {
+                    if s[i] < x[i] - 1e-9 { less = true; break; }
+                    if s[i] > x[i] + 1e-9 { break; }
+                }
+            }
+            if less { best = Some((rr, cc)); bs = Some(s); }
+        }
+    }
+    best
+}
+fn parse_duration_text(desc: &str) -> f64 {
+    if let Some(i) = desc.find("持续") {
+        let rest = &desc[i + "持续".len()..];
+        let mut j = 0usize;
+        let b = rest.as_bytes();
+        while j < b.len() && (b[j].is_ascii_digit() || b[j] == b'.') { j += 1; }
+        if j > 0 && rest[j..].starts_with('秒') {
+            if let Ok(v) = rest[..j].parse::<f64>() { return v; }
+        }
+    }
+    0.0
+}
+fn spawn_turret(b: &mut Battle, st: &Rc<RefCell<St>>, d: &crate::sim::defs::DeviceDef) -> Option<UId> {
+    let alias = d.raw.get("alias").and_then(|x| x.as_str()).map(|s| s.to_string())
+        .unwrap_or_else(|| format!("{}@{},{}", d.key, d.row, d.col));
+    let tiles: Vec<i32> = d.raw.get("rangeTiles").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|p| {
+        let arr = p.as_array()?;
+        let rr = arr.first()?.as_f64()?;
+        let cc = arr.get(1)?.as_f64()?;
+        if rr.fract() == 0.0 && cc.fract() == 0.0 && b.grid.in_rect(rr as i32, cc as i32) { Some(rr as i32 * COLS + cc as i32) } else { None }
+    }).collect()).unwrap_or_default();
+    if tiles.is_empty() { return None; }
+    let (tr, tc) = device_tile(b, d.row as i32, d.col as i32)?;
+    let stats = match d.raw.get("stats") { Some(v) if v.is_object() => v, _ => &d.stats };
+    let s = |k: &str, dflt: f64| stats.get(k).and_then(|x| x.as_f64()).unwrap_or(dflt);
+    let hp = s("maxHp", 100.0);
+    let u = b.spawn_device_ex(&d.key, tr, tc, hp, false, &d.name, 0.0)?;
+    let (owner_id, dir) = match owner_player(b, d) {
+        Some(pi) => (Some(b.players[pi].player_id.clone()), b.players[pi].dir),
+        None => (None, crate::game::Dir::Right),
+    };
+    let skill = d.raw.get("skill").cloned().unwrap_or(Value::Null);
+    let bb = skill.get("bb").cloned().unwrap_or(Value::Null);
+    let desc = skill.get("desc").and_then(|x| x.as_str()).or_else(|| skill.get("description").and_then(|x| x.as_str())).unwrap_or("");
+    let frag_dur = parse_duration_text(desc);
+    let aspd = s("aspd", 100.0);
+    let mem_turret = serde_json::json!({
+        "alias": alias, "keys": tiles, "baseAspd": aspd,
+        "aspdPer": num(bb.get("attack_speed_per_stack"), 0.0),
+        "aspdMax": num(bb.get("max_attack_speed"), 1e300),
+        "fragPer": num(bb.get("damage_scale_per_stack"), 0.0),
+        "fragMax": num(bb.get("max_damage_scale"), 1e300),
+        "fragDur": frag_dur, "cd": 0.0
+    });
+    {
+        let us = &mut b.units[u];
+        us.owner_id = owner_id;
+        us.dir = dir;
+        us.base.atk = s("atk", 0.0); us.base.def = s("def", 0.0); us.base.res = s("res", 0.0);
+        us.base.bat = s("bat", 1.0); us.base.aspd = aspd; us.base.max_hp = hp; us.base.block_cnt = 0.0;
+        us.mark_dirty();
+        let mh = us.s().max_hp;
+        us.hp = mh;
+        us.mem.insert("turret".into(), mem_turret);
+        us.profile = Some(Rc::new(Profile {
+            pid: crate::sim::professions::new_pid(), attack: "ranged".into(), dmg_type: "arts".into(), projectile: "bolt".into(),
+            can_hit_fly: true, max_targets: 1.0, atk_scale: Some(1.0), ..Default::default()
+        }));
+    }
+    st.borrow_mut().turrets.push(u);
+    Some(u)
+}
+fn tick_turret(b: &mut Battle, u: UId, dt: f64) {
+    if !b.units[u].alive { return; }
+    let t = match b.units[u].mem.get("turret").cloned() { Some(v) if v.is_object() => v, _ => return };
+    let cd = crate::sim::ai::attack_countdown(num(t.get("cd"), 0.0), dt);
+    let set_cd = |bt: &mut Battle, v: f64| {
+        if let Some(o) = bt.units[u].mem.get_mut("turret").and_then(|x| x.as_object_mut()) { o.insert("cd".into(), v.into()); }
+    };
+    set_cd(b, cd);
+    if cd > 0.0 || b.units[u].s().flags.has("stun") { return; }
+    let l = b.units[u].owner_id.clone().map(|o| top_layers(b, &o)).unwrap_or(0.0);
+    let base_aspd = num(t.get("baseAspd"), 100.0);
+    let bonus = crate::jsmath::min(l * num(t.get("aspdPer"), 0.0), num(t.get("aspdMax"), 1e300));
+    if (b.units[u].base.aspd - (base_aspd + bonus)).abs() > 1e-9 {
+        b.units[u].base.aspd = base_aspd + bonus; b.units[u].mark_dirty();
+    }
+    let keys: Vec<i32> = t.get("keys").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|v| v.as_i64().map(|n| n as i32)).collect()).unwrap_or_default();
+    let rule = crate::sim::queries::TargetRule { can_hit_fly: true, ..Default::default() };
+    let mut cands = b.enemies_in_keys(&keys, Some(u), Some(rule));
+    if cands.is_empty() { set_cd(b, 0.0); return; }
+    b.sort_enemy_targets(u, &mut cands, None);
+    let frag = crate::jsmath::min(1.0 + l * num(t.get("fragPer"), 0.0), num(t.get("fragMax"), 1e300)) - 1.0;
+    let frag_dur = num(t.get("fragDur"), 0.0);
+    let mut prof = Profile {
+        pid: crate::sim::professions::new_pid(), attack: "ranged".into(), dmg_type: "arts".into(), projectile: "bolt".into(),
+        can_hit_fly: true, max_targets: 1.0, atk_scale: Some(1.0), ..Default::default()
+    };
+    prof.after_hit = Some(Rc::new(move |bt: &mut Battle, src: UId, target: Option<UId>, _dealt: f64, _x: f64, _y: f64, _is_skill: bool| {
+        if frag > 0.0 && frag_dur > 0.0 {
+            if let Some(tg) = target { if bt.units[tg].alive { bt.apply_status(tg, "fragile", crate::sim::status::StatusOpts { duration: Some(frag_dur), value: Some(frag), source: Some(src), ..Default::default() }); } }
+        }
+    }));
+    crate::sim::ai::perform_attack(b, u, &prof, vec![cands[0]], false);
+    let iv = b.units[u].s().interval;
+    set_cd(b, iv);
+}
+
 fn ensure_tick(b: &mut Battle, st: &Rc<RefCell<St>>) {
-    if st.borrow().ticking || (!st.borrow().has_terrain && st.borrow().flow.is_empty()) { return; }
+    if st.borrow().ticking || (!st.borrow().has_terrain && st.borrow().flow.is_empty() && st.borrow().turrets.is_empty()) { return; }
     st.borrow_mut().ticking = true;
     let s1 = st.clone();
-    b.on("tick", Rc::new(move |bt: &mut Battle, _c: &mut Ctx| {
+    b.on("tick", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
         if s1.borrow().has_terrain || !s1.borrow().flow.is_empty() {
             for i in 0..bt.ally_units.len() { let u = bt.ally_units[i]; refresh_unit(bt, &s1, u); }
             let mut __li = 0usize;
             while __li < bt.enemies.len() { let e = bt.enemies[__li]; __li += 1; refresh_unit(bt, &s1, e); }
         }
+        let turrets = s1.borrow().turrets.clone();
+        for u in turrets { tick_turret(bt, u, c.dt); }
     }), 0.0, Owner::None, false);
     let s2 = st.clone();
     b.on("deploy", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {

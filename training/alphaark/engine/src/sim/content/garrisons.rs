@@ -73,6 +73,14 @@ fn apply_reader(b: &mut Battle, it: &It) {
         if let Some(tl) = tl { if tl > 0.0 { onstart_buff(b, it, tl); } }
         return;
     }
+    if it.key == "act1autochess_gar_eff_respawnTimeByBond" {
+        if k > 0.0 {
+            let mul = crate::jsmath::max(0.0, 1.0 + num(it.bb.get("respawn_time"), 0.0) * k);
+            passive_buff(b, it.unit, &key, vec![("redeployMul".into(), mul)]);
+        } else { b.remove_buff_key(it.unit, &key); }
+        return;
+    }
+    if it.key == "act2autochess_gar_eff_ab_damageScaleByBond" { return; } // hit hook reads it.k
     if it.key != "act1autochess_gar_eff_attrByBond" { todo!("garrison reader {}", it.key); }
     if k > 0.0 {
         let n = |x: &str| num(it.bb.get(x), 0.0);
@@ -807,7 +815,42 @@ fn dispatch_installers(b: &mut Battle, all: Vec<Rc<It>>) {
             "ADD_BOND" | "NONE" | "act3autochess_gar_effect_addsp_inrange" | "act3autochess_gar_effect_minus_respawn" | "act1autochess_gar_eff_chaos" => {}
             // regulation.js: no battle installer (ursusTempExtra reads it for the 乌萨斯 bond task)
             "act3autochess_gar_effect_ursusexbondcnt" => {}
-            "act1autochess_gar_eff_attrByBond" | "act2autochess_gar_eff_attrByBond_add_onstart" => {} // installReaders below
+            "act1autochess_gar_eff_attrByBond" | "act2autochess_gar_eff_attrByBond_add_onstart" | "act1autochess_gar_eff_respawnTimeByBond"
+                | "act2autochess_gar_eff_ab_damageScaleByBond" | "act1autochess_gar_eff_attack_enemy" => {} // installReaders / hit mods below
+            "act1autochess_gar_event_consume_ammo" => {
+                let items = list.clone();
+                b.on("ammoUsed", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                    let u = match c.unit { Some(u) => u, None => return };
+                    for it in items.iter() {
+                        if !ammo_scope(bt, it, u) { continue; }
+                        let n = it.cnt.get() + 1.0;
+                        it.cnt.set(n);
+                        if n % crate::jsmath::max(1.0, num(it.bb.get("consume_count"), 1.0)) == 0.0 { fire_gain(bt, it); }
+                    }
+                }), 0.0, Owner::None, false);
+            }
+            "act1autochess_gar_event_addition_cnt" => {
+                let items = list.clone();
+                b.on("layerGain", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                    if c.reason.as_deref() != Some("garrison") { return; }
+                    let src = match c.source { Some(s) => s, None => return };
+                    if bt.units[src].kind != Kind::Op { return; }
+                    let pid = c.extra.get("playerId").and_then(|x| x.as_str()).map(|s| s.to_string());
+                    let tile = c.extra.get("tile").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+                    let (tr, tc) = match (tile.first().and_then(|x| x.as_f64()), tile.get(1).and_then(|x| x.as_f64())) {
+                        (Some(r), Some(c2)) => (crate::jsmath::round(r) as i32, crate::jsmath::round(c2) as i32), _ => return,
+                    };
+                    for it in items.iter() {
+                        let h = it.unit;
+                        if bt.units[h].owner_id != pid || !on_field(bt, h) { continue; }
+                        if let Some(rid) = bs(it, "range_id") { if !rid.is_empty() && rid != "1-1" { continue; } }
+                        if h == src { continue; }
+                        if bt.units[src].owner_id != bt.units[h].owner_id { continue; }
+                        let (fr, fc) = crate::game::front_of(bt.units[h].tile_r, bt.units[h].tile_c, bt.units[h].dir);
+                        if tr == fr && tc == fc { c.amount += num(it.bb.get("extra_cnt"), 0.0); }
+                    }
+                }), 0.0, Owner::None, false);
+            }
             "act3autochess_gar_event_onstart_inrange" => {
                 // regulation.js: an operator of the carrier's player deployed inside the garrison range fires the row
                 b.on("deploy", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
@@ -857,9 +900,11 @@ fn dispatch_installers(b: &mut Battle, all: Vec<Rc<It>>) {
         }
     }
     // installHitMods: 弱点伤害 (below); installReaders: 每叠加N层 readers, recomputed (deferred) after every layer gain
-    // (READERS order: attrByBond, respawnTimeByBond (todo), attrByBond_add_onstart, ab_damageScaleByBond (todo))
+    // (READERS order: attrByBond, respawnTimeByBond, attrByBond_add_onstart, ab_damageScaleByBond)
     let mut readers: Vec<Rc<It>> = all.iter().filter(|it| it.key == "act1autochess_gar_eff_attrByBond").cloned().collect();
+    readers.extend(all.iter().filter(|it| it.key == "act1autochess_gar_eff_respawnTimeByBond").cloned());
     readers.extend(all.iter().filter(|it| it.key == "act2autochess_gar_eff_attrByBond_add_onstart").cloned());
+    readers.extend(all.iter().filter(|it| it.key == "act2autochess_gar_eff_ab_damageScaleByBond").cloned());
     let onstart: Vec<Rc<It>> = all.iter().filter(|it| it.key == "act2autochess_gar_eff_attrByBond_add_onstart").cloned().collect();
     if !readers.is_empty() {
         let recompute = Rc::new(move |bt: &mut Battle| { for it in readers.iter() { apply_reader(bt, it); } });
@@ -879,6 +924,36 @@ fn dispatch_installers(b: &mut Battle, all: Vec<Rc<It>>) {
             }), 0.0, Owner::None, false);
         }
     }
+    // installHitMods: act1autochess_gar_eff_attack_enemy (dmg.amount �� atk vs check_tag enemies) and
+    // act2autochess_gar_eff_ab_damageScaleByBond (bound / sluggish targets)
+    let hit_tag: Vec<Rc<It>> = all.iter().filter(|it| it.key == "act1autochess_gar_eff_attack_enemy").cloned().collect();
+    let hit_ab: Vec<Rc<It>> = all.iter().filter(|it| it.key == "act2autochess_gar_eff_ab_damageScaleByBond").cloned().collect();
+    if !hit_tag.is_empty() || !hit_ab.is_empty() {
+        b.on("hit", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+            let src = match c.source { Some(s) => s, None => return };
+            let t = match c.target { Some(t) => t, None => return };
+            if bt.units[t].side != Side::Enemy { return; }
+            let d = match &c.info { Some(d) => d.clone(), None => return };
+            if d.borrow().typ == "element" { return; }
+            for it in hit_tag.iter() {
+                if it.unit != src { continue; }
+                if d.borrow().tags.iter().any(|x| x == "dot") { continue; }
+                let tag = bs(it, "check_tag").unwrap_or("").to_string();
+                if !tag.is_empty() {
+                    if let Def::Enemy(ed) = &bt.units[t].def { if ed.tags.iter().any(|x| *x == tag) { d.borrow_mut().amount *= num(it.bb.get("atk"), 1.0); } }
+                }
+            }
+            for it in hit_ab.iter() {
+                if it.unit != src { continue; }
+                let k = it.k.get();
+                if !(k > 0.0) { continue; }
+                let bound = bt.units[t].s().flags.has("bind") || bt.units[t].find_buff("bind").is_some();
+                let sluggish = bt.units[t].find_buff("sluggish").is_some();
+                let hit = (num(it.bb.get("check_ab_flag"), 0.0) != 0.0 && bound) || (num(it.bb.get("check_sluggish"), 0.0) != 0.0 && sluggish);
+                if hit { d.borrow_mut().mul *= 1.0 + num(it.bb.get("damage_scale_per_stack"), 0.0) * k; }
+            }
+        }), 0.0, Owner::None, false);
+    }
     let chaos: Vec<UId> = all.iter().filter(|it| it.key == "act1autochess_gar_eff_chaos").map(|it| it.unit).collect();
     if !chaos.is_empty() {
         b.on("damageCalculate", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
@@ -888,6 +963,22 @@ fn dispatch_installers(b: &mut Battle, all: Vec<Rc<It>>) {
             let typ = d.borrow().typ.clone();
             if typ == "phys" || typ == "arts" { let nt = weakness_type(bt, s, t, &d.borrow()); d.borrow_mut().typ = nt; }
         }), -10.0, Owner::None, false);
+    }
+}
+
+/// battle.js ammoScope(it, u)
+fn ammo_scope(b: &Battle, it: &It, u: UId) -> bool {
+    let h = it.unit;
+    match bs(it, "range_id") {
+        Some("1-1") => {
+            if !on_field(b, h) || u == h { return false; }
+            let (fr, fc) = crate::game::front_of(b.units[h].tile_r, b.units[h].tile_c, b.units[h].dir);
+            let x = &b.units[u];
+            x.kind == Kind::Op && on_field(b, u) && x.owner_id == b.units[h].owner_id && x.tile_r == fr && x.tile_c == fc
+        }
+        Some("x-5") => u == h || (on_field(b, h) && on_field(b, u) && b.units[u].owner_id == b.units[h].owner_id && b.units[u].kind == Kind::Op
+            && (b.units[u].tile_r - b.units[h].tile_r).abs() + (b.units[u].tile_c - b.units[h].tile_c).abs() == 1),
+        _ => u == h,
     }
 }
 

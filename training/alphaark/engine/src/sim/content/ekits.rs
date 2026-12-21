@@ -4208,6 +4208,114 @@ pub fn kit_for(_b: &mut Battle, _e: UId, key: &str, ab: &Rc<RefCell<EnemyAb>>) -
         "enemy_1535_wlfmster" => wolf_lord(_b, &ab),
         "enemy_10229_agactr_2" => agactr(&ab), // SH_DEV_FIXES=bountyfoes only (dev_has_kit)
         "enemy_1138_tumor" => tumor(&ab), // SH_DEV_FIXES=tumor only (dev_has_kit)
+        "enemy_1364_spnaxe_2" => { // special.js 萨卡兹骸骨拷打者: death spawn + nearby-kill heal/torture stack + ranged scale
+            let key = ab.t_s.get("Summon.enemy_key").and_then(|x| x.as_str()).map(|s| s.to_string());
+            let n = ab.t(&["Summon.cnt"]).unwrap_or(0.0);
+            let (radius, hr, atk, maxs, ranged) = (
+                ab.t(&["Attack.range_radius"]).unwrap_or(1.0),
+                ab.t(&["Attack.hp_ratio"]).unwrap_or(0.0),
+                ab.t(&["Attack.atk"]).unwrap_or(0.0),
+                ab.t(&["Attack.max_stack_cnt"]).unwrap_or(1.0),
+                ab.t(&["Attack.attack@ranged_atk_scale"]).unwrap_or(1.0),
+            );
+            vec![
+                Ability {
+                    death: ab_fn(move |c, bt, e, _a| {
+                        if c.reason.as_deref() == Some("killed") {
+                            if let Some(k) = &key {
+                                if n > 0.0 {
+                                    spawn_children(bt, e, k, n, ChildOpts { route: Some(stay_route(bt, e)), count_in_total: Some(false), mods: None, ..Default::default() });
+                                }
+                            }
+                        }
+                        false
+                    }), ..Default::default()
+                },
+                Ability {
+                    spawn: spawn_fn(|bt, e, _a| watch_deaths(bt, e)),
+                    other_death: ab_fn(move |c, bt, e, _a| {
+                        let u = match c.unit { Some(u) => u, None => return false };
+                        if u == e || c.reason.as_deref() != Some("killed") { return false; }
+                        if crate::detmath::hypot(bt.units[u].x - bt.units[e].x, bt.units[u].y - bt.units[e].y) > radius + 1e-9 { return false; }
+                        let mh = bt.units[e].s().max_hp;
+                        bt.heal(e, e, mh * hr, crate::sim::attack::HealOpts { self_: true, ..Default::default() });
+                        let mut bs = BuffSpec::new("ab:torture"); bs.refresh = Some(Refresh::Stack); bs.stacks = Some(1.0); bs.max_stacks = Some(maxs); bs.persist = true;
+                        bs.mods = Some(vec![("atkPct".into(), atk)]);
+                        bt.add_buff(e, bs);
+                        false
+                    }),
+                    hit_out: ab_fn(move |c, bt, e, _a| {
+                        let t = match c.target { Some(t) => t, None => return false };
+                        let d = match &c.info { Some(d) => d.clone(), None => return false };
+                        if d.borrow().is_attack && bt.units[e].blocked_by != Some(t) { d.borrow_mut().amount *= ranged; }
+                        false
+                    }),
+                    ..Default::default()
+                },
+            ]
+        }
+        "enemy_2010_csdcr" => { // special.js 绯红歌伶: neural on hit; every 20 hits taken → global enemy ASPD up
+            let ratio = ab.t(&["attack.attack@ep_damage_ratio"]).unwrap_or(0.0);
+            let stack = ab.t(&["AttackSpeedUp.stack_cnt"]).unwrap_or(f64::INFINITY);
+            let duration = ab.t(&["AttackSpeedUp.duration"]).unwrap_or(0.0);
+            let aspd = ab.t(&["AttackSpeedUp.attack_speed"]).unwrap_or(0.0);
+            vec![ep("neural", ratio), Ability {
+                taken: ab_fn(move |_c, bt, e, a| {
+                    let n = a.getn("n") + 1.0;
+                    if n < stack { a.set("n", n.into()); return false; }
+                    a.set("n", 0.0.into());
+                    let list = bt.enemies.clone();
+                    for o in list {
+                        if !bt.units[o].alive { continue; }
+                        let mut bs = BuffSpec::new("ab:songOfWar"); bs.duration = Some(duration); bs.refresh = Some(Refresh::Extend);
+                        bs.mods = Some(vec![("aspd".into(), aspd)]); bs.visible = true;
+                        bt.add_buff(o, bs);
+                    }
+                    let _ = e;
+                    false
+                }),
+                ..Default::default()
+            }]
+        }
+        "enemy_10144_xdelk_2" => { // leaders.js kitElk: charge on its blocker (push fails → damage + stun)
+            use std::cell::Cell;
+            const ELK_FAIL_SCALE: f64 = 2.0;
+            let skill = ab.sk.get("skill").cloned();
+            let dur = skb(skill.as_ref(), "duration", 0.0);
+            let atk_scale_s = skb(skill.as_ref(), "atk_scale_s", 1.0);
+            let fail_dur = ab.t(&["data.attack@fail_duration"]).unwrap_or(0.0);
+            let ch: Rc<Cell<Option<(UId, f64)>>> = Rc::new(Cell::new(None));
+            let stop = |bt: &mut Battle, e: UId, ch: &Rc<Cell<Option<(UId, f64)>>>| { ch.set(None); bt.remove_buff_key(e, "ab:elkCharge"); };
+            let c1 = ch.clone();
+            let mut out = vec![Ability {
+                tick: tick_fn(move |bt, e, _a, _dt| {
+                    let (t, until) = match c1.get() { Some(x) => x, None => return };
+                    if bt.units[e].s().flags.has("stun") || !bt.units[t].alive || bt.units[e].blocked_by != Some(t) {
+                        c1.set(None); bt.remove_buff_key(e, "ab:elkCharge"); return;
+                    }
+                    if bt.time + 1e-9 < until || unbalanced_now(bt, e) { return; }
+                    c1.set(None); bt.remove_buff_key(e, "ab:elkCharge");
+                    let atk = bt.units[e].s().atk;
+                    hurt(bt, e, t, atk * atk_scale_s * ELK_FAIL_SCALE, "phys");
+                    if bt.units[t].alive && fail_dur > 0.0 { bt.apply_status(t, "stun", crate::sim::status::StatusOpts { duration: Some(fail_dur), source: Some(e), ..Default::default() }); }
+                }),
+                ..Default::default()
+            }];
+            let c2 = ch.clone();
+            out.push(unbalanced(Rc::new(move |bt, e, _a, _x| { if c2.get().is_some() { c2.set(None); bt.remove_buff_key(e, "ab:elkCharge"); } })));
+            let c3 = ch.clone();
+            let c4 = ch.clone();
+            if let Some(a) = cd_skill(skill.as_ref(), Rc::new(move |bt: &mut Battle, e: UId, _a: &Rc<Ability>| {
+                let target = match bt.units[e].blocked_by { Some(t) if bt.units[t].alive => t, _ => return };
+                c3.set(Some((target, bt.time + dur)));
+                let mut bs = BuffSpec::new("ab:elkCharge"); bs.duration = Some(dur + 0.1); bs.visible = true; bs.flags = Some(Flags::of(&["disarm"]));
+                bt.add_buff(e, bs);
+            }), false, Some(Rc::new(move |bt: &mut Battle, e: UId, _a: &Rc<Ability>| {
+                c4.get().is_none() && bt.units[e].blocked_by.map(|k| bt.units[k].alive).unwrap_or(false)
+            }))) { out.push(a); }
+            let _ = stop;
+            out
+        }
         k => todo!("enemy kit {}", k),
     }
 }

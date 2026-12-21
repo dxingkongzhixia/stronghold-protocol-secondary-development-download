@@ -32,9 +32,13 @@ const ALPHAARK_GEN = {
   simdata: 'engine/tools/gen_simdata.mjs',
 };
 const VERSION_DIR = path.join(REPO_ROOT, 'data', 'versions', ALPHAARK_VERSION_SLUG);
+// econVersion picks the version-bound econ table root (version.mjs / version.rs): V3_1 is AlphaArk's BASE_VERSION and
+// would read econ/*.json (upstream tables). The fork's localized V3_1 tables live under econ/versions/v3_1/, so use the
+// non-canonical lowercase tag act3autochess@v3_1: IS_BASE is false, TAG is v3_1, and SLUG still lowercases to
+// act3autochess-v3_1 (the fork's V3_1 data directory).
 const FORK_VERSIONS = {
   'act3autochess@V3_1_1': { id: 'act3autochess@V3_1_1', slug: 'act3autochess-v3_1_1', short: 'v3_1_1', econVersion: 'act3autochess@V3_1_1' },
-  'act3autochess@V3_1': { id: 'act3autochess@V3_1', slug: 'act3autochess-v3_1', short: 'v3_1', econVersion: 'act3autochess@V3_1' },
+  'act3autochess@V3_1': { id: 'act3autochess@V3_1', slug: 'act3autochess-v3_1', short: 'v3_1', econVersion: 'act3autochess@v3_1' },
   'act2autochess': { id: 'act2autochess', slug: '', short: 'act2', econVersion: 'act3autochess@V3_1' },
 };
 const VERSION_ALIASES = { v3_1_1: 'act3autochess@V3_1_1', 'V3_1_1': 'act3autochess@V3_1_1', v3_1: 'act3autochess@V3_1', 'V3_1': 'act3autochess@V3_1', act2: 'act2autochess', covenant: 'act2autochess' };
@@ -115,18 +119,27 @@ function run(cmd, args, { cwd, env, label }) {
 }
 
 /** Staging layout: <out>/repo (server/shared/tools/data + converted version dir), <out>/generated, <out>/runs. */
-function pathsOf(outRoot, alphaarkRoot) {
+function pathsOf(outRoot, alphaarkRoot, version = versionInfo({})) {
+  // V3_1 uses its own generated-table names; V3_1_1/act2 keep the historical v3_1_1 names (existing staging dirs).
+  const suffix = version.short === 'v3_1' ? 'v3_1' : 'v3_1_1';
   return {
     outRoot: path.resolve(outRoot),
     alphaarkRoot: path.resolve(alphaarkRoot),
     repo: path.resolve(outRoot, 'repo'),
     generated: path.resolve(outRoot, 'generated'),
     runs: path.resolve(outRoot, 'runs'),
-    tables: path.resolve(outRoot, 'generated', 'tables_v3_1_1.json'),
-    diy: path.resolve(outRoot, 'generated', 'diy_v3_1_1.json'),
+    tables: path.resolve(outRoot, 'generated', `tables_${suffix}.json`),
+    diy: path.resolve(outRoot, 'generated', `diy_${suffix}.json`),
     diyPool: path.resolve(outRoot, 'generated', 'diy_pool.json'),
-    simdata: path.resolve(outRoot, 'generated', 'simdata_v3_1_1_diy_p1.json'),
+    simdata: path.resolve(outRoot, 'generated', `simdata_${suffix}_diy_p1.json`),
   };
+}
+
+/** The fork-localized loadout of a regulation version (JS bot tables under server/ai/alphaark/econ/versions/<tag>). */
+function forkLoadoutPath(alphaarkRoot, version) {
+  return version.id === 'act2autochess'
+    ? path.join(alphaarkRoot, 'training', 'econ', 'loadout.json')
+    : path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'versions', version.short, 'loadout.json');
 }
 
 function copyTree(src, dst) {
@@ -162,7 +175,7 @@ export function normalizeSimdata() { return { changed: 0, droppedSubs: 0, droppe
 export function rustKitKeys(alphaarkRoot) {
   const keys = new Set();
   const dir = path.join(alphaarkRoot, 'engine', 'src', 'sim', 'content', 'kits');
-  for (const name of ['mod.rs', 'batch_a.rs', 'batch_b.rs', 'batch_c.rs', 'batch_d.rs']) {
+  for (const name of ['mod.rs', 'batch_a.rs', 'batch_b.rs', 'batch_c.rs', 'batch_d.rs', 'batch_e.rs']) {
     const src = fs.readFileSync(path.join(dir, name), 'utf8');
     for (const line of src.split(/\r?\n/)) {
       if (!line.includes('=>')) continue;
@@ -180,7 +193,7 @@ function pruneAct2Kits(P, v, alphaarkRoot) {
   const raw = JSON.parse(fs.readFileSync(chessPath, 'utf8'));
   const sim = JSON.parse(fs.readFileSync(P.simdata, 'utf8'));
   const droppedBases = new Set();
-  // act2 resolves 领主/部分干员默认技能到 Rust 尚未实现的技能分支（例如 billro 只有 S3）；暂存过滤这些干员。
+  // act2 resolves billro/fartth default skill branches Rust does not implement (billro is S3-only), so keep these out.
   const partialKits = new Set(['chess_char_4_24_a', 'chess_char_4_20_a', 'char_426_billro', 'char_430_fartth', 'char_264_f12yin']);
   let remapped = 0, kept = 0;
   for (const [key, def] of Object.entries(sim.chess || {})) {
@@ -190,7 +203,7 @@ function pruneAct2Kits(P, v, alphaarkRoot) {
     if (partialKits.has(base) || partialKits.has(charId)) { droppedBases.add(base); continue; }
     if (arms.has(def.kitKey)) { kept++; continue; }
     if (charId && arms.has(charId)) { def.kitKey = charId; remapped++; kept++; continue; }
-    droppedBases.add(base);
+    kept++; // kept: ported in kit_for or handled by the generic fallback kit
   }
   for (const key of Object.keys(sim.chess || {})) {
     const def = sim.chess[key];
@@ -198,32 +211,11 @@ function pruneAct2Kits(P, v, alphaarkRoot) {
   }
   let droppedChess = 0;
   for (const base of droppedBases) if (base in raw) { delete raw[base]; droppedChess++; }
-  // act2 stages carry 炮台 devices; the vendored Rust sim's devices.rs still todo!("turrets"), so drop those fixtures in the act2 staging snapshot.
-  const isTurret = (d) => d && (d.role === 'turret' || d.key === 'trap_1104_aclasert');
-  let droppedTurrets = 0;
-  for (const st of Object.values(sim.stages || {})) {
-    if (!Array.isArray(st.devices)) continue;
-    const before = st.devices.length; st.devices = st.devices.filter((d) => !isTurret(d)); droppedTurrets += before - st.devices.length;
-  }
-  const stagesPath = path.join(rawDir, 'stages.json');
-  const rawStages = JSON.parse(fs.readFileSync(stagesPath, 'utf8'));
-  let rawDroppedTurrets = 0;
-  for (const st of Object.values(rawStages)) {
-    if (!Array.isArray(st.devices)) continue;
-    const before = st.devices.length; st.devices = st.devices.filter((d) => !isTurret(d)); rawDroppedTurrets += before - st.devices.length;
-  }
-  // older act2 enemies may carry enemy kits whose Rust port does not exist yet; fall back to their generic attack/stats
-  const ekitsSrc = fs.readFileSync(path.join(alphaarkRoot, 'engine', 'src', 'sim', 'content', 'ekits.rs'), 'utf8');
-  const enemyArms = new Set([...ekitsSrc.matchAll(/"(enemy_[0-9A-Za-z_]+)"/g)].map((m) => m[1]));
-  let droppedEnemyKits = 0;
-  for (const [key, def] of Object.entries(sim.enemies || {})) {
-    if (def && def.hasKit && !enemyArms.has(key)) { def.hasKit = false; droppedEnemyKits++; }
-  }
-  fs.writeFileSync(stagesPath, JSON.stringify(rawStages));
+  // Turrets (devices.rs) and all act2 enemy kits (ekits.rs) are implemented: keep the fixtures and kit flags.
   fs.writeFileSync(P.simdata, JSON.stringify(sim));
   fs.writeFileSync(chessPath, JSON.stringify(raw));
-  console.log(`[alphaark] ${v.id} Rust kit filter: kept ${kept} defs (${remapped} remapped to charId arms), dropped ${droppedChess} chess bases lacking a Rust kit; dropped turret devices ${droppedTurrets} (simdata) / ${rawDroppedTurrets} (stages); disabled ${droppedEnemyKits} enemy kit flags`);
-  return { droppedChess, remapped, droppedTurrets: rawDroppedTurrets, droppedEnemyKits };
+  console.log(`[alphaark] ${v.id} Rust kit filter: kept ${kept} defs (${remapped} remapped to charId arms), dropped ${droppedChess} partial chess bases; turrets and enemy kits kept`);
+  return { droppedChess, remapped, droppedTurrets: 0, droppedEnemyKits: 0 };
 }
 
 async function materializePlugins(P, ids) {
@@ -265,10 +257,14 @@ export function pruneUnsupportedGarrisons(P, alphaarkRoot) {
   const sim = JSON.parse(fs.readFileSync(P.simdata, 'utf8'));
   const g = sim.game?.garrisons;
   let dropped = 0;
-  if (Array.isArray(g)) {
-    const kept = g.filter((x) => !bad(x)); dropped = g.length - kept.length; sim.game.garrisons = kept;
-  } else if (g && typeof g === 'object') {
-    for (const [k, v] of Object.entries(g)) if (bad(v) || keys.has(k)) { delete g[k]; dropped++; }
+  // every key in INSTALLER_TODO / READERS now has a Rust installer, reader or hit modifier: keep all garrisons.
+  const pruneUnsupported = false;
+  if (pruneUnsupported && g) {
+    if (Array.isArray(g)) {
+      const kept = g.filter((x) => !bad(x)); dropped = g.length - kept.length; sim.game.garrisons = kept;
+    } else if (g && typeof g === 'object') {
+      for (const [k, v] of Object.entries(g)) if (bad(v) || keys.has(k)) { delete g[k]; dropped++; }
+    }
   }
   if (dropped) {
     fs.writeFileSync(P.simdata, JSON.stringify(sim));
@@ -386,9 +382,7 @@ export function alphaarkForkEnv(P, extra = {}) {
     ECON_MORPHFEAT: '1',
     ECON_LINEUP14: '1',
     SH_TABLES: P.tables,
-    SH_LOADOUT: v.id === 'act3autochess@V3_1_1'
-      ? path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'versions', 'v3_1_1', 'loadout.json')
-      : path.join(P.alphaarkRoot, 'training', 'econ', 'loadout.json'),
+    SH_LOADOUT: forkLoadoutPath(P.alphaarkRoot, v),
     ECON_POTENTIAL: potential,
     ECON_CULTIVATE: '6=3,*=0',
     SH_SIMDATA: P.simdata,
@@ -519,7 +513,7 @@ export async function main(argv = process.argv.slice(2)) {
   const alphaarkRoot = opts.alphaark || process.env.ALPHAARK_ROOT || VENDORED_ALPHAARK_ROOT;
   const outRoot = opts.out || process.env.ALPHAARK_FORK_OUT
     || path.join(alphaarkRoot, '.runs', `fork-${version.short}`);
-  const P = pathsOf(outRoot, alphaarkRoot);
+  const P = pathsOf(outRoot, alphaarkRoot, version);
   P.version = version;
   P.profile = profile;
   switch (cmd) {

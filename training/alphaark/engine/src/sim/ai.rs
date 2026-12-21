@@ -297,7 +297,15 @@ pub fn acquire_targets(b: &mut Battle, u: UId, prof: &Profile) -> Vec<UId> {
         let n = crate::jsmath::max(1.0, target_count(b, u, prof) as f64) as usize;
         bl.truncate(n); return bl;
     }
-    if prof.fortress { todo!("fortress targeting"); }
+    if prof.fortress {
+        let blocking = b.units[u].blocking.clone();
+        if !blocking.is_empty() {
+            let t: Vec<UId> = blocking.into_iter().filter(|&e| b.can_target_enemy(Some(u), e, Some(super::queries::TargetRule { can_hit_fly: false, ..Default::default() }))).collect();
+            prof.fortress_melee.set(true);
+            return t.into_iter().take(1).collect();
+        }
+        prof.fortress_melee.set(false);
+    }
     let rule = Some(prof.rule());
     let mut cands = if let Some(r) = prof.attack_range_radius.filter(|x| x.is_finite()) { let (x, y) = (b.units[u].x, b.units[u].y); super::content::lethania::foes_in_collider_radius(b, x, y, r).into_iter().filter(|&e| b.can_target_enemy(Some(u), e, rule)).collect() } else { let k = b.units[u].range_keys.clone(); b.enemies_in_keys(&k, Some(u), rule) };
     if !b.units[u].blocking.is_empty() && !prof.strict_attack_range {
@@ -305,6 +313,13 @@ pub fn acquire_targets(b: &mut Battle, u: UId, prof: &Profile) -> Vec<UId> {
     }
     // canTargetEnemy(u, e, prof): the profile's own exclusion skipEnemy(e) (矩 / 嵯峨 kit trait) on every candidate
     if let Some(f) = prof.skip_enemy.clone() { cands = cands.into_iter().filter(|&e| !f(b, e)).collect(); }
+    if prof.fortress && cands.is_empty() {
+        let here = vec![b.units[u].tile_r * super::COLS + b.units[u].tile_c];
+        let mut near = b.enemies_in_keys(&here, Some(u), rule);
+        prof.fortress_melee.set(!near.is_empty());
+        b.sort_enemy_targets(u, &mut near, prof.priority.as_deref());
+        return near.into_iter().take(1).collect();
+    }
     // an ally target (Battle.setAllyTarget: 白铁's 铁钳号·原型机, an enemy-camp summon with 嘲讽等级 −2) after every enemy
     if b.mem_bits & 1 != 0 {
         let extra = { let k = b.units[u].range_keys.clone(); b.ally_targets_in_keys(&k, u) };
@@ -358,11 +373,11 @@ pub fn perform_attack(b: &mut Battle, u: UId, prof: &Profile, mut targets: Vec<U
     let attack_id = b.attack_seq;
     let is_heal = prof.heal.is_some() && prof.dmg_type == "heal";
     if !is_heal && b.units[u].side == Side::Ally && !crate::jsv::truthy(b.units[u].mem.get("engaged")) && targets.iter().any(|&t| b.units[t].side == Side::Enemy) { b.units[u].mem.insert("engaged".into(), true.into()); }
-    let ranged = !prof.fortress_melee && prof.attack == "ranged" && prof.projectile != "none" && prof.projectile != "beam";
+    let ranged = !prof.fortress_melee.get() && prof.attack == "ranged" && prof.projectile != "none" && prof.projectile != "beam";
     let energy = match prof.release_energy.clone() { Some(f) if !is_heal => f(b, u), _ => 0.0 };
     for (i, &t) in targets.iter().enumerate() {
         if is_heal { do_heal(b, u, prof, t); continue; }
-        let info = HitInfo { is_skill, index: i, attack_id, fortress_melee: prof.fortress_melee, energy: if i == 0 { energy } else { 0.0 } };
+        let info = HitInfo { is_skill, index: i, attack_id, fortress_melee: prof.fortress_melee.get(), energy: if i == 0 { energy } else { 0.0 } };
         // foe = t.side === 'enemy' || b.isAllyTarget(t); an ally that is no registered ally target (暴躁铁皮 S1's swing) is hit
         // at once (resolveHit), never by a projectile
         let foe = b.units[t].side == Side::Enemy || b.is_ally_target(t);
