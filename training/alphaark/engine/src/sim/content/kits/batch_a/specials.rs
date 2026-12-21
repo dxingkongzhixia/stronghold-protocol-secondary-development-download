@@ -260,7 +260,7 @@ fn cannon_kit(b: &Battle, t: UId, owner: UId) -> Kit {
         })), ..Default::default() })
     });
     // "能攻击单个敌人并将其小力度地推开，该位移效果仅对前方三格内的地面敌方单位生效"
-    let after_hit: crate::sim::professions::AfterHitFn = Rc::new(move |bt: &mut Battle, unit: UId, target: Option<UId>, _d: f64, _x: f64, _y: f64| {
+    let after_hit: crate::sim::professions::AfterHitFn = Rc::new(move |bt: &mut Battle, unit: UId, target: Option<UId>, _d: f64, _x: f64, _y: f64, _is_skill: bool| {
         let tg = match target { Some(t) => t, None => return };
         if !bt.units[tg].alive || bt.units[tg].side != Side::Enemy || bt.units[tg].is_flying() { return; }
         let ahead = { let x = &bt.units[unit]; absolute_range_keys(&[(0.0, 1.0), (0.0, 2.0), (0.0, 3.0)], x.tile_r, x.tile_c, x.dir, 0.0) };

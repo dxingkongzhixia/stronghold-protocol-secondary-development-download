@@ -39,6 +39,8 @@ pub mod batch_a;
 pub mod batch_b;
 pub mod batch_c;
 pub mod batch_d;
+pub mod wisdel;
+pub mod fork_custom;
 
 use super::Kit;
 use crate::sim::defs::Grid;
@@ -285,6 +287,8 @@ pub fn kit_for(b: &mut Battle, u: UId, key: &str) -> Kit {
         "char_180_amgoat" => op1::amgoat(b, u),
         "char_4046_ebnhlz" => op1::ebnhlz(b, u),
         "char_1027_greyy2" => op1::greyy2(b, u),
+        "chess_char_1027_greyy2_a" => fork_custom::greyy2_custom(b, u),
+        "char_1035_wisdel" => wisdel::wisdel(b, u),
         "chess_char_3_19_a" => vigil::vigil(b, u),
         "chess_char_6_18_a" => whitw2::whitw2(b, u),
         "chess_char_6_06_a" => pepe::pepe(b, u),
@@ -339,6 +343,7 @@ pub fn kit_for(b: &mut Battle, u: UId, key: &str) -> Kit {
         "chess_char_4_19_a" => t4x::flamtl(b, u),
         "chess_char_4_12_a" => t4x::glady(b, u),
         "char_1050_chen3" => chen3::chen3(b, u),
+        "chess_char_4231_clemnt_a" => fork_custom::clemnt_custom(b, u),
         "char_4152_morphs" => morphs::morphs(b, u),
         k => {
             if let Some(x) = batch_a::kit_for(b, u, k) { return x; }

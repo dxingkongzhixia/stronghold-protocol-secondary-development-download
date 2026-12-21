@@ -525,7 +525,7 @@ pub fn headb2(b: &mut Battle, u: UId) -> Kit {
         }), 0.0, Owner::Unit(unit), false);
     });
     let pt = p.clone();
-    let trait_ = ProfileOv { after_hit: Some(Rc::new(move |bt: &mut Battle, unit: UId, _t: Option<UId>, _d: f64, x: f64, y: f64| {
+    let trait_ = ProfileOv { after_hit: Some(Rc::new(move |bt: &mut Battle, unit: UId, _t: Option<UId>, _d: f64, x: f64, y: f64, _is_skill: bool| {
         if bt.units[unit].alive && bt.units[unit].deployed { highland_round(bt, unit, x, y, 0, &pt); }
     })), ..Default::default() };
     let install = Rc::new(move |b: &mut Battle, unit: UId| {

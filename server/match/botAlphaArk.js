@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker, MessageChannel, receiveMessageOnPort } from 'node:worker_threads';
+import { alphaarkTokenizerView, standardBoardTransform, standardStageView, standardWaveView } from '../../shared/alphaarkStandardView.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 export const REPO = path.resolve(HERE, '../..');
@@ -111,6 +112,32 @@ export async function makeAlphaArkBot(opts) {
   const enemiesOf = (wave) => (wave?.spawns || []).reduce((s, sp) => s + (sp.count || 1), 0);
   const scoreNow = (m, ps) => scoreLineup(ps.gd || m.gd, ps, { round: m.round, enemies: enemiesOf(m.wave || m.bossGroupOf?.(ps)?.wave), bossId: m.bossId, breakdown: false });
 
+  // ---- fork native 36×55 V3_1_1 ↔ AlphaArk standard 19×21 staging view (shared/alphaarkStandardView.js)
+  const stageOf = (m, ps) => m.stage || (ps?.gd || m.gd)?.stage?.(m.stageId) || null;
+  function regionOf(m, ps, field) {
+    if (typeof m.stageRegionFor !== 'function') return null;
+    if (field === 'normal') return m.stageRegionFor(ps, 'normal');
+    const gd = ps?.gd || m.gd;
+    const hidden = typeof gd?.hiddenRound === 'number' && m.round === gd.hiddenRound && m.round !== gd.bossRound;
+    return m.stageRegionFor(ps, hidden ? 'hidden' : 'boss', field === 'bossR' ? 'R' : 'L');
+  }
+  function standardContext(m, ps) {
+    const stage = stageOf(m, ps);
+    const view = standardStageView(stage);
+    if (!view) return null;
+    const field = typeof m.deployFieldOf === 'function' ? m.deployFieldOf(ps) : 'normal';
+    const region = regionOf(m, ps, field);
+    const tx = standardBoardTransform(stage, { field, region });
+    if (!tx) return null;
+    return { stage, view, field, region, tx };
+  }
+  function tokensOf(m, ps, ctx, st, phase, score, cands) {
+    const sc = standardContext(m, ps);
+    if (!sc) return TOK(m, ps, ctx, st, phase, score, cands);
+    const tv = alphaarkTokenizerView({ m, ps, stage: sc.view, stageId: m.stageId, transform: sc.tx });
+    return TOK(tv.m, tv.ps, ctx, st, phase, score, cands);
+  }
+
   const S0 = () => ({ st: { refreshes: 0, buys: 0, sells: 0, steps: 0 }, lastScore: null, steps: [], rounds: [], prep: null, core: null, diy: null, errs: [] });
   const stateOf = (ps) => (ps._up ??= S0());
 
@@ -119,7 +146,7 @@ export async function makeAlphaArkBot(opts) {
     let a = 0, v = null, p = null;
     if (cands.length > 1) {
       const ctx = C.context(m, ps);
-      const tk = TOK(m, ps, ctx, st || S.st, phase, score === undefined ? S.lastScore : score, cands);
+      const tk = tokensOf(m, ps, ctx, st || S.st, phase, score === undefined ? S.lastScore : score, cands);
       const { logits, value } = A.forward(NET, tk.ti, tk.tf, tk.ptr, cands, tk.tp);
       if (DUMP) DUMP(m, phase, tk, cands, logits, value);
       let mx = -Infinity; for (const x of logits) if (x > mx) mx = x;
@@ -141,7 +168,7 @@ export async function makeAlphaArkBot(opts) {
       const st = { tier: 5, picks: [], usedOwned: new Set(), off, limits };
       const cands = DIYM.candidates(m, ps, V, st);
       const ctx = C.context(m, ps);
-      const tk = TOK(m, ps, ctx, { refreshes: 0, buys: 0, sells: 0, steps: 0 }, 'diy', null, cands);
+      const tk = tokensOf(m, ps, ctx, { refreshes: 0, buys: 0, sells: 0, steps: 0 }, 'diy', null, cands);
       return A.forward(NET, tk.ti, tk.tf, tk.ptr, cands, tk.tp).value;
     } finally { ps.lp = lp0; }
   }
@@ -188,13 +215,14 @@ export async function makeAlphaArkBot(opts) {
 
   // ---- placement through serve_gen
   const isBoss = (m, ps) => { const g = !m.wave && typeof m.bossGroupOf === 'function' ? m.bossGroupOf(ps) : null; return !!(g && g.wave); };
-  function genState(m, ps, boss) {
+  function genState(m, ps, boss, sc) {
     const gd = ps.gd || m.gd;
+    const tx = sc.tx;
     const pieces = [];
     const diyRec = (id) => { const r = gd.chess(id); return r?.diyFor ? { rec: { bonds: r.bonds || [], position: r.position ?? null, canHitFly: !!r.canHitFly, rangeGrid: r.rangeGrid ?? null } } : null; };
     for (const [k, p] of ps.board) pieces.push(p.kind === 'chess'
-      ? { uid: p.uid, id: p.id, e: gd.isGolden(p.id) ? 1 : 0, t: gd.tierOf(p.id), it: (p.items || []).map((x) => x.id), at: k, d: p.dir || 'RIGHT', ...diyRec(p.id) }
-      : { uid: p.uid, id: p.id, kind: p.kind, at: k, d: p.dir || 'RIGHT' });
+      ? { uid: p.uid, id: p.id, e: gd.isGolden(p.id) ? 1 : 0, t: gd.tierOf(p.id), it: (p.items || []).map((x) => x.id), at: tx.keyToStandard(k), d: p.dir || 'RIGHT', ...diyRec(p.id) }
+      : { uid: p.uid, id: p.id, kind: p.kind, at: tx.keyToStandard(k), d: p.dir || 'RIGHT' });
     for (const p of ps.hand) if (p && p.kind === 'chess') pieces.push({ uid: p.uid, id: p.id, e: gd.isGolden(p.id) ? 1 : 0, t: gd.tierOf(p.id), it: (p.items || []).map((x) => x.id), at: null, ...diyRec(p.id) });
     const bonds = {};
     for (const [b, v] of Object.entries(ps.bonds || {})) if (v && (v.count || v.layers)) bonds[b] = [v.count, v.tier, v.layers || 0];
@@ -202,10 +230,15 @@ export async function makeAlphaArkBot(opts) {
     const counts = {};
     for (const sp of wave?.spawns || []) { const ek = sp.key ?? sp.enemyKey; if (ek) counts[ek] = (counts[ek] || 0) + (sp.count || 1); }
     const hidden = boss && m.round === gd.hiddenRound && m.round !== gd.bossRound;
+    // fork native multi-region waves keep local-template coordinates / numeric motions; the sidecar expects the
+    // standard staging coordinates (converted wave) like the Rust env
+    const forkNative = sc.stage?.layout === 'multiRegion';
+    const tpl = wave?.templateId ? gd.wave?.(wave.templateId) : null;
+    const waveStd = forkNative && wave ? standardWaveView(wave.templateId, wave, tpl?.kind ?? (boss ? 'boss' : 'normal')) : wave;
     return {
       round: m.round, boss, hidden, stage: m.stageId, bossId: hidden ? m.hiddenBossId : m.bossId, lp: ps.lp, actLayers: ps.activatedLayers(), lvl: ps.shop.level, cap: ps.deployCap, band: ps.bandId, P: null,
-      pieces, bonds, layers: { ...ps.layers }, deployMap: [...ps.deployMap().entries()],
-      wave: { id: wave?.templateId ?? null, enemies: counts, routes: (wave?.routes || []).map((r) => (r ? { m: r.motion, s: r.start, e: r.end, c: r.checkpoints } : null)) },
+      pieces, bonds, layers: { ...ps.layers }, deployMap: [...ps.deployMap().entries()].map(([k, v]) => [tx.keyToStandard(k), v]),
+      wave: { id: wave?.templateId ?? null, enemies: counts, routes: (waveStd?.routes || []).map((r) => (r ? { m: r.motion, s: r.start, e: r.end, c: r.checkpoints } : null)) },
     };
   }
   function genCheck(ps, plan) {
@@ -252,7 +285,9 @@ export async function makeAlphaArkBot(opts) {
     const boss = isBoss(m, ps);
     if ((!boss && !m.wave) || !ps.board.size) return null;
     if (![...ps.board.values()].some((p) => p.kind === 'chess')) return null;
-    const st = genState(m, ps, boss);
+    const sc = standardContext(m, ps);
+    if (!sc) return null;
+    const st = genState(m, ps, boss, sc);
     const start = [...ps.board].map(([k, p]) => [p.uid, k, p.dir || 'RIGHT']);
     const seed = (Math.imul(m.seed ^ 0x2545f491, 2654435761) ^ Math.imul(m.round + 1, 0x9e3779b9)) >>> 0;
     const body = { state: st, seed };
@@ -261,13 +296,15 @@ export async function makeAlphaArkBot(opts) {
     const out = postSync(GEN_PORTS[m.seed % GEN_PORTS.length], JSON.stringify(body));
     let r; try { r = JSON.parse(out); } catch { r = null; }
     if (!r || !Array.isArray(r.plan)) throw new Error('gen: ' + String(out).slice(0, 200));
-    const sig = (plan) => plan.map(([u, k, d]) => `${u}@${k}:${d}`).sort().join(' ');
-    const changed = sig(r.plan) !== sig(start);
+    // the sidecar plans in standard board coordinates; genCheck / applyPlan / the board itself stay native
+    const plan = r.plan.map((e) => (Array.isArray(e) && e.length >= 3 ? [e[0], sc.tx.keyToNative(e[1]), e[2]] : e));
+    const sig = (p) => p.map(([u, k, d]) => `${u}@${k}:${d}`).sort().join(' ');
+    const changed = sig(plan) !== sig(start);
     let ok = false, fb = r.fallback || null;
     if (changed) {
-      const bad = genCheck(ps, r.plan);
+      const bad = genCheck(ps, plan);
       if (bad) fb = 'illegal: ' + bad;
-      else { ok = applyPlan(ps, r.plan); if (!ok) fb = applyPlan(ps, start) ? 'apply' : 'apply, restore failed'; }
+      else { ok = applyPlan(ps, plan); if (!ok) fb = applyPlan(ps, start) ? 'apply' : 'apply, restore failed'; }
     }
     return [m.round, changed ? 1 : 0, ok ? 1 : 0, r.gain == null ? null : +Number(r.gain).toFixed(3), r.mode || cfg.genMode || null, r.src || null, fb];
   }
@@ -389,9 +426,9 @@ export async function makeAlphaArkBot(opts) {
   // ---- this fork's seat setup: core group (ensureCoreBond), 选择自编 (customSlotsOf / finishCustomCheck), loadout / ops
   function setup(m, ps) {
     const S = stateOf(ps);
-    // The net reads upstream's 19x21 stage rows for SH_MAP_FEAT; this fork's native 36x55 multi-region stages do not
-    // have that shape, so the map-feature block stays zeroed (its own mapFeatUnknown path) rather than fed wrong tiles.
-    m.mapFeatUnknown = true;
+    // SH_MAP_FEAT reads upstream's 19x21 stage rows. When this fork's native 36x55 multi-region stage has a standard
+    // staging view, tokensOf() feeds the tokenizer that view plus standard board keys; otherwise the block stays zero.
+    m.mapFeatUnknown = !standardStageView(stageOf(m, ps));
     if (!m.gd.diyBringLimits) { try { m.gd.diyBringLimits = { 5: 2, 6: 2 }; } catch { /* getter already present on this fork */ } }
     m._diyBannedSlots = function (p) {
       const off = new Set([...(this.disabledBonds || []), ...(this.staticInactiveBonds || [])]);

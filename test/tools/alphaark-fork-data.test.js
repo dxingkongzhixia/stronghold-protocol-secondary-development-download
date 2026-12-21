@@ -194,7 +194,7 @@ test('convertVersionData stages a converted copy and leaves the source untouched
   }
 });
 
-test('normalizeSimdata aliases fork kits and drops entries the Rust port does not implement', async () => {
+test('normalizeSimdata keeps the complete fork content now that the Rust port implements it', async () => {
   const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'sp-alphaark-norm-'));
   try {
     const root = path.join(tmp, 'alphaark');
@@ -219,15 +219,15 @@ test('normalizeSimdata aliases fork kits and drops entries the Rust port does no
       },
     }));
     const counts = normalizeSimdata(p, root);
-    assert.deepEqual(counts, { changed: 2, droppedSubs: 2, droppedTokenKits: 1, droppedEnemyKits: 1 });
+    assert.deepEqual(counts, { changed: 0, droppedSubs: 0, droppedTokenKits: 0, droppedEnemyKits: 0 });
     const out = JSON.parse(await fsp.readFile(p, 'utf8'));
-    assert.equal(out.chess.a.kitKey, 'char_1027_greyy2');
-    assert.equal(out.chess.b.kitKey, 'char_4231_clemnt');
+    assert.equal(out.chess.a.kitKey, 'chess_char_1027_greyy2_a');
+    assert.equal(out.chess.b.kitKey, 'chess_char_4231_clemnt_a');
     assert.equal(out.chess.c.kitKey, 'char_1027_greyy2');
-    assert.deepEqual(out.game.jsTables.subProfessions, ['archer']);
-    assert.deepEqual(out.game.tokenKitIds, ['token_keep']);
+    assert.deepEqual(out.game.jsTables.subProfessions, ['soulcaster', 'archer', 'watchman']);
+    assert.deepEqual(out.game.tokenKitIds, ['token_10073_morphs_ghost', 'token_keep']);
     assert.equal(out.enemies.enemy_kit_a.hasKit, true);
-    assert.equal(out.enemies.enemy_kit_bad.hasKit, false);
+    assert.equal(out.enemies.enemy_kit_bad.hasKit, true);
     assert.equal(out.enemies.enemy_kit_off.hasKit, false);
   } finally {
     await fsp.rm(tmp, { recursive: true, force: true });
@@ -273,7 +273,7 @@ test('alphaarkForkEnv points the Rust env and PPO at the staging data', () => {
   assert.match(ev.SH_HC_BRANCH, /^boss_8:0\.1666667,/);
 });
 
-test('stageDiyPool drops fork DIY choices the AlphaArk Rust engine cannot run', async () => {
+test('stageDiyPool stages the complete fork DIY pool', async () => {
   const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'sp-alphaark-pool-'));
   try {
     const src = path.join(tmp, 'src.json');
@@ -286,18 +286,20 @@ test('stageDiyPool drops fork DIY choices the AlphaArk Rust engine cannot run', 
         { charId: 'char_1050_chen3', tiers: [5] },
       ],
     }));
-    assert.deepEqual(stageDiyPool(out, src), { kept: 2, dropped: 1 });
+    assert.deepEqual(stageDiyPool(out, src), { kept: 3, dropped: 0 });
     const staged = JSON.parse(await fsp.readFile(out, 'utf8'));
-    assert.deepEqual(staged.pool.map((p) => p.charId), ['char_4152_morphs', 'char_1050_chen3']);
+    assert.deepEqual(staged.pool.map((p) => p.charId), ['char_4152_morphs', 'char_1035_wisdel', 'char_1050_chen3']);
     assert.equal(staged._doc, 'fixture');
   } finally {
     await fsp.rm(tmp, { recursive: true, force: true });
   }
 });
 
-test('assertTrainingProfile accepts the vanilla fork profile and rejects plugin content sets', () => {
+test('assertTrainingProfile accepts vanilla and data-only content plugins, rejects unknown/scripted ones', () => {
   assert.equal(assertTrainingProfile({}), TRAINING_PROFILE);
-  for (const opt of ['content-set', 'cs', 'keel', 'plugin']) {
-    assert.throws(() => assertTrainingProfile({ [opt]: 'prts-kaltsit' }), /PLUGIN_UNSUPPORTED_FOR_RUST/);
+  for (const opt of ['content-set', 'cs', 'plugin']) {
+    assert.equal(assertTrainingProfile({ [opt]: 'prts-kaltsit' }), `${TRAINING_PROFILE}+plugins:prts-kaltsit`);
+    assert.equal(assertTrainingProfile({ [opt]: 'prts-kaltsit,prts-source-code' }), `${TRAINING_PROFILE}+plugins:prts-kaltsit+prts-source-code`);
   }
+  assert.throws(() => assertTrainingProfile({ plugin: 'no-such-plugin' }), /PLUGIN_UNSUPPORTED_FOR_RUST/);
 });

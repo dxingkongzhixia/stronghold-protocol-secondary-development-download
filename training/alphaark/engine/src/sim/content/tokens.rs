@@ -2,6 +2,7 @@
 //! tactician reinforcement and generic-kit skill summons (todo when one is fielded), and the token kits (`token_kit`; a
 //! token with a skill but no kit runs the generic kit, content/generic.rs).
 use crate::sim::hooks::{Ctx, Owner};
+use crate::sim::queries::absolute_range_keys;
 use crate::sim::unit::*;
 use crate::sim::Battle;
 use std::rc::Rc;
@@ -96,6 +97,208 @@ pub fn install(b: &mut Battle) {
         // 夕's generic-kit 小自在 (chess_char_5_12 / char_2015_dusk)
         let dusk = { let d = b.units[owner].def.op(); d.char_id.as_deref() == Some("char_2015_dusk") || d.base_id.trim_end_matches("_b").trim_end_matches("_a") == "chess_char_5_12" };
         if dusk && toks.iter().any(|t| *t == super::ids::token_id(b, "duskDragon")) { todo!("夕 generic-kit 小自在 fallback (tokens.js install)"); }
+    }
+}
+
+// ---------------------------------------------------------------- fork token kits (wangStone / anchor / inert)
+fn wang_set_ro(b: &Battle) -> Option<Rc<std::cell::RefCell<Vec<UId>>>> {
+    b.ext.get("tokens:wangPieces")?.clone().downcast::<std::cell::RefCell<Vec<UId>>>().ok()
+}
+fn wang_axes(b: &mut Battle, unit: UId) -> Option<(bool, bool)> {
+    let prev = b.units[unit].mem.get("wangAxes").and_then(|x| x.as_object()).cloned();
+    let (mut v, mut h) = match &prev {
+        Some(o) => (o.get("v").and_then(|x| x.as_bool()).unwrap_or(false), o.get("h").and_then(|x| x.as_bool()).unwrap_or(false)),
+        None => (false, false),
+    };
+    let (ur, uc, oid) = (b.units[unit].tile_r, b.units[unit].tile_c, b.units[unit].owner_id.clone());
+    if let Some(set) = wang_set_ro(b) {
+        let list = set.borrow().clone();
+        for p in list {
+            if p == unit { continue; }
+            let x = &b.units[p];
+            if !x.alive || x.owner_id != oid { continue; }
+            let dr = (x.tile_r - ur).abs();
+            let dc = (x.tile_c - uc).abs();
+            if dr == 1 && dc == 0 { v = true; } else if dr == 0 && dc == 1 { h = true; }
+        }
+    }
+    b.units[unit].mem.insert("wangAxes".into(), serde_json::json!({ "v": v, "h": h }));
+    if v || h { Some((v, h)) } else { None }
+}
+fn wang_touched(b: &Battle, unit: UId) -> Option<UId> {
+    let (tr, tc) = (b.units[unit].tile_r, b.units[unit].tile_c);
+    let mut hit: Option<UId> = None;
+    let mut bseq = u64::MAX;
+    for &e in &b.enemies {
+        let x = &b.units[e];
+        if !x.alive || x.hidden { continue; }
+        let on = if x.hit_area.is_some() { crate::sim::body::body_on_tile(x, tr, tc) }
+            else { (x.x - tc as f64).abs() <= 0.5 && (x.y - tr as f64).abs() <= 0.5 };
+        if on && x.spawn_seq < bseq { bseq = x.spawn_seq; hit = Some(e); }
+    }
+    hit
+}
+fn wang_axis_targets(b: &Battle, unit: UId, n: f64, axes: (bool, bool)) -> Vec<UId> {
+    let mut out = vec![];
+    let (ur, uc) = (b.units[unit].tile_r, b.units[unit].tile_c);
+    for &e in &b.enemies {
+        let x = &b.units[e];
+        if !x.alive || x.hidden { continue; }
+        let dr = crate::jsmath::round(x.y) as i32 - ur;
+        let dc = crate::jsmath::round(x.x) as i32 - uc;
+        if (axes.0 && dc == 0 && (dr as f64).abs() <= n) || (axes.1 && dr == 0 && (dc as f64).abs() <= n) { out.push(e); }
+    }
+    out
+}
+fn wang_line_count(b: &Battle, unit: UId) -> f64 {
+    let axes = match b.units[unit].mem.get("wangAxes").and_then(|x| x.as_object()) {
+        Some(o) => (o.get("v").and_then(|x| x.as_bool()).unwrap_or(false), o.get("h").and_then(|x| x.as_bool()).unwrap_or(false)),
+        None => return 1.0,
+    };
+    if !axes.0 && !axes.1 { return 1.0; }
+    let (tr, tc, did, oid) = (b.units[unit].tile_r, b.units[unit].tile_c, b.units[unit].def_id.clone(), b.units[unit].owner_id.clone());
+    let at = |r: i32, c: i32| b.ally_units.iter().any(|&t| {
+        let x = &b.units[t];
+        x.alive && x.kind == Kind::Token && x.def_id == did && x.owner_id == oid && x.tile_r == r && x.tile_c == c
+    });
+    let mut n = 1.0;
+    if axes.0 {
+        for s in 1..21 { if !at(tr + s, tc) { break; } n += 1.0; }
+        for s in 1..21 { if !at(tr - s, tc) { break; } n += 1.0; }
+    }
+    if axes.1 {
+        for s in 1..21 { if !at(tr, tc + s) { break; } n += 1.0; }
+        for s in 1..21 { if !at(tr, tc - s) { break; } n += 1.0; }
+    }
+    n
+}
+fn wang_talent2(b: &Battle, unit: UId) -> Option<(f64, f64, f64)> {
+    let o = b.units[unit].owner_unit?;
+    let d = b.units[o].def.op();
+    let t = d.talents.iter().find(|t| t.bb.contains_key("attack@per_atk_scale"))?;
+    Some((
+        num(t.bb.get("attack@per_atk_scale"), 0.1),
+        num(t.bb.get("attack@per_magic_resist_penetrate_fixed"), 9.0),
+        crate::jsmath::max(1.0, num(t.bb.get("attack@max_trigger_cnt"), 3.0).floor()),
+    ))
+}
+fn wang_owner_atk(b: &mut Battle, unit: UId) -> f64 {
+    match b.units[unit].owner_unit { Some(o) => b.units[o].s().atk, None => b.units[unit].s().atk }
+}
+fn wang_stone(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
+    let d = b.units[u].def.op_rc();
+    let bb = d.skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default();
+    let scale = num(bb.get("attack@atk_scale").or_else(|| bb.get("atk_scale")), 0.0);
+    let slug = num(bb.get("attack@sluggish").or_else(|| bb.get("sluggish")), 0.0);
+    let dot = num(bb.get("attack@dot_atk_scale"), scale);
+    let slow = num(bb.get("attack@move_speed").or_else(|| bb.get("move_speed")), 0.0);
+    let slow_dur = num(bb.get("attack@duration").or_else(|| bb.get("duration")), 0.0);
+    let side = crate::jsmath::max(0.0, num(bb.get("tile_count"), 6.0).floor() / 2.0);
+    let on_tick = Rc::new(move |bt: &mut Battle, c: &mut crate::sim::skills::SkillCtx| {
+        let unit = c.unit;
+        if !bt.units[unit].alive { return; }
+        let axes = match wang_axes(bt, unit) { Some(a) => a, None => return };
+        let grid = bt.units[unit].def.op().skill.as_ref().and_then(|s| s.range_grid.clone());
+        let keys = grid.filter(|g| !g.is_empty()).map(|g| {
+            let x = &bt.units[unit];
+            absolute_range_keys(&g, x.tile_r, x.tile_c, x.dir, 0.0)
+        });
+        let in_range: Option<Vec<UId>> = keys.as_ref().filter(|k| !k.is_empty()).map(|k| {
+            bt.enemies_in_keys(k, Some(unit), Some(crate::sim::queries::TargetRule { can_hit_fly: true, ..Default::default() }))
+        });
+        let hit = wang_touched(bt, unit);
+        let in_list = in_range.as_ref().map(|v| !v.is_empty()).unwrap_or(false);
+        if hit.is_none() && !in_list { return; }
+        let tal = wang_talent2(bt, unit);
+        let stacks = match tal { Some((_, _, mx)) => crate::jsmath::min(mx, crate::jsmath::max(0.0, wang_line_count(bt, unit) - 1.0)), None => 0.0 };
+        let o_atk = wang_owner_atk(bt, unit);
+        let atk = o_atk * scale * match tal { Some((per, _, _)) => 1.0 + per * stacks, None => 1.0 };
+        let targets: Vec<UId> = if in_list { in_range.unwrap() }
+            else if side > 0.0 && slow_dur > 0.0 { wang_axis_targets(bt, unit, side, axes) }
+            else { hit.into_iter().collect() };
+        for t in targets {
+            if scale > 0.0 {
+                bt.deal_damage(Some(unit), t, crate::sim::attack::DmgOpts {
+                    amount: atk, typ: "arts".into(), is_skill: true, res_ignore_flat: tal.map(|x| x.1).unwrap_or(0.0),
+                    tags: vec!["summon".into(), "trap".into()], ..Default::default()
+                });
+            }
+            if slow_dur > 0.0 && slow < 0.0 {
+                bt.apply_status(t, "sluggish", crate::sim::status::StatusOpts { duration: Some(slow_dur), source: Some(unit), ..Default::default() });
+            }
+        }
+        if let Some(h) = hit {
+            if slug > 0.0 {
+                bt.apply_status(h, "sluggish", crate::sim::status::StatusOpts { duration: Some(slug), source: Some(unit), ..Default::default() });
+            }
+            if slug > 0.0 && dot > 0.0 && scale > 0.0 {
+                let mut bs = BuffSpec::new("wang:dot");
+                bs.duration = Some(slug); bs.interval = 1.0; bs.refresh = Some(Refresh::Extend); bs.source = Some(unit); bs.visible = false;
+                bs.on_tick = Some(Rc::new(move |b2: &mut Battle, x: UId, _bf: &BuffRef, _dt: f64| {
+                    let atk = wang_owner_atk(b2, unit);
+                    b2.deal_damage(Some(unit), x, crate::sim::attack::DmgOpts {
+                        amount: atk * dot, typ: "arts".into(), is_skill: true,
+                        tags: vec!["summon".into(), "trap".into(), "dot".into()], ..Default::default()
+                    });
+                }));
+                bt.add_buff(h, bs);
+            }
+        }
+        bt.retreat(unit, "expired", true, false);
+    });
+    let skill = crate::sim::skills::SkillSpec {
+        kind: Some("passive".into()),
+        on_tick: Some(on_tick),
+        ..Default::default()
+    };
+    crate::sim::content::Kit {
+        skill: Some(Rc::new(skill)),
+        trait_: Some(crate::sim::content::ProfileOv { no_attack: Some(true), ..Default::default() }),
+        install: Some(Rc::new(move |bt: &mut Battle, t: UId| {
+            let mut bs = BuffSpec::new("trait:untargetable"); bs.flags = Some(Flags::of(&["untargetable"])); bs.persist = true; bs.allow_dead = true;
+            bt.add_buff(t, bs);
+            if !bt.ext.contains_key("tokens:wangPieces") {
+                let v: Rc<std::cell::RefCell<Vec<UId>>> = Default::default();
+                bt.ext.insert("tokens:wangPieces", v);
+            }
+            if let Some(set) = wang_set_ro(bt) {
+                if !set.borrow().contains(&t) { set.borrow_mut().push(t); }
+            }
+            bt.on("deploy", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                if c.unit != Some(t) { return; }
+                let _ = wang_axes(b2, t);
+                let pieces = wang_set_ro(b2).map(|s| s.borrow().clone()).unwrap_or_default();
+                for p in pieces { if p != t && b2.units[p].alive { let _ = wang_axes(b2, p); } }
+            }), 0.0, Owner::Unit(t), false);
+        })),
+        ..Default::default()
+    }
+}
+fn anchor_kit() -> crate::sim::content::Kit {
+    crate::sim::content::Kit {
+        skill: None,
+        trait_: Some(crate::sim::content::ProfileOv { no_attack: Some(true), ..Default::default() }),
+        install: Some(Rc::new(|bt: &mut Battle, t: UId| {
+            let mut bs = BuffSpec::new("kalts2:anchor");
+            bs.flags = Some(Flags::of(&["invulnerable", "untargetable", "noBlock"]));
+            bs.persist = true; bs.allow_dead = true;
+            bt.add_buff(t, bs);
+        })),
+        ..Default::default()
+    }
+}
+fn inert_kit(hide: bool) -> crate::sim::content::Kit {
+    let install: Option<crate::sim::content::InstallFn> = if hide {
+        Some(Rc::new(|bt: &mut Battle, t: UId| {
+            let mut bs = BuffSpec::new("trait:untargetable"); bs.flags = Some(Flags::of(&["untargetable"])); bs.persist = true; bs.allow_dead = true;
+            bt.add_buff(t, bs);
+        }))
+    } else { None };
+    crate::sim::content::Kit {
+        skill: None,
+        trait_: Some(crate::sim::content::ProfileOv { no_attack: Some(true), ..Default::default() }),
+        install,
+        ..Default::default()
     }
 }
 
@@ -297,7 +500,7 @@ pub fn token_kit(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
                 skill: Some(Rc::new(sk)),
                 trait_: Some(crate::sim::content::ProfileOv {
                     no_attack: Some(true),
-                    after_hit: Some(Rc::new(|bt: &mut Battle, t: UId, _tg: Option<UId>, _d: f64, _x: f64, _y: f64| {
+                    after_hit: Some(Rc::new(|bt: &mut Battle, t: UId, _tg: Option<UId>, _d: f64, _x: f64, _y: f64, _is_skill: bool| {
                         if !crate::jsv::truthy(bt.units[t].mem.get("copy")) || managed(bt, t) { return; }
                         todo!("manifold steal without a hand-authored owner kit");
                     })),
@@ -432,6 +635,17 @@ pub fn token_kit(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
         }
         // wolfPack (伺夜's 狼群 placed as a board piece): content/kits/vigil.rs, next to the 伺夜 kit's own pack
         "wolfPack" => super::kits::vigil::wolf_piece_kit(b, u),
+        // fork tokens: 望's 棋子, 凯尔希·思衡托's 战术锚点, 谬因's 中继器, 予愿安洁莉娜 S3's 起飞点
+        "wangStone" => wang_stone(b, u),
+        "anchor" => anchor_kit(),
+        "aphrisRelay" => inert_kit(true),
+        "agairp" => inert_kit(false),
+        _ if id == "token_10064_wang_stone1" => wang_stone(b, u),
+        _ if id == "token_10068_kalts2_mtship" => anchor_kit(),
+        _ if id == "token_10070_aphris_pc" => inert_kit(true),
+        _ if id == "token_10071_aglna2_agairp" => inert_kit(false),
+        // 莫菲丝's 卡尔顿 (token_10073_morphs_ghost): a plain summon body (skill: null, talents: [])
+        _ if id == "token_10073_morphs_ghost" => crate::sim::content::Kit::default(),
         o => todo!("token kit {} ({}) (content/tokens.js)", id, o),
     }
 }

@@ -208,7 +208,7 @@ pub fn lemuen(b: &mut Battle, u: UId) -> Kit {
     // elite module: "攻击的敌人未被击倒时自身额外获得1点技力"
     let msp = num(tb.get("sp"), 0.0);
     let trait_ = if msp > 0.0 {
-        Some(ProfileOv { after_hit: Some(Rc::new(move |bt: &mut Battle, unit: UId, target: Option<UId>, _d: f64, _x: f64, _y: f64| {
+        Some(ProfileOv { after_hit: Some(Rc::new(move |bt: &mut Battle, unit: UId, target: Option<UId>, _d: f64, _x: f64, _y: f64, _is_skill: bool| {
             if let Some(t) = target { if bt.units[t].alive && bt.units[unit].skill.is_some() && !sk_active(bt, unit) { bt.skill_gain_sp(unit, msp, "trait", false, false); } }
         })), ..Default::default() })
     } else { None };

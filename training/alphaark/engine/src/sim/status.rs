@@ -50,6 +50,8 @@ pub fn status_tpl(key: &str) -> Option<StatusTpl> {
         "defDown" => StatusTpl { mods: Some(|v| m1("defMul", 1.0 - clamp01(v.unwrap_or(0.3)))), valued: Some(0.3), ..t(&[], None) },
         "resDown" => StatusTpl { mods: Some(|v| m1("resFlat", -v.unwrap_or(20.0))), valued: Some(20.0), ..t(&[], None) },
         "unblockable" => t(&["unblockable"], None),
+        // 放逐 (PRTS ISOLATE, 克莱门莎's cabin): invulnerable + untargetable + cannot block / move / attack; not a control status
+        "banish" => t(&["banish", "exile", "invulnerable", "untargetable", "unblockable", "noMove"], None),
         "attract" => StatusTpl { attract: true, ..t(&["attract", "unblockable"], extra("attract")) },
         // 抵抗: valued (strongest wins), no mods; the buff loses one 麻痹 stack every RESIST_PALSY_DECAY s (valued_buff)
         "resist" => StatusTpl { mods: Some(|_v| None), valued: Some(RESIST_DEFAULT), ..t(&[], None) },

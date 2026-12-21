@@ -17,7 +17,7 @@ pub struct OnHitStatus { pub key: String, pub duration: f64, pub value: Option<f
 pub type DmgMulFn = Rc<dyn Fn(&mut Battle, UId, UId) -> f64>;
 pub type UnitFn = Rc<dyn Fn(&mut Battle, UId)>;
 pub type CanAttackFn = Rc<dyn Fn(&mut Battle, UId) -> bool>;
-pub type AfterHitFn = Rc<dyn Fn(&mut Battle, UId, Option<UId>, f64, f64, f64)>;
+pub type AfterHitFn = Rc<dyn Fn(&mut Battle, UId, Option<UId>, f64, f64, f64, bool)>;
 /// profile onEachHit(b, u, victim, hc)
 pub type EachHitFn = Rc<dyn Fn(&mut Battle, UId, UId, &EachHit)>;
 #[derive(Clone, Debug)]
@@ -127,8 +127,10 @@ pub fn resolve_profile(b: &mut Battle, u: UId, kit_trait: Option<&super::content
     // SUB
     match def.sub_prof.as_deref().unwrap_or("") {
         "centurion" | "crusher" | "pusher" => p.hit_all_blocked = true,
-        "closerange" | "primcaster" | "corecaster" | "ritualist" | "summoner" | "protector" | "guardian" | "primprotector"
-            | "duelist" | "fearless" | "fighter" | "pioneer" | "counsellor" | "executor" | "" => {}
+        "closerange" | "primcaster" | "corecaster" | "soulcaster" | "ritualist" | "summoner" | "protector" | "guardian" | "primprotector"
+            | "primguard" | "supportiveranger" | "duelist" | "fearless" | "fighter" | "pioneer" | "counsellor" | "executor" | "" => {}
+        // SUB watchman { heal: { mode: 'single' } }
+        "watchman" => p.heal = Some(Heal { mode: "single".into(), ..Default::default() }),
         "longrange" => p.priority = Some("lowDef".into()),
         "splashcaster" => {
             p.splash_radius = 1.1;
@@ -175,7 +177,7 @@ pub fn resolve_profile(b: &mut Battle, u: UId, kit_trait: Option<&super::content
         "traper" => { p.attack = "ranged".into(); p.can_hit_fly = false; p.projectile = "none".into(); }
         "bombarder" => {
             p.splash_radius = 0.9; p.projectile = "bomb".into(); p.ground_only = true; p.can_hit_fly = false;
-            p.after_hit = Some(Rc::new(|b: &mut Battle, u: UId, _t: Option<UId>, _dealt: f64, x: f64, y: f64| {
+            p.after_hit = Some(Rc::new(|b: &mut Battle, u: UId, _t: Option<UId>, _dealt: f64, x: f64, y: f64, _is_skill: bool| {
                 let st = b.units[u].profile.as_ref().and_then(|p| p.shock_times).unwrap_or(2.0);
                 let n = crate::jsmath::max(1.0, st - 1.0) as usize;
                 for i in 1..=n {
@@ -407,6 +409,8 @@ pub fn resolve_profile(b: &mut Battle, u: UId, kit_trait: Option<&super::content
         p.priority = Some(match tp { "FLY_FIRST" | "fly" => "fly", "LOW_DEF" | "lowDef" | "lowestDef" => "lowDef", "RANGED" | "ranged" => "ranged", o => o }.to_string());
     }
     if let Some(sr) = def.splash_radius.as_f64() { if sr > 0.0 { p.splash_radius = sr; } }
+    // 本源近卫 (PRTS 分支特性信息): a flying unit it blocks is a valid target, like a 领主's air reach
+    if def.sub_prof.as_deref() == Some("primguard") { p.can_hit_fly = true; }
     if p.boomerang && p.attack == "ranged" { p.projectile = "boomerang".into(); }
     if def.typ == "token" {
         if p.dmg_type == "heal" && p.heal.is_none() { p.heal = Some(Heal { mode: "single".into(), ..Default::default() }); }

@@ -14,7 +14,7 @@ pub const MIN_DAMAGE_RATIO: f64 = 0.05;
 pub struct DmgOpts {
     pub amount: f64, pub typ: String, pub is_attack: bool, pub is_skill: bool, pub is_splash: bool, pub is_projectile: bool,
     pub tags: Vec<String>, pub attack_id: u64, pub mul: Option<f64>, pub no_sp: bool, pub ignore_sleep: bool, pub ignore_select: bool,
-    pub can_dodge: Option<bool>, pub sourceless: bool, pub def_ignore_pct: f64,
+    pub can_dodge: Option<bool>, pub sourceless: bool, pub def_ignore_flat: f64, pub def_ignore_pct: f64, pub res_ignore_flat: f64, pub res_ignore_pct: f64,
     /// object-form requests: attackType (default NORMAL there), applyWay, calculation stage
     pub attack_type: Option<String>, pub apply_way: Option<String>, pub calculation: Option<String>,
     /// the element of an 'element' (gauge) or 'elemental' (元素伤害) instance
@@ -38,7 +38,8 @@ pub fn make_damage_info(d: &DmgOpts) -> DamageInfo {
     DamageInfo {
         amount: if d.amount.is_finite() { d.amount } else { 0.0 }, can_dodge: d.can_dodge.unwrap_or(typ != "element"), sourceless: d.sourceless, typ, atk_scale: 1.0, mul: d.mul.unwrap_or(1.0),
         apply_way, attack_type, is_skill: d.is_skill, is_splash: d.is_splash, is_attack: d.is_attack, is_projectile: d.is_projectile,
-        tags: d.tags.clone(), no_sp: d.no_sp, ignore_sleep: d.ignore_sleep, ignore_select: d.ignore_select, attack_id: d.attack_id, calculation: d.calculation.clone(), element: d.element.clone(), def_ignore_pct: d.def_ignore_pct, origin: d.origin.clone(), ..Default::default()
+        tags: d.tags.clone(), no_sp: d.no_sp, ignore_sleep: d.ignore_sleep, ignore_select: d.ignore_select, attack_id: d.attack_id, calculation: d.calculation.clone(), element: d.element.clone(),
+        def_ignore_flat: d.def_ignore_flat, def_ignore_pct: d.def_ignore_pct, res_ignore_flat: d.res_ignore_flat, res_ignore_pct: d.res_ignore_pct, origin: d.origin.clone(), ..Default::default()
     }
 }
 /// the keys of `Unit.elem`, in its JS order (units.js; constants.js ELEMENTS, the plugin list, has the first five only —

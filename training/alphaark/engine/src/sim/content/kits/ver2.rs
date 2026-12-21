@@ -792,7 +792,7 @@ pub fn indigo(b: &mut Battle, u: UId) -> Kit {
             let bl = bt.blocked_targets(x, Some(r));
             bl.into_iter().any(|e| !bound(bt, e))
         })),
-        after_hit: Some(Rc::new(move |bt: &mut Battle, x: UId, target: Option<UId>, _dealt: f64, _px: f64, _py: f64| {
+        after_hit: Some(Rc::new(move |bt: &mut Battle, x: UId, target: Option<UId>, _dealt: f64, _px: f64, _py: f64, _is_skill: bool| {
             let t = match target { Some(t) if bt.units[t].alive && bt.units[t].side == Side::Enemy => t, _ => return };
             let p = prob * if bt.units[x].skill.as_ref().map(|s| s.active).unwrap_or(false) { ts } else { 1.0 };
             if p > 0.0 && bt.rng.chance(crate::jsmath::min(1.0, p)) { bt.apply_status(t, "bind", StatusOpts { duration: Some(dur), source: Some(x), ..Default::default() }); }

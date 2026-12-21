@@ -340,8 +340,14 @@ pub fn perform_attack(b: &mut Battle, u: UId, prof: &Profile, mut targets: Vec<U
         let is_base = b.units[u].profile.as_ref().map(|p| std::ptr::eq(&**p, prof)).unwrap_or(false);
         c.extra.insert("profileIsBase".into(), is_base.into());
         b.emit("beforeAttack", &mut c);
-        // a kit that set ctx.profile.healScale on this attack's (skill) profile (流明 S3)
+        // a kit that set ctx.profile.healScale / atkScale / afterHit on this attack's (skill) profile
         if let Some(hs) = c.extra.get("healScale").and_then(|x| x.as_f64()) { let mut p = prof.clone(); p.heal_scale = Some(hs); owned = Some(p); }
+        if c.profile_atk_scale.is_some() || c.profile_after_hit.is_some() {
+            let mut p = owned.clone().unwrap_or_else(|| prof.clone());
+            if let Some(v) = c.profile_atk_scale { p.atk_scale = Some(v); }
+            if let Some(f) = &c.profile_after_hit { p.after_hit = Some(f.clone()); }
+            owned = Some(p);
+        }
         targets = c.targets.into_iter().filter(|&t| b.units[t].alive).collect();
         if targets.is_empty() || !b.units[u].alive { return; }
     }
@@ -500,7 +506,7 @@ pub fn resolve_hit(b: &mut Battle, u: UId, prof: &Profile, target: Option<UId>, 
         }
         if ch.sluggish != 0.0 && b.units[t].alive { b.apply_status(t, "sluggish", super::status::StatusOpts { duration: Some(ch.sluggish), source: Some(u), ..Default::default() }); }
     }
-    if let Some(f) = prof.after_hit.clone() { b.safe("profile.afterHit", |bt| f(bt, u, target, dealt_total, x, y)); }
+    if let Some(f) = prof.after_hit.clone() { b.safe("profile.afterHit", |bt| f(bt, u, target, dealt_total, x, y, info.is_skill)); }
     if let Some(f) = prof.skill_on_hit.clone() { let mut c = super::skills::SkillCtx { unit: u, target, dealt: dealt_total, x, y, ..Default::default() }; b.safe("skill.attack.onHit", |bt| f(bt, &mut c)); }
     let on_hit = b.units[u].skill.as_ref().filter(|s| s.active).and_then(|s| s.spec().on_hit.clone());
     if let Some(f) = on_hit { let mut c = super::skills::SkillCtx { unit: u, target, dealt: dealt_total, x, y, ..Default::default() }; b.safe("skill.onHit", |bt| f(bt, &mut c)); }

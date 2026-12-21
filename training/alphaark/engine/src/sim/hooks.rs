@@ -19,6 +19,8 @@ pub struct Ctx {
     pub cancel: bool, pub stop_propagation: bool, pub keep: bool, pub is_skill: bool, pub amount: f64,
     pub info: Option<Rc<RefCell<super::attack::DamageInfo>>>, pub buff: Option<super::BuffRef>, pub result: Option<Value>,
     pub extra: super::mem::Mem,
+    /// beforeAttack: a kit's per-attack profile mutation (JS ctx.profile.atkScale / ctx.profile.afterHit = …)
+    pub profile_atk_scale: Option<f64>, pub profile_after_hit: Option<super::professions::AfterHitFn>,
     /// hpDamage ctx.transfers (attack/transfer.js reserveTransfer): the shares reserved from this hit
     pub transfers: Option<Rc<RefCell<super::attack::Transfers>>>,
 }

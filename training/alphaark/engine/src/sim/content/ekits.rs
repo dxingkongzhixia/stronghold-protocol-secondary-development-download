@@ -2749,9 +2749,290 @@ fn tumor(ab: &EnemyAb) -> Vec<Ability> {
         death: ab_fn(|_c, bt, e, a| { release(bt, e, a); false }),
         ..Default::default() }]
 }
+/// regulation-extra.js kitShotbuff: 寻路者狙击手 (mtrsnp: 1 round ×scale, then melee) / 阵地破坏者 (cansld: 2 rounds,
+// the shot splashing phys around its target); headshot_disarmed_duration adds disarm + silence.
+fn shotbuff(ab: &EnemyAb, breaker: bool) -> Vec<Ability> {
+    let scale = rtv(ab, "shotbuff.attack@headshot_atk_scale", 1.0);
+    let disarm = rtv(ab, "shotbuff.attack@headshot_disarmed_duration", 0.0);
+    let ammo = if breaker { 2.0 } else { 1.0 };
+    let mut parts = vec![no_air_targets()];
+    if disarm > 0.0 {
+        parts.push(Ability { spawn: spawn_fn(move |bt, e, _a| { bt.units[e].eprofile.sort_targets = SortTargets::NotDisarmed; }), ..Default::default() });
+    }
+    parts.push(Ability {
+        spawn: spawn_fn(move |_bt, _e, a| { a.set("left", ammo.into()); }),
+        hit_out: ab_fn(move |c, _bt, _e, a| {
+            if !(a.getn("left") > 0.0) { return false; }
+            let d = match &c.info { Some(d) => d.clone(), None => return false };
+            if !d.borrow().is_attack { return false; }
+            d.borrow_mut().mul *= scale;
+            false
+        }),
+        attack: ab_fn(move |c, bt, e, a| {
+            if !(a.getn("left") > 0.0) { return false; }
+            a.set("left", (a.getn("left") - 1.0).into());
+            let deps = c.extra.get("targetDeployments").and_then(|x| x.as_array()).cloned();
+            let ts: Vec<UId> = c.targets.clone().into_iter().filter(|&t| {
+                if !bt.units[t].alive { return false; }
+                if let Some(d) = &deps { if d.iter().find(|p| p[0].as_u64() == Some(t as u64)).and_then(|p| p[1].as_u64()) != Some(bt.units[t].deploy_seq) { return false; } }
+                true
+            }).collect();
+            for t in ts {
+                if disarm > 0.0 {
+                    if bt.units[t].alive { bt.apply_status(t, "disarm", crate::sim::status::StatusOpts { duration: Some(disarm), source: Some(e), ..Default::default() }); }
+                    if bt.units[t].alive { bt.apply_status(t, "silence", crate::sim::status::StatusOpts { duration: Some(disarm), source: Some(e), ..Default::default() }); }
+                }
+                if breaker {
+                    let (tr, tc) = (bt.units[t].tile_r, bt.units[t].tile_c);
+                    let near: Vec<UId> = allies_all(bt).into_iter().filter(|&u| u != t && !bt.units[u].hidden && (bt.units[u].tile_r - tr).abs().max((bt.units[u].tile_c - tc).abs()) <= 1).collect();
+                    for u in near {
+                        if !bt.units[u].alive { continue; }
+                        let atk = bt.units[e].s().atk;
+                        bt.deal_damage(Some(e), u, crate::sim::attack::DmgOpts { amount: atk, typ: "phys".into(), ignore_select: true, tags: vec!["enemyAbility".into()], ..Default::default() });
+                    }
+                }
+            }
+            if !(a.getn("left") > 0.0) { bt.units[e].mem.insert("_profileMelee".into(), true.into()); bt.units[e].eprofile.max_targets = 1.0; }
+            false
+        }),
+        ..Default::default()
+    });
+    parts
+}
+/// regulation-extra.js kitNscola 开天汽水瓶: drains fixed true HP every 0.1 s and gains move speed per 0.5 s up to 25 s.
+fn nscola(ab: &EnemyAb) -> Vec<Ability> {
+    let iv = crate::jsmath::max(0.1, rtv(ab, "Passive.enemy_nscola[speed].interval", 0.5));
+    let step = rtv(ab, "Passive.enemy_nscola[speed].move_speed", 0.3);
+    let max_t = crate::jsmath::max(1.0, rtv(ab, "Passive.enemy_nscola[speed].max_time", 25.0));
+    let per_sec = rtv(ab, "Passive.fixed_value_damage", 120.0);
+    vec![Ability { tick: tick_fn(move |bt, e, a, dt| {
+        let mut dmg = a.getn("dmg") + dt;
+        while dmg + 1e-9 >= 0.1 && bt.units[e].alive {
+            dmg -= 0.1;
+            bt.deal_hp_lose(e, per_sec * 0.1, None, vec!["enemyAbility".into()], false);
+        }
+        a.set("dmg", dmg.into());
+        let mut spd = a.getn("spd") + dt;
+        if spd + 1e-9 < iv { a.set("spd", spd.into()); return; }
+        spd = 0.0;
+        a.set("spd", spd.into());
+        let flags = bt.units[e].s().flags;
+        let bound = flags.has("stun") || flags.has("bind") || bt.units[e].find_buff("bind").is_some() || bt.units[e].blocked_by.is_some();
+        if bound { a.set("n", 0.0.into()); bt.remove_buff_key(e, "reg:nscola_speed"); return; }
+        let n = crate::jsmath::min(25.0, a.getn("n") + 1.0);
+        a.set("n", n.into());
+        if n * iv <= max_t {
+            let mut bs = BuffSpec::new("reg:nscola_speed"); bs.persist = true; bs.refresh = Some(Refresh::Replace); bs.visible = true;
+            bs.mods = Some(vec![("moveMul".into(), 1.0 + step * n)]); bt.add_buff(e, bs);
+        }
+    }), ..Default::default() }]
+}
+/// regulation-extra.js kitNsbomb 遮天面包机: static; every iv s while unblocked a delayed 0.5 s ground blast.
+fn nsbomb(ab: &EnemyAb) -> Vec<Ability> {
+    let iv = crate::jsmath::max(0.2, rtv(ab, "Passive.interval", 2.5));
+    let r = rtv(ab, "Passive.range_radius", 1.0);
+    let scale = rtv(ab, "Passive.atk_scale", 2.0);
+    vec![Ability {
+        spawn: spawn_fn(|bt, e, _a| { let mut bs = BuffSpec::new("ab:nsbomb_static"); bs.persist = true; bs.flags = Some(Flags::of(&["noDisplace"])); bt.add_buff(e, bs); }),
+        tick: tick_fn(move |bt, e, a, dt| {
+            if bt.units[e].blocked_by.is_some() { return; }
+            let t = a.getn("t") + dt;
+            if t + 1e-9 < iv { a.set("t", t.into()); return; }
+            a.set("t", 0.0.into());
+            let (x, y) = (bt.units[e].x, bt.units[e].y);
+            bt.after(0.5, Rc::new(move |b2: &mut Battle, _s| {
+                for u in b2.allies_in_radius(x, y, r, None, false) {
+                    if !b2.units[u].alive || b2.units[u].is_flying() { continue; }
+                    let atk = b2.units[e].s().atk;
+                    b2.deal_damage(Some(e), u, crate::sim::attack::DmgOpts { amount: atk * scale, typ: "phys".into(), ignore_select: true, tags: vec!["enemyAbility".into()], ..Default::default() });
+                }
+            }), crate::sim::hooks::Owner::Unit(e), false);
+        }),
+        ..Default::default()
+    }]
+}
+/// regulation-extra.js kitLrboom 恶尘源石虫: death blast 1.3 r 1 s later (350 % ATK phys, sourceless) + pollution marker.
+fn lrboom(ab: &EnemyAb) -> Vec<Ability> {
+    const R: f64 = 1.3;
+    let scale = rtv(ab, "Boom.atk_scale", 3.5);
+    let storm_d = rtv(ab, "DetectStorm.range_radius", 0.3);
+    vec![Ability {
+        tick: tick_fn(move |bt, e, _a, _dt| {
+            let mut storm: Option<UId> = None;
+            for u in 0..bt.units.len() {
+                if u == e || !bt.units[u].alive { continue; }
+                let md = crate::jsv::truthy(bt.units[u].mem.get("storm"));
+                let id = bt.units[u].def_id.to_lowercase();
+                let name = match &bt.units[u].def { Def::Enemy(d) => d.name.clone(), Def::Op(d) => d.name.clone(), Def::Device(_) => String::new() };
+                if md || id.contains("storm") || name.contains("活性源石风暴") { storm = Some(u); break; }
+            }
+            let s = match storm { Some(s) => s, None => return };
+            let rad = crate::jsmath::max(0.0, bt.units[s].mem.get("stormRadius").and_then(|x| x.as_f64()).unwrap_or(0.8));
+            if crate::detmath::hypot(bt.units[s].x - bt.units[e].x, bt.units[s].y - bt.units[e].y) > rad + storm_d { return; }
+            bt.units[e].mem.insert("stormKill".into(), true.into());
+            if !bt.units[e].s().flags.has("silence") {
+                let v = bt.units[s].mem.get("stormAmp").and_then(|x| x.as_f64()).unwrap_or(0.0) + 1.0;
+                bt.units[s].mem.insert("stormAmp".into(), v.into());
+            }
+            bt.kill(e, None);
+        }),
+        death: ab_fn(move |c, bt, e, _a| {
+            if c.reason.as_deref() != Some("killed") { return false; }
+            let (x, y) = (bt.units[e].x, bt.units[e].y);
+            let atk = bt.units[e].s().atk;
+            bt.after(1.0, Rc::new(move |b2: &mut Battle, _s| {
+                for u in b2.ally_units.clone() {
+                    let uu = &b2.units[u];
+                    if !uu.alive || !uu.deployed || uu.kind == Kind::Device { continue; }
+                    if crate::detmath::hypot(uu.x - x, uu.y - y) > R { continue; }
+                    b2.deal_damage(Some(e), u, crate::sim::attack::DmgOpts { amount: atk * scale, typ: "phys".into(), sourceless: true, can_dodge: Some(false), tags: vec!["enemyAbility".into(), "lrboom".into()], ..Default::default() });
+                }
+            }), crate::sim::hooks::Owner::Unit(e), false);
+            let sil = bt.units[e].s().flags.has("silence");
+            let sk = crate::jsv::truthy(bt.units[e].mem.get("stormKill"));
+            if !sil && !sk { pollution(bt, e, x, y, R, 30.0, 0.0, 0.0); }
+            false
+        }),
+        ..Default::default()
+    }]
+}
+/// regulation-extra.js kitDsflys 纤核漂游者: noDisplace, prefers high-ground targets, neural per attack.
+fn dsflys(ab: &EnemyAb) -> Vec<Ability> {
+    let ep = rtv(ab, "0.attack@ep_damage_ratio", 0.15);
+    vec![
+        Ability { spawn: spawn_fn(|bt, e, _a| {
+            let mut bs = BuffSpec::new("ab:dsflys_anchor"); bs.persist = true; bs.flags = Some(Flags::of(&["noDisplace"])); bt.add_buff(e, bs);
+            bt.units[e].eprofile.sort_targets = SortTargets::HighGround;
+        }), ..Default::default() },
+        Ability { dealt: ab_fn(move |c, bt, e, _a| {
+            if let Some(t) = c.target { if bt.units[t].alive { let atk = bt.units[e].s().atk; elem(bt, e, t, "neural", atk * ep); } }
+            false
+        }), ..Default::default() },
+    ]
+}
+/// regulation-extra.js kitAcsgnt “不眠雪山”: bond ATK/HP buff, two stances toggling noMove + block bonus every interval;
+/// frozen targets take ×FrozenBreak.atk_scale and lose 冻结.
+fn acsgnt(ab: &EnemyAb) -> Vec<Ability> {
+    let atk0 = rtv(ab, "BondBuff.base_atk", 0.5);
+    let per = rtv(ab, "BondBuff.attack_per_stack", 0.01);
+    let step = crate::jsmath::max(1.0, rtv(ab, "BondBuff.stackStep", 3.0).floor());
+    let frozen_scale = rtv(ab, "FrozenBreak.atk_scale", 3.5);
+    let interval = rtv(ab, "SwitchMode.interval", 5.0);
+    let block = rtv(ab, "BlockEnemy.block_cnt", 3.0);
+    vec![Ability {
+        spawn: spawn_fn(move |bt, e, _a| {
+            let mut bs = BuffSpec::new("ab:acsgnt_bond"); bs.persist = true; bs.visible = true;
+            bs.mods = Some(vec![("atkPct".into(), atk0), ("hpPct".into(), per * step)]); bt.add_buff(e, bs);
+            let mut sit = BuffSpec::new("ab:acsgnt_sit"); sit.persist = true; sit.visible = true; sit.flags = Some(Flags::of(&["noMove"]));
+            sit.mods = Some(vec![("blockCnt".into(), block)]); bt.add_buff(e, sit);
+        }),
+        tick: tick_fn(move |bt, e, a, dt| {
+            let acc = a.getn("acc") + dt;
+            if acc < interval { a.set("acc", acc.into()); return; }
+            a.set("acc", 0.0.into());
+            let sit = !a.getb("sit");
+            a.set("sit", sit.into());
+            if sit {
+                let mut bs = BuffSpec::new("ab:acsgnt_sit"); bs.persist = true; bs.visible = true; bs.flags = Some(Flags::of(&["noMove"]));
+                bs.mods = Some(vec![("blockCnt".into(), block)]); bt.add_buff(e, bs);
+            } else { bt.remove_buff_key(e, "ab:acsgnt_sit"); }
+        }),
+        dealt: ab_fn(move |c, bt, _e, _a| {
+            let d = match &c.info { Some(d) => d.clone(), None => return false };
+            let t = match c.target { Some(t) => t, None => return false };
+            if !d.borrow().is_attack { return false; }
+            let frozen = bt.units[t].alive && bt.units[t].s().flags.has("freeze");
+            if frozen { d.borrow_mut().mul *= frozen_scale; bt.remove_buff_key(t, "freeze"); }
+            false
+        }),
+        ..Default::default()
+    }]
+}
+/// regulation-extra.js kitUbba 搏命养家者: +move speed below half HP; nearby enemies take 25 % less phys / arts.
+fn ubba(ab: &EnemyAb) -> Vec<Ability> {
+    let ms = rtv(ab, "WarningTalent.move_speed", 0.5);
+    let res = rtv(ab, "Talent1.damage_resistance", 0.25);
+    vec![
+        Ability { spawn: spawn_fn(move |bt, e, _a| {
+            bt.on("damaged", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                if c.target != Some(e) || !b2.units[e].alive || !(b2.units[e].hp_ratio() < 0.5) { return; }
+                let mut bs = BuffSpec::new("ab:ubba_warn"); bs.persist = true; bs.visible = true; bs.mods = Some(vec![("moveMul".into(), 1.0 + ms)]); b2.add_buff(e, bs);
+            }), 0.0, crate::sim::hooks::Owner::Unit(e), false);
+        }), ..Default::default() },
+        enemy_aura(1.7, "ab:ubba_guard", vec![("physTakenMul".into(), 1.0 - res), ("artsTakenMul".into(), 1.0 - res)]),
+    ]
+}
+/// regulation-extra.js kitTrwlpl 暴走食人花 / _2: swallow an operator within 1.0 (up to InitEat.cnt, every 10 s); digest
+/// 20 s (self-bound); knocked down while digesting, it spits the operator back out at once.
+fn trwlpl(ab: &EnemyAb) -> Vec<Ability> {
+    let cnt = crate::jsmath::max(0.0, rtv(ab, "InitEat.cnt", 2.0).floor());
+    vec![Ability {
+        spawn: spawn_fn(move |_bt, _e, a| { a.set("left", cnt.into()); a.set("eat", Value::Null); a.set("digest", 0.0.into()); a.set("acc", 6.0.into()); }),
+        tick: tick_fn(move |bt, e, a, dt| {
+            if a.getn("digest") > 0.0 {
+                let d = a.getn("digest") - dt;
+                if d <= 0.0 { a.set("digest", 0.0.into()); a.set("eat", Value::Null); } else { a.set("digest", d.into()); }
+                return;
+            }
+            if !(a.getn("left") > 0.0) { return; }
+            let acc = a.getn("acc") + dt;
+            if acc < 10.0 { a.set("acc", acc.into()); return; }
+            a.set("acc", 0.0.into());
+            let (ex, ey) = (bt.units[e].x, bt.units[e].y);
+            let mut cands: Vec<UId> = allies_all(bt).into_iter().filter(|&u| {
+                let x = &bt.units[u];
+                x.kind == Kind::Op && !x.hidden && (x.x - ex).powi(2) + (x.y - ey).powi(2) <= 1.000000001 && crate::detmath::hypot(x.x - ex, x.y - ey) <= 1.0
+            }).collect();
+            cands.sort_by_key(|&u| bt.units[u].id);
+            let t = match cands.first().copied() { Some(t) => t, None => return };
+            a.set("left", (a.getn("left") - 1.0).into());
+            a.set("eat", (t as u64).into());
+            a.set("digest", 20.0.into());
+            let mut bs = BuffSpec::new("ab:trwlpl_eat"); bs.duration = Some(20.0); bs.visible = true; bs.flags = Some(Flags::of(&["noMove", "selfBound"]));
+            bt.add_buff(e, bs);
+            bt.kill(t, Some(e));
+        }),
+        death: ab_fn(move |c, bt, _e, a| {
+            if c.reason.as_deref() != Some("killed") { return false; }
+            let eat = a.st.borrow().get("eat").and_then(|x| x.as_u64()).map(|x| x as UId);
+            let t = match eat { Some(t) if !bt.units[t].alive => t, _ => return false };
+            if bt.units[t].kind == Kind::Op && !bt.units[t].removed { let _ = bt.redeploy(t, true, None, false); }
+            a.set("eat", Value::Null);
+            a.set("digest", 0.0.into());
+            false
+        }),
+        ..Default::default()
+    }]
+}
+/// regulation-extra.js kitPeriodicSummon: spawn the skill's enemy_key (else summons[0]) every cd s (first after icd), uncounted.
+fn periodic_summon(ab: &EnemyAb, fallback: Option<String>) -> Vec<Ability> {
+    let has_key = |s: &Value| s.get("bs").and_then(|b| b.get("enemy_key")).and_then(|x| x.as_str()).map(|k| !k.is_empty()).unwrap_or(false);
+    let sk = ab.sk.values().find(|s| has_key(s)).cloned().or_else(|| ab.sk.values().next().cloned());
+    let key = sk.as_ref().and_then(|s| s.get("bs")).and_then(|b| b.get("enemy_key")).and_then(|x| x.as_str()).filter(|k| !k.is_empty()).map(|s| s.to_string()).or(fallback);
+    let key = match key { Some(k) => k, None => return vec![] };
+    let cd = crate::jsmath::max(0.5, sk.as_ref().and_then(|s| s.get("cd")).and_then(|x| x.as_f64()).unwrap_or(10.0));
+    let icd = sk.as_ref().and_then(|s| s.get("icd")).and_then(|x| x.as_f64()).unwrap_or(0.0);
+    let first = if icd > 0.0 { icd } else { cd };
+    vec![Ability {
+        spawn: spawn_fn(move |_bt, _e, a| { a.set("left", first.into()); }),
+        tick: tick_fn(move |bt, e, a, dt| {
+            if !bt.units[e].alive { return; }
+            let left = crate::jsmath::max(0.0, a.getn("left") - dt);
+            if left > 1e-9 { a.set("left", left.into()); return; }
+            a.set("left", cd.into());
+            let p = Pending { time: 0.0, enemy_key: key.clone(), route_index: 0, route: Value::Null, mods: Value::Null, source_player_id: None, bounty: Value::Null, tag: None,
+                owner_player_id: None, pos: Some((bt.units[e].tile_r as f64, bt.units[e].tile_c as f64)), seq: 0, count_in_total: Some(false), counted: false, in_total: false, precounted: false };
+            bt.spawn_enemy(&key, &p, false);
+        }),
+        ..Default::default()
+    }]
+}
+
 pub fn kit_for(_b: &mut Battle, _e: UId, key: &str, ab: &Rc<RefCell<EnemyAb>>) -> Vec<Ability> {
     let ab = ab.borrow();
-    if let Some(build) = super::encounters::builder(key) { return build(&ab); }
+    if !matches!(key, "enemy_10003_trwlpl_2" | "enemy_10077_mpbarr") {
+        if let Some(build) = super::encounters::builder(key) { return build(&ab); }
+    }
     let ts = |k: &str| ab.t_s.get(k).and_then(|x| x.as_str()).map(|s| s.to_string());
     match key {
         "enemy_1116_liprr" | "enemy_1116_liprr_2" | "enemy_1118_lidbox_2" | "enemy_1119_vofsd" => vec![prisoner(&ab, false)],
@@ -2899,6 +3180,21 @@ pub fn kit_for(_b: &mut Battle, _e: UId, key: &str, ab: &Rc<RefCell<EnemyAb>>) -
         "enemy_1439_dslntf" | "enemy_1439_dslntf_2" => vec![nucleus(&ab)],
         "enemy_1229_darmy" | "enemy_1229_darmy_2" => vec![ep("apoptosis", ab.t(&["epdamage.attack@ep_damage_ratio"]).unwrap_or(0.0))],
         "enemy_1501_demonk" | "enemy_10018_sgrobh" => vec![max_targets(2.0)],
+        // fork regulation-extra.js (fork hasKit true; also reachable without SH_REAL_FIXES)
+        "enemy_1213_mtrsnp" => shotbuff(&ab, false),
+        "enemy_1216_cansld" => shotbuff(&ab, true),
+        "enemy_1424_lrboom" => lrboom(&ab),
+        "enemy_1435_dsflys" => dsflys(&ab),
+        "enemy_9024_acsgnt" => acsgnt(&ab),
+        "enemy_9028_acfncb" => vec![nth_attack_power(1.0, rtv(&ab, "FirstAtkDouble.damage_scale", 2.0), None, 0.0)],
+        "enemy_10146_nscola" => nscola(&ab),
+        "enemy_10147_nsbomb" => nsbomb(&ab),
+        "enemy_10196_ubba" | "enemy_10196_ubba_2" => ubba(&ab),
+        "enemy_10003_trwlpl_2" => trwlpl(&ab),
+        "enemy_10077_mpbarr" => {
+            let fallback = _b.units[_e].def.enemy().raw.get("summons").and_then(|x| x.as_array()).and_then(|a| a.first()).and_then(|x| x.as_str()).map(|s| s.to_string());
+            periodic_summon(&ab, fallback)
+        }
         // SH_REAL_FIXES=orchestra (real_has_kit gates the call: off, these arms are never reached)
         "enemy_1373_ltnhor" | "enemy_1373_ltnhor_2" => vec![horn(&ab)],
         "enemy_1376_ltndru" | "enemy_1376_ltndru_2" => vec![drummer(&ab)],

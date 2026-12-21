@@ -16,16 +16,17 @@ pub const ASPD_MAX: f64 = 600.0;
 
 // ---------------------------------------------------------------------------------------------------------------
 // flags (buffs.js FLAG_KEYS + `taunt` as a flag)
-pub const FLAG_KEYS: [&str; 39] = [
+pub const FLAG_KEYS: [&str; 41] = [
     "stun", "freeze", "sleep", "silence", "disarm", "stealth", "invulnerable", "unblockable", "levitate", "fear",
     "cold", "reveal", "bind", "noHeal", "untargetable", "blockFly", "noMove", "noSp", "burstLock", "hidden",
     "noBlock", "tremble", "hitCount", "hitCountArts", "attract", "float", "noDisplace", "isolated", "camou", "liftoff",
     "selfBound", "healFree", "stealthOff", "groundbind", "taunt", "palsy", "resist", "noNewBlock", "undying",
+    "banish", "exile",
 ];
 /// the bit of a flag (FLAG_KEYS order); inlined so a constant name folds to a constant
 #[inline(always)]
 pub fn flag_bit(k: &str) -> u64 {
-    1u64 << match k { "stun" => 0, "freeze" => 1, "sleep" => 2, "silence" => 3, "disarm" => 4, "stealth" => 5, "invulnerable" => 6, "unblockable" => 7, "levitate" => 8, "fear" => 9, "cold" => 10, "reveal" => 11, "bind" => 12, "noHeal" => 13, "untargetable" => 14, "blockFly" => 15, "noMove" => 16, "noSp" => 17, "burstLock" => 18, "hidden" => 19, "noBlock" => 20, "tremble" => 21, "hitCount" => 22, "hitCountArts" => 23, "attract" => 24, "float" => 25, "noDisplace" => 26, "isolated" => 27, "camou" => 28, "liftoff" => 29, "selfBound" => 30, "healFree" => 31, "stealthOff" => 32, "groundbind" => 33, "taunt" => 34, "palsy" => 35, "resist" => 36, "noNewBlock" => 37, "undying" => 38, _ => panic!("unknown buff flag {}", k) }
+    1u64 << match k { "stun" => 0, "freeze" => 1, "sleep" => 2, "silence" => 3, "disarm" => 4, "stealth" => 5, "invulnerable" => 6, "unblockable" => 7, "levitate" => 8, "fear" => 9, "cold" => 10, "reveal" => 11, "bind" => 12, "noHeal" => 13, "untargetable" => 14, "blockFly" => 15, "noMove" => 16, "noSp" => 17, "burstLock" => 18, "hidden" => 19, "noBlock" => 20, "tremble" => 21, "hitCount" => 22, "hitCountArts" => 23, "attract" => 24, "float" => 25, "noDisplace" => 26, "isolated" => 27, "camou" => 28, "liftoff" => 29, "selfBound" => 30, "healFree" => 31, "stealthOff" => 32, "groundbind" => 33, "taunt" => 34, "palsy" => 35, "resist" => 36, "noNewBlock" => 37, "undying" => 38, "banish" => 39, "exile" => 40, _ => panic!("unknown buff flag {}", k) }
 }
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 pub struct Flags(pub u64);
@@ -277,8 +278,10 @@ pub struct Unit {
 }
 #[derive(Clone, Copy, Default, Debug)]
 pub struct UStats { pub dmg: f64, pub kills: f64, pub heal: f64, pub taken: f64, pub attacks: f64 }
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SortTargets { #[default] None, HighGround, NotDisarmed }
 #[derive(Clone, Debug, Default)]
-pub struct EnemyProfile { pub no_attack: bool, pub max_targets: f64, pub atk_scale: f64, pub dmg_type: Option<String>, pub block_free: bool }
+pub struct EnemyProfile { pub no_attack: bool, pub max_targets: f64, pub atk_scale: f64, pub dmg_type: Option<String>, pub block_free: bool, pub sort_targets: SortTargets }
 
 impl Unit {
     pub fn new(id: u32, side: Side, kind: Kind, def: Def, def_id: String, name: String, x: f64, y: f64, base: Base) -> Unit {
@@ -327,7 +330,7 @@ impl Unit {
         });
         let mut flags = ag.flags;
         let taunt = (if b.taunt_level.is_finite() { b.taunt_level } else { 0.0 }) + a("taunt") + if flags.has("taunt") { 1.0 } else { 0.0 };
-        let stun = flags.has("stun") || flags.has("freeze") || flags.has("sleep") || flags.has("levitate");
+        let stun = flags.has("stun") || flags.has("freeze") || flags.has("sleep") || flags.has("levitate") || flags.has("exile");
         flags.set("stun", stun);
         self.stats_ver += 1;
         let s = Stats {

@@ -85,7 +85,7 @@ pub fn f12yin(b: &mut Battle, u: UId) -> Kit {
     let (p_atk, p_dur) = (num5(t0.get("atk"), 0.0), num5(t0.get("duration"), 3.0));
     let trait_ = ProfileOv {
         dmg_mul_fn: Some(Rc::new(move |b2: &mut Battle, x: UId, _t: UId| if crate::jsv::truthy(b2.units[x].mem.get("crit")) { crit_scale } else { 1.0 })),
-        after_hit: Some(Rc::new(move |b2: &mut Battle, x: UId, t: Option<UId>, _d: f64, _px: f64, _py: f64| {
+        after_hit: Some(Rc::new(move |b2: &mut Battle, x: UId, t: Option<UId>, _d: f64, _px: f64, _py: f64, _is_skill: bool| {
             let t = match t { Some(t) => t, None => return };
             if !crate::jsv::truthy(b2.units[x].mem.get("crit")) || !b2.units[t].alive || p_atk == 0.0 { return; }
             let mut bs = BuffSpec::new("f12yin:punch"); bs.duration = Some(p_dur); bs.mods = Some(vec![("atkPct".into(), p_atk)]); bs.visible = true; bs.status = Some("weaken".into());

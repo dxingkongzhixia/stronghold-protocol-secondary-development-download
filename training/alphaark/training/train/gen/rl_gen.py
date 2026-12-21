@@ -667,7 +667,7 @@ finally:
             import subprocess
             tmpd = args.tmp or f'/dev/shm/rl_gen_{os.path.basename(os.path.abspath(args.out))}'; os.makedirs(tmpd, exist_ok=True)
             save_gen(f'{tmpd}/final.pt')
-            r = subprocess.run(['python', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'export_gen_rs.py'), 'export', f'{tmpd}/final.pt', f'{args.out}/final.genrs.tmp'],
+            r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'export_gen_rs.py'), 'export', f'{tmpd}/final.pt', f'{args.out}/final.genrs.tmp'],
                                capture_output=True, text=True, timeout=1800)
             os.remove(f'{tmpd}/final.pt')
             if r.returncode == 0: os.replace(f'{args.out}/final.genrs.tmp', f'{args.out}/final.genrs'); log(f'exported {args.out}/final.genrs (iteration {ST["it"]})')

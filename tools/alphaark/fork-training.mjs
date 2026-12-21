@@ -6,14 +6,14 @@
 // ./fork-data.mjs), regenerates the tables / DIY table / simdata from the FORK's own server code and data, and then
 // runs sh_env / ppo_attn.py against that staging snapshot. Nothing under data/ is modified; all outputs live under
 // <alphaark>/.runs/fork-v3_1_1 by default (sh_env cannot create output files under this checkout on Windows sandboxed
-// shells). Training currently covers the vanilla V3_1_1 profile only; plugin/content-set profiles are rejected until
-// their data/sim capability is materialized for the Rust environment.
+// shells). Data-only content plugins can be composed on the V3_1_1 base with --plugin id,...; script/keel/sim plugins are rejected.
 //
 // Commands (options: --alphaark <alphaark root> --out <output root>):
 //   node tools/alphaark/fork-training.mjs prepare       build staging repo + generated/{tables,diy,diy_pool,simdata}
 //   node tools/alphaark/fork-training.mjs smoke         one greedy sh_env game on the fork staging data
 //   node tools/alphaark/fork-training.mjs eval          greedy sh_env evaluation (default 100 games, seed 9700000)
 //   node tools/alphaark/fork-training.mjs train         PPO training via ppo_attn.py on the fork staging data
+//   node tools/alphaark/fork-training.mjs placement     placement generator RL fine-tune via rl_gen.py (GPU)
 //
 // Environment: ALPHAARK_ROOT (default training/alphaark), ALPHAARK_PYTHON (default "python"; use the interpreter with
 // numpy + torch). Extra options: --net <prefix> --games <n> --seed <n> --jobs <n> --iters <n> --run <name>
@@ -23,7 +23,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  ALPHAARK_VERSION, ALPHAARK_VERSION_SLUG, REPO_ROOT, convertVersionData,
+  ALPHAARK_VERSION, ALPHAARK_VERSION_SLUG, REPO_ROOT, convertForkStages, convertForkWaves, convertVersionData,
 } from './fork-data.mjs';
 
 const ALPHAARK_GEN = {
@@ -46,14 +46,26 @@ export const FORK_REWARD = Object.freeze({
   ECON_REAL_TB_HC: '0.5',
 });
 
-/** Training profiles with plugin/content-set patches are not yet representable in the Rust simulator: reject loudly. */
-export function assertTrainingProfile(opts = {}) {
-  const plugin = opts['content-set'] || opts.cs || opts.keel || opts.plugin;
-  if (plugin) {
-    throw new Error(`PLUGIN_UNSUPPORTED_FOR_RUST: training profile "${plugin}" needs a materialized content-set staging ` +
-      'data/sim capability profile; the Rust training environment currently covers the vanilla V3_1_1 data set only');
+/** Data-only content plugins whose patches can be composed on the fork V3_1_1 data set; script/keel/sim plugins are rejected. */
+export function trainingPlugins(opts = {}) {
+  const raw = opts.plugin ?? opts.plugins ?? opts['content-set'] ?? opts.cs;
+  const ids = [...new Set(String(raw || '').split(',').map((x) => x.trim()).filter(Boolean))];
+  for (const id of ids) {
+    const manifestPath = path.join(REPO_ROOT, 'plugins', id, 'plugin.keel.json');
+    if (!fs.existsSync(manifestPath)) throw new Error(`PLUGIN_UNSUPPORTED_FOR_RUST: unknown plugin "${id}" (no ${manifestPath})`);
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const mods = Array.isArray(manifest.modules) ? manifest.modules : [];
+    const bad = mods.filter((m) => !['content', 'asset'].includes(m?.kind));
+    if (bad.length || manifest.keel || manifest.script) {
+      throw new Error(`PLUGIN_UNSUPPORTED_FOR_RUST: plugin "${id}" has non-data modules (${bad.map((m) => m.kind).join(',') || 'script'}); ` +
+        'the Rust training environment supports data-only content plugins only');
+    }
   }
-  return TRAINING_PROFILE;
+  return ids;
+}
+export function assertTrainingProfile(opts = {}) {
+  const ids = trainingPlugins(opts);
+  return ids.length ? `${TRAINING_PROFILE}+plugins:${ids.join('+')}` : TRAINING_PROFILE;
 }
 
 function parseArgs(argv) {
@@ -109,85 +121,41 @@ function linkNodeModules(fromRepoRoot, stagingRepo) {
 // The fork's custom tier kits for two official characters are registered under tier-specific keys; AlphaArk's Rust
 // sim/content/kits implements the same characters under their official charId keys. Keep the training chain runnable
 // without patching the external AlphaArk checkout by mapping the generated simdata's kitKey to the implemented kit.
-const KIT_KEY_ALIASES = {
-  chess_char_1027_greyy2_a: 'char_1027_greyy2',
-  chess_char_4231_clemnt_a: 'char_4231_clemnt',
-};
-
-// Fork's professions.js lists four more subProfessions than AlphaArk's Rust professions.rs implements; AlphaArk's
-// upstream simdata did not list them either, so Rust treats them as plain subs. Keep the staging simdata on the same
-// supported SUB table (watchman's single-target heal flag / primguard canHitFly are the two behaviours this omits).
-const ALPHAARK_DROPPED_SUBPROFESSIONS = new Set(['soulcaster', 'watchman', 'primguard', 'supportiveranger']);
-
-// Fork's content/tokens.js has RAW_KITS for these five summon tokens that AlphaArk's Rust content/tokens.rs does not
-// implement; AlphaArk's upstream simdata did not list them in game.tokenKitIds either. Dropping them here keeps those
-// tokens on the plain/generic path instead of panicking in tokens::token_kit (token_10073's fork kit is empty anyway).
-const ALPHAARK_DROPPED_TOKEN_KITS = new Set([
-  'token_10064_wang_stone1', 'token_10068_kalts2_mtship', 'token_10070_aphris_pc',
-  'token_10071_aglna2_agairp', 'token_10073_morphs_ghost',
-]);
-
 const FORK_DIY_POOL = path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'full', 'diy_pool.json');
-// AlphaArk's Rust sh_env has no operator kit for 维什戴尔 (char_1035_wisdel); the staging pool omits that choice so
-// 选择自编 stays runnable in Rust (the fork server and vendored JS bot still use the official 3-entry pool).
-const ALPHAARK_UNSUPPORTED_DIY_CHARS = new Set(['char_1035_wisdel']);
 
-/** Write the staging DIY pool (fork pool minus choices whose kits the external Rust sim does not implement). */
+/** Copy the full fork DIY pool (wisdel included): the Rust engine now ships every fork kit. */
 export function stageDiyPool(outPath, srcPath = FORK_DIY_POOL) {
-  const pool = JSON.parse(fs.readFileSync(srcPath, 'utf8'));
-  const entries = Array.isArray(pool.pool) ? pool.pool : [];
-  const kept = entries.filter((e) => e && !ALPHAARK_UNSUPPORTED_DIY_CHARS.has(e.charId));
-  fs.writeFileSync(outPath, JSON.stringify({ ...pool, pool: kept }, null, 2));
-  return { kept: kept.length, dropped: entries.length - kept.length };
+  const src = JSON.parse(fs.readFileSync(srcPath, 'utf8'));
+  const entries = Array.isArray(src.pool) ? src.pool : [];
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, JSON.stringify({ ...src, pool: entries }, null, 2));
+  return { kept: entries.length, dropped: 0 };
 }
 
-function alphaarkEnemyKitKeys(alphaarkRoot) {
-  const file = path.join(alphaarkRoot, 'engine', 'src', 'sim', 'content', 'ekits.rs');
-  if (!fs.existsSync(file)) throw new Error(`AlphaArk enemy kits source not found: ${file}`);
-  const keys = new Set();
-  for (const m of fs.readFileSync(file, 'utf8').matchAll(/"enemy_[0-9A-Za-z_]+"/g)) keys.add(m[0].slice(1, -1));
-  keys.delete('enemy_key');
-  return keys;
-}
+/** Kept as a compatibility report: all fork content is implemented in the vendored Rust engine, so nothing is rewritten. */
+export function normalizeSimdata() { return { changed: 0, droppedSubs: 0, droppedTokenKits: 0, droppedEnemyKits: 0 }; }
 
-export function normalizeSimdata(simdataPath, alphaarkRoot) {
-  const simdata = JSON.parse(fs.readFileSync(simdataPath, 'utf8'));
-  let changed = 0;
-  for (const def of Object.values(simdata.chess || {})) {
-    if (def && typeof def.kitKey === 'string' && Object.hasOwn(KIT_KEY_ALIASES, def.kitKey)) {
-      def.kitKey = KIT_KEY_ALIASES[def.kitKey];
-      changed++;
-    }
+async function materializePlugins(P, ids) {
+  const flat = path.join(P.generated, 'plugin-base');
+  fs.rmSync(flat, { recursive: true, force: true });
+  fs.mkdirSync(flat, { recursive: true });
+  for (const f of fs.readdirSync(VERSION_DIR)) {
+    if (f.endsWith('.json')) fs.copyFileSync(path.join(VERSION_DIR, f), path.join(flat, f));
   }
-  const jsTables = simdata.game && simdata.game.jsTables;
-  let droppedSubs = 0;
-  if (jsTables && Array.isArray(jsTables.subProfessions)) {
-    const kept = jsTables.subProfessions.filter((s) => !ALPHAARK_DROPPED_SUBPROFESSIONS.has(s));
-    droppedSubs = jsTables.subProfessions.length - kept.length;
-    if (droppedSubs) jsTables.subProfessions = kept;
+  const { createPluginRegistry } = await import('../../server/plugins/registry.js');
+  const { buildContentSet, contentSetFiles } = await import('../../server/plugins/contentSet.js');
+  const registry = createPluginRegistry({
+    publicDir: path.join(REPO_ROOT, 'public'), dataDir: flat, packsDir: path.join(REPO_ROOT, 'packs'),
+    pluginsDir: path.join(REPO_ROOT, 'plugins'), simDir: path.join(P.repo, 'server', 'sim'), sharedDir: path.join(P.repo, 'shared'),
+  });
+  const set = buildContentSet({ registry, ids });
+  if (set.problems?.length) {
+    const why = set.problems.slice(0, 6).map((x) => `${x.code}: ${x.message}`).join('; ');
+    throw new Error(`PLUGIN_UNSUPPORTED_FOR_RUST: content set ${ids.join(',')} cannot be composed on V3_1_1: ${why}`);
   }
-  let droppedTokenKits = 0;
-  const game = simdata.game;
-  if (game && Array.isArray(game.tokenKitIds)) {
-    const kept = game.tokenKitIds.filter((id) => !ALPHAARK_DROPPED_TOKEN_KITS.has(id));
-    droppedTokenKits = game.tokenKitIds.length - kept.length;
-    if (droppedTokenKits) game.tokenKitIds = kept;
-  }
-  // Fork's server flags 11 enemies with hasKit that AlphaArk's Rust ekits.rs does not implement; their hasKit would
-  // panic in ekits::enemy_kit. Keep fork's flag everywhere Rust has an arm / name for it.
-  const supportedEnemyKits = alphaarkEnemyKitKeys(alphaarkRoot);
-  let droppedEnemyKits = 0;
-  for (const [key, def] of Object.entries(simdata.enemies || {})) {
-    if (def && def.hasKit === true && !supportedEnemyKits.has(key)) {
-      def.hasKit = false;
-      droppedEnemyKits++;
-    }
-  }
-  if (changed || droppedSubs || droppedTokenKits || droppedEnemyKits) fs.writeFileSync(simdataPath, JSON.stringify(simdata));
-  return { changed, droppedSubs, droppedTokenKits, droppedEnemyKits };
+  return { set, files: contentSetFiles(set), flat };
 }
-
-function prepare(P) {
+async function prepare(P, opts = {}) {
   if (!fs.existsSync(P.alphaarkRoot)) throw new Error(`AlphaArk root not found: ${P.alphaarkRoot} (set ALPHAARK_ROOT or --alphaark)`);
   for (const rel of Object.values(ALPHAARK_GEN)) {
     const f = path.join(P.alphaarkRoot, rel);
@@ -204,6 +172,22 @@ function prepare(P) {
   const stagedVersion = path.join(P.repo, 'data', 'versions', ALPHAARK_VERSION_SLUG);
   fs.rmSync(stagedVersion, { recursive: true, force: true });
   convertVersionData(VERSION_DIR, stagedVersion);
+  const pluginIds = trainingPlugins(opts);
+  P.profile = TRAINING_PROFILE;
+  if (pluginIds.length) {
+    fs.mkdirSync(P.generated, { recursive: true });
+    const { set, files } = await materializePlugins(P, pluginIds);
+    for (const [rel, rec] of files) {
+      if (!rel.startsWith('data/')) continue;
+      const name = rel.slice(5); const dst = path.join(stagedVersion, name);
+      if (name === 'stages.json') fs.writeFileSync(dst, JSON.stringify(convertForkStages(JSON.parse(rec.body.toString('utf8')))));
+      else if (name === 'waves.json') fs.writeFileSync(dst, JSON.stringify(convertForkWaves(JSON.parse(rec.body.toString('utf8')))));
+      else fs.writeFileSync(dst, rec.body);
+    }
+    P.profile = `${TRAINING_PROFILE}+plugins:${pluginIds.join('+')}@${set.cs.slice(0, 12)}`;
+    P.contentSet = set.cs;
+    console.log(`[alphaark] plugin content set ${pluginIds.join(',')} composed on V3_1_1 (cs ${set.cs?.slice(0, 12)})`);
+  }
   linkNodeModules(REPO_ROOT, P.repo);
   fs.mkdirSync(P.generated, { recursive: true });
   const diyPool = stageDiyPool(P.diyPool);
@@ -221,9 +205,7 @@ function prepare(P) {
     { cwd: P.alphaarkRoot, env: genEnv, label: 'gen_diy' });
   run(process.execPath, [path.join(P.alphaarkRoot, ALPHAARK_GEN.simdata), P.simdata, '--version', ALPHAARK_VERSION,
     '--potential', '1', '--diy', P.diy], { cwd: P.alphaarkRoot, env: genEnv, label: 'gen_simdata' });
-  const normalized = normalizeSimdata(P.simdata, P.alphaarkRoot);
   console.log(`[alphaark] DIY pool staged (kept ${diyPool.kept}, dropped ${diyPool.dropped} unsupported) -> ${fmt(P.diyPool)}`);
-  console.log(`[alphaark] simdata normalized (kitKey aliases ${normalized.changed}, dropped subProfessions ${normalized.droppedSubs}, dropped tokenKitIds ${normalized.droppedTokenKits}, dropped enemy hasKit ${normalized.droppedEnemyKits})`);
   for (const f of [P.tables, P.diy, P.simdata]) {
     const st = fs.statSync(f);
     console.log(`[alphaark] wrote ${fmt(f)} (${st.size} bytes)`);
@@ -296,7 +278,7 @@ export function alphaarkForkEnv(P, extra = {}) {
     SH_ETYPE_W: 'REBORN:3,FLY:2,TIMES:2,INVISIBLE:1.5',
     SH_ITEM_W: 'chess_item_5_03_e_a:3',
     ECON_TRAIN_ONLY: 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W',
-    ALPHAARK_PROFILE: TRAINING_PROFILE,
+    ALPHAARK_PROFILE: P.profile || TRAINING_PROFILE,
   };
   // fork reward profile (unless the caller set a reward override in the environment)
   for (const [k, v] of Object.entries(FORK_REWARD)) if (env[k] === undefined || env[k] === '') env[k] = v;
@@ -356,17 +338,34 @@ function train(P, opts, { iters, games, jobs }) {
     { cwd: P.alphaarkRoot, env, label: 'ppo_attn' });
 }
 
-export function main(argv = process.argv.slice(2)) {
+function placement(P, opts, { maxIts, maxHours, B, K, threads }) {
+  assertPrepared(P);
+  const env = alphaarkForkEnv(P, { net: opts.net, potential: opts.potential });
+  const python = opts.python || process.env.ALPHAARK_PYTHON || 'python';
+  const init = path.resolve(opts.init || path.join(P.alphaarkRoot, 'models', 'placement-v0.2.0.pt'));
+  if (!fs.existsSync(init)) throw new Error(`placement checkpoint not found: ${fmt(init)}`);
+  const outDir = path.resolve(opts['run-dir'] || path.join(P.runs, opts.run || 'placement'));
+  const tmpDir = path.join(P.runs, 'rl-tmp', opts.run || 'placement');
+  fs.mkdirSync(outDir, { recursive: true }); fs.mkdirSync(tmpDir, { recursive: true });
+  const script = path.join(P.alphaarkRoot, 'training', 'train', 'gen', 'rl_gen.py');
+  run(python, ['-X', 'utf8', script, '--sh-env', env.SH_BIN, '--net', env.NET, '--init', init, '--out', outDir,
+    '--tmp', tmpDir, '--resume', '1', '--obj', 'norm', '--mu', 'training/train/gen/mu_v0.3.0.json',
+    '--real', '1', '--gen', '1', '--diy', '1', '--prep-end', '1', '--pn', '0.4', '--hardban', '0.3',
+    '--B', String(B), '--K', String(K), '--seeds', '4', '--threads', String(threads), '--cap', '3000', '--refill', '512',
+    '--max-its', String(maxIts), '--max-hours', String(maxHours), '--hold-every', '100', '--save-every', '25', '--export-final', '1'],
+  { cwd: P.alphaarkRoot, env, label: 'rl_gen' });
+}
+export async function main(argv = process.argv.slice(2)) {
   const { positional, opts } = parseArgs(argv);
   const cmd = positional[0];
-  assertTrainingProfile(opts);
+  const profile = assertTrainingProfile(opts);
   const alphaarkRoot = opts.alphaark || process.env.ALPHAARK_ROOT || VENDORED_ALPHAARK_ROOT;
   const outRoot = opts.out || process.env.ALPHAARK_FORK_OUT
     || path.join(alphaarkRoot, '.runs', `fork-${ALPHAARK_VERSION_SLUG.split('-').pop()}`);
   const P = pathsOf(outRoot, alphaarkRoot);
   switch (cmd) {
     case 'prepare':
-      prepare(P);
+      await prepare(P, opts);
       return;
     case 'smoke':
       evalGame(P, opts, { games: Number(opts.games ?? 1), seed: Number(opts.seed ?? 9700000), jobs: Number(opts.jobs ?? 1), greedy: true, tag: opts.tag || 'smoke', evalMode: false });
@@ -375,10 +374,15 @@ export function main(argv = process.argv.slice(2)) {
       evalGame(P, opts, { games: Number(opts.games ?? 100), seed: Number(opts.seed ?? 9700000), jobs: Number(opts.jobs ?? 10), greedy: true, tag: opts.tag || 'eval', evalMode: true });
       return;
     case 'train':
+      P.profile = profile;
       train(P, opts, { iters: Number(opts.iters ?? 12), games: Number(opts.games ?? 512), jobs: Number(opts.jobs ?? 12) });
       return;
+    case 'placement':
+      P.profile = profile;
+      placement(P, opts, { maxIts: Number(opts['max-its'] ?? 5), maxHours: Number(opts['max-hours'] ?? 1), B: Number(opts.B ?? 16), K: Number(opts.K ?? 8), threads: Number(opts.threads ?? 6) });
+      return;
     default:
-      console.log('usage: node tools/alphaark/fork-training.mjs <prepare|smoke|eval|train> [--alphaark DIR] [--out DIR] [options]');
+      console.log('usage: node tools/alphaark/fork-training.mjs <prepare|smoke|eval|train|placement> [--alphaark DIR] [--out DIR] [--plugin id,...] [options]');
       if (cmd) throw new Error(`unknown command: ${cmd}`);
   }
 }

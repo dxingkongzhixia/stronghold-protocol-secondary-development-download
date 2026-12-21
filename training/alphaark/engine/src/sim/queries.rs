@@ -112,9 +112,21 @@ impl Battle {
     pub fn sort_ally_targets(&mut self, enemy: UId, cands: &mut Vec<UId>) {
         if cands.len() <= 1 { return; }
         let bl = if self.units[enemy].eprofile.block_free { None } else { self.units[enemy].blocked_by };
-        let keys: Vec<(UId, f64, f64, f64)> = cands.iter().map(|&a| { let t = self.units[a].s().taunt; let u = &self.units[a]; (a, if bl == Some(a) { 0.0 } else { 1.0 }, t, if u.aggro_seq != 0 { u.aggro_seq as f64 } else { u.deploy_seq as f64 }) }).collect();
+        let sort = self.units[enemy].eprofile.sort_targets;
+        let mut keys: Vec<(UId, f64, f64, f64, f64)> = Vec::with_capacity(cands.len());
+        for &a in cands.iter() {
+            let t = self.units[a].s().taunt;
+            let flags = self.units[a].s().flags;
+            let pref = match sort {
+                crate::sim::unit::SortTargets::None => 0.0,
+                crate::sim::unit::SortTargets::HighGround => { let u = &self.units[a]; if self.grid.in_rect(u.tile_r, u.tile_c) && !self.grid.is_low(u.tile_r, u.tile_c) { 0.0 } else { 1.0 } },
+                crate::sim::unit::SortTargets::NotDisarmed => if flags.has("disarm") { 1.0 } else { 0.0 },
+            };
+            let u = &self.units[a];
+            keys.push((a, if bl == Some(a) { 0.0 } else { 1.0 }, pref, t, if u.aggro_seq != 0 { u.aggro_seq as f64 } else { u.deploy_seq as f64 }));
+        }
         let mut ks = keys.clone();
-        ks.sort_by(|a, b| { let c = js_chain(&[a.1 - b.1]); if c != Ordering::Equal { return c; } if a.2 != b.2 { return js_chain(&[b.2 - a.2]); } js_chain(&[b.3 - a.3]) });
+        ks.sort_by(|a, b| { let c = js_chain(&[a.1 - b.1]); if c != Ordering::Equal { return c; } let c = js_chain(&[a.2 - b.2]); if c != Ordering::Equal { return c; } if a.3 != b.3 { return js_chain(&[b.3 - a.3]); } js_chain(&[b.4 - a.4]) });
         for (i, k) in ks.iter().enumerate() { cands[i] = k.0; }
     }
     /// body.js colliderKeys(u): an enemy's ENEMY_COLLIDER_RADIUS circle over the tiles (an ally: its position tile)
