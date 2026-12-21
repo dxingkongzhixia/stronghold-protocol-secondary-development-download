@@ -9,7 +9,7 @@ import {
   ALPHAARK_VERSION_SLUG, REPO_ROOT,
   convertForkStage, convertForkStages, convertForkWave, convertForkWaves, convertVersionData,
 } from '../../tools/alphaark/fork-data.mjs';
-import { normalizeSimdata, alphaarkForkEnv } from '../../tools/alphaark/fork-training.mjs';
+import { normalizeSimdata, alphaarkForkEnv, stageDiyPool } from '../../tools/alphaark/fork-training.mjs';
 
 const VDIR = path.join(REPO_ROOT, 'data', 'versions', ALPHAARK_VERSION_SLUG);
 const rawStages = JSON.parse(fs.readFileSync(path.join(VDIR, 'stages.json'), 'utf8'));
@@ -233,12 +233,16 @@ test('normalizeSimdata aliases fork kits and drops entries the Rust port does no
 });
 
 test('alphaarkForkEnv points the Rust env and PPO at the staging data', () => {
-  const P = { repo: 'R', tables: 'T', diy: 'D', simdata: 'S', alphaarkRoot: 'A', runs: 'X' };
+  const P = { repo: 'R', tables: 'T', diy: 'D', diyPool: 'POOL', simdata: 'S', alphaarkRoot: 'A', runs: 'X' };
   const train = alphaarkForkEnv(P, { net: 'N', potential: 2 });
   assert.equal(train.SP_REPO, 'R');
   assert.equal(train.SH_TABLES, 'T');
   assert.equal(train.SH_DIY, 'D');
   assert.equal(train.SH_SIMDATA, 'S');
+  assert.equal(train.SH_LOADOUT, path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'versions', 'v3_1_1', 'loadout.json'));
+  assert.equal(train.ECON_DIY_POOL, 'POOL');
+  assert.equal(train.ECON_GPU_ROLL, '1', 'GPU rollouts are preferred when CUDA is available');
+  assert.equal(train.ECON_BF16, '1', 'bf16 is preferred when CUDA is available');
   assert.equal(train.ECON_VERSION, 'act3autochess@V3_1_1');
   assert.equal(train.NET, 'N');
   assert.equal(train.ECON_POTENTIAL, '2');
@@ -247,12 +251,39 @@ test('alphaarkForkEnv points the Rust env and PPO at the staging data', () => {
   assert.equal(train.ECON_SH_ENV, train.SH_BIN);
   assert.equal(train.SH_ENEMY_BUFFS, '', 'empty: the Rust env reads the fork config mode enemyScale');
   assert.equal(train.SH_REAL_FIXES, 'all,-bossclock,-poolextra', 'fork uses the configured 2x boss clock and plain 500000 pool HP');
-  assert.equal(train.SH_HC_BRANCH, undefined, 'training plays one hidden core, not the all-six eval branch');
+  assert.equal(train.SH_HC_BRANCH, 'random:2', 'training samples two hidden-core branches per game');
+  assert.equal(train.SH_STAGE_W, 'm09:5,m12:5,m04:2');
+  assert.equal(train.SH_ETYPE_W, 'REBORN:3,FLY:2,TIMES:2,INVISIBLE:1.5');
+  assert.equal(train.SH_ITEM_W, 'chess_item_5_03_e_a:3');
+  assert.equal(train.ECON_TRAIN_ONLY, 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W');
   for (const k of ['SH_LITE', 'SH_TOK', 'SH_CORE_CHOICE', 'SH_BAN_W', 'ECON_GEN_SEARCH', 'SH_ENEMY_BLEND', 'ECON_GEN_LABEL_HARD']) assert.equal(train[k], undefined, k);
   const ev = alphaarkForkEnv(P, { net: 'N', evalMode: true });
   assert.equal(ev.SH_LITE, '1');
   assert.equal(ev.SH_CORE_CHOICE, 'model');
   assert.equal(ev.SH_ENEMY_BUFFS, '');
   assert.equal(ev.SH_REAL_FIXES, 'all,-bossclock,-poolextra');
+  for (const k of ['SH_STAGE_W', 'SH_ETYPE_W', 'SH_ITEM_W', 'ECON_TRAIN_ONLY']) assert.equal(ev[k], undefined, `eval clears ${k}`);
   assert.match(ev.SH_HC_BRANCH, /^boss_8:0\.1666667,/);
+});
+
+test('stageDiyPool drops fork DIY choices the AlphaArk Rust engine cannot run', async () => {
+  const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'sp-alphaark-pool-'));
+  try {
+    const src = path.join(tmp, 'src.json');
+    const out = path.join(tmp, 'staged.json');
+    await fsp.writeFile(src, JSON.stringify({
+      _doc: 'fixture',
+      pool: [
+        { charId: 'char_4152_morphs', tiers: [5] },
+        { charId: 'char_1035_wisdel', tiers: [5] },
+        { charId: 'char_1050_chen3', tiers: [5] },
+      ],
+    }));
+    assert.deepEqual(stageDiyPool(out, src), { kept: 2, dropped: 1 });
+    const staged = JSON.parse(await fsp.readFile(out, 'utf8'));
+    assert.deepEqual(staged.pool.map((p) => p.charId), ['char_4152_morphs', 'char_1050_chen3']);
+    assert.equal(staged._doc, 'fixture');
+  } finally {
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
 });

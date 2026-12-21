@@ -64,6 +64,7 @@ function pathsOf(outRoot, alphaarkRoot) {
     runs: path.resolve(outRoot, 'runs'),
     tables: path.resolve(outRoot, 'generated', 'tables_v3_1_1.json'),
     diy: path.resolve(outRoot, 'generated', 'diy_v3_1_1.json'),
+    diyPool: path.resolve(outRoot, 'generated', 'diy_pool.json'),
     simdata: path.resolve(outRoot, 'generated', 'simdata_v3_1_1_diy_p1.json'),
   };
 }
@@ -100,6 +101,20 @@ const ALPHAARK_DROPPED_TOKEN_KITS = new Set([
   'token_10064_wang_stone1', 'token_10068_kalts2_mtship', 'token_10070_aphris_pc',
   'token_10071_aglna2_agairp', 'token_10073_morphs_ghost',
 ]);
+
+const FORK_DIY_POOL = path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'full', 'diy_pool.json');
+// AlphaArk's Rust sh_env has no operator kit for 维什戴尔 (char_1035_wisdel); the staging pool omits that choice so
+// 选择自编 stays runnable in Rust (the fork server and vendored JS bot still use the official 3-entry pool).
+const ALPHAARK_UNSUPPORTED_DIY_CHARS = new Set(['char_1035_wisdel']);
+
+/** Write the staging DIY pool (fork pool minus choices whose kits the external Rust sim does not implement). */
+export function stageDiyPool(outPath, srcPath = FORK_DIY_POOL) {
+  const pool = JSON.parse(fs.readFileSync(srcPath, 'utf8'));
+  const entries = Array.isArray(pool.pool) ? pool.pool : [];
+  const kept = entries.filter((e) => e && !ALPHAARK_UNSUPPORTED_DIY_CHARS.has(e.charId));
+  fs.writeFileSync(outPath, JSON.stringify({ ...pool, pool: kept }, null, 2));
+  return { kept: kept.length, dropped: entries.length - kept.length };
+}
 
 function alphaarkEnemyKitKeys(alphaarkRoot) {
   const file = path.join(alphaarkRoot, 'engine', 'src', 'sim', 'content', 'ekits.rs');
@@ -166,12 +181,13 @@ function prepare(P) {
   convertVersionData(VERSION_DIR, stagedVersion);
   linkNodeModules(REPO_ROOT, P.repo);
   fs.mkdirSync(P.generated, { recursive: true });
+  const diyPool = stageDiyPool(P.diyPool);
 
   const genEnv = {
     ...process.env,
     SP_REPO: P.repo,
     ECON_VERSION: ALPHAARK_VERSION,
-    ECON_DIY_POOL: path.join(P.alphaarkRoot, 'data', 'pool', 'diy_pool.json'),
+    ECON_DIY_POOL: P.diyPool,
     PYTHONUTF8: '1',
   };
   run(process.execPath, [path.join(P.alphaarkRoot, ALPHAARK_GEN.tables), P.tables, '--version', ALPHAARK_VERSION],
@@ -181,6 +197,7 @@ function prepare(P) {
   run(process.execPath, [path.join(P.alphaarkRoot, ALPHAARK_GEN.simdata), P.simdata, '--version', ALPHAARK_VERSION,
     '--potential', '1', '--diy', P.diy], { cwd: P.alphaarkRoot, env: genEnv, label: 'gen_simdata' });
   const normalized = normalizeSimdata(P.simdata, P.alphaarkRoot);
+  console.log(`[alphaark] DIY pool staged (kept ${diyPool.kept}, dropped ${diyPool.dropped} unsupported) -> ${fmt(P.diyPool)}`);
   console.log(`[alphaark] simdata normalized (kitKey aliases ${normalized.changed}, dropped subProfessions ${normalized.droppedSubs}, dropped tokenKitIds ${normalized.droppedTokenKits}, dropped enemy hasKit ${normalized.droppedEnemyKits})`);
   for (const f of [P.tables, P.diy, P.simdata]) {
     const st = fs.statSync(f);
@@ -213,12 +230,12 @@ export function alphaarkForkEnv(P, extra = {}) {
     ECON_REAL_TB_FA: '0.5',
     ECON_REAL_TB_HC: '0.5',
     ECON_DIY: '1',
-    ECON_DIY_POOL: path.join(P.alphaarkRoot, 'data', 'pool', 'diy_pool.json'),
+    ECON_DIY_POOL: P.diyPool || FORK_DIY_POOL,
     SH_DIY: P.diy,
     ECON_MORPHFEAT: '1',
     ECON_LINEUP14: '1',
     SH_TABLES: P.tables,
-    SH_LOADOUT: path.join(P.alphaarkRoot, 'data', 'loadout_v3_1_1.json'),
+    SH_LOADOUT: path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'versions', 'v3_1_1', 'loadout.json'),
     ECON_POTENTIAL: potential,
     ECON_CULTIVATE: '6=3,*=0',
     SH_SIMDATA: P.simdata,
@@ -250,22 +267,33 @@ export function alphaarkForkEnv(P, extra = {}) {
     ECON_NO_ITEM_SELL: '1',
     SH_MAP_FEAT: '1',
     SH_BOSSES: '1',
+    // AlphaArk's training-only curricula (hidden-core branches, hard stages/enemy types, mimic item); ppo_attn strips
+    // them from its own evals via ECON_TRAIN_ONLY, and evalMode clears them for direct sh_env evaluations.
+    SH_HC_BRANCH: 'random:2',
+    SH_STAGE_W: 'm09:5,m12:5,m04:2',
+    SH_ETYPE_W: 'REBORN:3,FLY:2,TIMES:2,INVISIBLE:1.5',
+    SH_ITEM_W: 'chess_item_5_03_e_a:3',
+    ECON_TRAIN_ONLY: 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W',
   };
   if (!env.OMP_NUM_THREADS) env.OMP_NUM_THREADS = '1';
   if (!env.MKL_NUM_THREADS) env.MKL_NUM_THREADS = '1';
+  // GPU rollout / bf16 flags are only acted on by ppo_attn when torch sees CUDA; harmless on CPU
+  if (env.ECON_GPU_ROLL === undefined) env.ECON_GPU_ROLL = '1';
+  if (env.ECON_BF16 === undefined) env.ECON_BF16 = '1';
   for (const k of ['SH_BAN_W', 'SH_CORE_BAN_W', 'SH_CORE_GROUP', 'SH_CORE_CHOICE', 'ECON_DYNBAN', 'ECON_DYNBAN_FILE',
-    'ECON_GEN_SEARCH', 'SH_TOK', 'SH_ITEM_W', 'SH_LITE', 'SH_HC_BRANCH', 'SH_ENEMY_BLEND', 'ECON_GEN_LABEL_HARD']) delete env[k];
+    'ECON_GEN_SEARCH', 'SH_TOK', 'SH_LITE', 'SH_ENEMY_BLEND', 'ECON_GEN_LABEL_HARD']) delete env[k];
   if (extra.evalMode) {
+    for (const k of ['SH_HC_BRANCH', 'SH_STAGE_W', 'SH_ETYPE_W', 'SH_ITEM_W', 'ECON_TRAIN_ONLY']) delete env[k];
     env.SH_LITE = '1';
     env.SH_CORE_CHOICE = 'model';
-    // formal AlphaArk evaluation (all six hidden cores from the Hidden Core round's start); training plays the primary path only
+    // formal AlphaArk evaluation (all six hidden cores from the Hidden Core round's start); training samples random:2
     env.SH_HC_BRANCH = 'boss_8:0.1666667,boss_9:0.1666667,boss_10:0.1666667,boss_14:0.1666667,boss_15:0.1666667,boss_16:0.1666665';
   }
   return env;
 }
 
 function assertPrepared(P) {
-  for (const f of [P.tables, P.diy, P.simdata, path.join(P.repo, 'data', 'versions', ALPHAARK_VERSION_SLUG, 'stages.json')]) {
+  for (const f of [P.tables, P.diy, P.diyPool, P.simdata, path.join(P.repo, 'data', 'versions', ALPHAARK_VERSION_SLUG, 'stages.json')]) {
     if (!fs.existsSync(f)) throw new Error(`missing ${fmt(f)} — run "node tools/alphaark/fork-training.mjs prepare" first`);
   }
 }

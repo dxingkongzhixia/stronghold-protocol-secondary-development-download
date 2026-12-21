@@ -104,6 +104,14 @@ node tools/botbench.mjs --bot alpha-ark --version act3autochess@V3_1_1 --mode-id
   0.95/0.84/0.76、阵亡 0、均伤 184.4（隐藏核心到达/通过提升，FA 持平或小降）。
   已知差异：fork 原生波次用数字 motion，而本仓 JS `normalizeRoute`/`routeByMotion` 目前把数字 1 当 WALK；训练数据按
   0=WALK/1=FLY/2=E_NUM 转换，评测时需留意该差异。
+  **本地化与 GPU**：`SH_LOADOUT` 指向本仓 vendored `server/ai/alphaark/econ/versions/v3_1_1/loadout.json`；`ECON_DIY_POOL`
+  指向暂存生成的 `generated/diy_pool.json`（`stageDiyPool` 从 fork 三选池滤掉 Rust 尚未实现 kit 的 `char_1035_wisdel`，保留
+  莫菲丝/赤刃明霄陈 2 项）。训练默认启用 AlphaArk 官方课程开关（`SH_HC_BRANCH='random:2'`、`SH_STAGE_W='m09:5,m12:5,m04:2'`、
+  `SH_ETYPE_W='REBORN:3,FLY:2,TIMES:2,INVISIBLE:1.5'`、`SH_ITEM_W='chess_item_5_03_e_a:3'`、`ECON_TRAIN_ONLY` 列出这四项），
+  `eval` 自动剥离并恢复全六隐藏核心；有 CUDA 时默认 `ECON_GPU_ROLL=1`/`ECON_BF16=1`。RTX 4060 + torch 2.14.1+cu130
+  下 30 轮（最后 8 轮×256 局，约 6 分钟，GPU 更新 5-6s/轮 vs CPU 45-90s，0 错误，产物 `<out>/runs/ppo-local-02/cur`）：种子
+  9700000 由 0.94/0.78/0.73、阵亡 0.01、均伤 189.6 → 0.95/0.83/0.75、阵亡 0.01、均伤 183.5；种子 9200000 由
+  0.95/0.70/0.68、阵亡 0、均伤 182.3 → 0.93/0.90/0.81、阵亡 0.01、均伤 188.3（隐藏核心到达/通过继续提升，FA 基本持平）。
 - **后续专门训练（2026-12-21 记录）**：后续以本 fork 的规程 V3_1_1 数据/规则为准，针对本项目 bot 做长程、更大批量的
   专门 PPO 训练（`<out>/runs/<run>`，保持 `SH_ENEMY_BUFFS=''`、`SH_REAL_FIXES='all,-bossclock,-poolextra'`，`SH_HC_BRANCH`
   仅评估启用）；评测同时用 fork `eval` 与 `botbench --bot alpha-ark --version act3autochess@V3_1_1 --mode-id mode_single_20`，
