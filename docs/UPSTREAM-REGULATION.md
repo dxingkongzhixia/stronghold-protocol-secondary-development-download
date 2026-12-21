@@ -400,6 +400,8 @@ blackboard 后，先处理了这几类：
 - **后续方向（2026-12-21 记录）**：后续针对本项目 bot 做专门训练——以本 fork 的规程 V3_1_1 数据与规则为准，用 `tools/alphaark/fork-training.mjs prepare|smoke|eval|train` 在 fork 暂存环境做长程、更大批量的专门 PPO 训练与评估（保持 `SH_ENEMY_BUFFS=''`、`SH_REAL_FIXES='all,-bossclock,-poolextra'`，`SH_HC_BRANCH` 仅评估启用）；评测同时用 fork `eval` 与 `botbench --bot alpha-ark --version act3autochess@V3_1_1 --mode-id mode_single_20`；优先补齐暂存归一化缺口（kitKey 别名、副职业/token kit/敌人 kit 支持），并推进站位生成器在 fork 数据上的细调与插件内容集档位。
 - **四个重点问题收口（2026-12-21）**：①`fork-training.mjs placement` 接入 GPU 站位 RL（vendored `rl_gen.py`，Windows 使用 `--tmp` + `sys.executable` 导出）；②`trainingPlugins` 支持 data-only 内容插件在 V3_1_1 扁平 base 上合成（`prts-kaltsit` prepare/smoke 通过；`prts-source-code` 仍引用盟约 `act1autochess_h07_01*` 被拒），脚本/未知插件报 `PLUGIN_UNSUPPORTED_FOR_RUST`；③Rust 引擎补齐维什戴尔、两个 fork 定制 kit（`chess_char_1027_greyy2_a`/`chess_char_4231_clemnt_a`）、11 个敌人 kit、5 个 token kit、4 个副职业，暂存删除所有过滤/别名改写，完整 3 项 DIY 池可用（smoke `errors=0`、`diy5=2`）；④新增 `shared/alphaarkStandardView.js` 为 `botAlphaArk` 提供原生 36×55 与标准 19×21 双向视图，服务端地图特征与站位 sidecar 坐标对齐（`mapFeatUnknown=false`、sidecar 计划回映原生），不改默认盟约数据/黄金结果。
 
+- **三版本训练（2026-12-21）**：`tools/alphaark/fork-training.mjs` 支持 `--version`；V3_1_1/V3_1 可正常完成 GPU PPO 与双种子评估（V3_1_1：种子 9700000 0.94/0.84/0.77、均伤 182.0，种子 9200000 0.95/0.88/0.83、均伤 195.7，0 错误；V3_1：0 错误但很弱，0.30/0.04/0.02 与 0.33/0.11/0.09，需赛季一经济表/站位本地化）。盟约 act2 的 Rust 赛季一核心盟约（yan/sargon/laterano/kazimierz + arcaneShip 基石）、gravel/demkni/dusk 技能变体、装备 `eff_acarm060`、token 炎佑已补齐并可 0 错误评估/训练（过滤保留 292 干员定义、44 炮台、56 驻军、3 个敌人 kit）；但 16×256 训练后仍阵亡 0.97/0.92、FA/隐藏核心通过 0、均伤 6.6/6.8，盟约仍需赛季一数据/经济/站位本地化。
+
 ### 待办（后续做）
 
 已完成的机制（保留记录）：

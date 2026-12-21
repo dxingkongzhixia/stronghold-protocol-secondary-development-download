@@ -23,7 +23,9 @@ fn item_effect_key(b: &Battle, id: &str) -> Option<String> {
     if let Some(r) = rec.get("effectRef").and_then(|x| x.as_str()) { rec = item_rec(b, r)?; }
     else if id.starts_with("item_x_") { return None; }
     if let (Some(base), Some(me)) = (rec.get("baseId").and_then(|x| x.as_str()), rec.get("id").and_then(|x| x.as_str())) { if base != me { rec = item_rec(b, base)?; } }
-    rec.get("effectId").and_then(|x| x.as_str()).map(|s| s.to_string())
+    let e = rec.get("effectId").and_then(|x| x.as_str()).map(|s| s.to_string());
+    // golden items carry eff_acgarmNNN (same behaviour, golden blackboard numbers): map to the eff_acarmNNN handler
+    e.map(|s| if let Some(rest) = s.strip_prefix("eff_acgarm") { format!("eff_acarm{}", rest) } else { s })
 }
 /// support buffsOf(rec): [(bbKey, { ...bb, ...bbStr })]
 pub fn buffs_of(rec: &Value) -> Vec<(Option<String>, Map<String, Value>)> {
@@ -48,7 +50,7 @@ const BY_BUFF: [&str; 28] = ["periodic_damage", "silence_attachment", "halfidle_
     "act3autochess_equip_acarm147_global_buff", "act3autochess_equip_acarm149_global_buff", "act3autochess_equip_acarm150_global_buff", "act3autochess_equip_acarm152_global_buff",
     "act3autochess_equip_acarm153_global_buff", "act3autochess_equip_acarm156_global_buff", "act1autochess_equip_acarm059_global_buff", "act3autochess_equip_acarm145_ability",
     "act3autochess_equip_acarm148_global_buff", "", ""];
-const BY_EFFECT: [&str; 27] = ["eff_acarm063", "eff_acarm040", "eff_acarm051", "eff_acarm049", "eff_acarm064", "eff_acarm052", "eff_acarm055", "eff_acarm060", "eff_acarm065",
+const BY_EFFECT: [&str; 28] = ["eff_acarm063", "eff_acarm040", "eff_acarm051", "eff_acarm049", "eff_acarm064", "eff_acarm052", "eff_acarm055", "eff_acarm060", "eff_acgarm060", "eff_acarm065",
     "eff_acarm119", "eff_acarm057", "eff_acarm059", "eff_acarm061", "eff_acarm068", "eff_acarm058", "eff_acarm062", "eff_acarm067", "eff_acarm118", "eff_acarm117",
     "eff_acarm076", "eff_acarm077", "eff_acarm078", "eff_acarm079", "eff_acarm102", "eff_acarm103", "eff_acarm120", "eff_acarm122"];
 
@@ -272,6 +274,22 @@ fn install_item(b: &mut Battle, u: UId, id: &str, own: &mut Vec<String>, copy_se
                         if room > 0.0 { bt.deal_hp_lose(u, crate::jsmath::min(want, room), None, vec![], false); }
                     }), Owner::Unit(u), false);
                 }
+            }
+            "halfidle_block_fixed_damage" => { // 海沟实验体: 伤害减免 value per damage instance (after DEF/RES)
+                let v = num(p.get("value"), 0.0);
+                if !(v > 0.0) { continue; }
+                b.on("hit", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                    if c.target != Some(u) { return; }
+                    let d = match &c.info { Some(d) => d.clone(), None => return };
+                    let (amt, typ, mul, dif0, dip0, rif0, rip0) = { let x = d.borrow(); (x.amount, x.typ.clone(), x.mul, x.def_ignore_flat, x.def_ignore_pct, x.res_ignore_flat, x.res_ignore_pct) };
+                    if typ == "element" { return; }
+                    let ts = bt.units[u].s().clone();
+                    let (mut dif, mut dip, mut rif, mut rip) = (dif0, dip0, rif0, rip0);
+                    if let Some(src) = c.source { let ss = bt.units[src].s().clone(); dif += ss.def_ignore_flat; dip += ss.def_ignore_pct; rif += ss.res_ignore_flat; rip += ss.res_ignore_pct; }
+                    let base = crate::sim::attack::mitigate(amt * mul, &typ, &ts, dif, dip, rif, rip, 0.0);
+                    if !(base > 0.0) { return; }
+                    d.borrow_mut().mul *= crate::jsmath::max(0.0, base - v) / base;
+                }), -10.0, Owner::Unit(u), false);
             }
             "periodic_damage" => { // 源石溶剂: a sourceless true damage instance per second on the carrier and every enemy-record ally
                 let d = num(p.get("damage"), 0.0);
@@ -642,6 +660,17 @@ fn install_item(b: &mut Battle, u: UId, id: &str, own: &mut Vec<String>, copy_se
                 bt.skill_gain_sp(u, each * (1.0 + n), "item", false, false);
             }), 0.0, Owner::Unit(u), false);
         }
+        Some("eff_acarm060") | Some("eff_acgarm060") => { // 防暴盾: while blocking, damage from units it does not block ×damage_scale
+            let p = match bp(&rec, "act1autochess_equip_acarm060_global_buff") { Some(p) => p, None => return };
+            let sc = num(p.get("damage_scale"), 1.0);
+            b.on("hit", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                let d = match &c.info { Some(d) => d.clone(), None => return };
+                let src = match c.source { Some(s) => s, None => return };
+                if c.target != Some(u) || bt.units[u].blocking.is_empty() || d.borrow().typ == "element" || src == u { return; }
+                if bt.units[u].blocking.contains(&src) { return; }
+                d.borrow_mut().mul *= sc;
+            }), 0.0, Owner::Unit(u), false);
+        }
         Some("eff_acarm068") => { // M3茧甲: 复活 — a knocked-out carrier is redeployed at once, free, where it lies (max_respawn_cnt times)
             let max = bp(&rec, "act1autochess_equip_acarm068_global_buff").map(|p| num(p.get("max_respawn_cnt"), 1.0).floor()).unwrap_or(0.0);
             if !(max > 0.0) { return; }
@@ -765,6 +794,244 @@ fn install_item(b: &mut Battle, u: UId, id: &str, own: &mut Vec<String>, copy_se
                 bt.deal_damage_req(None, Some(u), t, crate::sim::attack::DmgOpts { amount: amt, typ: "true".into(), attack_type: Some("ADDITION".into()), apply_way: Some("NONE".into()),
                     calculation: Some("precomputed".into()), tags: vec!["item".into(), "item:pegasus".into()], ..Default::default() }, None);
             }), 0.0, Owner::Unit(u), false);
+        }
+        Some("eff_acarm052") => { // 有限加速器: every attack ⇒ ASPD +attack_speed (≤ max_buff_cnt stacks, whole battle)
+            let p = match bp(&rec, "act1vautochess_equip_acarm037_global_buff") { Some(p) => p, None => return };
+            let aspd = num(p.get("attack_speed"), 0.0);
+            if aspd == 0.0 { return; }
+            let key = format!("{}:stacks", tag);
+            let cap = crate::jsmath::max(1.0, num(p.get("max_buff_cnt"), 60.0).floor());
+            b.on("attack", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                if c.attacker != Some(u) { return; }
+                let mut bs = BuffSpec::new(&key); bs.mods = Some(vec![("aspd".into(), aspd)]); bs.refresh = Some(Refresh::Stack); bs.stacks = Some(1.0); bs.max_stacks = Some(cap);
+                bs.persist = true; bs.allow_dead = true;
+                bt.add_buff(u, bs);
+            }), 0.0, Owner::Unit(u), false);
+        }
+        Some("eff_acarm065") => { // 休眠子裔: each attacked target ⇒ heal self hp_ratio × max HP
+            let p = match bp(&rec, "act1vautochess_equip_acarm025_global_buff") { Some(p) => p, None => return };
+            let r = num(p.get("hp_ratio"), 0.0);
+            if !(r > 0.0) { return; }
+            on_attack_enemies(b, u, Rc::new(move |bt: &mut Battle, _t: UId, _c: &mut Ctx| {
+                let mh = bt.units[u].s().max_hp;
+                bt.heal(u, u, mh * r, crate::sim::attack::HealOpts { self_: true, ..Default::default() });
+            }));
+        }
+        Some("eff_acarm057") => { // 拉特兰桥夹: ammo skill down to 1 bullet ⇒ prob: +ceil(ammo_percent × ammo) bullets (≤ max_trigger_cnt/deploy)
+            let p = match bp(&rec, "act1autochess_equip_acarm057_global_buff") { Some(p) => p, None => return };
+            let cap = num(p.get("max_trigger_cnt"), 3.0).floor();
+            let prob = num(p.get("prob"), 0.0);
+            let pct = num(p.get("ammo_percent"), 0.0);
+            let seq = Rc::new(std::cell::Cell::new(None::<u64>));
+            let n = Rc::new(std::cell::Cell::new(0.0f64));
+            b.on("ammoUsed", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                let cu = match c.unit { Some(x) => x, None => return };
+                let left = c.extra.get("left").and_then(|x| x.as_f64()).unwrap_or(0.0);
+                if cu != u || left != 1.0 || bt.units[u].skill.is_none() { return; }
+                if seq.get() != Some(bt.units[u].deploy_seq) { seq.set(Some(bt.units[u].deploy_seq)); n.set(0.0); }
+                if n.get() >= cap || !chance(bt, prob) { return; }
+                n.set(n.get() + 1.0);
+                let ammo = bt.units[u].skill.as_ref().map(|s| s.ammo).unwrap_or(0.0);
+                let add = crate::jsmath::max(1.0, (pct * ammo - 1e-9).ceil());
+                if let Some(s) = bt.units[u].skill.as_mut() {
+                    if s.active && s.kind == "ammo" && add.is_finite() { s.ammo_left += add; if s.ammo_left > s.ammo_max { s.ammo_max = s.ammo_left; } }
+                }
+            }), 0.0, Owner::Unit(u), false);
+        }
+        Some("eff_acarm059") => { // 浓缩嗅盐: while HP ratio > hp_ratio, immune to 晕眩/冻结/睡眠/浮空/麻痹
+            let p = match bp(&rec, "act1autochess_equip_acarm059_global_buff") { Some(p) => p, None => return };
+            let thr = num(p.get("hp_ratio"), 1.0);
+            b.on("beforeStatus", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                if c.target == Some(u) && c.status.as_deref().map(|s| CC.contains(&s)).unwrap_or(false) && bt.units[u].hp_ratio() > thr { c.cancel = true; }
+            }), 0.0, Owner::Unit(u), false);
+        }
+        Some("eff_acarm058") => { // 催泪瓦斯: on damage prob ⇒ 1 麻痹 stack
+            let pr = bp(&rec, "act1autochess_equip_acarm058_global_buff").map(|p| num(p.get("prob"), 0.0)).unwrap_or(0.0);
+            if !(pr > 0.0) { return; }
+            on_damage_enemies(b, u, Rc::new(move |bt: &mut Battle, t: UId, _c: &mut Ctx| {
+                if chance(bt, pr) { bt.apply_status(t, "palsy", StatusOpts { value: Some(1.0), source: Some(u), ..Default::default() }); }
+            }));
+        }
+        Some("eff_acarm076") => { // 铳骑之威: on attack prob ⇒ extra bullet at 1 enemy in range (partner 拉特兰桥夹: atk_scale_2)
+            let p = match bp(&rec, "act1autochess_equip_acarm076_global_buff") { Some(p) => p, None => return };
+            let partner = partner_of(b, Some(&p));
+            let prob = num(p.get("prob"), 0.0);
+            let (sc1, sc2) = (num(p.get("atk_scale_1"), 0.0), num(p.get("atk_scale_2"), 0.0));
+            b.on("attack", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                if c.attacker != Some(u) || !c.targets.iter().any(|&t| bt.units[t].side == Side::Enemy) || !member_of(bt, u, "lateranoShip") { return; }
+                if !chance(bt, prob) { return; }
+                let keys = bt.units[u].range_keys.clone();
+                let rule = bt.units[u].profile.as_ref().map(|p| p.rule());
+                let cands = bt.enemies_in_keys(&keys, Some(u), rule);
+                let t = match bt.rng.pick_idx(cands.len()) { Some(i) => cands[i], None => return };
+                let sc = match &partner { Some(k) if carries(bt, u, k) => sc2, _ => sc1 };
+                let atk = bt.units[u].s().atk;
+                bt.deal_damage(Some(u), t, crate::sim::attack::DmgOpts { amount: atk * sc, typ: "phys".into(), tags: vec!["item".into(), "item:gunknight".into()], ..Default::default() });
+            }), 0.0, Owner::Unit(u), false);
+        }
+        Some("eff_acarm077") => { // 天师古鼎: 炎 member: ASPD +attack_speed × min(gainedChess this round, max_cnt)
+            let p = match bp(&rec, "act1autochess_equip_acarm077_global_buff") { Some(p) => p, None => return };
+            if !member_of(b, u, "yanShip") { return; }
+            let max_cnt = num(p.get("max_cnt"), 3.0).floor();
+            let aspd = num(p.get("attack_speed"), 0.0);
+            let gained = b.units[u].owner_id.as_deref().and_then(|pid| b.players.iter().find(|pl| pl.player_id == pid))
+                .and_then(|pl| pl.input.get("contentInfo")).and_then(|ci| ci.get("roundStats")).and_then(|r| r.get("gainedChess")).and_then(|x| x.as_f64());
+            let k = match gained { Some(g) if g.is_finite() => crate::jsmath::min(max_cnt, crate::jsmath::max(0.0, g.floor())), _ => 0.0 };
+            if k > 0.0 { scope_stat(b, u, &tag, "yan", Some(vec![("aspd".into(), aspd * k)]), |_| {}); }
+        }
+        Some("eff_acarm078") => { // 海沟实验体: hit taken ⇒ atk_scale × ATK arts to the source (lock_duration CD); partner: one more hit
+            let p = match bp(&rec, "act2autochess_equip_acarm078_global_buff") { Some(p) => p, None => return };
+            let partner = partner_of(b, Some(&p));
+            let cd = num(p.get("lock_duration"), 0.5);
+            let sc = num(p.get("atk_scale"), 0.0);
+            let ready = Rc::new(std::cell::Cell::new(f64::NEG_INFINITY));
+            b.on("damaged", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                let src = match c.source { Some(s) => s, None => return };
+                if c.target != Some(u) || bt.units[src].side != Side::Enemy || !bt.units[src].alive || bt.time < ready.get() { return; }
+                if c.info.as_ref().map(|d| is_proc(&d.borrow())).unwrap_or(false) { return; }
+                if !bt.units[u].alive || !member_of(bt, u, "egirShip") { return; }
+                ready.set(bt.time + cd);
+                let hits = if partner.as_ref().map(|k| carries(bt, u, k)).unwrap_or(false) { 2.0 } else { 1.0 };
+                let atk = bt.units[u].s().atk;
+                let mut i = 0.0;
+                while i < hits && bt.units[src].alive {
+                    bt.deal_damage(Some(u), src, crate::sim::attack::DmgOpts { amount: atk * sc, typ: "arts".into(), tags: vec!["item".into(), "item:trench".into()], ..Default::default() });
+                    i += 1.0;
+                }
+            }), 0.0, Owner::Unit(u), false);
+        }
+        Some("eff_acarm102") => { // 耶拉冈德之泪: every interval s, cold/frozen enemies in range take atk_scale (+partner: atk_scale_ex) × ATK arts
+            let p = match bp(&rec, "act2autochess_equip_acarm102_ability") { Some(p) => p, None => return };
+            let partner = partner_of(b, Some(&p));
+            let iv = crate::jsmath::max(0.1, num(p.get("interval"), 1.0));
+            let (sc, sc_ex) = (num(p.get("atk_scale"), 0.0), num(p.get("atk_scale_ex"), 0.0));
+            b.every(iv, Rc::new(move |bt: &mut Battle, _s: &crate::sim::hooks::SchedRef| {
+                if !on_field(bt, u) || !member_of(bt, u, "kjeragShip") { return; }
+                let sc = if partner.as_ref().map(|k| carries(bt, u, k)).unwrap_or(false) { sc_ex } else { sc };
+                let keys = bt.units[u].range_keys.clone();
+                let list = bt.enemies_in_keys(&keys, Some(u), Some(crate::sim::queries::TargetRule { can_hit_fly: true, ..Default::default() }));
+                let atk = bt.units[u].s().atk;
+                for e in list {
+                    let cold = { let f = bt.units[e].s().flags; f.has("cold") || f.has("freeze") };
+                    if cold { bt.deal_damage(Some(u), e, crate::sim::attack::DmgOpts { amount: atk * sc, typ: "arts".into(), can_dodge: Some(false), tags: vec!["item".into(), "item:tears".into()], ..Default::default() }); }
+                }
+            }), Owner::Unit(u), false);
+        }
+        Some("eff_acarm103") => { // 黄沙罗盘: +init_sp each deploy; first skill end +sp (萨尔贡); partner: each cast all 萨尔贡 +addition_sp
+            let p = match bp(&rec, "act1autochess_equip_acarm103_global_buff") { Some(p) => p, None => return };
+            let partner = partner_of(b, Some(&p));
+            let (init, sp, add) = (num(p.get("init_sp"), 0.0), num(p.get("sp"), 0.0), num(p.get("addition_sp"), 0.0));
+            if init > 0.0 {
+                b.on("deploy", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                    if c.unit == Some(u) && bt.units[u].skill.is_some() { bt.skill_gain_sp(u, init, "init", false, false); }
+                }), 0.0, Owner::Unit(u), false);
+                if on_field(b, u) && b.units[u].skill.is_some() { b.skill_gain_sp(u, init, "init", false, false); }
+            }
+            let first_done = Rc::new(std::cell::Cell::new(false));
+            b.on("skillEnd", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                if c.unit != Some(u) || first_done.get() || c.reason.as_deref() == Some("death") || !member_of(bt, u, "sargonShip") { return; }
+                first_done.set(true);
+                if bt.units[u].skill.is_some() && bt.units[u].alive { bt.skill_gain_sp(u, sp, "item", false, true); }
+            }), 0.0, Owner::Unit(u), false);
+            let partner2 = partner.clone();
+            b.on("skillStart", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                if c.unit != Some(u) || !partner2.as_ref().map(|k| carries(bt, u, k)).unwrap_or(false) || !member_of(bt, u, "sargonShip") || !(add > 0.0) { return; }
+                let owner = bt.units[u].owner_id.clone();
+                for a in bt.ally_units.clone() {
+                    if bt.units[a].kind == Kind::Op && bt.units[a].owner_id == owner && on_field(bt, a) && bt.units[a].skill.is_some() && member_of(bt, a, "sargonShip") {
+                        bt.skill_gain_sp(a, add, "item", false, true);
+                    }
+                }
+            }), 0.0, Owner::Unit(u), false);
+        }
+        Some("eff_acarm120") => { // 骑士戒律: skill start ⇒ 20 s aura (enemies in range ASPD / move down); partner: in a timed skill ATK +atk, fatal delayed to skill end
+            let p = match bp(&rec, "act2autochess_equip_acarm119_global_buff") { Some(p) => p, None => return };
+            let a = bp(&rec, "act2autochess_equip_acarm119_ability");
+            let partner = partner_of(b, Some(&p));
+            let win = num(p.get("duration"), 20.0);
+            let atk_bonus = num(p.get("atk"), 0.0);
+            let aspd_mul = a.as_ref().map(|x| num(x.get("attack_speed"), 1.0)).unwrap_or(1.0);
+            let move_mul = a.as_ref().map(|x| num(x.get("move_speed"), 1.0)).unwrap_or(1.0);
+            let aura_key = format!("{}:aura", tag);
+            let combo_key = format!("{}:combo", tag);
+            let until = Rc::new(std::cell::Cell::new(f64::NEG_INFINITY));
+            let combo = Rc::new(std::cell::Cell::new(false));
+            let doomed = Rc::new(std::cell::Cell::new(false));
+            { let (until, combo, doomed, combo_key, partner) = (until.clone(), combo.clone(), doomed.clone(), combo_key.clone(), partner.clone());
+              b.on("skillStart", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                if c.unit != Some(u) || !member_of(bt, u, "kazimierzShip") { return; }
+                until.set(bt.time + win);
+                let timed = bt.units[u].skill.as_ref().map(|s| s.is_timed()).unwrap_or(false);
+                if partner.as_ref().map(|k| carries(bt, u, k)).unwrap_or(false) && timed {
+                    combo.set(true); doomed.set(false);
+                    let mut bs = BuffSpec::new(&combo_key); bs.mods = Some(super::bonds::direct_mods(atk_bonus, 0.0, 0.0)); bt.add_buff(u, bs);
+                }
+              }), 0.0, Owner::Unit(u), false); }
+            { let (combo, doomed, combo_key) = (combo.clone(), doomed.clone(), combo_key.clone());
+              b.on("skillEnd", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                if c.unit != Some(u) || !combo.get() { return; }
+                combo.set(false);
+                bt.remove_buff_key(u, &combo_key);
+                if doomed.get() && c.reason.as_deref() != Some("death") {
+                    doomed.set(false);
+                    bt.after(0.0, Rc::new(move |b2: &mut Battle, _s: &crate::sim::hooks::SchedRef| { if b2.units[u].alive { b2.retreat(u, "retreat", false, true); } }), Owner::Unit(u), false);
+                }
+              }), 0.0, Owner::Unit(u), false); }
+            { let (combo, doomed) = (combo.clone(), doomed.clone());
+              b.on("fatal", Rc::new(move |_bt: &mut Battle, c: &mut Ctx| {
+                if c.unit != Some(u) || c.extra.get("prevented").map(|x| crate::jsv::truthy(Some(x))).unwrap_or(false) || !combo.get() { return; }
+                c.extra.insert("prevented".into(), true.into());
+                doomed.set(true);
+              }), 20.0, Owner::Unit(u), false); }
+            { let (until, aura_key) = (until.clone(), aura_key.clone());
+              b.every(0.5, Rc::new(move |bt: &mut Battle, _s: &crate::sim::hooks::SchedRef| {
+                if bt.time >= until.get() || !on_field(bt, u) { return; }
+                let keys = bt.units[u].range_keys.clone();
+                let list = bt.enemies_in_keys(&keys, Some(u), Some(crate::sim::queries::TargetRule { can_hit_fly: true, ..Default::default() }));
+                for e in list {
+                    let base_aspd = { let a = bt.units[e].base.aspd; if a.is_finite() { a } else { 100.0 } };
+                    let mut bs = BuffSpec::new(&aura_key); bs.duration = Some(0.6); bs.refresh = Some(Refresh::Replace);
+                    bs.mods = Some(vec![("aspd".into(), -(1.0 - aspd_mul) * base_aspd), ("moveMul".into(), move_mul)]);
+                    bt.add_buff(e, bs);
+                }
+              }), Owner::Unit(u), true); }
+        }
+        Some("eff_acarm122") => { // 家族徽章: while 隐匿 ATK grows atk_per_sec/s up to +max_atk until the first damage after 隐匿 ends; partner: that hit also +atk_scale × ATK true
+            let p = match bp(&rec, "act2autochess_equip_acarm122_global_buff") { Some(p) => p, None => return };
+            let partner = partner_of(b, Some(&p));
+            let key = format!("{}:stealth", tag);
+            let per = num(p.get("atk_per_sec"), 0.0);
+            let max = num(p.get("max_atk"), 1.0);
+            let scale = num(p.get("atk_scale"), 0.0);
+            let bonus = Rc::new(std::cell::Cell::new(0.0f64));
+            let seq = Rc::new(std::cell::Cell::new(None::<u64>));
+            { let (bonus, seq, key) = (bonus.clone(), seq.clone(), key.clone());
+              b.every(0.25, Rc::new(move |bt: &mut Battle, _s: &crate::sim::hooks::SchedRef| {
+                if seq.get() != Some(bt.units[u].deploy_seq) { seq.set(Some(bt.units[u].deploy_seq)); bonus.set(0.0); }
+                if !on_field(bt, u) || !member_of(bt, u, "siracusaShip") { return; }
+                let stealth = bt.units[u].s().flags.has("stealth");
+                if stealth && bonus.get() < max {
+                    let b0 = crate::jsmath::min(max, bonus.get() + per * 0.25);
+                    bonus.set(b0);
+                    let mut bs = BuffSpec::new(&key); bs.mods = Some(super::bonds::direct_mods(b0, 0.0, 0.0)); bs.refresh = Some(Refresh::Replace); bt.add_buff(u, bs);
+                }
+              }), Owner::Unit(u), false); }
+            { let (bonus, seq, key, partner) = (bonus.clone(), seq.clone(), key.clone(), partner.clone());
+              b.on("damaged", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                if c.source != Some(u) || !(c.amount > 0.0) || bonus.get() <= 0.0 || seq.get() != Some(bt.units[u].deploy_seq) || !on_field(bt, u) { return; }
+                if c.info.as_ref().map(|d| is_proc(&d.borrow())).unwrap_or(false) { return; }
+                if bt.units[u].s().flags.has("stealth") { return; }
+                bonus.set(0.0);
+                if let Some(t) = c.target {
+                    if partner.as_ref().map(|k| carries(bt, u, k)).unwrap_or(false) && bt.units[t].alive && bt.units[t].side == Side::Enemy {
+                        let atk = bt.units[u].s().atk;
+                        bt.deal_damage(Some(u), t, crate::sim::attack::DmgOpts { amount: atk * scale, typ: "true".into(), can_dodge: Some(false), tags: vec!["item".into(), "item:crest".into()], ..Default::default() });
+                    }
+                }
+                bt.remove_buff_key(u, &key);
+              }), 0.0, Owner::Unit(u), false); }
+            { let bonus = bonus.clone();
+              b.on("death", Rc::new(move |_bt: &mut Battle, c: &mut Ctx| { if c.unit == Some(u) { bonus.set(0.0); } }), 0.0, Owner::Unit(u), false); }
         }
         Some(o) => todo!("item behaviour {} ({})", o, id),
     }

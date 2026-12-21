@@ -24,16 +24,35 @@ fn talent5(chess: &Value, i: i64) -> Value {
 /// tier5 on(u)
 fn on(b: &Battle, u: UId) -> bool { let x = &b.units[u]; x.alive && x.deployed && !x.removed }
 
+fn healable(b: &mut Battle, a: UId, unit: UId) -> bool { b.units[a].kind != Kind::Device && (a == unit || !(b.units[a].s().flags.has("noHeal") || b.units[a].profile.as_ref().map(|p| p.no_heal).unwrap_or(false))) }
+
 pub fn demkni(b: &mut Battle, u: UId) -> Kit {
     let d = b.units[u].def.op_rc();
     let chess = d.raw.clone();
     let sid = super::selected_skill_id(b, u);
-    if sid.as_deref() != Some("skchr_demkni_3") && sid.as_deref() != Some("skchr_demkni_1") { todo!("demkni skill {:?}", sid); }
     let bb = Value::Object(d.skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default());
     let (t0, t1, tb) = (talent5(&chess, 0), talent5(&chess, 1), super::trait_bb(&chess));
     let grid: Vec<(f64, f64)> = d.skill.as_ref().and_then(|s| s.range_grid.clone())
         .or_else(|| chess.get("skill").and_then(|s| s.get("rangeGrid")).and_then(|g| g.as_array()).map(|a| a.iter().map(|p| (p[0].as_f64().unwrap_or(0.0), p[1].as_f64().unwrap_or(0.0))).collect()))
         .unwrap_or(vec![(0.0, 0.0)]);
+    // S2 药物配置 (default; instant NEVER): heals every healable ally in the skill area for heal_scale × ATK (cast by the
+    // install tick when one is injured)
+    let s2_heal = num(bb.get("heal_scale"), 1.0);
+    let grid_s2 = grid.clone();
+    let s2 = SkillSpec {
+        kind: Some("instant".into()), heal: Some(true), trigger_rule: Some("NEVER".into()),
+        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            let amt = bt.units[unit].s().atk * s2_heal;
+            let g = grid_s2.clone();
+            for a in bt.units_in_grid(unit, &g, Side::Ally) {
+                if !healable(bt, a, unit) { continue; }
+                let mh = bt.units[a].s().max_hp;
+                if bt.units[a].hp < mh - 1e-6 { bt.heal(unit, a, amt, crate::sim::attack::HealOpts::default()); }
+            }
+        })),
+        ..Default::default()
+    };
     // S1 急救 (AUTO; instant / charges): the next attack heals the lowest healable ally of the skill area at ≤ half HP
     // (trigger DEFAULT + allies, hpAtMost 0.5; a heal-mode attack override, no projectile)
     let s1 = SkillSpec {
@@ -44,10 +63,10 @@ pub fn demkni(b: &mut Battle, u: UId) -> Kit {
             heal_scale: Some(num(bb.get("heal_scale"), 1.0)), projectile: Some("none".into()), ..Default::default() }),
         ..Default::default()
     };
-    let healable = |b: &mut Battle, a: UId, unit: UId| b.units[a].kind != Kind::Device && (a == unit || !(b.units[a].s().flags.has("noHeal") || b.units[a].profile.as_ref().map(|p| p.no_heal).unwrap_or(false)));
     let (calc_acc, calc_aura) = (Rc::new(Cell::new(0.0)), Rc::new(Cell::new(0.0)));
     let (a1, u1, a2, u2) = (calc_acc.clone(), calc_aura.clone(), calc_acc.clone(), calc_aura.clone());
     let (arts_mul, move_mul, heal_scale) = (num(bb.get("demkni_s_3.damage_scale"), 1.0), crate::jsmath::max(0.0, 1.0 + num(bb.get("demkni_s_3.move_speed"), 0.0)), num(bb.get("attack@heal_scale"), 0.0));
+    let grid_s3 = grid.clone();
     let s3 = SkillSpec {
         kind: Some("duration".into()),
         on_start: Some(Rc::new(move |_bt: &mut Battle, _c: &mut SkillCtx| { a1.set(0.0); u1.set(AURA_IV); })),
@@ -56,7 +75,7 @@ pub fn demkni(b: &mut Battle, u: UId) -> Kit {
             u2.set(u2.get() + c.dt);
             if u2.get() >= AURA_IV - 1e-9 {
                 u2.set(0.0);
-                for e in bt.units_in_grid(unit, &grid, Side::Enemy) {
+                for e in bt.units_in_grid(unit, &grid_s3, Side::Enemy) {
                     let mut bs = BuffSpec::new("saria:calcify"); bs.duration = Some(AURA_DUR); bs.visible = true; bs.mods = Some(vec![("artsTakenMul".into(), arts_mul), ("moveMul".into(), move_mul)]); bt.add_buff(e, bs);
                 }
             }
@@ -65,7 +84,7 @@ pub fn demkni(b: &mut Battle, u: UId) -> Kit {
             a2.set(a2.get() - 1.0);
             let amt = bt.units[unit].s().atk * heal_scale;
             if amt > 0.0 {
-                for a in bt.units_in_grid(unit, &grid, Side::Ally) {
+                for a in bt.units_in_grid(unit, &grid_s3, Side::Ally) {
                     if !healable(bt, a, unit) { continue; }
                     let mh = bt.units[a].s().max_hp;
                     if bt.units[a].hp < mh - 1e-6 { bt.heal(unit, a, amt, crate::sim::attack::HealOpts::default()); }
@@ -97,7 +116,27 @@ pub fn demkni(b: &mut Battle, u: UId) -> Kit {
         }), -10.0, Owner::Unit(unit), false);
     });
     let (mul, thr, dr) = (num(tb.get("heal_scale"), 0.0), num(tb.get("hp_ratio"), 0.0), num(tb.get("damage_resistance"), 0.0));
+    let grid_auto = grid.clone();
+    let sid_auto = sid.clone();
     let install: crate::sim::content::InstallFn = Rc::new(move |bt: &mut Battle, unit: UId| {
+        // S2 only: the NEVER-trigger skill casts itself when an ally in its area is injured (tier5 autoCast)
+        if sid_auto.as_deref().map(|s| s == "skchr_demkni_2").unwrap_or(true) {
+            let g = grid_auto.clone();
+            bt.on("tick", Rc::new(move |b2: &mut Battle, _c: &mut Ctx| {
+                if !on(b2, unit) || !b2.units[unit].can_act() { return; }
+                let (ready, active_timed, last_start) = match b2.units[unit].skill.as_ref() { Some(sk) => (sk.ready(), sk.active && sk.is_timed(), sk.last_start), None => return };
+                if !ready || active_timed { return; }
+                if b2.units[unit].s().flags.has("silence") { return; }
+                if b2.time - last_start < b2.units[unit].s().interval - 1e-9 { return; }
+                let mut injured = false;
+                for a in b2.units_in_grid(unit, &g, Side::Ally) {
+                    if !healable(b2, a, unit) { continue; }
+                    let mh = b2.units[a].s().max_hp;
+                    if b2.units[a].hp < mh - 1e-6 { injured = true; break; }
+                }
+                if injured { b2.skill_activate(unit, "DEFAULT", false); }
+            }), 0.0, Owner::Unit(unit), false);
+        }
         if mul > 1.0 && thr > 0.0 { // lowHpHealUp (GUA-X): strictly below hp_ratio
             bt.on("heal", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
                 let t = match c.target { Some(t) => t, None => return };
@@ -107,5 +146,5 @@ pub fn demkni(b: &mut Battle, u: UId) -> Kit {
         }
         if dr > 0.0 { let mut bs = BuffSpec::new("saria:moduleY"); bs.mods = Some(vec![("dmgTakenMul".into(), 1.0 - dr)]); bs.persist = true; bs.allow_dead = true; bt.add_buff(unit, bs); }
     });
-    Kit { skill: super::select_spec(b, u, None, vec![("skchr_demkni_1", s1), ("skchr_demkni_3", s3)]), talents: vec![suit, spirit], install: Some(install), trait_: None, generic: false, from_tokens: false }
+    Kit { skill: super::select_spec(b, u, Some(s2), vec![("skchr_demkni_1", s1), ("skchr_demkni_3", s3)]), talents: vec![suit, spirit], install: Some(install), trait_: None, generic: false, from_tokens: false }
 }

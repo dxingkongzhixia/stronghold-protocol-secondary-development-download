@@ -16,13 +16,32 @@ fn mods5(m: &[(&str, f64)]) -> Mods { m.iter().filter(|(_, v)| v.is_finite() && 
 fn talent5(chess: &Value, i: i64) -> Value { chess.get("talents").and_then(|x| x.as_array()).and_then(|a| a.iter().find(|t| t.get("index").and_then(|x| x.as_i64()) == Some(i)).and_then(|t| t.get("bb").cloned())).unwrap_or(json!({})) }
 fn grid_v(v: Option<&Value>) -> Option<crate::sim::defs::Grid> { v.and_then(|g| g.as_array()).filter(|a| !a.is_empty()).map(|a| a.iter().map(|p| (p[0].as_f64().unwrap_or(0.0), p[1].as_f64().unwrap_or(0.0))).collect()) }
 
-/// 2_12 砾: two 50 % hits per attack; alt S1 (passive on deploy: DEF up, fading each second); 1 DP cheaper, low-cost DEF aura
+/// 2_12 砾: two 50 % hits per attack; default S2 鼠群 (passive on deploy: decaying barrier); alt S1 影袭 (passive on
+/// deploy: DEF up, fading each second); 1 DP cheaper, low-cost DEF aura
 pub fn gravel(b: &mut Battle, u: UId) -> Kit {
     let chess = b.units[u].def.op().raw.clone();
-    let sid = super::selected_skill_id(b, u);
-    if sid.as_deref() != Some("skchr_gravel_1") { todo!("gravel skill {:?}", sid); }
     let bb = sel_bb(b, u);
     let t = talent_bb(&chess, 0);
+    let (hp_r, rats_dur) = (num(bb.get("hp_ratio"), 0.0), num(bb.get("duration"), 10.0));
+    let s2 = SkillSpec { kind: Some("duration".into()), activate_on_deploy: true, duration: Some(rats_dur), sp_cost: Some(0.0), sp_type: Some("none".into()), trigger_rule: Some("NEVER".into()),
+        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let total = bt.units[c.unit].s().max_hp * hp_r;
+            if !(total > 0.0) || !(rats_dur > 0.0) { return; }
+            let k = Rc::new(Cell::new(0.0));
+            let mut bs = BuffSpec::new("gravel:rats"); bs.shield = Some(total); bs.duration = Some(rats_dur); bs.interval = 1.0; bs.visible = true; bs.tags = vec!["skill".into()];
+            // PRTS: the barrier capacity steps down once per second and what is left scales with it (never a plain cap)
+            bs.on_tick = Some(Rc::new(move |b2: &mut Battle, x: UId, bf: &BuffRef, _dt: f64| {
+                let k0 = k.get();
+                let prev = crate::jsmath::max(0.0, rats_dur - k0) / rats_dur;
+                k.set(k0 + 1.0);
+                let next = crate::jsmath::max(0.0, rats_dur - (k0 + 1.0)) / rats_dur;
+                { let mut b = bf.borrow_mut(); if prev > 0.0 && b.shield > 0.0 { b.shield *= next / prev; } }
+                b2.units[x].mark_dirty();
+            }));
+            bt.add_buff(c.unit, bs);
+        })),
+        on_end: Some(Rc::new(|bt: &mut Battle, c: &mut SkillCtx| { bt.remove_buff_key(c.unit, "gravel:rats"); })),
+        ..Default::default() };
     let (v, dur) = (num(bb.get("def"), 0.0), num(bb.get("duration"), 0.0));
     let s1 = SkillSpec { kind: Some("duration".into()), activate_on_deploy: true, duration: Some(dur), sp_cost: Some(0.0), sp_type: Some("none".into()), trigger_rule: Some("NEVER".into()),
         on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
@@ -38,7 +57,7 @@ pub fn gravel(b: &mut Battle, u: UId) -> Kit {
         })),
         on_end: Some(Rc::new(|bt: &mut Battle, c: &mut SkillCtx| { bt.remove_buff_key(c.unit, "gravel:shadow"); })),
         ..Default::default() };
-    let skill = super::select_spec(b, u, None, vec![("skchr_gravel_1", s1)]);
+    let skill = super::select_spec(b, u, Some(s2), vec![("skchr_gravel_1", s1)]);
     let (cost, d, lim) = (num(t.get("cost"), 0.0), num(t.get("def"), 0.0), t.get("cond.cost").filter(|x| !x.is_null()).map(|x| num(Some(x), 0.0)));
     Kit {
         skill,

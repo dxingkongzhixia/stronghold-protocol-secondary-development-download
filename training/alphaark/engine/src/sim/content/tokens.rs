@@ -302,6 +302,233 @@ fn inert_kit(hide: bool) -> crate::sim::content::Kit {
     }
 }
 
+// ---------------------------------------------------------------- 炎佑 (enemy_9012_acloon as an ally)
+const YANYOU_ID: &str = "enemy_9012_acloon";
+const YANYOU_STOP: f64 = 0.25;
+const YANYOU_FRAGILE_RADIUS: f64 = 1.5;
+const YANYOU_AURA_EVERY: f64 = 0.2;
+
+/// tokens.js refreshKeys(u): a radius circle of tiles around the moving unit's continuous x / y
+fn yanyou_refresh_keys(b: &mut Battle, unit: UId, radius: f64) {
+    let (x, y) = (b.units[unit].x, b.units[unit].y);
+    let r0 = (y - radius).floor() as i32;
+    let r1 = (y + radius).ceil() as i32;
+    let c0 = (x - radius).floor() as i32;
+    let c1 = (x + radius).ceil() as i32;
+    let mut keys: Vec<i32> = vec![];
+    for r in crate::jsmath::max(0.0, r0 as f64) as i32..=crate::jsmath::min((crate::sim::ROWS - 1) as f64, r1 as f64) as i32 {
+        for c in crate::jsmath::max(0.0, c0 as f64) as i32..=crate::jsmath::min((crate::sim::COLS - 1) as f64, c1 as f64) as i32 {
+            if crate::detmath::hypot(c as f64 - x, r as f64 - y) <= radius + 1e-9 { keys.push(r * crate::sim::COLS + c); }
+        }
+    }
+    b.units[unit].range_keys = keys.clone();
+    b.units[unit].base_range_keys = Some(keys);
+    b.units[unit].mem.insert("keysAt".into(), serde_json::json!([x, y]));
+}
+fn yanyou_lock(b: &mut Battle, u: UId) -> Option<UId> {
+    let t = b.units[u].mem.get("flame").and_then(|f| f.get("target")).and_then(|x| x.as_u64()).map(|x| x as UId)?;
+    if b.units[t].alive && b.can_target_enemy(Some(u), t, Some(crate::sim::queries::TargetRule { can_hit_fly: true, ..Default::default() })) { Some(t) } else { None }
+}
+fn yanyou_top_aggro(b: &mut Battle, u: UId) -> Option<UId> {
+    let mut best: Option<(UId, [f64; 3])> = None;
+    let es = b.enemies.clone();
+    for e in es {
+        if !b.can_target_enemy(Some(u), e, Some(crate::sim::queries::TargetRule { can_hit_fly: true, ..Default::default() })) { continue; }
+        let taunt = { let t = b.units[e].s().taunt; if t.is_finite() { t } else { 0.0 } };
+        let dist = b.remaining_distance(e);
+        let k = [-taunt, if dist.is_finite() { dist } else { 0.0 }, b.units[e].spawn_seq as f64];
+        let less = match &best { None => true, Some((_, bk)) => k[0] < bk[0]
+            || (k[0] == bk[0] && (k[1] < bk[1] - 1e-9 || ((k[1] - bk[1]).abs() <= 1e-9 && k[2] < bk[2]))) };
+        if less { best = Some((e, k)); }
+    }
+    best.map(|x| x.0)
+}
+fn yanyou_kit(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
+    let d = b.units[u].def.op_rc();
+    let raw = d.raw.clone();
+    let tal = d.talents.first().map(|t| t.bb.clone()).unwrap_or_default();
+    let skills = raw.get("skills").and_then(|x| x.as_array()).cloned().unwrap_or_default();
+    let skrec = skills.iter().find(|s| s.get("prefabKey").and_then(|x| x.as_str()) == Some("Skill_2"))
+        .or_else(|| skills.iter().find(|s| s.get("prefabKey").and_then(|x| x.as_str()) == Some("Skill")))
+        .or_else(|| skills.first()).cloned().unwrap_or(serde_json::Value::Null);
+    let max_targets = crate::jsmath::max(1.0, num(tal.get("1.attack@max_target"), 1.0).floor());
+    let ep_ratio = num(tal.get("2.ep_damage_ratio"), 0.0);
+    let frag_mul = num(tal.get("2.damage_scale"), 1.0);
+    let radius = { let v = num(raw.get("stats").and_then(|s| s.get("rangeRadius")), 0.0); if v > 0.0 { v } else { 2.0 } };
+    let move_speed = num(raw.get("stats").and_then(|s| s.get("moveSpeed")), 1.0);
+    let cd = num(skrec.get("cooldown"), 0.0);
+    let init_cd = num(skrec.get("initCooldown"), cd);
+    let sk_bb = skrec.get("bb").cloned().unwrap_or(serde_json::Value::Null);
+    let flame_scale = num(sk_bb.get("atk_scale"), 0.0);
+    let flame_dur = num(sk_bb.get("hit_duration"), 0.0);
+    let flame_r = num(sk_bb.get("range_radius"), 0.0);
+    let skill = if cd > 0.0 && flame_dur > 0.0 {
+        Some(Rc::new(crate::sim::skills::SkillSpec {
+            kind: Some("duration".into()), duration: Some(flame_dur), sp_type: Some("time".into()), sp_cost: Some(cd), init_sp: Some(crate::jsmath::max(0.0, cd - init_cd)),
+            trigger_rule: Some("DEFAULT".into()), attack: Some(crate::sim::content::ProfileOv { no_attack: Some(true), ..Default::default() }),
+            on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut crate::sim::skills::SkillCtx| {
+                let unit = c.unit;
+                let keys = bt.units[unit].range_keys.clone();
+                let rule = bt.units[unit].profile.as_ref().map(|p| p.rule());
+                let mut list = bt.enemies_in_keys(&keys, Some(unit), rule);
+                bt.sort_enemy_targets(unit, &mut list, None);
+                let target = list.first().copied();
+                let mut f = serde_json::Map::new();
+                f.insert("target".into(), target.map(|x| (x as u64).into()).unwrap_or(serde_json::Value::Null));
+                f.insert("acc".into(), 1.0.into());
+                bt.units[unit].mem.insert("flame".into(), serde_json::Value::Object(f));
+                if target.is_none() { bt.skill_end(unit, "noTarget"); }
+            })),
+            on_tick: Some(Rc::new(move |bt: &mut Battle, c: &mut crate::sim::skills::SkillCtx| {
+                let unit = c.unit;
+                if bt.units[unit].mem.get("flame").map(|x| !x.is_object()).unwrap_or(true) { return; }
+                if bt.units[unit].s().flags.has("silence") { bt.skill_end(unit, "silence"); return; }
+                let t = match yanyou_lock(bt, unit) { Some(t) => t, None => { bt.skill_end(unit, "targetLost"); return; } };
+                if !bt.units[unit].can_act() { return; }
+                let mut acc = bt.units[unit].mem.get("flame").and_then(|f| f.get("acc")).and_then(|x| x.as_f64()).unwrap_or(0.0) + c.dt;
+                if acc >= 1.0 - 1e-9 {
+                    acc -= 1.0;
+                    if let Some(f) = bt.units[unit].mem.get("flame").cloned() { if let serde_json::Value::Object(mut m) = f { m.insert("acc".into(), acc.into()); bt.units[unit].mem.insert("flame".into(), serde_json::Value::Object(m)); } }
+                    let (tx, ty) = (bt.units[t].x, bt.units[t].y);
+                    let mut hit = if flame_r > 0.0 { bt.foes_in_radius(tx, ty, flame_r, false) } else { vec![] };
+                    if !hit.contains(&t) { hit.insert(0, t); }
+                    let atk = bt.units[unit].s().atk;
+                    for e in hit {
+                        bt.deal_damage(Some(unit), e, crate::sim::attack::DmgOpts { amount: atk * flame_scale, typ: "arts".into(), is_skill: true, tags: vec!["flame".into()], ..Default::default() });
+                    }
+                } else if let Some(f) = bt.units[unit].mem.get("flame").cloned() { if let serde_json::Value::Object(mut m) = f { m.insert("acc".into(), acc.into()); bt.units[unit].mem.insert("flame".into(), serde_json::Value::Object(m)); } }
+            })),
+            on_end: Some(Rc::new(|bt: &mut Battle, c: &mut crate::sim::skills::SkillCtx| { bt.units[c.unit].mem.insert("flame".into(), serde_json::Value::Null); })),
+            ..Default::default()
+        }))
+    } else { None };
+    let speed = move_speed * crate::sim::MOVE_SCALE;
+    crate::sim::content::Kit {
+        skill,
+        trait_: Some(crate::sim::content::ProfileOv { attack: Some("ranged".into()), dmg_type: Some("arts".into()), projectile: Some("bolt".into()),
+            can_hit_fly: Some(true), max_targets: Some(max_targets), ..Default::default() }),
+        install: Some(Rc::new(move |bt: &mut Battle, unit: UId| {
+            bt.units[unit].motion = "FLY".into();
+            if !(bt.units[unit].base.sp_recovery > 0.0) { bt.units[unit].base.sp_recovery = 1.0; }
+            bt.units[unit].base.block_cnt = 0.0;
+            yanyou_refresh_keys(bt, unit, radius);
+            bt.on("deploy", Rc::new(move |b2: &mut Battle, c: &mut Ctx| { if c.unit == Some(unit) { yanyou_refresh_keys(b2, unit, radius); } }), 0.0, Owner::Unit(unit), false);
+            if ep_ratio > 0.0 {
+                bt.on("damaged", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                    let t = match c.target { Some(t) => t, None => return };
+                    if c.source != Some(unit) || !b2.units[t].alive || b2.units[t].side != Side::Enemy || !b2.has_hp(t) { return; }
+                    let typ = c.extra.get("type").and_then(|x| x.as_str()).unwrap_or("");
+                    if typ == "element" || typ == "elemental" || !(c.amount > 0.0) { return; }
+                    let atk = b2.units[unit].s().atk;
+                    b2.deal_damage(Some(unit), t, crate::sim::attack::DmgOpts { amount: atk * ep_ratio, typ: "element".into(), element: Some("burn".into()), tags: vec!["yanyou".into()], ..Default::default() });
+                }), 0.0, Owner::Unit(unit), false);
+            }
+            bt.on("elementHit", Rc::new(move |_b2: &mut Battle, c: &mut Ctx| {
+                if c.target == Some(unit) { if let Some(d) = &c.info { d.borrow_mut().cancel = true; } }
+            }), 0.0, Owner::Unit(unit), false);
+            bt.on("tick", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                if !b2.units[unit].alive || !b2.units[unit].deployed { return; }
+                let can_act = b2.units[unit].can_act();
+                let no_move = can_act && b2.units[unit].s().flags.has("noMove");
+                if can_act && !no_move && speed > 0.0 {
+                    let tgt = yanyou_lock(b2, unit).or_else(|| yanyou_top_aggro(b2, unit));
+                    if let Some(tgt) = tgt {
+                        let hover = b2.units[unit].mem.get("hoverDy").and_then(|x| x.as_f64()).unwrap_or(0.0);
+                        let dx = b2.units[tgt].x - b2.units[unit].x;
+                        let dy = b2.units[tgt].y + hover - b2.units[unit].y;
+                        let d = crate::detmath::hypot(dx, dy);
+                        if d > YANYOU_STOP + 1e-6 {
+                            let step = f64::min(d - YANYOU_STOP, speed * c.dt);
+                            let r = b2.rect;
+                            b2.units[unit].x = crate::jsmath::max(r.c0 as f64, crate::jsmath::min(r.c1 as f64, b2.units[unit].x + (dx / d) * step));
+                            b2.units[unit].y = crate::jsmath::max(r.r0 as f64, crate::jsmath::min(r.r1 as f64, b2.units[unit].y + (dy / d) * step));
+                        }
+                    }
+                }
+                yanyou_refresh_keys(b2, unit, radius);
+                let mut aura = b2.units[unit].mem.get("auraAcc").and_then(|x| x.as_f64()).unwrap_or(YANYOU_AURA_EVERY) + c.dt;
+                if frag_mul > 1.0 && aura >= YANYOU_AURA_EVERY - 1e-9 {
+                    aura = 0.0;
+                    let (x, y) = (b2.units[unit].x, b2.units[unit].y);
+                    for e in b2.foes_in_radius(x, y, YANYOU_FRAGILE_RADIUS, false) {
+                        b2.apply_status(e, "elemFragile", crate::sim::status::StatusOpts { duration: Some(2.0 * YANYOU_AURA_EVERY), value: Some(frag_mul - 1.0), source: Some(unit), ..Default::default() });
+                    }
+                }
+                b2.units[unit].mem.insert("auraAcc".into(), aura.into());
+            }), 0.0, Owner::Unit(unit), false);
+        })),
+        ..Default::default()
+    }
+}
+fn yanyou_map_char_keys(b: &Battle) -> Vec<i32> {
+    let list = b.stage.raw.get("mapChars").or_else(|| b.stage.raw.get("raw").and_then(|r| r.get("mapChars"))).and_then(|x| x.as_array()).cloned().unwrap_or_default();
+    let mut out = vec![];
+    for m in list {
+        if let Some(pos) = m.get("pos").and_then(|p| p.as_array()) {
+            if pos.len() >= 2 {
+                if let (Some(r), Some(c)) = (pos[0].as_i64(), pos[1].as_i64()) { out.push(r as i32 * crate::sim::COLS + c as i32); }
+            }
+        }
+    }
+    out
+}
+fn yanyou_air_tile(b: &Battle, pi: usize, taken: &[i32]) -> Option<(i32, i32)> {
+    let r = b.rect;
+    let ps = &b.players[pi];
+    let (mut c0, mut c1) = (r.c0, r.c1);
+    if b.players.len() > 1 { if ps.half == 'R' { c0 = c0.max(11); } else { c1 = c1.min(10); } }
+    let cr = (r.r0 + r.r1) as f64 / 2.0;
+    let cc = (c0 + c1) as f64 / 2.0;
+    let held = yanyou_map_char_keys(b);
+    let mut best: Option<(i32, i32)> = None;
+    let mut bs: Option<[f64; 3]> = None;
+    for rr in r.r0..=r.r1 { for c2 in c0..=c1 {
+        let k = rr * crate::sim::COLS + c2;
+        if taken.contains(&k) || held.contains(&k) { continue; }
+        if !(b.grid.in_rect(rr, c2) && !b.is_reserved_tile(rr, c2)) { continue; }
+        let t = b.grid.tile(rr, c2);
+        let cls = if t.build == "NONE" && t.pass != "ALL" { 0.0 } else if t.build == "NONE" { 1.0 } else { 2.0 };
+        let s = [cls, crate::detmath::hypot(rr as f64 - cr, c2 as f64 - cc), k as f64];
+        let less = match bs { None => true, Some(bk) => { let mut l = false; for i in 0..3 { if s[i] < bk[i] - 1e-9 { l = true; break; } if s[i] > bk[i] + 1e-9 { break; } } l } };
+        if less { best = Some((rr, c2)); bs = Some(s); }
+    } }
+    best
+}
+/// tokens.js spawnYanyou(battle, playerId, { atk, hp, atkMul, dmgTakenMul, count }): the 炎 bond's flying ally summons
+pub fn spawn_yanyou(b: &mut Battle, pid: &str, atk: f64, hp: f64, atk_mul: f64, dmg_taken_mul: f64, count: f64) -> Vec<UId> {
+    let def = match b.data.get_token(YANYOU_ID, None) { Some(d) => d, None => return vec![] };
+    let raw = def.raw.clone();
+    let stats_raw = raw.get("stats").cloned().unwrap_or(serde_json::Value::Null);
+    let base_atk = num(stats_raw.get("atk"), 0.0);
+    let base_hp = num(stats_raw.get("maxHp"), 0.0);
+    let limit = raw.get("deployLimit").and_then(|x| x.as_f64()).or_else(|| stats_raw.get("deployLimit").and_then(|x| x.as_f64())).unwrap_or(2.0);
+    let n = crate::jsmath::max(0.0, crate::jsmath::min(count.floor(), crate::jsmath::max(1.0, limit.floor())));
+    let pi = match b.player_index(Some(pid)) { Some(i) => i, None => return vec![] };
+    let mut out: Vec<UId> = vec![];
+    let mut taken: Vec<i32> = vec![];
+    for _ in 0..(n as usize) {
+        let tile = match yanyou_air_tile(b, pi, &taken) { Some(t) => t, None => break };
+        taken.push(tile.0 * crate::sim::COLS + tile.1);
+        let dir = b.players[pi].dir;
+        let u = b.make_ally(Some(pi), def.clone(), Kind::Token, tile.0, tile.1, None, dir, serde_json::Value::Null);
+        if atk >= 0.0 { b.units[u].base.atk = base_atk + atk; }
+        if hp > 0.0 { b.units[u].base.max_hp = base_hp + hp; }
+        let kit = yanyou_kit(b, u);
+        b.setup_unit_with(u, Some(kit));
+        if !b.deploy(u, crate::sim::deploy::DeployOpts::default()) { b.units[u].removed = true; b.off_owner(&Owner::Unit(u)); continue; }
+        let mut mods: Mods = vec![];
+        if atk_mul != 1.0 && atk_mul >= 0.0 && atk_mul.is_finite() { mods.push(("atkMul".into(), atk_mul)); }
+        if dmg_taken_mul != 1.0 && dmg_taken_mul >= 0.0 && dmg_taken_mul.is_finite() { mods.push(("dmgTakenMul".into(), dmg_taken_mul)); }
+        if !mods.is_empty() { let mut bs = BuffSpec::new("bond:yanyou"); bs.mods = Some(mods); bs.persist = true; bs.allow_dead = true; b.add_buff(u, bs); }
+        let hover = if out.is_empty() { 0.0 } else if out.len() % 2 == 1 { 0.8 } else { -0.8 };
+        b.units[u].mem.insert("hoverDy".into(), hover.into());
+        let mh = b.units[u].s().max_hp;
+        b.units[u].hp = mh;
+        out.push(u);
+    }
+    out
+}
+
 /// tokens.js kits[def.id] (RAW_KITS): the token kits this port has
 pub fn token_kit(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
     let id = b.units[u].def_id.clone();
@@ -333,6 +560,9 @@ pub fn token_kit(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
                 ..Default::default()
             }
         }
+        // yanyou (炎佑, 炎 bond summon): flying ally that chases the highest-aggro enemy, 3-target arts + burn, elemental
+        // fragility aura, 祛恶之焰 channel (Skill_2)
+        "yanyou" => yanyou_kit(b, u),
         // duskDragon (夕's “小自在”): withdrawn `duration` s after each deployment (talent bb, or mem.lifeOverride)
         "duskDragon" => {
             let life = b.units[u].def.op().v.get("talents").and_then(|x| x.as_array()).and_then(|a| a.iter().find(|t| t.get("bb").and_then(|bb| bb.get("duration")).map(|x| !x.is_null()).unwrap_or(false)).cloned())

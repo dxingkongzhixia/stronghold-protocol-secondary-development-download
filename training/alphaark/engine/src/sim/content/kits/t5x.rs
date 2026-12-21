@@ -45,23 +45,33 @@ fn perm_buff(b: &mut Battle, unit: UId, key: &str, m: Mods) { if m.is_empty() { 
 
 fn free_ground(b: &Battle, r: i32, c: i32) -> bool { b.grid.in_rect(r, c) && b.grid.can_stand(r, c, false) && !b.grid.is_obstacle(r, c) && !b.is_reserved_tile(r, c) }
 
-/// 5_12 夕: S2 (all in range, no splash, ×damage on low-HP targets), 化境 kill stacks, 点睛 小自在 on the first attack's target
+/// 5_12 夕: default S1 工笔入化 (2 charges: next attack atk_scale × ATK with splash 1.7), S2 泼墨淋漓 (all in range, no
+/// splash, ×damage on low-HP targets), S3 写意胜形 (skill range, BAT +, prefers unblocked, splash 1.7, summons 小自在 on
+/// every attack); 化境 kill stacks, 点睛 小自在 on the first attack's target
 pub fn dusk(b: &mut Battle, u: UId) -> Kit {
+    const DUSK_SPLASH_RADIUS: f64 = 1.7;
     let d = b.units[u].def.op_rc();
     let chess = d.raw.clone();
     let bb = Value::Object(d.skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default());
     let sid = selected5(b, u, &chess);
-    if sid.as_deref() != Some("skchr_dusk_2") { todo!("dusk skill {:?}", sid); }
     let (t0, t1) = (talent5(&chess, 0), talent5(&chess, 1));
     let token_id: String = talent_rec5(&chess, 1).and_then(|t| t.get("tokenKey").and_then(|x| x.as_str()).map(|s| s.to_string()))
         .or_else(|| chess.get("tokens").and_then(|x| x.as_array()).and_then(|a| a.first()).and_then(|x| x.as_str()).map(|s| s.to_string()))
         .unwrap_or_else(|| "token_10015_dusk_drgn".into());
     let token_dur = num5(t1.get("attack@tokenduration"), 25.0);
     let g = skill_grid5(b, u, &chess);
+    let bat_pct = { let bat = { let x = num5(chess.get("stats").and_then(|s| s.get("bat")), 1.0); if x == 0.0 { 1.0 } else { x } };
+        let v = num5(bb.get("base_attack_time"), 0.0) / bat; if v != 0.0 && !v.is_nan() { crate::jsmath::max(-0.9, v) } else { 0.0 } };
+    let s1 = SkillSpec { kind: Some("charges".into()),
+        attack: Some(ProfileOv { atk_scale: Some(num5(bb.get("atk_scale"), 1.0)), splash_radius: Some(DUSK_SPLASH_RADIUS), ..Default::default() }),
+        ..Default::default() };
     let s2 = SkillSpec { kind: Some("duration".into()), mods: Some(mods5(&[("atkPct", num5(bb.get("atk"), 0.0)), ("aspd", num5(bb.get("attack_speed"), 0.0))])),
-        targeting: Some(Targeting { range_grid: g, all_in_range: Some(true), ..Default::default() }),
+        targeting: Some(Targeting { range_grid: g.clone(), all_in_range: Some(true), ..Default::default() }),
         attack: Some(ProfileOv { splash_radius: Some(0.0), ..Default::default() }), ..Default::default() };
-    let skill = super::select_spec(b, u, None, vec![("skchr_dusk_2", s2)]);
+    let s3 = SkillSpec { kind: Some("duration".into()), mods: Some(mods5(&[("atkPct", num5(bb.get("atk"), 0.0)), ("batPct", bat_pct)])),
+        targeting: g.map(|g| Targeting { range_grid: Some(g), ..Default::default() }),
+        attack: Some(ProfileOv { splash_radius: Some(DUSK_SPLASH_RADIUS), ..Default::default() }), ..Default::default() };
+    let skill = super::select_spec(b, u, Some(s1), vec![("skchr_dusk_2", s2), ("skchr_dusk_3", s3)]);
     // summon(battle, unit, r, c): 小自在 on (r, c), or move / refresh hers
     let summon: Rc<dyn Fn(&mut Battle, UId, i32, i32)> = { let token_id = token_id.clone(); Rc::new(move |bt: &mut Battle, unit: UId, r: i32, c: i32| {
         let mine = bt.ally_units.iter().copied().find(|&x| { let t = &bt.units[x]; t.kind == Kind::Token && t.owner_unit == Some(unit) && t.def_id == token_id && t.alive && t.deployed });
@@ -81,6 +91,8 @@ pub fn dusk(b: &mut Battle, u: UId) -> Kit {
     }) };
     let (t0_cap, t0_atk) = (crate::jsmath::max(1.0, num5(t0.get("max_stack_cnt"), 15.0)), num5(t0.get("atk"), 0.0));
     let (cut, mul) = (num5(bb.get("hp_ratio"), 0.5), num5(bb.get("damage_scale"), 1.0));
+    let sid_i = sid.clone();
+    let summon_install = summon.clone();
     Kit {
         skill,
         talents: vec![
@@ -107,13 +119,39 @@ pub fn dusk(b: &mut Battle, u: UId) -> Kit {
         ],
         install: Some(Rc::new(move |bt: &mut Battle, unit: UId| {
             module_range_up(bt, unit, &chess);
-            bt.on("hit", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
-                if c.source != Some(unit) || !b2.units[unit].skill.as_ref().map(|s| s.active).unwrap_or(false) { return; }
-                let d = match &c.info { Some(d) => d.clone(), None => return };
-                if d.borrow().typ != "arts" { return; }
-                let t = match c.target { Some(t) if b2.units[t].side == Side::Enemy => t, _ => return };
-                if b2.units[t].hp_ratio() < cut { d.borrow_mut().mul *= mul; }
-            }), 0.0, Owner::Unit(unit), false);
+            if sid_i.as_deref() == Some("skchr_dusk_2") {
+                bt.on("hit", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                    if c.source != Some(unit) || !b2.units[unit].skill.as_ref().map(|s| s.active).unwrap_or(false) { return; }
+                    let d = match &c.info { Some(d) => d.clone(), None => return };
+                    if d.borrow().typ != "arts" { return; }
+                    let t = match c.target { Some(t) if b2.units[t].side == Side::Enemy => t, _ => return };
+                    if b2.units[t].hp_ratio() < cut { d.borrow_mut().mul *= mul; }
+                }), 0.0, Owner::Unit(unit), false);
+            }
+            if sid_i.as_deref() == Some("skchr_dusk_3") {
+                let summon = summon_install.clone();
+                // 优先攻击未阻挡的敌人
+                bt.on("beforeAttack", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                    if c.attacker != Some(unit) || !b2.units[unit].skill.as_ref().map(|s| s.active).unwrap_or(false) || c.targets.is_empty() { return; }
+                    let t0 = c.targets[0];
+                    if b2.units[t0].blocked_by.is_none() { return; }
+                    let keys = b2.units[unit].range_keys.clone();
+                    let rule = b2.units[unit].profile.as_ref().map(|p| p.rule());
+                    let mut list = b2.enemies_in_keys(&keys, Some(unit), rule);
+                    b2.sort_enemy_targets(unit, &mut list, None);
+                    if let Some(alt) = list.into_iter().find(|&e| b2.units[e].blocked_by.is_none()) {
+                        let mut out = vec![alt];
+                        for t in c.targets.iter().copied().skip(1) { if t != alt && !out.contains(&t) { out.push(t); } }
+                        c.targets = out;
+                    }
+                }), 10.0, Owner::Unit(unit), false);
+                bt.on("attack", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                    if c.attacker != Some(unit) || !b2.units[unit].skill.as_ref().map(|s| s.active).unwrap_or(false) { return; }
+                    let t = match c.targets.iter().copied().find(|&x| b2.units[x].side == Side::Enemy) { Some(t) => t, None => return };
+                    let (r, cc) = (crate::jsmath::round(b2.units[t].y) as i32, crate::jsmath::round(b2.units[t].x) as i32);
+                    summon(b2, unit, r, cc);
+                }), 0.0, Owner::Unit(unit), false);
+            }
         })),
         ..Default::default()
     }
