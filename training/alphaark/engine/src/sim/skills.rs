@@ -312,7 +312,10 @@ impl Battle {
         if heal_skill {
             let el = prof.heal.as_ref().and_then(|h| h.element_heal_ratio).map(|x| x != 0.0).unwrap_or(false);
             if !self.injured_allies_in_keys(&keys, u, el).is_empty() { return true; }
-            if sk(self, u).trigger_enemies { todo!("triggerEnemies"); }
+            if sk(self, u).trigger_enemies {
+                let any = super::queries::TargetRule { can_hit_fly: true, ..Default::default() };
+                if !self.enemies_in_keys(&keys, Some(u), Some(any)).is_empty() { return true; }
+            }
             return false;
         }
         // canTargetEnemy with unit.profile: its skipEnemy(e) (矩 / 嵯峨 kit trait) too

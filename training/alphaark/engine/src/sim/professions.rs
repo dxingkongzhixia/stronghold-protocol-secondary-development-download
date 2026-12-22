@@ -513,8 +513,20 @@ pub const DOLL_SWITCH: f64 = 1.0;
 /// unit.trait.doll / unit.trait.dollSwitching (mem keys; queries.rs canTargetEnemy reads `_trait_doll` for dollHitsFly)
 pub const TRAIT_DOLL: &str = "_trait_doll";
 const TRAIT_DOLL_SWITCHING: &str = "_trait_dollSwitching";
+/// installDollkeeper's unit.trait.dollNo (1 = first persona, 2 = second …) and dollLives (extra personas)
+pub const TRAIT_DOLL_NO: &str = "_trait_dollNo";
+const TRAIT_DOLL_LIVES: &str = "_trait_dollLives";
 fn mem_flag(b: &Battle, u: UId, k: &str) -> bool { crate::jsv::truthy(b.units[u].mem.get(k)) }
 fn set_mem_flag(b: &mut Battle, u: UId, k: &str, v: bool) { b.units[u].mem.insert(k.into(), v.into()); }
+/// installDollkeeper profile.dollNoAttack / dollKeepSkill
+fn prof_flag(b: &Battle, u: UId, k: &str) -> bool { b.units[u].profile.as_ref().and_then(|p| p.extra.get(k)).map(|v| crate::jsv::truthy(Some(v))).unwrap_or(false) }
+/// installDollkeeper dollForm(): the model form name of the current persona (first dollForm, then dollForm2)
+fn doll_form_of(b: &Battle, u: UId, no: f64) -> String {
+    let p = b.units[u].profile.as_ref();
+    let first = p.and_then(|p| p.extra.get("dollForm")).and_then(|v| v.as_str()).filter(|s| !s.is_empty()).unwrap_or("doll").to_string();
+    let next = p.and_then(|p| p.extra.get("dollForm2")).and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(|s| s.to_string()).unwrap_or_else(|| first.clone());
+    if no > 1.0 { next } else { first }
+}
 /// installDollkeeper's dollHpMul(): the 替身's max HP over the operator's (its own 替身 token's, else 1)
 fn doll_hp_mul(b: &Battle, u: UId) -> f64 {
     let d = b.units[u].def.op();
@@ -526,7 +538,8 @@ fn doll_hp_mul(b: &Battle, u: UId) -> f64 {
 /// installDollkeeper startSwitch(): end the running skill, drop the statuses, then DOLL_SWITCH s of the switch window
 fn doll_start_switch(b: &mut Battle, u: UId) {
     let end = b.units[u].skill.as_ref().map(|s| s.active && s.kind != "passive").unwrap_or(false);
-    if end { b.skill_end(u, "substitute"); }
+    // a kit whose persona IS the skill's effect (真宵: 技能开启切换为替身) keeps the skill and its bar (profile.dollKeepSkill)
+    if end && !prof_flag(b, u, "dollKeepSkill") { b.skill_end(u, "substitute"); }
     let st: Vec<super::unit::BuffRef> = b.units[u].buffs.iter().filter(|x| x.borrow().status.is_some()).cloned().collect();
     for bf in st { b.remove_buff(u, &bf); }
     set_mem_flag(b, u, TRAIT_DOLL_SWITCHING, true);
@@ -545,6 +558,7 @@ fn doll_start_switch(b: &mut Battle, u: UId) {
 fn doll_leave(b: &mut Battle, u: UId) {
     if !mem_flag(b, u, TRAIT_DOLL) { return; }
     set_mem_flag(b, u, TRAIT_DOLL, false);
+    b.units[u].mem.insert(TRAIT_DOLL_NO.into(), 0.0.into());
     b.units[u].form = None;
     if !b.units[u].alive || !b.units[u].deployed { return; }
     doll_start_switch(b, u);
@@ -556,11 +570,12 @@ fn doll_leave(b: &mut Battle, u: UId) {
 fn doll_enter(b: &mut Battle, u: UId) -> bool {
     if mem_flag(b, u, TRAIT_DOLL) || !b.units[u].alive || !b.units[u].deployed { return false; }
     set_mem_flag(b, u, TRAIT_DOLL, true);
+    b.units[u].mem.insert(TRAIT_DOLL_NO.into(), 1.0.into());
     doll_start_switch(b, u);
     let dd = b.units[u].profile.as_ref().and_then(|p| p.extra.get("dollDuration").and_then(|x| x.as_f64())).unwrap_or(20.0);
     let dur = DOLL_SWITCH + dd;
     let mul = doll_hp_mul(b, u);
-    let no_attack = b.units[u].profile.as_ref().map(|p| crate::jsv::truthy(p.extra.get("dollNoAttack"))).unwrap_or(false);
+    let no_attack = prof_flag(b, u, "dollNoAttack");
     let mut bs = BuffSpec::new("trait:substitute"); bs.duration = Some(dur); bs.visible = true;
     bs.on_expire = Some(Rc::new(|bt: &mut Battle, x: UId, _b: &super::unit::BuffRef, _dt: f64| doll_leave(bt, x)));
     bs.on_remove = Some(Rc::new(|bt: &mut Battle, x: UId, _b: &super::unit::BuffRef, _dt: f64| doll_leave(bt, x)));
@@ -570,20 +585,51 @@ fn doll_enter(b: &mut Battle, u: UId) -> bool {
     bs.flags = Some(if no_attack { super::unit::Flags::of(&["noSp", "disarm", "silence"]) } else { super::unit::Flags::of(&["noSp"]) });
     b.add_buff(u, bs);
     b.release_blocked(u);
-    b.units[u].form = Some("doll".into());
+    let form = doll_form_of(b, u, 1.0);
+    b.units[u].form = Some(form.clone());
     b.units[u].mark_dirty();
     let mh = b.units[u].s().max_hp; b.units[u].hp = mh;
-    if b.has_hook("dollSwap") { let mut c = super::hooks::Ctx { unit: Some(u), ..Default::default() }; c.extra.insert("form".into(), "doll".into()); b.emit("dollSwap", &mut c); }
+    if b.has_hook("dollSwap") { let mut c = super::hooks::Ctx { unit: Some(u), ..Default::default() }; c.extra.insert("form".into(), form.into()); b.emit("dollSwap", &mut c); }
+    true
+}
+/// installDollkeeper nextDoll(): a lethal hit on a persona with extra forms (真宵 S3's second 替身) switches to the next one
+fn doll_next(b: &mut Battle, u: UId) -> bool {
+    let lives = b.units[u].mem.get(TRAIT_DOLL_LIVES).and_then(|x| x.as_f64()).unwrap_or(0.0);
+    if !(lives > 0.0) { return false; }
+    b.units[u].mem.insert(TRAIT_DOLL_LIVES.into(), (lives.floor() - 1.0).max(0.0).into());
+    let no = b.units[u].mem.get(TRAIT_DOLL_NO).and_then(|x| x.as_f64()).unwrap_or(1.0) + 1.0;
+    b.units[u].mem.insert(TRAIT_DOLL_NO.into(), no.into());
+    doll_start_switch(b, u);
+    let dd = b.units[u].profile.as_ref().and_then(|p| p.extra.get("dollDuration").and_then(|x| x.as_f64())).unwrap_or(20.0);
+    let dur = DOLL_SWITCH + dd;
+    let mul = doll_hp_mul(b, u);
+    let no_attack = prof_flag(b, u, "dollNoAttack");
+    let mut bs = BuffSpec::new("trait:substitute"); bs.duration = Some(dur); bs.visible = true;
+    bs.on_expire = Some(Rc::new(|bt: &mut Battle, x: UId, _b: &super::unit::BuffRef, _dt: f64| doll_leave(bt, x)));
+    bs.on_remove = Some(Rc::new(|bt: &mut Battle, x: UId, _b: &super::unit::BuffRef, _dt: f64| doll_leave(bt, x)));
+    let mut mods: super::unit::Mods = vec![("blockCnt".into(), -99.0)];
+    if mul != 1.0 { mods.push(("hpMul".into(), mul)); }
+    bs.mods = Some(mods);
+    bs.flags = Some(if no_attack { super::unit::Flags::of(&["noSp", "disarm", "silence"]) } else { super::unit::Flags::of(&["noSp"]) });
+    b.add_buff(u, bs);
+    let form = doll_form_of(b, u, no);
+    b.units[u].form = Some(form.clone());
+    b.units[u].mark_dirty();
+    let mh = b.units[u].s().max_hp; b.units[u].hp = mh;
+    if b.has_hook("dollSwap") { let mut c = super::hooks::Ctx { unit: Some(u), ..Default::default() }; c.extra.insert("form".into(), form.into()); b.emit("dollSwap", &mut c); }
     true
 }
 /// installDollkeeper: a lethal hit on the 本体 switches to the 替身 (不死 while switching); `dollSwitch` switches at once
 fn install_dollkeeper(b: &mut Battle, u: UId) {
     use super::hooks::{Ctx, Owner};
+    let lives = b.units[u].profile.as_ref().and_then(|p| p.extra.get("dollLives")).and_then(|x| x.as_f64()).filter(|x| x.is_finite()).unwrap_or(0.0);
+    b.units[u].mem.insert(TRAIT_DOLL_LIVES.into(), lives.max(0.0).floor().into());
+    b.units[u].mem.insert(TRAIT_DOLL_NO.into(), 0.0.into());
     b.on("fatal", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
         let prevented = c.extra.get("prevented").map(|x| crate::jsv::truthy(Some(x))).unwrap_or(false);
         if c.unit != Some(u) || prevented { return; }
         if mem_flag(bt, u, TRAIT_DOLL_SWITCHING) { c.extra.insert("prevented".into(), true.into()); return; }
-        if mem_flag(bt, u, TRAIT_DOLL) { return; }
+        if mem_flag(bt, u, TRAIT_DOLL) { let r = doll_next(bt, u); c.extra.insert("prevented".into(), r.into()); return; }
         let r = doll_enter(bt, u);
         c.extra.insert("prevented".into(), r.into());
     }), -100.0, Owner::Unit(u), false);
@@ -597,6 +643,7 @@ fn install_dollkeeper(b: &mut Battle, u: UId) {
         if c.unit != Some(u) { return; }
         set_mem_flag(bt, u, TRAIT_DOLL, false);
         set_mem_flag(bt, u, TRAIT_DOLL_SWITCHING, false);
+        bt.units[u].mem.insert(TRAIT_DOLL_NO.into(), 0.0.into());
         if bt.units[u].form.is_some() { bt.units[u].form = None; }
     }), 0.0, Owner::Unit(u), false);
 }

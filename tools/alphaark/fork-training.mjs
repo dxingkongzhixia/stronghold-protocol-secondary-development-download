@@ -228,14 +228,11 @@ function pruneAct2Kits(P, v, alphaarkRoot) {
   const raw = JSON.parse(fs.readFileSync(chessPath, 'utf8'));
   const sim = JSON.parse(fs.readFileSync(P.simdata, 'utf8'));
   const droppedBases = new Set();
-  // act2 resolves billro/fartth default skill branches Rust does not implement (billro is S3-only), so keep these out.
-  const partialKits = new Set(['chess_char_4_24_a', 'chess_char_4_20_a', 'char_426_billro', 'char_430_fartth', 'char_264_f12yin']);
   let remapped = 0, kept = 0;
   for (const [key, def] of Object.entries(sim.chess || {})) {
     const base = def.baseId || key.split('|')[0];
     const rec = raw[base] || {};
     const charId = rec.charId || def.charId || null;
-    if (partialKits.has(base) || partialKits.has(charId)) { droppedBases.add(base); continue; }
     if (arms.has(def.kitKey)) { kept++; continue; }
     if (charId && arms.has(charId)) { def.kitKey = charId; remapped++; kept++; continue; }
     kept++; // kept: ported in kit_for or handled by the generic fallback kit
@@ -402,14 +399,15 @@ async function prepare(P, opts = {}) {
  *   - V3_1_1: models/placement-v0.2.0.genrs (exported for act3autochess@V3_1_1);
  *   - V3_1: <out>/genrs/placement-v3_1.genrs, the fine-tuned export of `placement --version act3autochess@V3_1`
  *     (built-in layout when it does not exist yet; export_gen_rs tags the bundle with the run's ECON_VERSION);
- *   - act2autochess: none (built-in layout).
+ *   - act2autochess: <out>/genrs/placement-act2.genrs, exported with act2 data/tables on the base
+ *     act3autochess@V3_1 tag the act2 env runs (built-in layout until it has been exported).
  * An explicit extra.genrs overrides; extra.genrs === 'none' / false forces the built-in layout.
  */
 export function placementGenrsPath(P, v, extra = {}) {
   if (extra.genrs === 'none' || extra.genrs === false || extra.genrs === '') return '';
   if (extra.genrs) return path.resolve(extra.genrs);
   if (v.id === 'act3autochess@V3_1_1') return path.join(P.alphaarkRoot, 'models', 'placement-v0.2.0.genrs');
-  if (v.id === 'act3autochess@V3_1') return P.genrs && fs.existsSync(P.genrs) ? P.genrs : '';
+  if (v.id === 'act3autochess@V3_1' || v.id === 'act2autochess') return P.genrs && fs.existsSync(P.genrs) ? P.genrs : '';
   return '';
 }
 
@@ -427,6 +425,9 @@ export function alphaarkForkEnv(P, extra = {}) {
     SP_REPO: P.repo,
     ECON_VERSION: v.econVersion,
     SH_DATA_DIR: versionDataDirOf(P),
+    // Python (features.py / version.py) reads the raw game data through ECON_DATA_DIR; act2 runs on the base
+    // act3autochess@V3_1 ECON_VERSION, so without this it would read the V3_1 directory instead of act2 data.
+    ECON_DATA_DIR: versionDataDirOf(P),
     PYTHONUTF8: '1',
     PYTHONUNBUFFERED: '1',
     ECON_REAL: '1',
@@ -480,10 +481,21 @@ export function alphaarkForkEnv(P, extra = {}) {
     SH_BOSSES: '1',
     // AlphaArk's training-only curricula (hidden-core branches, hard stages/enemy types, mimic item); ppo_attn strips
     // them from its own evals via ECON_TRAIN_ONLY, and evalMode clears them for direct sh_env evaluations.
-    SH_HC_BRANCH: 'random:2',
-    SH_STAGE_W: 'm09:5,m12:5,m04:2',
-    SH_ETYPE_W: 'REBORN:3,FLY:2,TIMES:2,INVISIBLE:1.5',
-    SH_ITEM_W: 'chess_item_5_03_e_a:3',
+    // act2 (盟约) has its own stages, special enemy types and 拟态物质 item: act2autochess_m02..m04, REFLECTION
+    // (no REBORN in its factions) and chess_item_5_05_e_a; the regulation values stay unchanged for V3_1/V3_1_1.
+    ...(v.id === 'act2autochess'
+      ? {
+          SH_HC_BRANCH: 'random:2',
+          SH_STAGE_W: 'act2autochess_m02:5,act2autochess_m03:5,act2autochess_m04:2',
+          SH_ETYPE_W: 'REFLECTION:3,FLY:2,TIMES:2,INVISIBLE:1.5',
+          SH_ITEM_W: 'chess_item_5_05_e_a:3',
+        }
+      : {
+          SH_HC_BRANCH: 'random:2',
+          SH_STAGE_W: 'm09:5,m12:5,m04:2',
+          SH_ETYPE_W: 'REBORN:3,FLY:2,TIMES:2,INVISIBLE:1.5',
+          SH_ITEM_W: 'chess_item_5_03_e_a:3',
+        }),
     ECON_TRAIN_ONLY: 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W',
     ALPHAARK_PROFILE: P.profile || `vanilla:${v.id}`,
   };
@@ -515,8 +527,11 @@ export function alphaarkForkEnv(P, extra = {}) {
     for (const k of ['SH_HC_BRANCH', 'SH_STAGE_W', 'SH_ETYPE_W', 'SH_ITEM_W', 'ECON_TRAIN_ONLY']) delete env[k];
     env.SH_LITE = '1';
     env.SH_CORE_CHOICE = 'model';
-    // formal AlphaArk evaluation (all six hidden cores from the Hidden Core round's start); training samples random:2
-    env.SH_HC_BRANCH = 'boss_8:0.1666667,boss_9:0.1666667,boss_10:0.1666667,boss_14:0.1666667,boss_15:0.1666667,boss_16:0.1666665';
+    // formal AlphaArk evaluation (all hidden cores from the Hidden Core round's start); training samples random:2.
+    // V3_1/V3_1_1 have six (boss_8/9/10/14/15/16); act2 (盟约) has only boss_8/9/10.
+    env.SH_HC_BRANCH = v.id === 'act2autochess'
+      ? 'boss_8:0.3333333,boss_9:0.3333333,boss_10:0.3333334'
+      : 'boss_8:0.1666667,boss_9:0.1666667,boss_10:0.1666667,boss_14:0.1666667,boss_15:0.1666667,boss_16:0.1666665';
   }
   return env;
 }
@@ -575,12 +590,10 @@ function placement(P, opts, { maxIts, maxHours, B, K, threads, holdEvery, seeds,
   // requires the bundle's version tag to equal ECON_VERSION (src/gen.rs). Export the initial checkpoint with THIS
   // version's tables/env so the state supply runs on the fork data even before a fine-tuned bundle exists.
   const initGenrs = path.join(outDir, 'init.genrs');
-  if (v.id !== 'act2autochess') {
-    run(python, ['-X', 'utf8', path.join(genDir, 'export_gen_rs.py'), 'export', init, initGenrs],
-      { cwd: P.alphaarkRoot, env, label: `export_gen_rs(init ${v.id})` });
-    env.ECON_GEN_RS = initGenrs;
-    env.GENRS = initGenrs;
-  }
+  run(python, ['-X', 'utf8', path.join(genDir, 'export_gen_rs.py'), 'export', init, initGenrs],
+    { cwd: P.alphaarkRoot, env, label: `export_gen_rs(init ${v.id})` });
+  env.ECON_GEN_RS = initGenrs;
+  env.GENRS = initGenrs;
   console.log(`[alphaark] placement evaluator generator: ${env.ECON_GEN_RS ? fmt(env.ECON_GEN_RS) : 'built-in layout'}`);
   const script = path.join(genDir, 'rl_gen.py');
   const diyArgs = v.id === 'act2autochess' ? [] : ['--diy', '1'];
@@ -592,7 +605,7 @@ function placement(P, opts, { maxIts, maxHours, B, K, threads, holdEvery, seeds,
     '--max-its', String(maxIts), '--max-hours', String(maxHours), '--hold-every', String(holdEvery), '--save-every', '25', '--export-final', '1'],
   { cwd: P.alphaarkRoot, env, label: 'rl_gen' });
   const exported = path.join(outDir, 'final.genrs');
-  if (v.id !== 'act2autochess' && fs.existsSync(exported) && P.genrs) {
+  if (fs.existsSync(exported) && P.genrs) {
     fs.mkdirSync(path.dirname(P.genrs), { recursive: true });
     fs.copyFileSync(exported, P.genrs);
     console.log(`[alphaark] installed ${v.id} placement generator: ${fmt(exported)} -> ${fmt(P.genrs)}`);

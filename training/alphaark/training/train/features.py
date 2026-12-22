@@ -52,6 +52,12 @@ for _b in sorted({(c.get('baseId') or cid) for cid, c in chess.items()}):
     if _basekey(_b) in _BK: BASEI[_b] = _BK[_basekey(_b)]
     else: BASES.append(_b); BASEI[_b] = len(BASES)                                   # an operator the index never saw
 STAGES = IDX['STAGES']; STI = {s: i for i, s in enumerate(STAGES)}
+# A version whose stage ids are not in the frozen V3_1 index (act2 盟约 uses act1/act2autochess_m* maps):
+# index its own stage list (sorted, as the frozen list is), so encode_state and terrain.table give each stage its own
+# row and the exported generator's stage / terrain tables match Rust's state stage name.
+_DATA_STAGES = sorted(stages.keys()) if isinstance(stages, dict) else []
+if _DATA_STAGES and not any(s in STI for s in _DATA_STAGES):
+    STAGES = _DATA_STAGES; STI = {s: i for i, s in enumerate(STAGES)}
 EKEYS = IDX['EKEYS']; EKI = {e: i for i, e in enumerate(EKEYS)}
 # a new enemy in an old one's place (same waves, same slot); SCORER_ENEMY_ALIAS=0 leaves new enemies out instead
 ENEMY_ALIAS = {'act3autochess@V3_1_1': {'enemy_1111_ucommd_2': 'enemy_10196_ubba_2'}}.get(version.VERSION, {}) if os.environ.get('SCORER_ENEMY_ALIAS', '1') == '1' else {}

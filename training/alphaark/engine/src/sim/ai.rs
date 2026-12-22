@@ -357,10 +357,11 @@ pub fn perform_attack(b: &mut Battle, u: UId, prof: &Profile, mut targets: Vec<U
         b.emit("beforeAttack", &mut c);
         // a kit that set ctx.profile.healScale / atkScale / afterHit on this attack's (skill) profile
         if let Some(hs) = c.extra.get("healScale").and_then(|x| x.as_f64()) { let mut p = prof.clone(); p.heal_scale = Some(hs); owned = Some(p); }
-        if c.profile_atk_scale.is_some() || c.profile_after_hit.is_some() {
+        if c.profile_atk_scale.is_some() || c.profile_after_hit.is_some() || c.profile_override.is_some() {
             let mut p = owned.clone().unwrap_or_else(|| prof.clone());
             if let Some(v) = c.profile_atk_scale { p.atk_scale = Some(v); }
             if let Some(f) = &c.profile_after_hit { p.after_hit = Some(f.clone()); }
+            if let Some(f) = &c.profile_override { f(&mut p); }
             owned = Some(p);
         }
         targets = c.targets.into_iter().filter(|&t| b.units[t].alive).collect();

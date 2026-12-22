@@ -203,7 +203,7 @@ impl Battle {
     }
     /// enemiesInKeys(keys, attacker, profile)
     pub fn enemies_in_keys(&mut self, keys: &[i32], attacker: Option<UId>, p: Option<TargetRule>) -> Vec<UId> {
-        if attacker.and_then(|a| self.units[a].profile.as_ref().map(|p| p.range_tiles)).unwrap_or(false) { todo!("enemiesOnTiles (profile.rangeTiles)"); }
+        if attacker.and_then(|a| self.units[a].profile.as_ref().map(|p| p.range_tiles)).unwrap_or(false) { return self.enemies_on_tiles(keys, attacker, p); }
         let mut out = vec![]; let mut seen: Vec<UId> = vec![];
         for &k in keys {
             // the index is rebuilt only by build_enemy_index (once a tick), never inside these calls

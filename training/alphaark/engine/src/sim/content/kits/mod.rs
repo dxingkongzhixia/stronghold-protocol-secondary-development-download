@@ -43,6 +43,7 @@ pub mod wisdel;
 pub mod fork_custom;
 pub mod batch_e;
 pub mod batch_f;
+pub mod batch_g;
 
 use super::Kit;
 use crate::sim::defs::Grid;
@@ -342,6 +343,11 @@ pub fn kit_for(b: &mut Battle, u: UId, key: &str) -> Kit {
         "char_2025_shu" => op3::shu(b, u),
         "chess_char_2_12_a" => t4x::gravel(b, u),
         "chess_char_5_17_a" => t4x::f12yin(b, u),
+        "chess_char_1015_aglna2_a" => batch_g::aglna2(b, u),
+        "chess_char_1052_kalts2_a" => batch_g::kalts2(b, u),
+        "chess_char_2027_wang_a" => batch_g::wang(b, u),
+        "chess_char_4217_makoto_a" => batch_g::makoto(b, u),
+        "chess_char_4229_aphris_a" => batch_g::aphris(b, u),
         "chess_char_4_19_a" => t4x::flamtl(b, u),
         "chess_char_4_12_a" => t4x::glady(b, u),
         "char_1050_chen3" => chen3::chen3(b, u),

@@ -11,6 +11,8 @@ use serde_json::Value;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+fn sel_bb(b: &Battle, u: UId) -> Value { Value::Object(b.units[u].def.op().skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default()) }
+fn sk_active(b: &Battle, u: UId) -> bool { b.units[u].skill.as_ref().map(|s| s.active && s.kind != "passive").unwrap_or(false) }
 fn grid_val(v: Option<&Value>) -> Option<crate::sim::defs::Grid> { match v { Some(Value::Array(a)) if !a.is_empty() => Some(a.iter().map(|p| (p[0].as_f64().unwrap_or(0.0), p[1].as_f64().unwrap_or(0.0))).collect()), _ => None } }
 fn any_rule() -> crate::sim::queries::TargetRule { crate::sim::queries::TargetRule { can_hit_fly: true, ..Default::default() } }
 
@@ -272,43 +274,105 @@ pub fn rosmon(b: &mut Battle, u: UId) -> Kit {
     }
 }
 
-// ---------------------------------------------------------------- 4_24 billro (S3)
+// ---------------------------------------------------------------- 4_24 比优洛 billro (all skills)
 pub fn billro(b: &mut Battle, u: UId) -> Kit {
     let d = b.units[u].def.op_rc();
-    let bb = Value::Object(d.skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default());
+    let chess = d.raw.clone();
+    let sid = selected_skill_id(b, u);
+    let is_s1 = sid.as_deref() == Some("skchr_billro_1");
+    let is_s2 = sid.as_deref() == Some("skchr_billro_2");
+    let is_s3 = sid.as_deref() == Some("skchr_billro_3");
+    let bb = sel_bb(b, u);
     let (t0, t1) = (super::chess3::t6_pub(b, u, 0), super::chess3::t6_pub(b, u, 1));
     let tb = Value::Object(d.trait_bb.clone());
     let mb: serde_json::Map<String, Value> = { let mut o = serde_json::Map::new(); for t in &d.talents { if t.name.is_empty() && !t.bb.is_empty() { for (k, v) in &t.bb { o.insert(k.clone(), v.clone()); } } } o };
     let (keep_def, keep_res) = (num(tb.get("billro_e_002[buff].def"), 0.0), num(tb.get("billro_e_002[buff].magic_resistance"), 0.0));
-    let sel = d.skill.as_ref().map(|s| s.id.clone());
-    if sel.as_deref() != Some("skchr_billro_3") { todo!("billro skill {:?}", sel); }
-    let g = d.skill.as_ref().and_then(|s| s.range_grid.clone()).filter(|g| !g.is_empty());
+    let (s1b, s2b, s3b) = (super::rec_bb(skill_rec(&chess, "skchr_billro_1").as_ref()), super::rec_bb(skill_rec(&chess, "skchr_billro_2").as_ref()), super::rec_bb(skill_rec(&chess, "skchr_billro_3").as_ref()));
+    let s1_rec = skill_rec(&chess, "skchr_billro_1");
+    let s3_rec = skill_rec(&chess, "skchr_billro_3");
+    let bat_base = { let x = d.stats.bat; if x == 0.0 || !x.is_finite() { 1.0 } else { x } };
+    let bat_flat = |v: Option<&Value>| crate::jsmath::max(-0.9, num(v, 0.0) / bat_base);
+    let is_charged = |b: &Battle, u: UId| { match b.units[u].skill.as_ref() { Some(s) => s.max_charges > 1.0 && s.charges + 1.0 >= s.max_charges, None => false } };
+
     let charged = Rc::new(Cell::new(false)); let ramp = Rc::new(Cell::new(0.0)); let marked: Rc<RefCell<Vec<UId>>> = Rc::new(RefCell::new(vec![]));
-    let is_charged = |b: &Battle, u: UId| { let s = b.units[u].skill.as_ref().unwrap(); s.max_charges > 1.0 && s.charges + 1.0 >= s.max_charges };
-    let (c1, c2, r1, r2, m1, m2) = (charged.clone(), charged.clone(), ramp.clone(), ramp, marked.clone(), marked.clone());
-    let atk = num(bb.get("atk"), 0.0);
-    let sk = SkillSpec { kind: Some("duration".into()), targeting: g.map(|g| Targeting { range_grid: Some(g), ..Default::default() }),
-        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| { c1.set(is_charged(bt, c.unit)); r1.set(0.0); m1.borrow_mut().clear(); let mut bs = BuffSpec::new("billro:s3atk"); bs.mods = Some(vec![("atkPct".into(), 0.0)]); bt.add_buff(c.unit, bs); })),
+    let (c_s1e, c_s2a, c_s2b, c_s3e) = (charged.clone(), charged.clone(), charged.clone(), charged.clone());
+    let (r1, r2) = (ramp.clone(), ramp.clone());
+    let (m1, m2) = (marked.clone(), marked.clone());
+    let s1_ch = charged.clone();
+    let s3_ch = charged.clone();
+
+    let s1_atk = num(s1b.get("atk"), 0.0); let s1_def = num(s1b.get("def"), 0.0);
+    let s1 = SkillSpec {
+        id: Some("skchr_billro_1".into()), kind: Some("duration".into()), ally_targets: Some(false),
+        mods: Some(vec![("atkPct".into(), s1_atk), ("defPct".into(), s1_def)]),
+        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            let ch = is_charged(bt, unit);
+            s1_ch.set(ch);
+            if ch {
+                let (gd, gr) = bt.units[unit].profile.as_ref().map(|p| (p.guard_def.unwrap_or(2.0), p.guard_res.unwrap_or(20.0))).unwrap_or((2.0, 20.0));
+                let mut bs = BuffSpec::new("billro:s1guard"); bs.mods = Some(vec![("defPct".into(), gd), ("resFlat".into(), gr)]); bs.tags = vec!["skill".into()];
+                bt.add_buff(unit, bs);
+            }
+        })),
+        on_end: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| { c_s1e.set(false); bt.remove_buff_key(c.unit, "billro:s1guard"); })),
+        ..Default::default()
+    };
+    let (s2_atk, s2_bat, s2_slug, s2_root) = (num(s2b.get("atk"), 0.15), bat_flat(s2b.get("base_attack_time")), num(s2b.get("attack@sluggish"), 0.3), num(s2b.get("attack@root"), 0.4));
+    let s2 = SkillSpec {
+        id: Some("skchr_billro_2".into()), kind: Some("duration".into()),
+        mods: Some(vec![("batPct".into(), s2_bat)]),
+        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            let ch = is_charged(bt, unit);
+            c_s2a.set(ch);
+            if ch { let mut bs = BuffSpec::new("billro:charged"); bs.mods = Some(vec![("atkPct".into(), s2_atk)]); bs.tags = vec!["skill".into()]; bt.add_buff(unit, bs); }
+        })),
+        on_end: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| { c_s2b.set(false); bt.remove_buff_key(c.unit, "billro:charged"); })),
+        ..Default::default()
+    };
+    let g3 = grid_val(s3_rec.as_ref().and_then(|r| r.get("rangeGrid"))).or_else(|| d.skill.as_ref().filter(|_| is_s3).and_then(|s| s.range_grid.clone()));
+    let s3_atk = num(s3b.get("atk"), 0.0);
+    let s3 = SkillSpec {
+        id: Some("skchr_billro_3".into()), kind: Some("duration".into()),
+        targeting: g3.map(|g| Targeting { range_grid: Some(g), ..Default::default() }),
+        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            s3_ch.set(is_charged(bt, unit));
+            r1.set(0.0);
+            m1.borrow_mut().clear();
+            let mut bs = BuffSpec::new("billro:s3atk"); bs.mods = Some(vec![("atkPct".into(), 0.0)]); bs.tags = vec!["skill".into()];
+            bt.add_buff(unit, bs);
+        })),
         on_tick: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
             r2.set(r2.get() + c.dt);
             let steps = crate::jsmath::min(20.0, (r2.get() + 1e-9).floor());
             if let Some(bf) = bt.units[c.unit].find_buff("billro:s3atk") {
-                let want = atk * steps / 20.0;
+                let want = s3_atk * steps / 20.0;
                 let cur = bf.borrow().mods.as_ref().and_then(|m| m.iter().find(|x| x.0 == "atkPct").map(|x| x.1));
                 if cur != Some(want) { bf.borrow_mut().mods = Some(vec![("atkPct".into(), want)]); bt.units[c.unit].mark_dirty(); }
             }
         })),
         on_end: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
             bt.remove_buff_key(c.unit, "billro:s3atk");
-            for e in m2.borrow().iter().copied() { if bt.units[e].find_buff("billro:mark").map(|x| x.borrow().source == Some(c.unit)).unwrap_or(false) { bt.remove_buff_key(e, "billro:mark"); } }
-            m2.borrow_mut().clear(); c2.set(false);
-        })), ..Default::default() };
-    let skill = select_spec(b, u, None, vec![("skchr_billro_3", sk)]);
+            let list = m2.borrow().clone();
+            for e in list { if bt.units[e].find_buff("billro:mark").map(|x| x.borrow().source == Some(c.unit)).unwrap_or(false) { bt.remove_buff_key(e, "billro:mark"); } }
+            m2.borrow_mut().clear();
+            c_s3e.set(false);
+        })),
+        ..Default::default()
+    };
+    let skill = select_spec(b, u, Some(s2), vec![("skchr_billro_1", s1), ("skchr_billro_3", s3)]);
+
     let (h0, h1, spr) = (num(t0.get("heal_scale"), 0.4), num(t0.get("billro_t_1[enhance].heal_scale"), 0.8), num(t1.get("sp_recovery_per_sec"), 0.6));
     let (per, cap) = (num(mb.get("damage_scale"), 0.0), num(mb.get("max_valid_stack_cnt"), 5.0));
-    let per3 = num(bb.get("attack@damage_scale"), 0.2);
+    let per3 = num(s3b.get("attack@damage_scale"), 0.2);
+    let can_attack: Option<crate::sim::professions::CanAttackFn> = if is_s1 {
+        Some(Rc::new(move |bt: &mut Battle, x: UId| !(sk_active(bt, x) && crate::jsv::truthy(bt.units[x].mem.get("billroCharged")))))
+    } else { None };
     Kit {
         skill,
+        trait_: if is_s1 { Some(ProfileOv { can_attack, ..Default::default() }) } else { None },
         talents: vec![
             Rc::new(move |bt: &mut Battle, unit: UId| {
                 bt.on("skillStart", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
@@ -331,28 +395,60 @@ pub fn billro(b: &mut Battle, u: UId) -> Kit {
         ],
         install: Some(Rc::new(move |bt: &mut Battle, unit: UId| {
             if keep_def != 0.0 || keep_res != 0.0 {
-                bt.on("skillStart", Rc::new(move |b2: &mut Battle, c: &mut Ctx| { if c.unit != Some(unit) { return; } let mut bs = BuffSpec::new("billro:keep"); bs.mods = Some(vec![("defPct".into(), keep_def), ("resFlat".into(), keep_res)]); b2.add_buff(unit, bs); }), 0.0, Owner::Unit(unit), false);
+                bt.on("skillStart", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                    if c.unit != Some(unit) { return; }
+                    if is_s1 && crate::jsv::truthy(b2.units[unit].mem.get("billroCharged")) { return; }
+                    let mut bs = BuffSpec::new("billro:keep"); bs.mods = Some(vec![("defPct".into(), keep_def), ("resFlat".into(), keep_res)]); bs.tags = vec!["module".into()];
+                    b2.add_buff(unit, bs);
+                }), 0.0, Owner::Unit(unit), false);
                 bt.on("skillEnd", Rc::new(move |b2: &mut Battle, c: &mut Ctx| { if c.unit == Some(unit) { b2.remove_buff_key(unit, "billro:keep"); } }), 0.0, Owner::Unit(unit), false);
             }
-            if per > 0.0 { let _ = cap; todo!("billro module damage_scale"); }
-            let (ch, mk) = (charged.clone(), marked.clone());
-            bt.on("hit", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
-                let e = match c.target { Some(e) => e, None => return };
-                if c.source != Some(unit) || b2.units[e].side != Side::Enemy { return; }
-                let d = c.info.clone().unwrap();
-                let mut m = b2.units[e].find_buff("billro:mark");
-                let active = b2.units[unit].skill.as_ref().map(|s| s.active && s.kind != "passive").unwrap_or(false);
-                if d.borrow().is_attack && active && ch.get() {
-                    if let Some(mm) = &m { let tl = mm.borrow().time_left; let mut bs = BuffSpec::new("billro:mark"); bs.refresh = Some(Refresh::Stack); bs.max_stacks = Some(5.0); bs.duration = Some(tl); b2.add_buff(e, bs); }
-                    else {
-                        let tl = b2.units[unit].skill.as_ref().map(|s| s.time_left).unwrap_or(0.0);
-                        let mut bs = BuffSpec::new("billro:mark"); bs.refresh = Some(Refresh::Stack); bs.max_stacks = Some(5.0); bs.duration = Some(crate::jsmath::max(0.1, tl + 0.1)); bs.source = Some(unit); bs.visible = true;
-                        m = b2.add_buff(e, bs);
-                        if m.is_some() { mk.borrow_mut().push(e); }
+            if per > 0.0 {
+                bt.on("hit", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                    let t = match c.target { Some(t) if b2.units[t].side == Side::Enemy => t, _ => return };
+                    if c.source != Some(unit) { return; }
+                    let keys = b2.units[unit].range_keys.clone();
+                    let mut n = 0.0;
+                    for e in b2.enemies.clone() {
+                        if n >= cap { break; }
+                        let x = &b2.units[e];
+                        if x.alive && !x.hidden && super::body_in_range(b2, e, &keys) { n += 1.0; }
                     }
-                }
-                if let Some(mm) = m { if mm.borrow().source == Some(unit) { let st = mm.borrow().stacks; d.borrow_mut().mul *= 1.0 + per3 * if st != 0.0 { st } else { 1.0 }; } }
-            }), 0.0, Owner::Unit(unit), false);
+                    if n > 0.0 { if let Some(d) = &c.info { d.borrow_mut().mul *= 1.0 + per * n; } }
+                    let _ = t;
+                }), 0.0, Owner::Unit(unit), false);
+            }
+            let (ch, mk) = (charged.clone(), marked.clone());
+            if is_s3 {
+                bt.on("hit", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                    let e = match c.target { Some(e) => e, None => return };
+                    if c.source != Some(unit) || b2.units[e].side != Side::Enemy { return; }
+                    let d = match &c.info { Some(d) => d.clone(), None => return };
+                    let mut m = b2.units[e].find_buff("billro:mark");
+                    let active = sk_active(b2, unit);
+                    if d.borrow().is_attack && active && ch.get() {
+                        if let Some(mm) = &m { let tl = mm.borrow().time_left; let mut bs = BuffSpec::new("billro:mark"); bs.refresh = Some(Refresh::Stack); bs.max_stacks = Some(5.0); bs.duration = Some(tl); b2.add_buff(e, bs); }
+                        else {
+                            let tl = b2.units[unit].skill.as_ref().map(|s| s.time_left).unwrap_or(0.0);
+                            let mut bs = BuffSpec::new("billro:mark"); bs.refresh = Some(Refresh::Stack); bs.max_stacks = Some(5.0); bs.duration = Some(crate::jsmath::max(0.1, tl + 0.1)); bs.source = Some(unit); bs.visible = true;
+                            m = b2.add_buff(e, bs);
+                            if m.is_some() { mk.borrow_mut().push(e); }
+                        }
+                    }
+                    if let Some(mm) = m { if mm.borrow().source == Some(unit) { let st = mm.borrow().stacks; d.borrow_mut().mul *= 1.0 + per3 * if st != 0.0 { st } else { 1.0 }; } }
+                }), 0.0, Owner::Unit(unit), false);
+            }
+            if is_s2 {
+                let ch2 = charged.clone();
+                bt.on("damaged", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                    let e = match c.target { Some(e) => e, None => return };
+                    if c.source != Some(unit) || b2.units[e].side != Side::Enemy || !b2.units[e].alive || !sk_active(b2, unit) { return; }
+                    let d = match &c.info { Some(d) => d.clone(), None => return };
+                    if !d.borrow().is_attack { return; }
+                    if ch2.get() { b2.apply_status(e, "bind", StatusOpts { duration: Some(s2_root), source: Some(unit), ..Default::default() }); }
+                    else { b2.apply_status(e, "sluggish", StatusOpts { duration: Some(s2_slug), source: Some(unit), ..Default::default() }); }
+                }), 0.0, Owner::Unit(unit), false);
+            }
         })),
         ..Default::default()
     }

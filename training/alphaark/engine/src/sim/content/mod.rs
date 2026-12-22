@@ -65,6 +65,10 @@ pub struct ProfileOv {
     pub doll_hits_fly: Option<bool>,
     /// kit trait dollNoAttack (归溟幽灵鲨: her <替身> makes no normal attack — installDollkeeper reads profile.dollNoAttack)
     pub doll_no_attack: Option<bool>,
+    /// kit trait rangeTiles (谬因: searches use the enemy's position tile, never its collider)
+    pub range_tiles: Option<bool>,
+    /// kit trait dollkeeper switches (真宵: keep the skill window, per-skill form names, extra personas)
+    pub doll_keep_skill: Option<bool>, pub doll_form: Option<String>, pub doll_form2: Option<String>, pub doll_lives: Option<f64>,
 }
 impl ProfileOv {
     /// Object.assign(p, kitTrait)
@@ -94,6 +98,11 @@ impl ProfileOv {
         if let Some(v) = self.hit_sleep { p.hit_sleep = v; }
         if let Some(v) = self.doll_hits_fly { p.doll_hits_fly = v; }
         if let Some(v) = self.doll_no_attack { p.extra.insert("dollNoAttack".into(), v.into()); }
+        if let Some(v) = self.range_tiles { p.range_tiles = v; }
+        if let Some(v) = self.doll_keep_skill { p.extra.insert("dollKeepSkill".into(), v.into()); }
+        if let Some(v) = &self.doll_form { p.extra.insert("dollForm".into(), v.clone().into()); }
+        if let Some(v) = &self.doll_form2 { p.extra.insert("dollForm2".into(), v.clone().into()); }
+        if let Some(v) = self.doll_lives { p.extra.insert("dollLives".into(), v.into()); }
         // p.dmgMul is one JS field: a number or a function, the last assignment wins
         if let Some(n) = self.dmg_mul { p.dmg_mul_num = Some(n); p.dmg_mul = None; }
         if let Some(f) = &self.dmg_mul_fn { p.dmg_mul = Some(f.clone()); p.dmg_mul_num = None; }

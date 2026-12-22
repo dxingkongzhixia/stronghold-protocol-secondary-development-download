@@ -250,6 +250,7 @@ test('alphaarkForkEnv points the Rust env and PPO at the staging data', () => {
   assert.equal(train.ECON_EPOCHS, '3', 'GPU-heavy PPO gradient passes per rollout');
   assert.equal(train.ECON_UPD_FRAC, '0.5', 'GPU-heavy share of steps updated per epoch');
   assert.equal(train.ECON_VERSION, 'act3autochess@V3_1_1');
+  assert.equal(train.ECON_DATA_DIR, path.join('R', 'data', 'versions', 'act3autochess-v3_1_1'));
   assert.equal(train.NET, 'N');
   assert.equal(train.ECON_POTENTIAL, '2');
   assert.equal(train.ECON_DIY, '1');
@@ -280,6 +281,7 @@ test('alphaarkForkEnv uses the fork-localized V3_1 tables and loadout', () => {
   const env = alphaarkForkEnv(P, { net: 'N' });
   assert.equal(env.ECON_VERSION, 'act3autochess@v3_1', 'non-base lowercase tag reads econ/versions/v3_1/');
   assert.equal(env.SH_DATA_DIR, path.join('R', 'data', 'versions', 'act3autochess-v3_1'));
+  assert.equal(env.ECON_DATA_DIR, path.join('R', 'data', 'versions', 'act3autochess-v3_1'));
   assert.equal(env.SH_LOADOUT, path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'versions', 'v3_1', 'loadout.json'));
   assert.equal(env.ECON_DIY, '1', 'V3_1 has 选择自编 (CUSTOM_CHECK + backups.diy): training enables ECON_DIY like V3_1_1');
   assert.equal(env.SH_DIY, 'D');
@@ -298,6 +300,104 @@ test('alphaarkForkEnv uses the fork-localized V3_1 tables and loadout', () => {
   const ev = alphaarkForkEnv(P, { net: 'N', evalMode: true });
   assert.equal(ev.SH_LITE, '1');
   assert.equal(ev.SH_LOADOUT, env.SH_LOADOUT);
+});
+
+test('alphaarkForkEnv uses act2-localized tables, curricula, loadout and placement generator', async () => {
+  const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'sp-alphaark-act2-env-'));
+  try {
+    const version = versionInfo({ version: 'act2autochess' });
+    const act2Tables = path.join(REPO_ROOT, 'training', 'alphaark', 'training', 'econ', 'versions', 'act2autochess');
+    const P = {
+      repo: 'R', generated: path.join(tmp, 'generated'), tables: 'T', simdata: 'S', alphaarkRoot: 'A', runs: 'X',
+      version, genrs: path.join(tmp, 'genrs', 'placement-act2.genrs'),
+    };
+    const dataDir = path.join(REPO_ROOT, 'data');
+    const stages = JSON.parse(fs.readFileSync(path.join(dataDir, 'stages.json'), 'utf8'));
+    const items = JSON.parse(fs.readFileSync(path.join(dataDir, 'items.json'), 'utf8'));
+    const factions = JSON.parse(fs.readFileSync(path.join(dataDir, 'factions.json'), 'utf8'));
+    const env = alphaarkForkEnv(P, { net: 'N' });
+    assert.equal(env.ECON_VERSION, 'act3autochess@V3_1');
+    assert.equal(env.SH_DATA_DIR, path.join('R', 'data'));
+    assert.equal(env.ECON_DATA_DIR, path.join('R', 'data'), 'Python data_dir follows the act2 data');
+    assert.equal(env.SH_LOADOUT, path.join(act2Tables, 'loadout.json'));
+    assert.equal(env.ECON_TABLES_DIR, act2Tables);
+    assert.equal(env.ECON_DIY, '0');
+    assert.equal(env.SH_DIY, '');
+    assert.equal(env.ECON_DIY_POOL, '');
+    assert.equal(env.ECON_DIY_TIERS, undefined);
+    assert.equal(env.ECON_BAND, 'band_amiya');
+    assert.equal(env.SH_HC_BRANCH, 'random:2');
+    assert.equal(env.SH_STAGE_W, 'act2autochess_m02:5,act2autochess_m03:5,act2autochess_m04:2');
+    assert.equal(env.SH_ETYPE_W, 'REFLECTION:3,FLY:2,TIMES:2,INVISIBLE:1.5');
+    assert.equal(env.SH_ITEM_W, 'chess_item_5_05_e_a:3');
+    assert.equal(env.ECON_TRAIN_ONLY, 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W');
+    for (const kv of env.SH_STAGE_W.split(',')) {
+      const [id, w] = kv.split(':');
+      assert.ok(stages[id] && stages[id].active !== false && Number(w) > 0, `act2 curriculum stage ${id}`);
+    }
+    for (const kv of env.SH_ETYPE_W.split(',')) {
+      const [t, w] = kv.split(':');
+      assert.ok(factions.types[t] && Number(w) > 0, `act2 curriculum enemy type ${t}`);
+    }
+    const itemId = env.SH_ITEM_W.split(':')[0];
+    assert.match(items[itemId]?.name || '', /拟态物质/, 'act2 mimic item id');
+    assert.equal(env.ECON_GEN_RS, '', 'built-in layout until placement-act2.genrs is exported');
+    assert.equal(env.GENRS, '');
+    fs.mkdirSync(path.dirname(P.genrs), { recursive: true });
+    fs.writeFileSync(P.genrs, 'fixture');
+    const withGenrs = alphaarkForkEnv(P, { net: 'N' });
+    assert.equal(withGenrs.ECON_GEN_RS, P.genrs, 'exported act2 placement generator is picked up');
+    assert.equal(withGenrs.GENRS, P.genrs);
+    assert.equal(alphaarkForkEnv(P, { net: 'N', genrs: 'none' }).ECON_GEN_RS, '', 'built-in layout can be forced');
+    assert.equal(alphaarkForkEnv(P, { net: 'N', genrs: path.join(REPO_ROOT, 'placement-x.genrs') }).ECON_GEN_RS,
+      path.join(REPO_ROOT, 'placement-x.genrs'), 'explicit genrs overrides');
+    const ev = alphaarkForkEnv(P, { net: 'N', evalMode: true });
+    assert.equal(ev.SH_LITE, '1');
+    assert.equal(ev.SH_CORE_CHOICE, 'model');
+    assert.equal(ev.SH_LOADOUT, env.SH_LOADOUT);
+    assert.equal(ev.ECON_DATA_DIR, env.ECON_DATA_DIR);
+    assert.equal(ev.ECON_GEN_RS, P.genrs);
+    assert.equal(ev.SH_HC_BRANCH, 'boss_8:0.3333333,boss_9:0.3333333,boss_10:0.3333334', 'act2 has three hidden cores');
+    for (const k of ['SH_STAGE_W', 'SH_ETYPE_W', 'SH_ITEM_W', 'ECON_TRAIN_ONLY']) assert.equal(ev[k], undefined, `eval clears ${k}`);
+  } finally {
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('act2 localized loadout covers the supported base roster and passes checkLoadout', () => {
+  const chess = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data', 'chess.json'), 'utf8'));
+  const dir = path.join(REPO_ROOT, 'training', 'alphaark', 'training', 'econ', 'versions', 'act2autochess');
+  const loadout = JSON.parse(fs.readFileSync(path.join(dir, 'loadout.json'), 'utf8'));
+  const validBases = Object.values(chess)
+    .filter((b) => !b.isGolden && !b.isDiy && b.visible !== false && !b.isHidden && (!b.baseId || b.baseId === b.chessId))
+    .map((b) => b.chessId)
+    .sort();
+  assert.deepEqual(Object.keys(loadout).sort(), validBases, 'explicit loadout choices for every valid act2 base operator');
+  assert.ok(Object.keys(loadout).length >= 100, `act2 loadout has ${Object.keys(loadout).length} entries`);
+  const checked = checkLoadout(loadout, (id) => chess[id]);
+  assert.equal(checked.ok, true, JSON.stringify(checked));
+  for (const [id, e] of Object.entries(loadout)) {
+    const base = chess[id];
+    assert.ok(base && !base.isGolden && !base.isDiy && base.visible !== false && !base.isHidden && (!base.baseId || base.baseId === id), id);
+    assert.ok(base.skills.some((s) => s.index === e.skill), `${id} skill ${e.skill}`);
+    const golden = chess[base.goldenId];
+    assert.ok(golden, id);
+    const mods = Array.isArray(golden.modules) ? golden.modules : [];
+    assert.ok(e.module === 'none' ? mods.length === 0 : mods.some((m) => m.uniEquipId === e.module), `${id} module ${e.module}`);
+  }
+  assert.deepEqual(Object.keys(checked.loadout).sort(), [
+    'chess_char_3_21_a', 'chess_char_4_09_a', 'chess_char_4_25_a', 'chess_char_5_11_a',
+    'chess_char_5_14_a', 'chess_char_6_15_a', 'chess_char_6_18_a',
+  ], 'normalized loadout keeps the V3_1_1-remapped non-default choices and drops explicit defaults');
+  for (const [id, e] of Object.entries(checked.loadout)) assert.deepEqual(loadout[id], e);
+  // V3_1_1's curated loadout remapped by charId + skillId for the operators act2 shares
+  assert.deepEqual(loadout.chess_char_6_15_a, { skill: 0, module: 'uniequip_002_qiubai' });
+  assert.deepEqual(loadout.chess_char_4_09_a, { skill: 0, module: 'uniequip_002_mizuki' });
+  assert.deepEqual(loadout.chess_char_5_14_a, { skill: 1, module: 'uniequip_002_svash2' });
+  assert.deepEqual(loadout.chess_char_5_11_a, { skill: 2, module: 'uniequip_002_demkni' });
+  assert.deepEqual(loadout.chess_char_4_25_a, { skill: 1, module: 'uniequip_002_cetsyr' });
+  assert.deepEqual(loadout.chess_char_6_18_a, { skill: 1, module: 'uniequip_002_whitw2' });
+  assert.deepEqual(loadout.chess_char_3_21_a, { skill: 0, module: 'uniequip_002_archet' });
 });
 
 test('V3_1 localized tables are built from the fork V3_1 data and match across server/training', () => {

@@ -1,14 +1,22 @@
 // Build act2-localized econ tables from the base (V3_1) tables, remapping operators by (charId, isGolden)
 // and preserving the base net's vocab row positions so the pretrained embeddings keep their semantics.
+// The loadout lists every valid act2 base operator explicitly: V3_1_1's curated loadout remapped by charId + skillId
+// where that choice is valid/supported (7 entries), and each remaining operator's fork default skill/module otherwise.
+// checkLoadout drops explicit defaults, so the effective overrides are the 7 remapped entries; broad non-default skill
+// choices (all kit-supported) were tried and regressed act2 eval severely (R 1.24 -> 0.45), so they are not invented.
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const REPO = 'D:/DOTK/stronghold-protocol-secondary-development-download';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, '../../../../../..');
 const ECON = path.join(REPO, 'training/alphaark/training/econ');
+process.env.SP_REPO ||= REPO;
 const OLD_DIR = path.join(REPO, 'data/versions/act3autochess-v3_1');
+const V311_DIR = path.join(REPO, 'data/versions/act3autochess-v3_1_1');
 const NEW_DIR = path.join(REPO, 'data');
-const OUT = process.argv[2] || path.join(REPO, 'training/alphaark/.runs/fork-act2/generated/econ_act2');
+const OUT = process.argv[2] || HERE;
+const { checkLoadout, loadoutOptions } = await import(pathToFileURL(path.join(REPO, 'shared/protocol.js')).href);
 
 const rd = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const w = (f, o) => { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive: true }); fs.writeFileSync(path.join(OUT, f), JSON.stringify(o)); };
@@ -123,49 +131,105 @@ for (let i = 0; i < nItems; i++) if (items[i] === null) { items[i] = VOC0.items[
 const VOC = { ...VOCN, chess, items, chessStatic, itemStatic, hslot };
 w('full/vocab.json', VOC);
 
-// ---- loadout: remap keys by operator identity, keep only valid entries
-const LO0 = opt('loadout.json') || {};
-const skillIndexesOf = (c) => { if (!c) return []; if (Array.isArray(c.skills) && c.skills.length) return [...new Set(c.skills.map((s) => s && s.index).filter((i) => Number.isInteger(i) && i >= 0 && i <= 9))].sort((a, b) => a - b); return Number.isInteger(c.skill?.index) ? [c.skill.index] : []; };
-const loadoutOptions = (base, golden) => {
-  const n = skillIndexesOf(base), g = golden ? skillIndexesOf(golden) : null;
-  const skills = g && g.length ? n.filter((i) => g.includes(i)) : n;
-  const flagged = Array.isArray(base.skills) ? base.skills.find((s) => s && s.isDefault && Number.isInteger(s.index)) : null;
-  let defaultSkill = flagged ? flagged.index : Number.isInteger(base.skill?.index) ? base.skill.index : null;
-  if (defaultSkill == null || !skills.includes(defaultSkill)) defaultSkill = skills.length ? skills[0] : defaultSkill;
-  let modules = [], defaultModule = null;
-  if (golden) {
-    let def = null;
-    if (Array.isArray(golden.modules)) {
-      modules = [...new Set(golden.modules.map((m) => m && m.uniEquipId).filter((id) => typeof id === 'string' && id))];
-      const d = golden.modules.find((m) => m && m.isDefault && typeof m.uniEquipId === 'string');
-      def = d ? d.uniEquipId : null;
-    } else if (golden.module && golden.module.active) modules = [golden.module.id];
-    if (def == null && golden.module && golden.module.active && modules.includes(golden.module.id)) def = golden.module.id;
-    modules.push('none'); defaultModule = def || 'none';
-  }
-  return { skills, defaultSkill, modules, defaultModule };
+// ---- loadout: V3_1_1 curated choices remapped by charId + skillId, then all remaining valid base operators
+// get a legal non-default skill (preferring the lowest non-default skill id the Rust kit supports), or a
+// non-default module when every supported skill is the default one.
+const V311 = load(V311_DIR);
+const LO311 = rd(path.join(ECON, 'versions/v3_1_1/loadout.json'));
+const curatedByChar = new Map();
+for (const [oldId, e] of Object.entries(LO311)) {
+  const oldRec = V311.chess[oldId];
+  if (!oldRec || !Array.isArray(oldRec.skills)) continue;
+  const s = oldRec.skills.find((x) => x && x.index === e.skill);
+  if (s) curatedByChar.set(oldRec.charId, { skillId: s.skillId, module: e.module });
+}
+// Operators whose Rust kit guards the selected skill id (need_skill / todo!): only these skill ids are safe.
+// The batch_f / batch_e / newer generic-capable kits handle any skill (generic spec fallback) and are omitted.
+const RUST_SKILLS = {
+  chess_char_1_02_a: ['skchr_yak_2'],
+  chess_char_1_04_a: ['skchr_udflow_2'],
+  chess_char_1_15_a: ['skchr_pithst_1'],
+  chess_char_1_17_a: ['skchr_indigo_2'],
+  chess_char_1_18_a: ['skchr_utage_2'],
+  chess_char_2_05_a: ['skchr_harold_2'],
+  chess_char_2_06_a: ['skchr_papyrs_1'],
+  chess_char_2_11_a: ['skchr_kazema_2'],
+  chess_char_2_19_a: ['skchr_tinman_2'],
+  chess_char_3_05_a: ['skchr_skadi_2', 'skchr_skadi_3'],
+  chess_char_3_11_a: ['skchr_snhunt_2'],
+  chess_char_3_12_a: ['skchr_blemsh_3'],
+  chess_char_3_13_a: ['skchr_malist_2'],
+  chess_char_3_14_a: ['skchr_slbell_2'],
+  chess_char_3_16_a: ['skchr_snakek_2'],
+  chess_char_3_18_a: ['skchr_vulpis_3'],
+  chess_char_3_19_a: ['skchr_vigil_3'],
+  chess_char_3_20_a: ['skchr_kjera_2'],
+  chess_char_4_09_a: ['skchr_mizuki_1', 'skchr_mizuki_2'],
+  chess_char_4_12_a: ['skchr_glady_3'],
+  chess_char_4_13_a: ['skchr_gnosis_2'],
+  chess_char_4_19_a: ['skchr_flamtl_3'],
+  chess_char_4_25_a: ['skchr_cetsyr_2', 'skchr_cetsyr_3'],
+  chess_char_4_26_a: ['skchr_bldsk_1'],
+  chess_char_5_03_a: ['skchr_blaze2_3'],
+  chess_char_5_05_a: ['skchr_ulpia_3'],
+  chess_char_5_07_a: ['skchr_surtr_3'],
+  chess_char_5_10_a: ['skchr_lisa_3'],
+  chess_char_5_13_a: ['skchr_ghost2_2'],
+  chess_char_5_15_a: ['skchr_thorn2_2'],
+  chess_char_5_19_a: ['skchr_mlynar_3'],
+  chess_char_5_20_a: ['skchr_aglina_3'],
+  chess_char_5_21_a: ['skchr_sntlla_2'],
+  chess_char_6_01_a: ['skchr_lemuen_3'],
+  chess_char_6_02_a: ['skchr_sbell2_3'],
+  chess_char_6_03_a: ['skchr_yu_3'],
+  chess_char_6_04_a: ['skchr_skadi2_3'],
+  chess_char_6_06_a: ['skchr_pepe_3'],
+  chess_char_6_07_a: ['skchr_siege2_3'],
+  chess_char_6_11_a: ['skchr_mlyss_3'],
+  chess_char_6_12_a: ['skchr_rosmon_2'],
+  chess_char_6_14_a: ['skchr_lumen_3'],
+  chess_char_6_15_a: ['skchr_qiubai_1', 'skchr_qiubai_3'],
+  chess_char_6_16_a: ['skchr_halo2_3'],
+  chess_char_6_17_a: ['skchr_nearl2_3'],
+  chess_char_6_18_a: ['skchr_whitw2_2', 'skchr_whitw2_3'],
+  chess_char_6_19_a: ['skchr_blkkgt_3'],
+  chess_char_6_20_a: ['skchr_agoat2_3'],
 };
 const LO = {};
-const loReport = [];
-for (const [oldKey, e] of Object.entries(LO0)) {
-  if (!OLD.chess[oldKey]) { loReport.push(`${oldKey}: not a base chess key -> dropped`); continue; }
-  const nid = newOf.get(oldKey);
-  if (!nid) { loReport.push(`${oldKey}: operator absent in act2 -> dropped`); continue; }
-  const base = NEW.chess[nid];
-  if (!base || base.isGolden || base.visible === false || base.isHidden || base.isDiy || (base.baseId && base.baseId !== nid)) { loReport.push(`${oldKey}->${nid}: bad base chess -> dropped`); continue; }
+let fromCurated = 0, defaultEntries = 0, modulePicks = 0;
+const skipped = [];
+for (const id of Object.keys(NEW.chess).sort()) {
+  const base = NEW.chess[id];
+  if (!base || base.isGolden || base.isDiy || base.visible === false || base.isHidden || (base.baseId && base.baseId !== id)) continue;
   const golden = base.goldenId ? NEW.chess[base.goldenId] || null : null;
-  const o = loadoutOptions(base, golden);
-  const skill = e.skill ?? o.defaultSkill;
-  if (!o.skills.includes(skill)) { loReport.push(`${oldKey}->${nid}: skill ${e.skill} not in [${o.skills}] -> dropped`); continue; }
-  const module = golden ? (e.module ?? o.defaultModule) : null;
-  if (golden && !o.modules.includes(module)) { loReport.push(`${oldKey}->${nid}: module ${e.module} not in [${o.modules}] -> dropped`); continue; }
-  if (skill === o.defaultSkill && module === o.defaultModule) { loReport.push(`${oldKey}->${nid}: defaults -> omitted`); continue; }
-  LO[nid] = { skill, module };
-  loReport.push(`${oldKey}->${nid}: kept skill ${skill} module ${module}`);
+  const opt = loadoutOptions(base, golden);
+  const byId = new Map((base.skills || []).map((s) => [s.skillId, s]));
+  const allowed = RUST_SKILLS[id] ? new Set(RUST_SKILLS[id]) : null;
+  const defSkill = byId.get((base.skills || []).find((s) => s.isDefault)?.skillId) || (base.skills || []).find((s) => s.index === opt.defaultSkill);
+  const usable = (base.skills || []).filter((s) => opt.skills.includes(s.index) && (!allowed || allowed.has(s.skillId)));
+  const curated = curatedByChar.get(base.charId);
+  // Keep every operator at its fork default skill/module unless the V3_1_1 curated choice maps here and is valid:
+  // broad non-default skill choices were measured to regress act2 eval badly (non-default S1/S2 are weaker than
+  // the default S3/S2), so they are not invented for the remaining bases.
+  const curatedPick = curated && usable.find((s) => s.skillId === curated.skillId);
+  let pick = curatedPick || (defSkill && usable.includes(defSkill) ? defSkill : usable[0]);
+  if (!pick) { skipped.push(`${id} (${base.name}): no supported skill`); continue; }
+  let module = golden ? opt.defaultModule : null;
+  if (golden && curatedPick && curated && opt.modules.includes(curated.module)) module = curated.module;
+  if (golden && !opt.modules.includes(module)) { skipped.push(`${id}: module ${module} not in [${opt.modules}]`); continue; }
+  LO[id] = golden ? { skill: pick.index, module } : { skill: pick.index };
+  const isDefault = pick.skillId === defSkill?.skillId && (!golden || module === opt.defaultModule);
+  if (isDefault) defaultEntries++;
+  else {
+    fromCurated += curatedPick ? 1 : 0;
+    if (golden && module !== opt.defaultModule) modulePicks++;
+  }
 }
+const checked = checkLoadout(LO, (id) => NEW.chess[id]);
+if (!checked.ok) throw new Error(`act2 loadout failed checkLoadout: ${JSON.stringify(checked)}`);
 w('loadout.json', LO);
 
 console.log(`act2 econ tables -> ${OUT}`);
 console.log(`chess vocab ${VOCN.chess.length} -> slots ${nChess}; matched-by-charId ${kept}, assigned-new ${assignedNew}, leftover base ${chess.filter((x) => !VOCN.chess.includes(x)).length}; items kept ${itemsKept}, new ${itemsNew}`);
-console.log(`TAB ops ${Object.keys(TAB.ops).length} (fills ${fills}); ZON ops ${Object.keys(ZON.ops).length}; loadout entries ${Object.keys(LO).length}`);
-console.log(loReport.join('\n'));
+console.log(`TAB ops ${Object.keys(TAB.ops).length} (fills ${fills}); ZON ops ${Object.keys(ZON.ops).length}; loadout entries ${Object.keys(LO).length} (explicit defaults ${defaultEntries}, V3_1_1 remapped ${fromCurated}, non-default modules ${modulePicks}; normalized ${Object.keys(checked.loadout).length}), skipped valid bases ${skipped.length}`);
+if (process.env.ACT2_ECON_VERBOSE) console.log(skipped.join('\n'));

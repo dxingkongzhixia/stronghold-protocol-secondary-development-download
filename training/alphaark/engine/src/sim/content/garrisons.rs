@@ -502,7 +502,16 @@ pub fn install(b: &mut Battle) {
         let ops: Vec<UId> = b.ally_units.iter().copied().filter(|&t| b.units[t].kind == Kind::Op && b.units[t].owner_id == owner && !b.units[t].removed).collect();
         let mut targets: Vec<UId> = vec![];
         if desc.contains("所有") { targets = ops.into_iter().filter(|&t| ok(b, t)).collect(); }
-        else if desc.contains("同一行最右边") { todo!("ADD_BOND 同一行最右边"); }
+        else if desc.contains("\u{540c}\u{4e00}\u{884c}\u{6700}\u{53f3}\u{8fb9}") {
+            let mut best: Option<UId> = None; let mut best_col = f64::NEG_INFINITY;
+            for t in &ops {
+                let x = &b.units[*t];
+                if x.home_r != b.units[unit].home_r { continue; }
+                let col = if x.player.map(|p| b.players[p].mirror).unwrap_or(false) { -x.home_c } else { x.home_c } as f64;
+                if best.is_none() || col > best_col { best = Some(*t); best_col = col; }
+            }
+            if let Some(t) = best { if ok(b, t) { targets.push(t); } }
+        }
         else {
             if desc.contains("自身和身前") && ok(b, unit) { targets.push(unit); }
             let (fr, fc) = crate::game::front_of(b.units[unit].home_r, b.units[unit].home_c, b.units[unit].dir);

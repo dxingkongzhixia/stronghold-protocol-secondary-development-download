@@ -188,6 +188,10 @@ fn wang_owner_atk(b: &mut Battle, unit: UId) -> f64 {
 fn wang_stone(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
     let d = b.units[u].def.op_rc();
     let bb = d.skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default();
+    wang_stone_kit(bb)
+}
+/// tokens.js wangStone(bb): the trigger kit of 望's piece; the owner kit passes it to follow pieces with fromTokens off.
+pub fn wang_stone_kit(bb: serde_json::Map<String, serde_json::Value>) -> crate::sim::content::Kit {
     let scale = num(bb.get("attack@atk_scale").or_else(|| bb.get("atk_scale")), 0.0);
     let slug = num(bb.get("attack@sluggish").or_else(|| bb.get("sluggish")), 0.0);
     let dot = num(bb.get("attack@dot_atk_scale"), scale);
@@ -564,6 +568,8 @@ pub fn token_kit(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
         // fragility aura, 祛恶之焰 channel (Skill_2)
         "yanyou" => yanyou_kit(b, u),
         // duskDragon (夕's “小自在”): withdrawn `duration` s after each deployment (talent bb, or mem.lifeOverride)
+        // healDrone: heals nearby allies (data heal profile); self-destructs after its withdraw skill time
+        "healDrone" => heal_drone(b, u),
         "duskDragon" => {
             let life = b.units[u].def.op().v.get("talents").and_then(|x| x.as_array()).and_then(|a| a.iter().find(|t| t.get("bb").and_then(|bb| bb.get("duration")).map(|x| !x.is_null()).unwrap_or(false)).cloned())
                 .and_then(|t| t.get("bb").and_then(|bb| bb.get("duration")).and_then(|x| x.as_f64())).filter(|x| x.is_finite()).unwrap_or(0.0);
@@ -875,6 +881,7 @@ pub fn token_kit(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
         _ if id == "token_10070_aphris_pc" => inert_kit(true),
         _ if id == "token_10071_aglna2_agairp" => inert_kit(false),
         // 莫菲丝's 卡尔顿 (token_10073_morphs_ghost): a plain summon body (skill: null, talents: [])
+        _ if id == "token_10000_silent_healrb" => heal_drone(b, u),
         _ if id == "token_10073_morphs_ghost" => crate::sim::content::Kit::default(),
         o => todo!("token kit {} ({}) (content/tokens.js)", id, o),
     }
@@ -882,6 +889,47 @@ pub fn token_kit(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
 
 /// tokens.js pickCopyTarget(battle, unit): the operator a 流形 copies — the nearest (Chebyshev tiles) living operator of
 /// its player on the field, not the summoner; ties → higher base ATK → lower id
+/// tokens.js healDrone: self-destructs after its withdraw skill time (owner-loadout variant's
+/// skcom_withdraw.duration, else the skill text's "N seconds then auto-destroy").
+fn heal_drone(b: &Battle, u: UId) -> crate::sim::content::Kit {
+    let d = b.units[u].def.op_rc();
+    let raw_variants = d.raw.get("variants").and_then(|v| v.as_object());
+    let oid: Option<String> = b.units[u].owner_unit.map(|o| {
+        let od = b.units[o].def.op();
+        od.v.get("tokenOwner").and_then(|x| x.as_str()).map(|s| s.to_string()).unwrap_or_else(|| b.units[o].def_id.clone())
+    });
+    let own = oid.as_ref().and_then(|oid| raw_variants.and_then(|v| {
+        v.get(oid).or_else(|| oid.strip_suffix("_b").and_then(|p| v.get(&format!("{}_a", p))))
+    }));
+    let v = own.or_else(|| raw_variants.and_then(|m| m.values().next()));
+    let sk = v.and_then(|x| x.get("skill")).filter(|x| x.is_object())
+        .or_else(|| d.raw.get("skill").filter(|x| x.is_object()));
+    let sid = sk.and_then(|s| s.get("skillId").or_else(|| s.get("id"))).and_then(|x| x.as_str()).unwrap_or("");
+    let mut life = if sid.starts_with("skcom_withdraw") { num(sk.and_then(|s| s.get("duration")), 0.0) } else { 0.0 };
+    if !(life > 0.0) {
+        let desc = sk.and_then(|s| s.get("desc").or_else(|| s.get("description"))).and_then(|x| x.as_str()).unwrap_or("");
+        const TAIL: &str = "\u{79d2}\u{540e}\u{81ea}\u{52a8}\u{9500}\u{6bc1}"; // seconds then auto-destroy
+        if let Some(i) = desc.find(TAIL) {
+            let pre = &desc[..i];
+            let bytes = pre.as_bytes();
+            let mut j = bytes.len();
+            while j > 0 && (bytes[j - 1].is_ascii_digit() || bytes[j - 1] == b'.') { j -= 1; }
+            let tok = pre[j..].trim_matches('.');
+            if let Ok(x) = tok.parse::<f64>() { if x.is_finite() { life = x; } }
+        }
+    }
+    crate::sim::content::Kit {
+        skill: None,
+        install: Some(Rc::new(move |bt: &mut Battle, t: UId| {
+            bt.on("deploy", Rc::new(move |b4: &mut Battle, c: &mut Ctx| {
+                if c.unit != Some(t) { return; }
+                schedule_lifetime(b4, t, life);
+            }), 0.0, Owner::Unit(t), false);
+        })),
+        ..Default::default()
+    }
+}
+
 pub fn pick_copy_target(b: &Battle, t: UId) -> Option<UId> {
     let mut best: Option<(UId, [f64; 3])> = None;
     for &a in &b.ally_units {

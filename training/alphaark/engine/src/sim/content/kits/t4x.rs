@@ -75,24 +75,54 @@ pub fn gravel(b: &mut Battle, u: UId) -> Kit {
     }
 }
 
-/// 5_17 山: S3 (2 hits, a push on the main target), 巨力重拳 crits (×atk_scale, ATK down on the target), 铁拳 body, modules
+/// 5_17 山 f12yin: all three skills (S2 扫荡架势 default toggle, S1 左拳 instant, S3 震地一击), 巨力重拳 crits,
+/// 铁拳 body, modules (FGT-X dodge / FGT-Y ASPD above 50 % HP).
 pub fn f12yin(b: &mut Battle, u: UId) -> Kit {
+    const S1: &str = "skchr_f12yin_1";
+    const S2: &str = "skchr_f12yin_2";
     const S3: &str = "skchr_f12yin_3";
     let d = b.units[u].def.op_rc();
     let chess = d.raw.clone();
-    let sid = chess.get("skill").and_then(|s| s.get("skillId")).and_then(|x| x.as_str()).map(|s| s.to_string()).or_else(|| d.skill.as_ref().map(|s| s.id.clone()));
-    if sid.as_deref() != Some(S3) { todo!("f12yin skill {:?}", sid); }
+    let sid = super::selected_skill_id(b, u);
     let bb = sel_bb(b, u);
     let (t0, t1, tb) = (talent5(&chess, 0), talent5(&chess, 1), chess.get("trait").and_then(|t| t.get("bb")).cloned().unwrap_or(json!({})));
     let crit_scale = num5(t0.get("atk_scale"), 1.0);
-    let (p_on, p_off) = (num5(bb.get("talent@prob"), num5(t0.get("prob"), 0.0)), num5(t0.get("prob"), 0.0));
-    let bat = { let x = num5(chess.get("stats").and_then(|s| s.get("bat")), 1.0); if x == 0.0 { 1.0 } else { x } };
-    let bat_pct = { let v = num5(bb.get("base_attack_time"), 0.0) / bat; if v != 0.0 && !v.is_nan() { crate::jsmath::max(-0.9, v) } else { 0.0 } };
-    let g = grid_v(d.v.get("skill").and_then(|s| s.get("rangeGrid"))).or_else(|| grid_v(chess.get("skill").and_then(|s| s.get("rangeGrid"))));
-    let force = num5(bb.get("attack@force"), 1.0);
+    let base_prob = num5(t0.get("prob"), 0.0);
+    let bb_of = |id: &str| -> Value {
+        if sid.as_deref() == Some(id) { bb.clone() } else { super::rec_bb(skill_rec(&chess, id).as_ref()) }
+    };
+    let bb1 = bb_of(S1); let bb2 = bb_of(S2); let bb3 = bb_of(S3);
+    let p_s3 = num5(bb3.get("talent@prob"), base_prob);
+    let sid_crit = sid.clone();
+    let s1_max_charges = skill_rec(&chess, S1).as_ref().and_then(|r| r.get("maxChargeTime")).and_then(|x| x.as_f64()).unwrap_or(1.0);
+    let s1 = SkillSpec {
+        id: Some(S1.into()), kind: Some(if s1_max_charges > 1.0 { "charges" } else { "instant" }.into()),
+        attack: Some(ProfileOv {
+            atk_scale: Some(num5(bb1.get("atk_scale"), 1.0)),
+            max_targets: Some(crate::jsmath::max(1.0, num5(bb1.get("max_target"), 2.0))),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let g2 = if sid.as_deref() == Some(S2) { d.skill.as_ref().and_then(|s| s.range_grid.clone()) }
+        else { grid_v(skill_rec(&chess, S2).as_ref().and_then(|r| r.get("rangeGrid"))) }
+        .or_else(|| grid_v(chess.get("skill").and_then(|s| s.get("rangeGrid"))));
+    let s2 = SkillSpec {
+        id: Some(S2.into()), kind: Some("toggle".into()), ally_targets: Some(false),
+        mods: Some(mods5(&[("atkPct", num5(bb2.get("atk"), 0.0)), ("defPct", num5(bb2.get("def"), 0.0)), ("blockCnt", num5(bb2.get("block_cnt"), 0.0)), ("hpRegenRatio", num5(bb2.get("hp_recovery_per_sec_by_max_hp_ratio"), 0.0))])),
+        targeting: g2.map(|g| Targeting { range_grid: Some(g), ..Default::default() }),
+        attack: Some(ProfileOv { hit_all_blocked: Some(true), ..Default::default() }),
+        ..Default::default()
+    };
+    let g3 = if sid.as_deref() == Some(S3) { d.skill.as_ref().and_then(|s| s.range_grid.clone()) }
+        else { grid_v(skill_rec(&chess, S3).as_ref().and_then(|r| r.get("rangeGrid"))) }
+        .or_else(|| grid_v(chess.get("skill").and_then(|s| s.get("rangeGrid"))));
+    let bat_pct = super::batch_d::bat_pct5(bb3.get("base_attack_time"), &chess);
+    let force = num5(bb3.get("attack@force"), 1.0);
     let s3 = SkillSpec {
-        kind: Some("duration".into()), mods: Some(mods5(&[("atkPct", num5(bb.get("atk"), 0.0)), ("batPct", bat_pct)])),
-        targeting: Some(Targeting { range_grid: g, max_targets: Some(crate::jsmath::max(1.0, num5(bb.get("attack@max_target"), 3.0))), ..Default::default() }),
+        id: Some(S3.into()), kind: Some("duration".into()),
+        mods: Some(mods5(&[("atkPct", num5(bb3.get("atk"), 0.0)), ("batPct", bat_pct)])),
+        targeting: Some(Targeting { range_grid: g3, max_targets: Some(crate::jsmath::max(1.0, num5(bb3.get("attack@max_target"), 3.0))), ..Default::default() }),
         attack: Some(ProfileOv { hits: Some(2.0), on_each_hit: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
             if c.kind != "main" { return; }
             let t = match c.target { Some(t) if bt.units[t].alive && bt.units[t].side == Side::Enemy => t, _ => return };
@@ -100,7 +130,7 @@ pub fn f12yin(b: &mut Battle, u: UId) -> Kit {
         })), ..Default::default() }),
         ..Default::default()
     };
-    let skill = super::select_spec(b, u, None, vec![(S3, s3)]);
+    let skill = super::select_spec(b, u, Some(s2), vec![(S1, s1), (S3, s3)]);
     let (p_atk, p_dur) = (num5(t0.get("atk"), 0.0), num5(t0.get("duration"), 3.0));
     let trait_ = ProfileOv {
         dmg_mul_fn: Some(Rc::new(move |b2: &mut Battle, x: UId, _t: UId| if crate::jsv::truthy(b2.units[x].mem.get("crit")) { crit_scale } else { 1.0 })),
@@ -119,9 +149,10 @@ pub fn f12yin(b: &mut Battle, u: UId) -> Kit {
         trait_: Some(trait_),
         talents: vec![
             Rc::new(move |bt: &mut Battle, unit: UId| { // 巨力重拳: one roll per attack
+                let sid0 = sid_crit.clone();
                 bt.on("beforeAttack", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
                     if c.attacker != Some(unit) { return; }
-                    let p = if b2.units[unit].skill.as_ref().map(|s| s.active).unwrap_or(false) { p_on } else { p_off };
+                    let p = if sid0.as_deref() == Some(S3) && b2.units[unit].skill.as_ref().map(|s| s.active).unwrap_or(false) { p_s3 } else { base_prob };
                     let crit = p > 0.0 && b2.rng.chance(p);
                     b2.units[unit].mem.insert("crit".into(), json!(crit));
                 }), 0.0, Owner::Unit(unit), false);

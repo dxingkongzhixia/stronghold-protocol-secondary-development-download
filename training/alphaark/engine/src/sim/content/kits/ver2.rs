@@ -3,6 +3,8 @@
 use serde_json::Value;
 use super::{enemies_in_grid, is_main_hit, module_bb, num, on_hit_by, pos_dur, rec_bb, selected_skill_id, skill_rec, stat_buff, talent_bb, toggle_buff, trait_bb, up, desc_of, allies_for};
 use crate::sim::attack::{DmgOpts, HealOpts};
+use crate::sim::defs::Grid;
+use std::cell::Cell;
 use crate::sim::content::{Kit, ProfileOv};
 use crate::sim::hooks::{Ctx, Owner, SchedRef};
 use crate::sim::queries::TargetRule;
@@ -12,6 +14,8 @@ use crate::sim::unit::*;
 use crate::sim::{Battle, COLS};
 use std::rc::Rc;
 
+fn sel_bb(b: &Battle, u: UId) -> Value { Value::Object(b.units[u].def.op().skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default()) }
+fn sk_active(b: &Battle, u: UId) -> bool { b.units[u].skill.as_ref().map(|s| s.active && s.kind != "passive").unwrap_or(false) }
 fn any() -> TargetRule { TargetRule { can_hit_fly: true, ..Default::default() } }
 /// attack.js hasHp(u)
 fn has_hp(b: &Battle, u: UId) -> bool { b.has_hp(u) }
@@ -510,34 +514,52 @@ pub fn christ(b: &mut Battle, u: UId) -> Kit {
     Kit { skill, install: Some(install), ..Default::default() }
 }
 
-// ---------------------------------------------------------------- 远牙 fartth (chess_char_4_20_a, S2)
+// ---------------------------------------------------------------- 远牙 fartth (chess_char_4_20_a, all skills)
 pub fn fartth(b: &mut Battle, u: UId) -> Kit {
     let d = b.units[u].def.op_rc();
+    let chess = d.raw.clone();
     let (t0, t1) = (super::chess3::t6_pub(b, u, 0), super::chess3::t6_pub(b, u, 1));
     let tb = Value::Object(d.trait_bb.clone());
     let sid = selected_skill_id(b, u);
-    if sid.as_deref() != Some("skchr_fartth_2") { todo!("fartth skill {:?}", sid); }
-    let bb = Value::Object(d.skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default());
+    let is_s3 = sid.as_deref() == Some("skchr_fartth_3");
+    let is_s2 = sid.as_deref() == Some("skchr_fartth_2");
+    let bb = sel_bb(b, u);
     let taunt = num(t1.get("taunt_level"), -1.0);
-    let set_allied = |bt: &mut Battle, unit: UId, keys: Option<Vec<i32>>| {
+    let set_allied: Rc<dyn Fn(&mut Battle, UId, Option<Vec<i32>>)> = Rc::new(move |bt: &mut Battle, unit: UId, keys: Option<Vec<i32>>| {
         let sig = keys.as_ref().map(|k| k.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(",")).unwrap_or_default();
         if sig == bt.units[unit].mem.get("alliedSig").and_then(|x| x.as_str()).unwrap_or("") { return; }
         bt.units[unit].mem.insert("alliedSig".into(), sig.into());
         bt.set_extra_range(unit, keys);
-    };
-    let s2 = SkillSpec { kind: Some("duration".into()), mods: Some(vec![("aspd".into(), num(bb.get("attack_speed"), 0.0)), ("taunt".into(), taunt)]),
+    });
+    let s1b = super::rec_bb(skill_rec(&chess, "skcom_quickattack[3]").as_ref());
+    let s1 = SkillSpec { id: Some("skcom_quickattack[3]".into()), kind: Some("duration".into()),
+        mods: Some(vec![("atkPct".into(), num(s1b.get("atk"), 0.0)), ("aspd".into(), num(s1b.get("attack_speed"), 0.0)), ("taunt".into(), taunt)]),
+        ..Default::default() };
+    let s2b = super::rec_bb(skill_rec(&chess, "skchr_fartth_2").as_ref());
+    let sa1 = set_allied.clone(); let sa2 = set_allied.clone();
+    let s2 = SkillSpec { id: Some("skchr_fartth_2".into()), kind: Some("duration".into()),
+        mods: Some(vec![("aspd".into(), num(s2b.get("attack_speed"), 0.0)), ("taunt".into(), taunt)]),
         on_tick: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
             let mut keys = vec![];
-            let mut __li = 0usize; while __li < bt.enemies.len() { let e = bt.enemies[__li]; __li += 1; let x = &bt.units[e]; if x.alive && !x.hidden { if let Some(bl) = x.blocked_by { if bt.units[bl].side == Side::Ally && bt.units[bl].alive { keys.push(crate::jsmath::round(x.y) as i32 * COLS + crate::jsmath::round(x.x) as i32); } } } }
+            for e in bt.enemies.clone() {
+                let x = &bt.units[e];
+                if x.alive && !x.hidden { if let Some(bl) = x.blocked_by { if bt.units[bl].side == Side::Ally && bt.units[bl].alive { keys.push(crate::jsmath::round(x.y) as i32 * COLS + crate::jsmath::round(x.x) as i32); } } }
+            }
             keys.sort();
-            set_allied(bt, c.unit, if keys.is_empty() { None } else { Some(keys) });
+            sa1(bt, c.unit, if keys.is_empty() { None } else { Some(keys) });
         })),
-        on_end: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| set_allied(bt, c.unit, None))),
+        on_end: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| sa2(bt, c.unit, None))),
         ..Default::default() };
-    let skill = super::select_spec(b, u, None, vec![("skchr_fartth_2", s2)]);
+    let line: Grid = (0..COLS).map(|i| (0.0, i as f64)).collect();
+    let s3 = SkillSpec { id: Some("skchr_fartth_3".into()), kind: Some("duration".into()),
+        mods: Some(vec![("atkPct".into(), num(bb.get("atk"), 0.0)), ("taunt".into(), num(t1.get("taunt_level"), -1.0))]),
+        targeting: Some(Targeting { range_grid: Some(line), ..Default::default() }),
+        ..Default::default() };
+    let skill = super::select_spec(b, u, Some(s3), vec![("skcom_quickattack[3]", s1), ("skchr_fartth_2", s2)]);
+
     let (fdelay, fatk) = (num(t0.get("delay"), 10.0), num(t0.get("atk"), 0.15));
     let focus = Rc::new(move |b: &mut Battle, unit: UId| {
-        let last = Rc::new(std::cell::Cell::new(f64::NEG_INFINITY));
+        let last = Rc::new(Cell::new(f64::NEG_INFINITY));
         let l1 = last.clone();
         b.on("damaged", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
             if c.target == Some(unit) && c.amount > 0.0 && !c.info.as_ref().map(|d| d.borrow().tags.iter().any(|t| t == "hpLoss")).unwrap_or(false) { l1.set(bt.time); }
@@ -555,33 +577,54 @@ pub fn fartth(b: &mut Battle, u: UId) -> Kit {
     });
     let breath = Rc::new(move |b: &mut Battle, unit: UId| {
         b.on("hit", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
-            if c.source != Some(unit) || !bt.units[unit].skill.as_ref().map(|s| s.active && s.kind != "passive").unwrap_or(false) { return; }
+            if c.source != Some(unit) || !sk_active(bt, unit) { return; }
             if let Some(d) = &c.info { if d.borrow().typ == "phys" { d.borrow_mut().can_dodge = false; } }
         }), 0.0, Owner::Unit(unit), false);
     });
     let (sp, ds, lo, hi) = (num(tb.get("sp"), 0.0), num(tb.get("damage_scale"), 0.0), num(tb.get("min_dist"), 1.0), num(tb.get("max_dist"), 4.5));
+    let s3_dmg_scale = num(bb.get("damage_scale"), 1.25);
     let install = Rc::new(move |b: &mut Battle, unit: UId| {
-        b.on("beforeAttack", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
-            if c.attacker != Some(unit) || !bt.units[unit].skill.as_ref().map(|s| s.active && s.kind != "passive").unwrap_or(false) || !bt.units[unit].mem.contains_key("_extraRangeKeys") { return; }
-            let re = bt.units[unit].s().range_extend;
-            let own = { let x = &bt.units[unit]; crate::sim::queries::absolute_range_keys(&x.range_grid, x.tile_r, x.tile_c, x.dir, re) };
-            let ok = |bt: &Battle, e: UId| super::body_in_range(bt, e, &own) || bt.units[e].blocked_by.map(|bl| bt.units[bl].side == Side::Ally && bt.units[bl].alive).unwrap_or(false);
-            if c.targets.iter().all(|&e| ok(bt, e)) { return; }
-            let prof = crate::sim::ai::effective_profile(bt, unit);
-            let keys = bt.units[unit].range_keys.clone();
-            let mut cands = bt.enemies_in_keys(&keys, Some(unit), Some(prof.rule()));
-            for e in bt.blocked_targets(unit, Some(prof.rule())) { if !cands.contains(&e) { cands.push(e); } }
-            cands.retain(|&e| ok(bt, e));
-            bt.sort_enemy_targets(unit, &mut cands, prof.priority.as_deref());
-            let n = std::cmp::max(1, c.targets.len()); cands.truncate(n);
-            c.targets = cands;
-        }), 5.0, Owner::Unit(unit), false);
-        if sp > 0.0 { todo!("fartth module DEA-Y SP"); }
+        if is_s2 {
+            b.on("beforeAttack", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                if c.attacker != Some(unit) || !sk_active(bt, unit) || !bt.units[unit].mem.contains_key("_extraRangeKeys") { return; }
+                let re = bt.units[unit].s().range_extend;
+                let own = { let x = &bt.units[unit]; crate::sim::queries::absolute_range_keys(&x.range_grid, x.tile_r, x.tile_c, x.dir, re) };
+                let ok = |bt: &Battle, e: UId| super::body_in_range(bt, e, &own) || bt.units[e].blocked_by.map(|bl| bt.units[bl].side == Side::Ally && bt.units[bl].alive).unwrap_or(false);
+                if c.targets.iter().all(|&e| ok(bt, e)) { return; }
+                let prof = crate::sim::ai::effective_profile(bt, unit);
+                let keys = bt.units[unit].range_keys.clone();
+                let mut cands = bt.enemies_in_keys(&keys, Some(unit), Some(prof.rule()));
+                for e in bt.blocked_targets(unit, Some(prof.rule())) { if !cands.contains(&e) { cands.push(e); } }
+                cands.retain(|&e| ok(bt, e));
+                bt.sort_enemy_targets(unit, &mut cands, prof.priority.as_deref());
+                let n = std::cmp::max(1, c.targets.len()); cands.truncate(n);
+                c.targets = cands;
+            }), 5.0, Owner::Unit(unit), false);
+        }
+        if sp > 0.0 {
+            b.on("damaged", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                if c.source != Some(unit) { return; }
+                let (is_atk, is_splash) = match &c.info { Some(d) => { let d = d.borrow(); (d.is_attack, d.is_splash) }, None => return };
+                if !is_atk || is_splash { return; }
+                let t = match c.target { Some(t) => t, None => return };
+                if bt.units[t].side != Side::Enemy || !bt.units[t].alive || bt.hp_gone(t) { return; }
+                if bt.units[unit].skill.is_some() { bt.skill_gain_sp(unit, sp, "module", false, false); }
+            }), 0.0, Owner::Unit(unit), false);
+        }
         b.on("hit", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
             if c.source != Some(unit) { return; }
             let d = match &c.info { Some(d) => d.clone(), None => return };
             if !d.borrow().is_attack { return; }
-            if ds > 0.0 { let t = c.target.unwrap(); let dd = crate::detmath::hypot(bt.units[t].x - bt.units[unit].x, bt.units[t].y - bt.units[unit].y); d.borrow_mut().mul *= 1.0 + ds * crate::jsmath::max(0.0, crate::jsmath::min(1.0, (dd - lo) / crate::jsmath::max(1e-6, hi - lo))); }
+            let t = match c.target { Some(t) => t, None => return };
+            let beyond = if is_s3 && sk_active(bt, unit) {
+                bt.units[unit].base_range_keys.clone().map(|keys| !super::body_in_range(bt, t, &keys)).unwrap_or(false)
+            } else { false };
+            let mut mul = if beyond { s3_dmg_scale } else { 1.0 };
+            if ds > 0.0 {
+                let dd = crate::detmath::hypot(bt.units[t].x - bt.units[unit].x, bt.units[t].y - bt.units[unit].y);
+                mul *= 1.0 + ds * crate::jsmath::max(0.0, crate::jsmath::min(1.0, (dd - lo) / crate::jsmath::max(1e-6, hi - lo)));
+            }
+            if mul != 1.0 { d.borrow_mut().mul *= mul; }
         }), 0.0, Owner::Unit(unit), false);
     });
     Kit { skill, talents: vec![focus, breath], install: Some(install), ..Default::default() }
