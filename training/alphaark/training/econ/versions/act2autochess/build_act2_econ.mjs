@@ -4,6 +4,9 @@
 // where that choice is valid/supported (7 entries), and each remaining operator's fork default skill/module otherwise.
 // checkLoadout drops explicit defaults, so the effective overrides are the 7 remapped entries; broad non-default skill
 // choices (all kit-supported) were tried and regressed act2 eval severely (R 1.24 -> 0.45), so they are not invented.
+// The 5 legacy act2 operators whose raw records are visible:false/isHidden are rejected wholesale by checkLoadout
+// (BAD_TARGET), so they cannot be added here without changing game data or making gen_tables/gen_simdata drop the whole
+// loadout; act2 has no 选择自编 pool so its 8 isDiy placeholder chess records are stripped from staging by prepare.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

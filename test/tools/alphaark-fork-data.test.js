@@ -327,8 +327,8 @@ test('alphaarkForkEnv uses act2-localized tables, curricula, loadout and placeme
     assert.equal(env.ECON_DIY_TIERS, undefined);
     assert.equal(env.ECON_BAND, 'band_amiya');
     assert.equal(env.SH_HC_BRANCH, 'random:2');
-    assert.equal(env.SH_STAGE_W, 'act2autochess_m02:5,act2autochess_m03:5,act2autochess_m04:2');
-    assert.equal(env.SH_ETYPE_W, 'REFLECTION:3,FLY:2,TIMES:2,INVISIBLE:1.5');
+    assert.equal(env.SH_STAGE_W, 'act2autochess_m01:1,act2autochess_m02:4,act2autochess_m03:4,act2autochess_m04:3');
+    assert.equal(env.SH_ETYPE_W, 'REFLECTION:3,FLY:2,TIMES:2,INVISIBLE:1.5,ELEMENT:1,DOT:1');
     assert.equal(env.SH_ITEM_W, 'chess_item_5_05_e_a:3');
     assert.equal(env.ECON_TRAIN_ONLY, 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W');
     for (const kv of env.SH_STAGE_W.split(',')) {
@@ -398,6 +398,20 @@ test('act2 localized loadout covers the supported base roster and passes checkLo
   assert.deepEqual(loadout.chess_char_4_25_a, { skill: 1, module: 'uniequip_002_cetsyr' });
   assert.deepEqual(loadout.chess_char_6_18_a, { skill: 1, module: 'uniequip_002_whitw2' });
   assert.deepEqual(loadout.chess_char_3_21_a, { skill: 0, module: 'uniequip_002_archet' });
+  // Legacy act2 operators whose raw records are hidden (visible:false) are rejected by checkLoadout, so they stay out.
+  for (const id of ['chess_char_1015_aglna2_a', 'chess_char_1052_kalts2_a', 'chess_char_2027_wang_a',
+    'chess_char_4217_makoto_a', 'chess_char_4229_aphris_a']) {
+    assert.equal(chess[id].visible, false, `${id} raw visibility`);
+    assert.equal(checkLoadout({ [id]: { skill: 0 } }, (x) => chess[x]).ok, undefined, `${id} rejected by checkLoadout`);
+    assert.equal(Object.hasOwn(loadout, id), false, `${id} not in loadout`);
+  }
+  // The act2 localized vocab keeps the frozen 310 chess / 116 item row layout (unused base DIY slots stay padding);
+  // every explicit loadout choice must be a valid vocab entry.
+  const vocab = JSON.parse(fs.readFileSync(path.join(dir, 'full/vocab.json'), 'utf8'));
+  assert.equal(vocab.chess.length, 310);
+  assert.equal(vocab.chessStatic.length, 310);
+  assert.equal(vocab.items.length, 116);
+  for (const id of Object.keys(loadout)) assert.ok(vocab.chess.includes(id), `loadout ${id} in vocab`);
 });
 
 test('V3_1 localized tables are built from the fork V3_1 data and match across server/training', () => {

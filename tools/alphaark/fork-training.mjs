@@ -228,26 +228,38 @@ function pruneAct2Kits(P, v, alphaarkRoot) {
   const raw = JSON.parse(fs.readFileSync(chessPath, 'utf8'));
   const sim = JSON.parse(fs.readFileSync(P.simdata, 'utf8'));
   const droppedBases = new Set();
-  let remapped = 0, kept = 0;
+  const droppedIds = new Set();
+  let remapped = 0, kept = 0, droppedDefs = 0;
   for (const [key, def] of Object.entries(sim.chess || {})) {
+    const recId = def.id || key.split('|')[0];
     const base = def.baseId || key.split('|')[0];
-    const rec = raw[base] || {};
+    const rec = raw[recId] || raw[base] || {};
     const charId = rec.charId || def.charId || null;
+    // no operator identity / no kit (e.g. a residual isDiy slot placeholder from raw data): drop the def
+    if (!charId && !def.kitKey) { droppedBases.add(base); droppedIds.add(recId); droppedDefs++; continue; }
     if (arms.has(def.kitKey)) { kept++; continue; }
     if (charId && arms.has(charId)) { def.kitKey = charId; remapped++; kept++; continue; }
     kept++; // kept: ported in kit_for or handled by the generic fallback kit
   }
   for (const key of Object.keys(sim.chess || {})) {
     const def = sim.chess[key];
-    if (droppedBases.has(def.baseId || key.split('|')[0])) delete sim.chess[key];
+    const recId = def.id || key.split('|')[0];
+    if (droppedBases.has(def.baseId || key.split('|')[0]) || droppedIds.has(recId)) delete sim.chess[key];
   }
   let droppedChess = 0;
   for (const base of droppedBases) if (base in raw) { delete raw[base]; droppedChess++; }
+  for (const id of droppedIds) {
+    if (id in raw) { delete raw[id]; droppedChess++; }
+    if (sim.loadouts) delete sim.loadouts[id];
+    if (sim.cultivation) delete sim.cultivation[id];
+    if (sim.tokens) for (const tk of Object.keys(sim.tokens)) if (tk.split('|')[1] === id) delete sim.tokens[tk];
+  }
   // Turrets (devices.rs) and all act2 enemy kits (ekits.rs) are implemented: keep the fixtures and kit flags.
+  const nullKits = Object.values(sim.chess || {}).filter((d) => !d.kitKey).length;
   fs.writeFileSync(P.simdata, JSON.stringify(sim));
   fs.writeFileSync(chessPath, JSON.stringify(raw));
-  console.log(`[alphaark] ${v.id} Rust kit filter: kept ${kept} defs (${remapped} remapped to charId arms), dropped ${droppedChess} partial chess bases; turrets and enemy kits kept`);
-  return { droppedChess, remapped, droppedTurrets: 0, droppedEnemyKits: 0 };
+  console.log(`[alphaark] ${v.id} Rust kit filter: kept ${kept} defs (${remapped} remapped to charId arms), dropped ${droppedDefs} placeholder defs / ${droppedChess} chess records (null kitKeys ${nullKits}); turrets and enemy kits kept`);
+  return { droppedChess, droppedDefs, remapped, nullKits, droppedTurrets: 0, droppedEnemyKits: 0 };
 }
 
 async function materializePlugins(P, ids) {
@@ -336,6 +348,17 @@ async function prepare(P, opts = {}) {
       cfg.modes.mode_single_20 = { ...structuredClone(src), modeId: 'mode_single_20' };
       fs.writeFileSync(cfgPath, JSON.stringify(cfg));
     }
+    // act2 (盟约) has no 选择自编 (DIY) pool (ECON_DIY=0): its raw chess.json carries 8 isDiy slot
+    // placeholders (4 bases x normal/elite) with charId=null and no kitKey. gen_simdata would stage them
+    // as 16 null-kitKey defs/loadouts, so remove the placeholder records from the staging copy first.
+    const chessPath = path.join(P.repo, 'data', 'chess.json');
+    const stagedChess = JSON.parse(fs.readFileSync(chessPath, 'utf8'));
+    let droppedDiy = 0;
+    for (const [id, rec] of Object.entries(stagedChess)) {
+      if (rec && rec.isDiy) { delete stagedChess[id]; droppedDiy++; }
+    }
+    if (droppedDiy) fs.writeFileSync(chessPath, JSON.stringify(stagedChess));
+    console.log(`[alphaark] act2 staged data: dropped ${droppedDiy} isDiy placeholder chess records (no DIY pool)`);
   }
   const pluginIds = trainingPlugins(opts);
   P.profile = `vanilla:${v.id}`;
@@ -486,8 +509,8 @@ export function alphaarkForkEnv(P, extra = {}) {
     ...(v.id === 'act2autochess'
       ? {
           SH_HC_BRANCH: 'random:2',
-          SH_STAGE_W: 'act2autochess_m02:5,act2autochess_m03:5,act2autochess_m04:2',
-          SH_ETYPE_W: 'REFLECTION:3,FLY:2,TIMES:2,INVISIBLE:1.5',
+          SH_STAGE_W: 'act2autochess_m01:1,act2autochess_m02:4,act2autochess_m03:4,act2autochess_m04:3',
+          SH_ETYPE_W: 'REFLECTION:3,FLY:2,TIMES:2,INVISIBLE:1.5,ELEMENT:1,DOT:1',
           SH_ITEM_W: 'chess_item_5_05_e_a:3',
         }
       : {
