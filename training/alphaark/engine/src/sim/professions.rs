@@ -390,6 +390,11 @@ pub fn resolve_profile(b: &mut Battle, u: UId, kit_trait: Option<&super::content
             p.extra.insert("merchantCost".into(), num(tb.get("cost"), -3.0).abs().into());
             p.install = Some(Rc::new(install_merchant));
         }
+        // SUB geek P({ install: installHpDrain }) + TUNE hpDrain = tb.hp_ratio ?? 0.03 (angel2, 怪杰)
+        "geek" => {
+            p.extra.insert("hpDrain".into(), num(tb.get("hp_ratio"), 0.03).into());
+            p.install = Some(Rc::new(install_hp_drain));
+        }
         // a sub the JS SUB table does not list (token subs like notchar1): `SUB[sub]` is undefined → nothing
         s if !super::content::ids::is_js_sub(b, s) => {}
         s => todo!("SUB profile {} (professions.js)", s),
@@ -433,6 +438,17 @@ pub fn resolve_profile(b: &mut Battle, u: UId, kit_trait: Option<&super::content
 pub fn trait_ramp(b: &Battle, u: UId) -> f64 { b.units[u].mem.get("trait.ramp").and_then(|x| x.as_f64()).unwrap_or(f64::NAN) }
 pub fn set_trait_ramp(b: &mut Battle, u: UId, v: f64) { b.units[u].mem.insert("trait.ramp".into(), serde_json::json!(v)); }
 /// installLibrator: ATK ramps to +rampMax over rampTime s while the skill is off; blocks nothing then; reset at skill end
+/// professions.js installHpDrain: every second lose hpDrain × maxHp (never below 1 HP on its own, silent)
+fn install_hp_drain(b: &mut Battle, unit: UId) {
+    b.every(1.0, Rc::new(move |bt: &mut Battle, _s: &super::hooks::SchedRef| {
+        if !bt.units[unit].alive || !bt.units[unit].deployed { return; }
+        let ratio = bt.units[unit].profile.as_ref().and_then(|p| p.extra.get("hpDrain")).and_then(|x| x.as_f64()).unwrap_or(0.03);
+        let loss = bt.units[unit].s().max_hp * ratio;
+        if bt.units[unit].hp - loss < 1.0 { let hp = bt.units[unit].hp; bt.units[unit].hp = hp.min(1.0); }
+        else { bt.deal_hp_lose(unit, loss, Some(unit), vec![], false); }
+    }), crate::sim::hooks::Owner::Unit(unit), false);
+}
+
 fn install_librator(b: &mut Battle, u: UId) {
     let ex = |b: &Battle, k: &str| b.units[u].profile.as_ref().and_then(|p| p.extra.get(k)).and_then(|x| x.as_f64());
     let ramp_max = ex(b, "rampMax").unwrap_or(2.0);

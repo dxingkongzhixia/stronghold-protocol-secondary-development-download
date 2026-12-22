@@ -206,10 +206,18 @@ if args.resume and os.path.exists(f'{args.out}/cur.pt'):
         ST['adv_std']['normal'] = None; ST['best_hold'] = -1e9; ST['nobj'] = NOBJ
 log(f'generator {args.init}: {ck0["cfg"]} ({sum(p.numel() for p in model.parameters())/1e6:.2f}M params)')
 
+def ck_meta():
+    """the frozen layer-potential table and summon token order of the initial checkpoint: model.py / export_gen_rs.py
+    need them to rebuild the lp and summon inputs of a saved generator (the weights alone are not enough)"""
+    out = {}
+    if ck0.get('lptab') is not None: out['lptab'] = ck0['lptab']
+    if ck0.get('sumids'): out['sumids'] = list(ck0['sumids'])
+    return out
+
 def save(path, extra=None):
     cfg = dict(model.cfg); cfg['NB'] = model.idemb.weight.shape[0]
     torch.save({'model': model.state_dict(), 'cfg': cfg, 'stage': 'rl', 'epoch': ST['it'], 'opt': opt.state_dict(), 'st': ST, 'init': args.init,
-                'rng': rng.get_state(), 'torch_rng': torch.get_rng_state(), 'args': vars(args), **(extra or {})}, path + '.tmp')
+                'rng': rng.get_state(), 'torch_rng': torch.get_rng_state(), 'args': vars(args), **ck_meta(), **(extra or {})}, path + '.tmp')
     os.replace(path + '.tmp', path)
 
 # ---- evaluator (one server thread does every call: no locks) ----
@@ -553,9 +561,9 @@ def guard():
 
 # ---- main loop ----
 def save_gen(path):
-    """the generator alone ({model, cfg}: export_gen_rs.py export reads it)"""
+    """the generator alone ({model, cfg, lptab, sumids}: export_gen_rs.py export reads it)"""
     cfg = dict(model.cfg); cfg['NB'] = model.idemb.weight.shape[0]
-    torch.save({'model': model.state_dict(), 'cfg': cfg, 'stage': 'rl', 'epoch': ST['it']}, path)
+    torch.save({'model': model.state_dict(), 'cfg': cfg, 'stage': 'rl', 'epoch': ST['it'], **ck_meta()}, path)
 
 def progress(it, phase):
     """<out>/progress.json for coop_watch.py (every 10 iterations)"""

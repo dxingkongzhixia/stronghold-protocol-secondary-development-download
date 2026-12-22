@@ -9,14 +9,14 @@ IS_BASE = VERSION == BASE_VERSION
 SLUG = VERSION.replace('@', '-').lower()                 # act3autochess-v3_1_1
 TAG = (VERSION.split('@')[1] if '@' in VERSION else VERSION).lower()   # v3_1_1
 ECON = os.path.dirname(os.path.abspath(__file__))
-ROOT = ECON if IS_BASE else os.path.join(ECON, 'versions', TAG)
+ROOT = os.environ.get('ECON_TABLES_DIR') or (ECON if IS_BASE else os.path.join(ECON, 'versions', TAG))
 REPO = os.environ.get('SP_REPO', os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../third_party/Stronghold-Protocol')))
 
 
 def econ_path(name):
     """a version-bound econ table, name relative to econ/ ('full/vocab.json'); another version's table must exist"""
     p = os.path.join(ROOT, name)
-    if not IS_BASE and not os.path.exists(p):
+    if not os.path.exists(p):
         raise FileNotFoundError(f'ECON_VERSION {VERSION}: missing {p} (node econ/versions/build_version.mjs {VERSION})')
     return p
 

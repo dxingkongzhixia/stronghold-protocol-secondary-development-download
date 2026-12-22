@@ -281,12 +281,20 @@ test('alphaarkForkEnv uses the fork-localized V3_1 tables and loadout', () => {
   assert.equal(env.ECON_VERSION, 'act3autochess@v3_1', 'non-base lowercase tag reads econ/versions/v3_1/');
   assert.equal(env.SH_DATA_DIR, path.join('R', 'data', 'versions', 'act3autochess-v3_1'));
   assert.equal(env.SH_LOADOUT, path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'versions', 'v3_1', 'loadout.json'));
-  assert.equal(env.ECON_DIY, '0');
-  assert.equal(env.SH_DIY, '');
-  assert.equal(env.GENRS, '');
+  assert.equal(env.ECON_DIY, '1', 'V3_1 has 选择自编 (CUSTOM_CHECK + backups.diy): training enables ECON_DIY like V3_1_1');
+  assert.equal(env.SH_DIY, 'D');
+  assert.equal(env.ECON_DIY_POOL, 'POOL');
+  assert.equal(env.ECON_DIY_TIERS, '5');
+  assert.equal(env.GENRS, '', 'no fine-tuned V3_1 placement generator staged: built-in layout');
   assert.equal(env.ECON_GEN_RS, '');
   assert.equal(env.ALPHAARK_PROFILE, 'vanilla:act3autochess@V3_1');
   assert.equal(assertTrainingProfile({ version: 'act3autochess@V3_1' }), 'vanilla:act3autochess@V3_1');
+  const withGenrs = alphaarkForkEnv(P, { net: 'N', genrs: path.join(REPO_ROOT, 'placement-v3_1.genrs') });
+  assert.equal(withGenrs.ECON_GEN_RS, path.join(REPO_ROOT, 'placement-v3_1.genrs'), 'a V3_1 export is accepted for V3_1');
+  assert.equal(withGenrs.GENRS, withGenrs.ECON_GEN_RS);
+  assert.equal(alphaarkForkEnv(P, { net: 'N', genrs: 'none' }).ECON_GEN_RS, '', 'built-in layout can be forced');
+  const staged = { ...P, genrs: path.join(REPO_ROOT, 'training', 'alphaark', '.runs', 'fork-v3_1', 'genrs', 'placement-v3_1.genrs') };
+  assert.equal(alphaarkForkEnv(staged, { net: 'N' }).ECON_GEN_RS, fs.existsSync(staged.genrs) ? staged.genrs : '', 'staged fine-tuned V3_1 generator is picked up when present');
   const ev = alphaarkForkEnv(P, { net: 'N', evalMode: true });
   assert.equal(ev.SH_LITE, '1');
   assert.equal(ev.SH_LOADOUT, env.SH_LOADOUT);
@@ -355,6 +363,11 @@ test('stageDiyPool stages the complete fork DIY pool', async () => {
     const staged = JSON.parse(await fsp.readFile(out, 'utf8'));
     assert.deepEqual(staged.pool.map((p) => p.charId), ['char_4152_morphs', 'char_1035_wisdel', 'char_1050_chen3']);
     assert.equal(staged._doc, 'fixture');
+    // V3_1's data has no char_4152_morphs (V3_1_1's exclusive operator): keep only the pool operators V3_1 offers
+    const allowed = new Set(['char_1035_wisdel', 'char_1050_chen3']);
+    assert.deepEqual(stageDiyPool(out, src, true, allowed), { kept: 2, dropped: 1 });
+    const filtered = JSON.parse(await fsp.readFile(out, 'utf8'));
+    assert.deepEqual(filtered.pool.map((p) => p.charId), ['char_1035_wisdel', 'char_1050_chen3']);
   } finally {
     await fsp.rm(tmp, { recursive: true, force: true });
   }

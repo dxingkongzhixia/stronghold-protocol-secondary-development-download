@@ -42,6 +42,7 @@ pub mod batch_d;
 pub mod wisdel;
 pub mod fork_custom;
 pub mod batch_e;
+pub mod batch_f;
 
 use super::Kit;
 use crate::sim::defs::Grid;
@@ -352,6 +353,7 @@ pub fn kit_for(b: &mut Battle, u: UId, key: &str) -> Kit {
             if let Some(x) = batch_c::kit_for(b, u, k) { return x; }
             if let Some(x) = batch_d::kit_for(b, u, k) { return x; }
             if let Some(x) = batch_e::kit_for(b, u, k) { return x; }
+            if let Some(x) = batch_f::kit_for(b, u, k) { return x; }
             // legacy act2 kit not hand-ported yet: the generic blackboard kit + generic stat talents
             let mut kit = super::generic::generic_kit(b, u);
             let extra = { let def = b.units[u].def.op(); super::generic::generic_talents(def) };

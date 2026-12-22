@@ -17,8 +17,14 @@ pub fn is_base() -> bool { version() == BASE_VERSION }
 pub fn slug() -> String { version().replace('@', "-").to_lowercase() }
 /// v3_1_1
 pub fn tag() -> String { let v = version(); v.split('@').nth(1).unwrap_or(&v).to_lowercase() }
-/// econPath(name): a version-bound econ table; another version's table must exist
+/// econPath(name): a version-bound econ table; another version's table must exist.
+/// ECON_TABLES_DIR overrides the table root (fork-localized act2 tables live in the staging generated directory).
 pub fn econ_path(name: &str) -> String {
+    if let Some(dir) = env_nonempty("ECON_TABLES_DIR") {
+        let p = format!("{}/{}", dir.trim_end_matches(|c| c == '/' || c == '\\'), name);
+        if !std::path::Path::new(&p).exists() { panic!("ECON_TABLES_DIR {}: missing {}", dir, p); }
+        return p;
+    }
     if is_base() { return format!("{}{}", ECON_DIR, name); }
     let p = format!("{}versions/{}/{}", ECON_DIR, tag(), name);
     if !std::path::Path::new(&p).exists() { panic!("ECON_VERSION {}: missing {} (node econ/versions/build_version.mjs {})", version(), p, version()); }

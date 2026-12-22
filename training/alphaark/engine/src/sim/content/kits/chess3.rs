@@ -326,10 +326,9 @@ pub fn pasngr(b: &mut Battle, u: UId) -> Kit {
     let (t0, t1) = (t6(b, u, 0), t6(b, u, 1));
     let tb = serde_json::Value::Object(d.trait_bb.clone());
     let sid = d.skill.as_ref().map(|s| s.id.clone());
-    if sid.as_deref() != Some("skchr_pasngr_1") { todo!("pasngr skill {:?}", sid); }
     let cnt = crate::jsmath::max(1.0, bv(&bb, "max_target", 4.0).floor()); let slug = bv(&bb, "sluggish", 0.5);
     let falloff = tb.get("skill@pasngr_s_1.chain.atk_scale").filter(|x| !x.is_null()).map(|x| 1.0 - num(Some(x), 0.0));
-    let sk = SkillSpec { kind: Some("instant".into()), attack: Some(ProfileOv { atk_scale: Some(bv(&bb, "atk_scale", 1.0)), ..Default::default() }),
+    let sk1 = SkillSpec { kind: Some("instant".into()), attack: Some(ProfileOv { atk_scale: Some(bv(&bb, "atk_scale", 1.0)), ..Default::default() }),
         on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
             let mut ch = bt.units[c.unit].profile.as_ref().and_then(|p| p.chain.clone()).unwrap_or(crate::sim::professions::Chain { count: 4.0, falloff: 0.15, radius: 1.7, sluggish: 0.5 });
             ch.count = cnt; ch.sluggish = slug; if let Some(f) = falloff { ch.falloff = f; }
@@ -338,7 +337,81 @@ pub fn pasngr(b: &mut Battle, u: UId) -> Kit {
             if let Some(a) = spec.attack.as_mut() { a.chain = Some(ch); }
             sr.spec = Some(Rc::new(spec));
         })), ..Default::default() };
-    let skill = select_spec(b, u, None, vec![("skchr_pasngr_1", sk)]);
+    // S2 聚焦指令: range +1, ATK up, shorter interval, bounces raised to attack@max_target
+    let s2_atk = num(bb.get("atk"), 0.0);
+    let s2_bat = super::bat_mod(bb.get("base_attack_time"), &d.raw, &d.skill.as_ref().map(|s| s.description.clone()).unwrap_or_default());
+    let s2_rext = num(bb.get("ability_range_forward_extend"), 0.0);
+    let s2_cnt = crate::jsmath::max(1.0, num(bb.get("attack@max_target"), 5.0).floor());
+    let sk2 = SkillSpec { kind: Some("duration".into()),
+        mods: Some(vec![("atkPct".into(), s2_atk), ("batPct".into(), s2_bat)]),
+        targeting: Some(Targeting { range_extend: s2_rext, ..Default::default() }),
+        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let mut ch = bt.units[c.unit].profile.as_ref().and_then(|p| p.chain.clone()).unwrap_or(crate::sim::professions::Chain { count: 4.0, falloff: 0.15, radius: 1.7, sluggish: 0.5 });
+            ch.count = s2_cnt;
+            let sr = bt.units[c.unit].skill.as_mut().unwrap();
+            let mut spec = (*sr.spec.clone().unwrap()).clone();
+            if let Some(a) = spec.attack.as_mut() { a.chain = Some(ch); }
+            sr.spec = Some(Rc::new(spec));
+        })), ..Default::default() };
+    // S3 对弈风暴: charges; 4 s storm on the max-HP enemy's tile, periodic chain strike on a random enemy in the 13-tile zone
+    const STORM_GRID: [(f64, f64); 13] = [(2.0, 0.0), (1.0, -1.0), (1.0, 0.0), (1.0, 1.0), (0.0, -2.0), (0.0, -1.0), (0.0, 0.0), (0.0, 1.0), (0.0, 2.0), (-1.0, -1.0), (-1.0, 0.0), (-1.0, 1.0), (-2.0, 0.0)];
+    let s3_dur = num(bb.get("duration"), 4.0);
+    let s3_iv = crate::jsmath::max(0.1, num(bb.get("interval"), 0.5));
+    let s3_scale = num(bb.get("atk_scale"), 1.0);
+    let s3_grid = d.skill.as_ref().and_then(|s| s.range_grid.clone());
+    let bb3 = bb.clone(); let tb3 = tb.clone();
+    let sk3 = SkillSpec { kind: Some("charges".into()),
+        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            let keys = match &s3_grid {
+                Some(g) => crate::sim::queries::absolute_range_keys(g, bt.units[unit].tile_r, bt.units[unit].tile_c, bt.units[unit].dir, bt.units[unit].s().range_extend),
+                None => bt.units[unit].range_keys.clone(),
+            };
+            let rule = crate::sim::queries::TargetRule { can_hit_fly: true, ..Default::default() };
+            let cands = bt.enemies_in_keys(&keys, Some(unit), Some(rule));
+            if cands.is_empty() { return; }
+            let tgt = *cands.iter().max_by(|&&a, &&b| bt.units[a].hp.partial_cmp(&bt.units[b].hp).unwrap_or(std::cmp::Ordering::Equal)).unwrap();
+            let cx = crate::jsmath::round(bt.units[tgt].x) as i32;
+            let cy = crate::jsmath::round(bt.units[tgt].y) as i32;
+            let zone_keys = crate::sim::queries::absolute_range_keys(&STORM_GRID, cy, cx, crate::game::Dir::Right, 0.0);
+            let n = crate::jsmath::max(1.0, crate::jsmath::round(s3_dur / s3_iv));
+            let seq = bt.units[unit].deploy_seq;
+            let bb3 = bb3.clone(); let tb3 = tb3.clone();
+            bt.every(s3_iv, Rc::new(move |b2: &mut Battle, sched: &crate::sim::hooks::SchedRef| {
+                if !live(b2, unit) || b2.units[unit].deploy_seq != seq { sched.borrow_mut().cancelled = true; return; }
+                let k = sched.borrow().count;
+                if k >= n as u64 { sched.borrow_mut().cancelled = true; }
+                let rule = crate::sim::queries::TargetRule { can_hit_fly: true, ..Default::default() };
+                let zone = b2.enemies_in_keys(&zone_keys, Some(unit), Some(rule));
+                if zone.is_empty() { return; }
+                let e = zone[b2.rng.pick_idx(zone.len()).unwrap_or(0)];
+                let ch0 = b2.units[unit].profile.as_ref().and_then(|p| p.chain.clone()).unwrap_or(crate::sim::professions::Chain { count: 4.0, falloff: 0.15, radius: 1.7, sluggish: 0.5 });
+                let fall = if let Some(v) = tb3.get("skill@chain.atk_scale").filter(|x| !x.is_null()) { 1.0 - num(Some(v), 0.0) } else { ch0.falloff };
+                let count = crate::jsmath::max(1.0, num(bb3.get("chain.max_target"), ch0.count).floor());
+                let slug = tb3.get("skill@sluggish").filter(|x| !x.is_null()).map(|x| num(Some(x), 0.0)).unwrap_or(num(bb3.get("sluggish"), ch0.sluggish));
+                let radius = if ch0.radius > 0.0 { ch0.radius } else { 1.7 };
+                let mut hit: Vec<UId> = vec![];
+                let mut prev = Some(e);
+                let mut i = 0usize;
+                while i < count as usize {
+                    let p = match prev { Some(p) if b2.units[p].alive || i == 0 => p, _ => break };
+                    hit.push(p);
+                    let atk = b2.units[unit].s().atk;
+                    b2.deal_damage(Some(unit), p, crate::sim::attack::DmgOpts { amount: atk * s3_scale * crate::detmath::powi(1.0 - fall, i as f64), typ: "arts".into(), is_skill: true, is_attack: true, tags: vec!["skill".into(), "storm".into()], ..Default::default() });
+                    if slug > 0.0 && b2.units[p].alive { b2.apply_status(p, "sluggish", crate::sim::status::StatusOpts { duration: Some(slug), source: Some(unit), ..Default::default() }); }
+                    let (px, py) = (b2.units[p].x, b2.units[p].y);
+                    let mut best: Option<UId> = None; let mut bd = f64::INFINITY;
+                    for x in b2.foes_in_radius(px, py, radius, false) {
+                        if hit.contains(&x) || !b2.units[x].alive || b2.units[x].hidden { continue; }
+                        let d = (b2.units[x].x - px).powi(2) + (b2.units[x].y - py).powi(2);
+                        if d < bd - 1e-9 { bd = d; best = Some(x); }
+                    }
+                    prev = best; i += 1;
+                }
+            }), Owner::Unit(unit), false);
+        })), ..Default::default() };
+    let _ = &sid;
+    let skill = select_spec(b, u, Some(sk3), vec![("skchr_pasngr_1", sk1), ("skchr_pasngr_2", sk2)]);
     let (thr, ds, dur) = (num(t0.get("hp_ratio"), 0.8), bv(&t0, "damage_scale", 1.0), bv(&t0, "duration", 3.0));
     let (atk, spr) = (num(t1.get("atk"), 0.0), num(t1.get("sp_recovery_per_sec"), 0.0));
     Kit {
