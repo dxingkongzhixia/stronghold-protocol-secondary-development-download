@@ -28,6 +28,22 @@ const DIR = { UP: 1, RIGHT: 2, DOWN: 3, LEFT: 4 };
 /** every act3autochess_m* stage (stages.json order): the global token's int column 6 = index + 1 (0 unknown) */
 export const STAGES = ['act3autochess_m01', 'act3autochess_m02', 'act3autochess_m03', 'act3autochess_m04', 'act3autochess_m05',
   'act3autochess_m06', 'act3autochess_m09', 'act3autochess_m10', 'act3autochess_m11', 'act3autochess_m12'];
+/**
+ * act1/act2 (covenant) stages -> the existing STAGES slot whose map they share (tokens.rs STAGE_ALIASES):
+ * the first six match by terrain/special tiles (act1 m04 = act3 m04 infection; act2 m01 blower airflow = m05;
+ * act2 m02 mire = m06), the remaining two (smog / deepsea, absent from the regulation stages) take the next slots in
+ * battlefield order. The regulation act3autochess_m* ids are matched exactly first and are unchanged; the model keeps
+ * its 10-stage 'stage' embedding (no resize). */
+export const STAGE_ALIASES = Object.freeze({
+  act1autochess_m01: 'act3autochess_m01',
+  act1autochess_m02: 'act3autochess_m02',
+  act1autochess_m03: 'act3autochess_m03',
+  act1autochess_m04: 'act3autochess_m04',
+  act2autochess_m01: 'act3autochess_m05',
+  act2autochess_m02: 'act3autochess_m06',
+  act2autochess_m03: 'act3autochess_m09',
+  act2autochess_m04: 'act3autochess_m10',
+});
 /** special floor ids 1–6 (sim grid tile.terrain); 7 another special floor; 8 (counts only) a blower's airflow */
 export const TERRAINS = ['mire', 'smog', 'deepsea', 'infection', 'speedup', 'duelGrass'];
 export const TILE_OTHER = 7, TILE_AIRFLOW = 8, CNT_CAP = 15, FIELDS = ['normal', 'bossL', 'bossR'];
@@ -43,7 +59,14 @@ const PLAIN_TILES = new Set(['tile_forbidden', 'tile_road', 'tile_floor', 'tile_
 const PLAIN_SPECIAL = new Set(['start', 'end', 'telin', 'telout']);
 const S_ROWS = 19, S_COLS = 21, F_R0 = 9, F_R1 = 12, F_C0 = 2, F_C1 = 10;
 const OPP = { UP: 'DOWN', DOWN: 'UP', LEFT: 'RIGHT', RIGHT: 'LEFT' };
-export const stageCode = (id) => (id ? STAGES.indexOf(id) + 1 : 0);
+export const stageCode = (id) => {
+  if (!id) return 0;
+  const i = STAGES.indexOf(id);
+  if (i >= 0) return i + 1;
+  if (!Object.hasOwn(STAGE_ALIASES, id)) return 0;
+  const j = STAGES.indexOf(STAGE_ALIASES[id]);
+  return j >= 0 ? j + 1 : 0;
+};
 const jsNum = (v) => { const x = typeof v === 'string' ? (v.trim() === '' ? NaN : Number(v)) : (typeof v === 'number' || typeof v === 'boolean' ? Number(v) : NaN); return Number.isFinite(x) ? x : 0; };
 const str = (v) => (typeof v === 'string' ? v : null);
 /** board.js fieldTile / boardTileOf (deploy field 'normal' | 'bossL' | 'bossR') */

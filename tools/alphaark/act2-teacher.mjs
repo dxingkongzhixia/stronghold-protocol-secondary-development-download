@@ -8,6 +8,9 @@
 // Files written (all little-endian; same shapes / names as an sh_env SH_TOK run where they overlap):
 //   tok.json     { TI:12, TF:32, T, N, K, DYN:92, ext:0, ban:0, diy:0, pool:0, net, env }
 //   games.json   { N, K, DYN, mode, band, net, games:[{seed,start,kstart,n,k,rounds,stageId,bossId,core,real,unmatched,...}] }
+// Stage features (SH_MAP_FEAT): act2 maps are act1autochess_m01..m04 + act2autochess_m01..m04, which are not in attn.mjs
+// STAGES; attn.mjs STAGE_ALIASES maps them onto existing act3 slots 1..8 (same table as tokens.rs STAGE_ALIASES), so
+// the global token's stage column (int 6) is non-zero for every active act2 stage without resizing the model.
 //   tn.u8        tokens per step (N)
 //   ti.i16       token int columns (T × 12)
 //   tf.f16       token float columns (T × 32)

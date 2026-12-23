@@ -4,6 +4,7 @@
 // reads the same file names under econ/versions/<tag>/ (econ/versions/build_version.mjs remaps them from the V3_1 ones by
 // charId). The Python side is version.py (same variable, same layout).
 import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ECON = fileURLToPath(new URL('.', import.meta.url));
@@ -14,11 +15,12 @@ export const IS_BASE = VERSION === BASE_VERSION;
 export const SLUG = VERSION.replace('@', '-').toLowerCase();
 /** v3_1_1 */
 export const TAG = (VERSION.split('@')[1] || VERSION).toLowerCase();
-/** root of the version's econ tables: econ/ for V3_1, econ/versions/<tag>/ otherwise */
-export const ROOT = IS_BASE ? ECON : `${ECON}versions/${TAG}/`;
+/** root of the version's econ tables: ECON_TABLES_DIR override, econ/ for V3_1, econ/versions/<tag>/ otherwise */
+const TABLES_DIR = process.env.ECON_TABLES_DIR || '';
+export const ROOT = TABLES_DIR ? TABLES_DIR.replace(/[\\/]+$/, '') : (IS_BASE ? ECON : `${ECON}versions/${TAG}/`);
 /** a version-bound econ table (name relative to econ/, e.g. 'zones.json', 'full/vocab.json'); another version's table must exist */
 export function econPath(name) {
-  const p = `${ROOT}${name}`;
-  if (!IS_BASE && !fs.existsSync(p)) throw new Error(`ECON_VERSION ${VERSION}: missing ${p} (node econ/versions/build_version.mjs ${VERSION})`);
+  const p = path.join(ROOT, name);
+  if ((!IS_BASE || TABLES_DIR) && !fs.existsSync(p)) throw new Error(`ECON_VERSION ${VERSION}: missing ${p} (node econ/versions/build_version.mjs ${VERSION})`);
   return p;
 }

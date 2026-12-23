@@ -5,8 +5,11 @@
 // checkLoadout drops explicit defaults, so the effective overrides are the 7 remapped entries; broad non-default skill
 // choices (all kit-supported) were tried and regressed act2 eval severely (R 1.24 -> 0.45), so they are not invented.
 // The 5 legacy act2 operators whose raw records are visible:false/isHidden are rejected wholesale by checkLoadout
-// (BAD_TARGET), so they cannot be added here without changing game data or making gen_tables/gen_simdata drop the whole
-// loadout; act2 has no 选择自编 pool so its 8 isDiy placeholder chess records are stripped from staging by prepare.
+// (BAD_TARGET), so they are not shop/loadout picks and stay out of loadout.json. Four of them (aglna2, kalts2, wang,
+// aphris) are backups.diy.officialPool picks in vanilla act2 (human DIY slots only), and their DIY score rows
+// (diy:<tier>:<charId>:<elite>) are already inherited from the base tables; the fifth (makoto) is obtainable only with
+// the optional faction-laterano builtin content plugin. act2 training runs ECON_DIY=0 and strips its 8 isDiy
+// placeholder chess records in fork-training prepare, so none can enter the training/eval pool (no base rows filled).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

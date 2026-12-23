@@ -1,7 +1,9 @@
 // act2 (盟约) teacher trajectory collector: pure packing / path helpers (tools/alphaark/act2-teacher.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   ACT2_TEACHER_ENV, TI, TF, act2TeacherPaths, bumpStepStats, concatPacked, packTeacherSteps, phaseCode,
 } from '../../tools/alphaark/act2-teacher.mjs';
@@ -38,6 +40,47 @@ test('act2 teacher env selects act2 tables, band_amiya and the 92-column morph f
   assert.equal(ACT2_TEACHER_ENV.ECON_NO_ITEM_SELL, '1');
   assert.equal(ACT2_TEACHER_ENV.SH_ITEM_ROW, '1');
   assert.equal(ACT2_TEACHER_ENV.SH_MAP_FEAT, '1');
+});
+
+test('act2 stages map onto existing attention stage slots; act3 stage codes and Rust aliases stay in sync', async () => {
+  const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const attnPath = path.join(ROOT, 'server', 'ai', 'alphaark', 'econ', 'full', 'attn', 'attn.mjs');
+  const { STAGES, STAGE_ALIASES, stageCode } = await import(pathToFileURL(attnPath).href);
+  const ACT3 = ['act3autochess_m01', 'act3autochess_m02', 'act3autochess_m03', 'act3autochess_m04', 'act3autochess_m05',
+    'act3autochess_m06', 'act3autochess_m09', 'act3autochess_m10', 'act3autochess_m11', 'act3autochess_m12'];
+  assert.deepEqual(STAGES, ACT3);
+  for (let i = 0; i < ACT3.length; i++) assert.equal(stageCode(ACT3[i]), i + 1, `${ACT3[i]} keeps its slot`);
+  const expected = {
+    act1autochess_m01: 1, act1autochess_m02: 2, act1autochess_m03: 3, act1autochess_m04: 4,
+    act2autochess_m01: 5, act2autochess_m02: 6, act2autochess_m03: 7, act2autochess_m04: 8,
+  };
+  assert.deepEqual(Object.keys(STAGE_ALIASES).sort(), Object.keys(expected).sort());
+  for (const [id, code] of Object.entries(expected)) {
+    assert.equal(STAGE_ALIASES[id], ACT3[code - 1], `${id} alias target`);
+    assert.equal(stageCode(id), code, `${id} mapped code`);
+  }
+  assert.equal(stageCode('act1autochess_m05'), 0, 'inactive act1 stages stay unknown');
+  assert.equal(stageCode('act1autochess_escaped_single'), 0);
+  assert.equal(stageCode(null), 0);
+  // Every normal V3_1 / V3_1_1 stage id resolves exactly as before (STAGES index + 1, no alias).
+  for (const tag of ['act3autochess-v3_1', 'act3autochess-v3_1_1']) {
+    const stages = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'versions', tag, 'stages.json'), 'utf8'));
+    for (const id of Object.keys(stages)) {
+      if (ACT3.includes(id)) assert.equal(stageCode(id), ACT3.indexOf(id) + 1, `${tag} ${id}`);
+    }
+  }
+  // The server and training attention tokenizers are copies of one file.
+  const trainingAttn = path.join(ROOT, 'training', 'alphaark', 'training', 'econ', 'full', 'attn', 'attn.mjs');
+  assert.equal(fs.readFileSync(attnPath, 'utf8'), fs.readFileSync(trainingAttn, 'utf8'), 'server/training attn.mjs identical');
+  // tokens.rs carries the same STAGES order and alias table (no Rust build needed to check the source parity).
+  const rs = fs.readFileSync(path.join(ROOT, 'training', 'alphaark', 'engine', 'src', 'econ', 'tokens.rs'), 'utf8');
+  const sm = rs.match(/pub const STAGES: \[&str; 10\] = \[([\s\S]*?)\];/);
+  assert.ok(sm, 'tokens.rs STAGES present');
+  assert.deepEqual([...sm[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]), ACT3);
+  const am = rs.match(/pub const STAGE_ALIASES: \[\(&str, &str\); \d+\] = \[([\s\S]*?)\];/);
+  assert.ok(am, 'tokens.rs STAGE_ALIASES present');
+  const pairs = [...am[1].matchAll(/\("([^"]+)",\s*"([^"]+)"\)/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(Object.fromEntries(pairs), STAGE_ALIASES);
 });
 
 test('phaseCode / bumpStepStats mirror the model prep counters', () => {

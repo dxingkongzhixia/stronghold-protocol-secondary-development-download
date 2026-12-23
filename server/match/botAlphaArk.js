@@ -1,6 +1,7 @@
 // AlphaArk economy policy adapter (vendored from Archettto/alpha-ark v0.3.1, training/demo/upeval_ai.mjs, GPL-3.0-or-later;
 // the model weights are CC BY-NC 4.0). It runs the pure-JS attention net over the official 规程 V3_1_1 data (solo
-// mode_single_20, band 复奏) and keeps every other seat / version on the legacy bot.
+// mode_single_20, band 复奏) or the default 盟约 act2autochess data (solo mode_single_abyss, band 阿米娅, no DIY flow), and
+// keeps every other seat / version on the legacy bot.
 //
 // Differences from the upstream adapter, for this fork:
 //   - core-bond group choice: this fork has no pickBotBondGroup / applyBondGroup, it settles m.coreBondGroups through
@@ -8,7 +9,8 @@
 //     with the net (the bans of each group applied only while measuring) and completes the choice with applyCoreBondChoice.
 //   - 选择自编: this fork picks the tier-5/6 slots through ps.diy + CUSTOM_CHECK (defaultCustomPicks / finishCustomCheck)
 //     instead of upstream _diyChoice / _applyDiyBring. customSlotsOf() lazily runs the net's bring once the core group
-//     is settled; finishCustomCheck is wrapped to stock the brought slots.
+//     is settled; finishCustomCheck is wrapped to stock the brought slots. act2autochess trains without DIY (ECON_DIY=0)
+//     and skips this flow entirely.
 //   - placement: the serve_gen HTTP sidecar uses the same synchronous helper thread; without genPorts the legacy layout
 //     (planLayoutSteps) is the only layout pass.
 import fs from 'node:fs';
@@ -16,10 +18,15 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker, MessageChannel, receiveMessageOnPort } from 'node:worker_threads';
 import { alphaarkTokenizerView, standardBoardTransform, standardStageView, standardWaveView } from '../../shared/alphaarkStandardView.js';
+import { versionOfData } from '../../shared/versions.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 export const REPO = path.resolve(HERE, '../..');
-const BAND = process.env.UPEVAL_BAND || 'band_bonus';
+const ACT2 = 'act2autochess';
+/** The tracked act2-localized econ tables (built by training/.../build_act2_econ.mjs, same schema as versions/v3_1_1). */
+export const ACT2_ECON_TABLES = path.join(REPO, 'training/alphaark/training/econ/versions', ACT2);
+const BANDS = Object.freeze({ [ACT2]: 'band_amiya' });
+const DEFAULT_BAND = 'band_bonus';
 const DIRS = ['RIGHT', 'UP', 'DOWN', 'LEFT'];
 const ENV_DEFAULTS = Object.freeze({
   ECON_VERSION: 'act3autochess@V3_1_1',
@@ -38,9 +45,63 @@ const ENV_DEFAULTS = Object.freeze({
   SP_REPO: REPO,
 });
 
-/** Set the net's player-side switches before the vendored econ modules load; explicit caller values win. */
-export function ensureAlphaArkEnv() {
-  for (const [k, v] of Object.entries(ENV_DEFAULTS)) if (process.env[k] === undefined || process.env[k] === '') process.env[k] = v;
+/**
+ * The AlphaArk inference profile of one data set: the econ version / table root its net was trained on, the band it plays
+ * and whether the fork's DIY (选择干员) flow applies. act2autochess (default data, no config.version.id) plays band_amiya
+ * with ECON_DIY=0 and the tracked act2-localized tables; regulation versions keep their own version id, band_bonus and DIY.
+ * @param {{ config?: { version?: { id?: unknown } } } | null | undefined} data
+ */
+export function alphaArkProfile(data) {
+  const version = versionOfData(data);
+  const act2 = version === ACT2;
+  return {
+    version,
+    econVersion: version,
+    band: act2 ? BANDS[ACT2] : DEFAULT_BAND,
+    diy: !act2,
+    tablesDir: act2 ? ACT2_ECON_TABLES : null,
+    env: act2
+      ? { ...ENV_DEFAULTS, ECON_VERSION: version, ECON_DIY: '0' }
+      : { ...ENV_DEFAULTS, ECON_VERSION: version },
+  };
+}
+
+let appliedTablesDir = null;
+let appliedAct2Diy = false;
+
+/**
+ * Set the net's player-side switches before the vendored econ modules load. Without a profile this only fills the legacy
+ * V3_1_1 defaults (explicit caller values win); with a profile it pins ECON_VERSION (and the act2 table root / ECON_DIY)
+ * to the data version because the loaded tables and network must match the data, while the feature switches stay defaults.
+ * @param {ReturnType<typeof alphaArkProfile> | null} [profile]
+ */
+export function ensureAlphaArkEnv(profile = null) {
+  if (!profile) {
+    for (const [k, v] of Object.entries(ENV_DEFAULTS)) if (process.env[k] === undefined || process.env[k] === '') process.env[k] = v;
+    process.env.SP_REPO = REPO;
+    return;
+  }
+  for (const [k, v] of Object.entries(profile.env || ENV_DEFAULTS)) {
+    if (k === 'ECON_VERSION' || k === 'ECON_DIY') process.env[k] = v;
+    else if (process.env[k] === undefined || process.env[k] === '') process.env[k] = v;
+  }
+  if (profile.diy) {
+    if (appliedAct2Diy && process.env.ECON_DIY === '0') delete process.env.ECON_DIY;
+    appliedAct2Diy = false;
+  } else {
+    process.env.ECON_DIY = '0';
+    appliedAct2Diy = true;
+  }
+  if (profile.tablesDir) {
+    const cur = process.env.ECON_TABLES_DIR;
+    if (!cur || cur === appliedTablesDir) {
+      process.env.ECON_TABLES_DIR = profile.tablesDir;
+      appliedTablesDir = profile.tablesDir;
+    } else appliedTablesDir = null;
+  } else if (appliedTablesDir && process.env.ECON_TABLES_DIR === appliedTablesDir) {
+    delete process.env.ECON_TABLES_DIR;
+    appliedTablesDir = null;
+  }
   process.env.SP_REPO = REPO;
 }
 
@@ -72,13 +133,19 @@ function postSync(port, body) {
 }
 
 /**
- * Build the AlphaArk strategy over one process-wide data set (call after getData/getVersionData has installed the V3_1_1 data).
+ * Build the AlphaArk strategy over one process-wide data set (call after getData/getVersionData has installed the data:
+ * the default 盟约 act2autochess or a 规程 version such as V3_1_1).
  * @param {{ data: any, model: string, genPorts?: number[], genMode?: string|null, genK?: number|null, autosell?: boolean,
  *   coreChoice?: 'model'|'off', potential?: number|null, cultivate?: Record<string, number>|null, logSteps?: boolean }} opts
  */
 export async function makeAlphaArkBot(opts) {
   const { data } = opts;
-  ensureAlphaArkEnv();
+  const profile = alphaArkProfile(data);
+  if (profile.tablesDir && !fs.existsSync(path.join(profile.tablesDir, 'full/vocab.json'))) {
+    throw new Error(`alpha-ark: missing ${profile.econVersion} econ tables at ${profile.tablesDir}`);
+  }
+  ensureAlphaArkEnv(profile);
+  const band = process.env.UPEVAL_BAND || profile.band;
   const R = (p) => pathToFileURL(`${REPO}/${p}`).href;
   const E = (p) => new URL(`../ai/alphaark/econ/${p}`, import.meta.url).href;
   const { defineBotStrategy, LEGACY_BOT } = await import(R('server/match/botStrategyContract.js'));
@@ -91,13 +158,13 @@ export async function makeAlphaArkBot(opts) {
   const { makeDiy } = await import(E('full/diy.mjs'));
   const { econPath, VERSION } = await import(E('version.mjs'));
   const { scoreLineup } = await import(E('score7.mjs'));
-  if (data?.config?.version?.id !== VERSION) throw new Error(`alpha-ark: data ${data?.config?.version?.id} ≠ ECON_VERSION ${VERSION}`);
+  if (VERSION !== profile.econVersion) throw new Error(`alpha-ark: econ modules loaded with ECON_VERSION ${VERSION} ≠ data ${profile.version} (needs ${profile.econVersion}; one data version per process)`);
   if (!C.MORPH) throw new Error('alpha-ark: the T5 nets read 92 dyn columns — set ECON_MORPHFEAT=1');
   const V = C.vocab(data);
   const NET = A.loadAttn(opts.model);
   if (!!NET.pool !== (process.env.SH_POOL_FEAT === '1')) throw new Error(`alpha-ark: the net ${NET.pool ? 'reads' : 'has no'} pool_emb — set SH_POOL_FEAT=${NET.pool ? 1 : 0}`);
   const TOK = await A.makeTokenizer({ REPO, C, V });
-  const DIYM = await makeDiy({ REPO, data });
+  const DIYM = profile.diy ? await makeDiy({ REPO, data }) : null;
   const LOADOUT = JSON.parse(fs.readFileSync(econPath('loadout.json'), 'utf8'));
   const NO_ITEM_SELL = process.env.ECON_NO_ITEM_SELL === '1';
   const OFFER_WAIT = process.env.ECON_OFFER_WAIT === '1';
@@ -162,11 +229,11 @@ export async function makeAlphaArkBot(opts) {
   function coreValue(m, ps) {
     const lp0 = ps.lp;
     try {
-      ps.lp = m.gd.startLp(BAND);
+      ps.lp = m.gd.startLp(band);
       const off = new Set([...(m.disabledBonds || []), ...(m.staticInactiveBonds || [])]);
       const limits = m.gd.diyBringLimits || { 5: 2, 6: 2 };
       const st = { tier: 5, picks: [], usedOwned: new Set(), off, limits };
-      const cands = DIYM.candidates(m, ps, V, st);
+      const cands = DIYM ? DIYM.candidates(m, ps, V, st) : [];
       const ctx = C.context(m, ps);
       const tk = tokensOf(m, ps, ctx, { refreshes: 0, buys: 0, sells: 0, steps: 0 }, 'diy', null, cands);
       return A.forward(NET, tk.ti, tk.tf, tk.ptr, cands, tk.tp).value;
@@ -331,7 +398,7 @@ export async function makeAlphaArkBot(opts) {
     C.placeLinks(m, ps, frontOf);
   }
 
-  function pickBand(m, ps) { return m.gd.bandIds().includes(BAND) && !m.bandTaken(BAND, ps.playerId) ? BAND : B.botPickBand(m, ps); }
+  function pickBand(m, ps) { return m.gd.bandIds().includes(band) && !m.bandTaken(band, ps.playerId) ? band : B.botPickBand(m, ps); }
   function pickCard(m, ps, cards, available) {
     const killChance = (k) => { try { return B.bountyKillChance(m, ps, k); } catch { return 0.5; } };
     const ctx = C.context(m, ps);
@@ -427,16 +494,19 @@ export async function makeAlphaArkBot(opts) {
   function setup(m, ps) {
     const S = stateOf(ps);
     // SH_MAP_FEAT reads upstream's 19x21 stage rows. When this fork's native 36x55 multi-region stage has a standard
-    // staging view, tokensOf() feeds the tokenizer that view plus standard board keys; otherwise the block stays zero.
+    // staging view, tokensOf() feeds the tokenizer that view plus standard board keys; act2 stages are already standard
+    // 19x21 (identity view/transform); otherwise the block stays zero.
     m.mapFeatUnknown = !standardStageView(stageOf(m, ps));
-    if (!m.gd.diyBringLimits) { try { m.gd.diyBringLimits = { 5: 2, 6: 2 }; } catch { /* getter already present on this fork */ } }
-    m._diyBannedSlots = function (p) {
-      const off = new Set([...(this.disabledBonds || []), ...(this.staticInactiveBonds || [])]);
-      const out = [];
-      for (const id of Object.keys(p.diy || {})) { const r = p._diyRecords?.get(id); if (r && (p.gd || this.gd).bondsExclude?.(r, off)) out.push(id); }
-      return out;
-    };
-    if (Array.isArray(m.coreBondGroups) && m.coreBondGroups.length >= 2) {
+    if (profile.diy) {
+      if (!m.gd.diyBringLimits) { try { m.gd.diyBringLimits = { 5: 2, 6: 2 }; } catch { /* getter already present on this fork */ } }
+      m._diyBannedSlots = function (p) {
+        const off = new Set([...(this.disabledBonds || []), ...(this.staticInactiveBonds || [])]);
+        const out = [];
+        for (const id of Object.keys(p.diy || {})) { const r = p._diyRecords?.get(id); if (r && (p.gd || this.gd).bondsExclude?.(r, off)) out.push(id); }
+        return out;
+      };
+    }
+    if (profile.diy && Array.isArray(m.coreBondGroups) && m.coreBondGroups.length >= 2) {
       const origEnsure = m.ensureCoreBond.bind(m);
       m.ensureCoreBond = function () {
         if (this.coreBondPicked != null) return;
@@ -446,23 +516,25 @@ export async function makeAlphaArkBot(opts) {
         try { this.applyCoreBondChoice(ps, pick); } catch (e) { S.errs.push(`core-apply: ${String(e?.message || e).slice(0, 200)}`); origEnsure(); }
       };
     }
-    let diyDone = false;
-    const origSlots = typeof m.customSlotsOf === 'function' ? m.customSlotsOf.bind(m) : null;
-    if (origSlots) {
-      m.customSlotsOf = function (p) {
-        if (p === ps && !diyDone) { diyDone = true; try { diyChoice(this, p); } catch (e) { S.errs.push(`diy-hook: ${String(e?.message || e).slice(0, 200)}`); } }
-        return origSlots(p);
-      };
-    }
-    if (typeof m.finishCustomCheck === 'function') {
-      const origFinish = m.finishCustomCheck.bind(m);
-      m.finishCustomCheck = function () {
-        const was = this.phase;
-        origFinish();
-        if (was === 'CUSTOM_CHECK' && this.phase !== 'CUSTOM_CHECK') {
-          try { ps.initDiyStock(new Set([...(this.disabledBonds || []), ...(this.staticInactiveBonds || [])])); } catch (e) { S.errs.push(`diy-stock: ${String(e?.message || e).slice(0, 200)}`); }
-        }
-      };
+    if (profile.diy) {
+      let diyDone = false;
+      const origSlots = typeof m.customSlotsOf === 'function' ? m.customSlotsOf.bind(m) : null;
+      if (origSlots) {
+        m.customSlotsOf = function (p) {
+          if (p === ps && !diyDone) { diyDone = true; try { diyChoice(this, p); } catch (e) { S.errs.push(`diy-hook: ${String(e?.message || e).slice(0, 200)}`); } }
+          return origSlots(p);
+        };
+      }
+      if (typeof m.finishCustomCheck === 'function') {
+        const origFinish = m.finishCustomCheck.bind(m);
+        m.finishCustomCheck = function () {
+          const was = this.phase;
+          origFinish();
+          if (was === 'CUSTOM_CHECK' && this.phase !== 'CUSTOM_CHECK') {
+            try { ps.initDiyStock(new Set([...(this.disabledBonds || []), ...(this.staticInactiveBonds || [])])); } catch (e) { S.errs.push(`diy-stock: ${String(e?.message || e).slice(0, 200)}`); }
+          }
+        };
+      }
     }
     if (cfg.potential || cfg.cultivate) {
       const rar = new Map();
@@ -481,5 +553,5 @@ export async function makeAlphaArkBot(opts) {
     else S.errs.push(`loadout refused: ${res?.detail || '?'}`);
   }
 
-  return { strategy, setup, stateOf, net: cfg.net, diyPool: DIYM.pool };
+  return { strategy, setup, stateOf, net: cfg.net, diyPool: DIYM ? DIYM.pool : null };
 }

@@ -244,7 +244,9 @@ export function standardBoardTransform(stage, { field = 'normal', region = null 
 }
 
 function waveOffset(id, kind) {
-  if (typeof id === 'string' && id.startsWith('act1autochess_tr')) return [0, 0];
+  // act2 (covenant) and the training templates already use standard 19x21 coordinates; only act3 regulation waves are
+  // local-template coordinates that need placing at the template offsets.
+  if (typeof id === 'string' && /^act[12]autochess_/.test(id)) return [0, 0];
   if (kind === 'boss' || kind === 'hidden') return [1, 2];
   return [9, 2];
 }

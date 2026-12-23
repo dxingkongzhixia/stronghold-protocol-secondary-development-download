@@ -61,7 +61,8 @@ if (opt.compare) {
 }
 
 const data = getData({ log: { warn() {}, error() {}, info() {} } });
-// --bot alpha-ark: the AlphaArk attention economy policy (vendored under server/ai/alphaark, V3_1_1 solo mode_single_20)
+// --bot alpha-ark: the AlphaArk attention economy policy (vendored under server/ai/alphaark; 规程 V3_1_1 solo mode_single_20
+// or default 盟约 act2autochess solo mode_single_abyss, which aliases the training mode_single_20 name)
 let alphaAI = null;
 if (opt.bot === 'alpha-ark') {
   const { makeAlphaArkBot } = await import('../server/match/botAlphaArk.js');
@@ -89,9 +90,14 @@ async function runOne(cfg, seed) {
   let summary = null;
   const errors = [];
   const log = { info() {}, debug() {}, warn() {}, error: (...a) => errors.push(a.map(String).join(' ')) };
-  const modeId = opt['mode-id'] && opt['mode-id'] !== true && cfg.mode === 'solo'
-    ? String(opt['mode-id']) : null;
-  const difficulty = modeId && data.config?.modes?.[modeId]?.difficulty ? data.config.modes[modeId].difficulty : cfg.difficulty;
+  const configModes = data.config?.modes && typeof data.config.modes === 'object' ? data.config.modes : {};
+  const requestedModeId = opt['mode-id'] && opt['mode-id'] !== true && cfg.mode === 'solo' ? String(opt['mode-id']) : null;
+  // alpha-ark's solo ABYSS mode is mode_single_20 on regulation data; the default 盟约 data has no mode_single_20 (its
+  // solo ladder is mode_single_funny/normal/hard/abyss), so the training name aliases mode_single_abyss there
+  let modeId = requestedModeId || (alphaAI && cfg.mode === 'solo' && cfg.difficulty === 'ABYSS' ? 'mode_single_20' : null);
+  if (modeId && !configModes[modeId] && modeId === 'mode_single_20' && configModes.mode_single_abyss) modeId = 'mode_single_abyss';
+  if (modeId && !configModes[modeId]) throw new Error(`Unknown mode-id ${modeId} for this data version (check --mode-id / --configs)`);
+  const difficulty = modeId && configModes[modeId]?.difficulty ? configModes[modeId].difficulty : cfg.difficulty;
   const m = new Match({
     roomCode: 'BENCH', mode: cfg.mode, difficulty, ...(modeId ? { modeId } : {}), seats, seed, data, log, scheduler: sched,
     botRehearsal: alphaAI && rehearsal === undefined ? 0 : rehearsal,

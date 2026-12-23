@@ -380,7 +380,7 @@ async function prepare(P, opts = {}) {
       cfg.modes.mode_single_20 = { ...structuredClone(src), modeId: 'mode_single_20' };
       fs.writeFileSync(cfgPath, JSON.stringify(cfg));
     }
-    // act2 (盟约) has no 选择自编 (DIY) pool (ECON_DIY=0): its raw chess.json carries 8 isDiy slot
+    // act2 (covenant) training runs without DIY (ECON_DIY=0): its raw chess.json carries 8 isDiy slot
     // placeholders (4 bases x normal/elite) with charId=null and no kitKey. gen_simdata would stage them
     // as 16 null-kitKey defs/loadouts, so remove the placeholder records from the staging copy first.
     const chessPath = path.join(P.repo, 'data', 'chess.json');
@@ -390,7 +390,7 @@ async function prepare(P, opts = {}) {
       if (rec && rec.isDiy) { delete stagedChess[id]; droppedDiy++; }
     }
     if (droppedDiy) fs.writeFileSync(chessPath, JSON.stringify(stagedChess));
-    console.log(`[alphaark] act2 staged data: dropped ${droppedDiy} isDiy placeholder chess records (no DIY pool)`);
+    console.log(`[alphaark] act2 staged data: dropped ${droppedDiy} isDiy placeholder chess records (DIY disabled in act2 training)`);
   }
   const pluginIds = trainingPlugins(opts);
   P.profile = `vanilla:${v.id}`;

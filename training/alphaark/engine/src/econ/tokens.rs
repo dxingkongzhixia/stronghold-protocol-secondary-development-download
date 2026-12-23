@@ -55,6 +55,16 @@ const RULE_LEVEL: [f64; 16] = [1.0, 1.0, 2.0, 2.0, 3.0, 3.0, 4.0, 4.0, 5.0, 5.0,
 /// the end (the 'stage' section of attn/model.py then grows by a zero row, as pad_emb pads it).
 pub const STAGES: [&str; 10] = ["act3autochess_m01", "act3autochess_m02", "act3autochess_m03", "act3autochess_m04", "act3autochess_m05",
     "act3autochess_m06", "act3autochess_m09", "act3autochess_m10", "act3autochess_m11", "act3autochess_m12"];
+/// act1/act2 (covenant) stages -> the existing STAGES slot whose map they share (attn.mjs STAGE_ALIASES): the first six
+/// match by terrain/special tiles (act1 m04 = act3 m04 infection; act2 m01 blower airflow = m05; act2 m02 mire = m06),
+/// the remaining two (smog / deepsea, absent from the regulation stages) take the next slots in battlefield order.
+/// STAGES match exactly first, so V3_1 / V3_1_1 stage tokens are unchanged; the 'stage' embedding keeps its 10 rows.
+pub const STAGE_ALIASES: [(&str, &str); 8] = [
+    ("act1autochess_m01", "act3autochess_m01"), ("act1autochess_m02", "act3autochess_m02"),
+    ("act1autochess_m03", "act3autochess_m03"), ("act1autochess_m04", "act3autochess_m04"),
+    ("act2autochess_m01", "act3autochess_m05"), ("act2autochess_m02", "act3autochess_m06"),
+    ("act2autochess_m03", "act3autochess_m09"), ("act2autochess_m04", "act3autochess_m10"),
+];
 /// the special floors' fixed ids (grid.rs Tile.terrain = sim devices.rs codes 1–6): 1 mire 2 smog 3 deepsea 4 infection 5 speedup
 /// 6 duelGrass; 7 (TILE_OTHER) any other special floor; 8 (TILE_AIRFLOW, counts only) a blower's airflow
 pub const TERRAINS: [&str; 6] = ["mire", "smog", "deepsea", "infection", "speedup", "duelGrass"];
@@ -84,17 +94,17 @@ pub fn map_feat() -> bool { static M: std::sync::OnceLock<bool> = std::sync::Onc
 /// and every output is byte-identical.
 pub fn pool_feat() -> bool { static M: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *M.get_or_init(|| std::env::var("SH_POOL_FEAT").ok().as_deref() == Some("1")) }
 
-/// the stage column's value: STAGES index + 1, 0 for none / another stage (an unlisted act3autochess_m* stage is reported once)
+/// the stage column's value: STAGES index + 1, 0 for none / another stage (an unlisted act3autochess_m* stage is reported once);
+/// act1/act2 covenant stages resolve through STAGE_ALIASES to the same existing slots (never 0 for an active act2 map)
 pub fn stage_code(stage: Option<&str>) -> i16 {
     let s = match stage { Some(s) => s, None => return 0 };
-    match STAGES.iter().position(|x| *x == s) {
-        Some(i) => i as i16 + 1,
-        None => {
-            static W: std::sync::Once = std::sync::Once::new();
-            if s.starts_with("act3autochess_m") { W.call_once(|| eprintln!("tokens: stage {} is not in tokens::STAGES (stage column 0)", s)); }
-            0
-        }
+    if let Some(i) = STAGES.iter().position(|x| *x == s) { return i as i16 + 1; }
+    if let Some((_, to)) = STAGE_ALIASES.iter().find(|(from, _)| *from == s) {
+        if let Some(i) = STAGES.iter().position(|x| *x == *to) { return i as i16 + 1; }
     }
+    static W: std::sync::Once = std::sync::Once::new();
+    if s.starts_with("act3autochess_m") { W.call_once(|| eprintln!("tokens: stage {} is not in tokens::STAGES (stage column 0)", s)); }
+    0
 }
 
 /// one stage's special tiles by stage tile (r × COLS + c): the kind (1–7, 0 none: the battle grid's terrain, else the legend

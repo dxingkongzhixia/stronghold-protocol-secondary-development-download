@@ -453,6 +453,21 @@ test('act2 localized loadout covers the supported base roster and passes checkLo
     assert.equal(checkLoadout({ [id]: { skill: 0 } }, (x) => chess[x]).ok, undefined, `${id} rejected by checkLoadout`);
     assert.equal(Object.hasOwn(loadout, id), false, `${id} not in loadout`);
   }
+  // Four of the five are vanilla DIY officialPool picks (human-only slots; act2 training runs ECON_DIY=0 and strips
+  // the isDiy slots): their DIY score rows are already inherited from the base tables. Makoto is plugin-only.
+  const backups = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data', 'backups.json'), 'utf8'));
+  const officialDiy = ['char_1015_aglna2', 'char_1052_kalts2', 'char_2027_wang', 'char_4229_aphris'];
+  const tab = JSON.parse(fs.readFileSync(path.join(dir, 'cycle_dps2.json'), 'utf8'));
+  const zones = JSON.parse(fs.readFileSync(path.join(dir, 'zones.json'), 'utf8'));
+  for (const charId of officialDiy) {
+    assert.ok(backups.diy.officialPool.includes(charId), `${charId} is an official-DIY pick`);
+    for (const tier of [5, 6]) for (const elite of [0, 1]) {
+      const key = `diy:${tier}:${charId}:${elite}`;
+      assert.ok(tab.ops[key], `act2 cycle_dps2 ${key}`);
+      assert.ok(zones.ops[key], `act2 zones ${key}`);
+    }
+  }
+  assert.equal(backups.diy.officialPool.includes('char_4217_makoto'), false, 'makoto is not in the vanilla DIY pool');
   // The act2 localized vocab keeps the frozen 310 chess / 116 item row layout (unused base DIY slots stay padding);
   // every explicit loadout choice must be a valid vocab entry.
   const vocab = JSON.parse(fs.readFileSync(path.join(dir, 'full/vocab.json'), 'utf8'));
