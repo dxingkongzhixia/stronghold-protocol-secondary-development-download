@@ -86,6 +86,10 @@ export const FORK_REWARD_ACT2 = Object.freeze({
   ECON_REAL_TB_T0: '120',
   ECON_REAL_TB_FA_MAX: '30',
   ECON_REAL_TB_HC_MAX: '50',
+  // Dense shaping for the hidden-core gate: on a Final Assault win that did not reach the Hidden Core, reward the
+  // FA-win layer-sum progress toward the gate (> 350 layers solo in act2); the HC term takes over once reached.
+  ECON_REAL_HID_GATE: '350',
+  ECON_REAL_HID_GATE_W: '10',
 });
 
 /** act2 (盟约) training-only curricula (SH_* are stripped from ppo_attn's evals via ECON_TRAIN_ONLY and cleared in evalMode). */
