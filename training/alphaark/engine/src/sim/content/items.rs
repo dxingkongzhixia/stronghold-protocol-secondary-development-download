@@ -43,13 +43,13 @@ fn bp(rec: &Value, key: &str) -> Option<Map<String, Value>> { buffs_of(rec).into
 
 const STAT_BUFFS: [&str; 5] = ["attr_common_global_buff", "act1autochess_equip_acarm056_global_buff", "act1autochess_equip_acarm050_global_buff", "magic_penetrate_global_buff", "act1autochess_equip_acarm054_global_buff"];
 const STEAM_BUFF: &str = "act1autochess_equip_acarm079_global_buff";
-const BY_BUFF: [&str; 28] = ["periodic_damage", "silence_attachment", "halfidle_block_fixed_damage", "act2autochess_equip_acarm121_ability", "act3autochess_equip_acarm126_global_buff",
+const BY_BUFF: [&str; 31] = ["periodic_damage", "silence_attachment", "halfidle_block_fixed_damage", "act2autochess_equip_acarm121_ability", "act3autochess_equip_acarm126_global_buff",
     "act3autochess_equip_acarm127_global_buff", "act3autochess_equip_acarm136_ability", "act3autochess_equip_acarm132_global_buff", "act3autochess_equip_acarm138_global_buff",
     "act3autochess_equip_acarm131_global_buff", "act3autochess_equip_acarm133_global_buff", "act3autochess_equip_acarm134_ability", "act3autochess_equip_acarm137_global_buff",
-    "act3autochess_equip_acarm141_global_buff", "act3autochess_equip_acarm158_global_buff", "act3autochess_equip_acarm144_global_buff", "act3autochess_equip_acarm143_ability",
+    "act3autochess_equip_acarm140_global_buff", "act3autochess_equip_acarm141_global_buff", "act3autochess_equip_acarm158_global_buff", "act3autochess_equip_acarm144_global_buff", "act3autochess_equip_acarm143_ability",
     "act3autochess_equip_acarm147_global_buff", "act3autochess_equip_acarm149_global_buff", "act3autochess_equip_acarm150_global_buff", "act3autochess_equip_acarm152_global_buff",
     "act3autochess_equip_acarm153_global_buff", "act3autochess_equip_acarm156_global_buff", "act1autochess_equip_acarm059_global_buff", "act3autochess_equip_acarm145_ability",
-    "act3autochess_equip_acarm148_global_buff", "", ""];
+    "act3autochess_equip_acarm148_global_buff", "act3autochess_equip_acarm145_global_buff", "act3autochess_equip_acarm148_ability", "act3autochess_equip_acarm151_ability", "act3autochess_equip_acarm154_global_buff"];
 const BY_EFFECT: [&str; 28] = ["eff_acarm063", "eff_acarm040", "eff_acarm051", "eff_acarm049", "eff_acarm064", "eff_acarm052", "eff_acarm055", "eff_acarm060", "eff_acgarm060", "eff_acarm065",
     "eff_acarm119", "eff_acarm057", "eff_acarm059", "eff_acarm061", "eff_acarm068", "eff_acarm058", "eff_acarm062", "eff_acarm067", "eff_acarm118", "eff_acarm117",
     "eff_acarm076", "eff_acarm077", "eff_acarm078", "eff_acarm079", "eff_acarm102", "eff_acarm103", "eff_acarm120", "eff_acarm122"];
@@ -611,7 +611,11 @@ fn install_item(b: &mut Battle, u: UId, id: &str, own: &mut Vec<String>, copy_se
                     }
                 }), 0.0, Owner::Unit(u), false);
             }
-            o => todo!("item buff behaviour {} ({})", o, id),
+            // marker / no-op buffs (their numbers live on a sibling buff or the hammer runtime)
+            "act3autochess_equip_acarm140_global_buff" | "act3autochess_equip_acarm145_global_buff" | "act3autochess_equip_acarm148_ability"
+            | "act3autochess_equip_acarm151_ability" | "act3autochess_equip_acarm154_global_buff" => {}
+            // an unknown future buff key must not panic in battle
+            o => { let _ = (o, id); }
         }
     }
     if let Some((ty, bbk)) = hammer_info(b, &item_key_of(b, id)) {
@@ -900,7 +904,35 @@ fn install_item(b: &mut Battle, u: UId, id: &str, own: &mut Vec<String>, copy_se
                 }
             }), 0.0, Owner::Unit(u), false);
         }
-        Some("eff_acarm102") => { // 耶拉冈德之泪: every interval s, cold/frozen enemies in range take atk_scale (+partner: atk_scale_ex) × ATK arts
+        Some("eff_acarm079") => { // 蒸汽之心 (维多利亚): hammer effects of the field (hammer runtime; see hammer_refresh)
+            let hs = hammer_acquire(b, u);
+            { let mut h = hs.borrow_mut(); h.steam += 1.0; if h.steam_p.is_none() { h.steam_p = bp(&rec, STEAM_BUFF); } }
+            hammer_refresh(b, u, &hs);
+        }
+        Some("eff_acarm102") => { // 耶拉冈德之泪: old season record ⇒ kill ⇒ nearby enemies 寒冷; season two ⇒ every interval s, cold/frozen enemies in range take atk_scale (+partner: atk_scale_ex) × ATK arts
+            if let Some(old) = bp(&rec, "act1autochess_equip_acarm102_global_buff") {
+                let partner = partner_of(b, Some(&old));
+                let r = num(old.get("range_radius"), 0.0);
+                let d = num(old.get("duration"), 0.0);
+                if d > 0.0 {
+                    b.on("kill", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
+                        let v = match c.victim { Some(v) => v, None => return };
+                        if c.killer != Some(u) || bt.units[v].side != Side::Enemy || !member_of(bt, u, "kjeragShip") { return; }
+                        let count = if partner.as_ref().map(|k| carries(bt, u, k)).unwrap_or(false) { 2.0 } else { 1.0 };
+                        let (vx, vy) = (bt.units[v].x, bt.units[v].y);
+                        let es = bt.enemies.clone();
+                        for e in es {
+                            if !bt.units[e].alive || crate::sim::body::body_dist(&bt.units[e], vx, vy) > r + 1e-9 { continue; }
+                            let mut i = 0.0;
+                            while i < count && bt.units[e].alive {
+                                bt.apply_status(e, "cold", StatusOpts { duration: Some(d), source: Some(u), ..Default::default() });
+                                i += 1.0;
+                            }
+                        }
+                    }), 0.0, Owner::Unit(u), false);
+                }
+                return;
+            }
             let p = match bp(&rec, "act2autochess_equip_acarm102_ability") { Some(p) => p, None => return };
             let partner = partner_of(b, Some(&p));
             let iv = crate::jsmath::max(0.1, num(p.get("interval"), 1.0));
@@ -1033,7 +1065,7 @@ fn install_item(b: &mut Battle, u: UId, id: &str, own: &mut Vec<String>, copy_se
             { let bonus = bonus.clone();
               b.on("death", Rc::new(move |_bt: &mut Battle, c: &mut Ctx| { if c.unit == Some(u) { bonus.set(0.0); } }), 0.0, Owner::Unit(u), false); }
         }
-        Some(o) => todo!("item behaviour {} ({})", o, id),
+        Some(o) => { let _ = (o, id); }
     }
 }
 

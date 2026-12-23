@@ -107,7 +107,7 @@ fn is_ranged(b: &Battle, src: UId) -> bool {
     if !pos.is_empty() { pos == "RANGED" } else { b.units[src].profile.as_ref().map(|p| p.attack == "ranged").unwrap_or(false) }
 }
 /// copyNearest(battle, unit, t): copy the nearest operator; nobody to copy: the copy skill ends and stays ready
-fn copy_nearest(b: &mut Battle, st: &St, t: UId) {
+fn copy_nearest(b: &mut Battle, st: &St, t: UId, rhine_sp: f64) {
     let src = match pick_copy_target(b, st.unit, t) {
         Some(s) => s,
         None => {
@@ -118,6 +118,7 @@ fn copy_nearest(b: &mut Battle, st: &St, t: UId) {
     let scale = num5(tok_tal(b, t, "scale").get("scale"), 1.0);
     let r = is_ranged(b, src);
     copy_into(b, t, src, scale, r);
+    if rhine_sp > 0.0 && is_rhine(b, src) && b.units[st.unit].skill.is_some() { b.skill_gain_sp(st.unit, rhine_sp, "talent", false, false); }
 }
 /// a pending respawn's spawn(): on its tile, only while she is on the field and no 流形 of hers stands; retried every 1 s
 fn pend_spawn(b: &mut Battle, st: &Rc<St>, e: &Rc<Pend>) {
@@ -151,13 +152,25 @@ pub fn mlyss(b: &mut Battle, u: UId) -> Kit {
     let chess = d.raw.clone();
     let bb = sel_bb(b, u);
     let sid = selected6(b, u, &chess);
-    if sid.as_deref() == Some("skchr_mlyss_1") || sid.as_deref() == Some("skchr_mlyss_2") { todo!("mlyss skill {:?}", sid); }
+    let is_s2 = sid.as_deref() == Some("skchr_mlyss_2");
     let tok: String = d.talents.first().and_then(|t| t.token_key.clone()).filter(|s| !s.is_empty())
         .or_else(|| chess.get("tokens").and_then(|x| x.as_array()).and_then(|a| a.first()).and_then(|x| x.as_str()).map(|s| s.to_string()))
         .unwrap_or_else(|| "token_10030_mlyss_wtrman".into());
     // module talent parts (index −1): TAC-D's burst part (atk_scale) and the merged rest (ep_damage_ratio, sp / sp_other)
     let mod_parts: Vec<Value> = chess.get("talents").and_then(|x| x.as_array()).map(|a| a.iter().filter(|t| t.get("index").and_then(|x| x.as_i64()) == Some(-1) && t.get("bb").map(|x| x.is_object()).unwrap_or(false)).cloned().collect()).unwrap_or_default();
-    if !mod_parts.is_empty() { todo!("mlyss module talent parts (TAC-D erosion rider / burst follow-up, TAC-Y 莱茵生命 SP)"); }
+    let burst_idx = mod_parts.iter().position(|t| num5(t.get("bb").and_then(|x| x.get("atk_scale")), 0.0) > 0.0);
+    let burst_bb = burst_idx.and_then(|i| mod_parts[i].get("bb").cloned()).unwrap_or_else(|| json!({}));
+    let mut mod_merged = serde_json::Map::new();
+    for (i, t) in mod_parts.iter().enumerate() {
+        if Some(i) == burst_idx { continue; }
+        if let Some(bb) = t.get("bb").and_then(|x| x.as_object()) { for (k, v) in bb { mod_merged.insert(k.clone(), v.clone()); } }
+    }
+    let mod_bb = Value::Object(mod_merged);
+    let ep_ratio = num5(mod_bb.get("ep_damage_ratio"), 0.0);
+    let burst_scale = num5(burst_bb.get("atk_scale"), 0.0);
+    let burst_sp = num5(burst_bb.get("sp"), 0.0);
+    let rhine_sp = num5(mod_bb.get("sp"), 0.0);
+    let rhine_sp_other = num5(mod_bb.get("sp_other"), 0.0);
     let t1 = tbb(b, u, 1);
     let is_def = on_default_skill(&chess);
     // reinfCut: parseN(chess.trait.moduleDesc, /伤害降低(\d+(?:\.\d+)?)%/, 0) / 100
@@ -177,6 +190,62 @@ pub fn mlyss(b: &mut Battle, u: UId) -> Kit {
     let text_respawn = desc0.find("秒后自动刷新").and_then(|i| { let head = &desc0[..i]; let n: String = head.chars().rev().take_while(|c| c.is_ascii_digit() || *c == '.').collect::<Vec<_>>().into_iter().rev().collect(); n.parse::<f64>().ok() }).unwrap_or(25.0);
     let st = Rc::new(St { unit: u, tok, bind_dur, pulse_iv, manifold_mods, reinf_cut, pending: RefCell::new(vec![]), first: Cell::new(false), clone_of: Cell::new(None), pulse: RefCell::new(None) });
     let cost = num5(bb.get("cost"), 0.0);
+    // S1 生计策略: duration; fake DP over the skill (1 per interval, rest at its end), she and her 流形 ATK / ASPD +
+    let s1_iv = crate::jsmath::max(0.1, bv(&bb, "interval", 1.364));
+    let s1_per = bv(&bb, "cost", 1.0);
+    let s1_total = num5(bb.get("fake_cost"), 11.0).floor();
+    let (s1_st, s1_st2) = (st.clone(), st.clone());
+    let mly_dp: Rc<Cell<(f64, f64, bool)>> = Rc::new(Cell::new((0.0, 0.0, false)));
+    let (d1, d2, d3) = (mly_dp.clone(), mly_dp.clone(), mly_dp);
+    let mut s1_mods: Mods = vec![("atkPct".into(), num5(bb.get("atk"), 0.0))];
+    let s1_aspd = num5(bb.get("attack_speed"), 0.0);
+    if s1_aspd != 0.0 { s1_mods.push(("aspd".into(), s1_aspd)); }
+    let sk1 = SkillSpec {
+        kind: Some("duration".into()),
+        mods: Some(s1_mods),
+        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            d1.set((0.0, 0.0, true));
+            let left = bt.units[unit].skill.as_ref().map(|s| s.time_left).unwrap_or(0.0);
+            let list: Vec<UId> = bt.ally_units.iter().copied().filter(|&t| mine(bt, &s1_st, t) && live(bt, t)).collect();
+            for t in list { buff_manifold(bt, &s1_st, t, left); }
+        })),
+        on_tick: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            let (mut acc, mut got, active) = d2.get();
+            if !active { return; }
+            acc += c.dt;
+            while acc + 1e-9 >= s1_iv && got < s1_total {
+                acc -= s1_iv; got += 1.0;
+                let oid = bt.units[unit].owner_id.clone(); bt.add_dp(oid.as_deref(), s1_per);
+            }
+            d2.set((acc, got, active));
+        })),
+        on_end: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let (_, got, active) = d3.get();
+            d3.set((0.0, 0.0, false));
+            if active && c.reason == "duration" && got < s1_total {
+                let oid = bt.units[c.unit].owner_id.clone();
+                bt.add_dp(oid.as_deref(), (s1_total - got) * s1_per);
+            }
+        })),
+        ..Default::default()
+    };
+    // S2 生态耦合: duration; +cost DP, she and her 流形 ATK +; melee copies regen + protect, ranged copies double hits / random target
+    let (s2_st, s2_cost) = (st.clone(), num5(bb.get("cost"), 0.0));
+    let sk2 = SkillSpec {
+        kind: Some("duration".into()),
+        mods: Some(vec![("atkPct".into(), num5(bb.get("atk"), 0.0))]),
+        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            let oid = bt.units[unit].owner_id.clone();
+            bt.add_dp(oid.as_deref(), s2_cost);
+            let left = bt.units[unit].skill.as_ref().map(|s| s.time_left).unwrap_or(0.0);
+            let list: Vec<UId> = bt.ally_units.iter().copied().filter(|&t| mine(bt, &s2_st, t) && live(bt, t)).collect();
+            for t in list { buff_manifold(bt, &s2_st, t, left); }
+        })),
+        ..Default::default()
+    };
     let (s1, s2) = (st.clone(), st.clone());
     let sk = SkillSpec {
         kind: Some("duration".into()),
@@ -214,8 +283,9 @@ pub fn mlyss(b: &mut Battle, u: UId) -> Kit {
         on_end: Some(Rc::new(move |_bt: &mut Battle, _c: &mut SkillCtx| { if let Some(h) = s2.pulse.borrow_mut().take() { h.borrow_mut().cancelled = true; } })),
         ..Default::default()
     };
-    let skill = crate::sim::content::kits::select_spec(b, u, Some(sk), vec![]);
+    let skill = crate::sim::content::kits::select_spec(b, u, Some(sk), vec![("skchr_mlyss_1", sk1), ("skchr_mlyss_2", sk2)]);
     let (cut, first_cost) = (num5(t1.get("cost"), 0.0), num5(t1.get("runtime_cost"), 0.0));
+    let (s2_regen, s2_dr) = (num5(bb.get("hp_recovery_per_sec_by_max_hp_ratio"), 0.0), num5(bb.get("damage_resistance"), 0.0));
     let st0 = st.clone();
     Kit {
         skill,
@@ -245,7 +315,7 @@ pub fn mlyss(b: &mut Battle, u: UId) -> Kit {
                 }), 0.0, Owner::Unit(unit), false);
                 let s = st.clone();
                 bt.on("skillStart", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
-                    if let Some(t) = c.unit { if mine(b2, &s, t) && !mem_true(b2, t, "mlyssClone") { copy_nearest(b2, &s, t); } }
+                    if let Some(t) = c.unit { if mine(b2, &s, t) && !mem_true(b2, t, "mlyssClone") { copy_nearest(b2, &s, t, rhine_sp); } }
                 }), 0.0, Owner::Unit(unit), false);
                 // trigger rule MLYSS_WTRMAN: an enemy inside the range of one of her copied 流形 also satisfies it
                 if bt.units[unit].skill.is_some() {
@@ -258,7 +328,11 @@ pub fn mlyss(b: &mut Battle, u: UId) -> Kit {
                 bt.on("tick", Rc::new(move |b2: &mut Battle, _c: &mut Ctx| { // without a dedicated token kit the copy fires once ready
                     for t in b2.ally_units.clone() {
                         if !mine(b2, &s, t) || !live(b2, t) || mem_true(b2, t, "mlyssClone") || !b2.units[t].kit.as_ref().map(|k| k.generic).unwrap_or(false) { continue; }
-                        todo!("mlyss 流形 without its token kit (generic)");
+                        let (has_skill, ready, active) = match b2.units[t].skill.as_ref() {
+                            Some(sk) => (true, sk.ready(), sk.active), None => (false, false, false),
+                        };
+                        if !has_skill || active || !ready || b2.skill_op_cooling(t) { continue; }
+                        if pick_copy_target(b2, unit, t).is_some() { b2.skill_activate(t, "MLYSS_WTRMAN", false); }
                     }
                 }), 0.0, Owner::Unit(unit), false);
                 // "其被击败后会在25秒后自动刷新": one pending respawn at a time, on its tile
@@ -348,6 +422,86 @@ pub fn mlyss(b: &mut Battle, u: UId) -> Kit {
                         }
                     }
                 }), Owner::Unit(unit), false);
+                // module TAC-Y 开源节流: deploying a copied 莱茵生命 operator grants her sp_other
+                if rhine_sp_other > 0.0 {
+                    let s = st.clone();
+                    bt.on("deploy", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                        if c.initial { return; }
+                        let x = match c.unit { Some(x) => x, None => return };
+                        if b2.units[x].kind != Kind::Op || b2.units[x].owner_id != b2.units[unit].owner_id || !is_rhine(b2, x) || b2.units[x].skill.is_none() { return; }
+                        let xid = b2.units[x].id as u64;
+                        let copied = b2.ally_units.iter().copied().any(|t| mine(b2, &s, t) && live(b2, t)
+                            && b2.units[t].mem.get("mlyss").and_then(|m| m.get("from")).and_then(|v| v.as_u64()) == Some(xid));
+                        if copied { b2.skill_gain_sp(unit, rhine_sp_other, "talent", false, false); }
+                    }), 0.0, Owner::Unit(unit), false);
+                }
+                // module TAC-D 固着追踪: the erosion rider of her, her 流形 and her 援军
+                if ep_ratio > 0.0 {
+                    let s = st.clone();
+                    bt.on("damaged", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                        let src = match c.source { Some(x) => x, None => return };
+                        let e = match c.target { Some(x) => x, None => return };
+                        if b2.units[e].side != Side::Enemy || !(c.amount > 0.0) || !live(b2, unit) { return; }
+                        if src != unit && !mine(b2, &s, src) && Some(src) != b2.units[unit].reinforcement { return; }
+                        if c.extra.get("type").and_then(|x| x.as_str()) == Some("element") { return; }
+                        if c.info.as_ref().map(|d| d.borrow().tags.iter().any(|t| t == "burst")).unwrap_or(false) { return; }
+                        super::t6::element_dmg(b2, src, e, "erosion", c.amount * ep_ratio, &["trait", "mlyss:erosion"]);
+                    }), 0.0, Owner::Unit(unit), false);
+                }
+                // module TAC-D 潮水回响: an erosion burst in her / a 流形's range deals burstScale × ATK elemental and gives 流形 burstSp SP
+                if burst_scale > 0.0 || burst_sp > 0.0 {
+                    let s = st.clone();
+                    bt.on("elementBurst", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                        if c.extra.get("element").and_then(|x| x.as_str()) != Some("erosion") { return; }
+                        let e = match c.target { Some(x) if b2.units[x].side == Side::Enemy && b2.units[x].alive => x, _ => return };
+                        if !live(b2, unit) { return; }
+                        let mine_live: Vec<UId> = b2.ally_units.iter().copied().filter(|&t| mine(b2, &s, t) && live(b2, t)).collect();
+                        let uk = b2.units[unit].range_keys.clone();
+                        let in_r = crate::sim::content::kits::body_in_range(b2, e, &uk) || mine_live.iter().any(|t| crate::sim::content::kits::body_in_range(b2, e, &b2.units[*t].range_keys));
+                        if !in_r { return; }
+                        if burst_scale > 0.0 {
+                            let atk = b2.units[unit].s().atk;
+                            b2.deal_damage(Some(unit), e, crate::sim::attack::DmgOpts { amount: atk * burst_scale, typ: "elemental".into(), element: Some("erosion".into()), can_dodge: Some(false), tags: vec!["talent".into(), "mlyss:burst".into()], ..Default::default() });
+                        }
+                        if burst_sp > 0.0 { for t in mine_live { if b2.units[t].skill.is_some() { b2.skill_gain_sp(t, burst_sp, "talent", false, false); } } }
+                    }), 0.0, Owner::Unit(unit), false);
+                }
+                // S2 生态耦合: melee copies regen + 庇护, ranged copies attack twice at random targets in range
+                if is_s2 {
+                    let s = st.clone();
+                    let (regen, dr) = (s2_regen, s2_dr);
+                    bt.every(0.25, Rc::new(move |b2: &mut Battle, _h: &SchedRef| {
+                        let on = sk_active(b2, unit) && live(b2, unit);
+                        for t in b2.ally_units.clone() {
+                            if !mine(b2, &s, t) { continue; }
+                            if b2.units[t].profile.is_none() { continue; }
+                            if b2.units[t].mem.get("mlyssHits").is_none() {
+                                let h = crate::jsmath::max(1.0, b2.units[t].profile.as_ref().map(|p| p.hits).unwrap_or(1.0).floor());
+                                b2.units[t].mem.insert("mlyssHits".into(), json!(h));
+                            }
+                            let base_hits = b2.units[t].mem.get("mlyssHits").and_then(|x| x.as_f64()).unwrap_or(1.0);
+                            let ranged = copy_ranged(b2, t) == Some(true);
+                            let want = if on && ranged && live(b2, t) { base_hits * 2.0 } else { base_hits };
+                            if b2.units[t].profile.as_ref().map(|p| p.hits != want).unwrap_or(false) {
+                                let mut p = (**b2.units[t].profile.as_ref().unwrap()).clone(); p.hits = want; b2.units[t].profile = Some(Rc::new(p));
+                            }
+                            if on && copy_ranged(b2, t) == Some(false) && live(b2, t) {
+                                let mut bs = BuffSpec::new("mlyss:eco"); bs.duration = Some(0.4); bs.refresh = Some(Refresh::Replace); bs.visible = true;
+                                bs.mods = Some(vec![("hpRegenRatio".into(), regen)]); b2.add_buff(t, bs);
+                                crate::sim::content::kits::batch_b::hold_protect(b2, t, dr, 0.4, Some(unit));
+                            }
+                        }
+                    }), Owner::Unit(unit), false);
+                    let s = st.clone();
+                    bt.on("beforeAttack", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                        let t = match c.attacker { Some(t) => t, None => return };
+                        if !mine(b2, &s, t) || copy_ranged(b2, t) != Some(true) || !sk_active(b2, unit) { return; }
+                        let prof = crate::sim::ai::effective_profile(b2, t);
+                        let keys = b2.units[t].range_keys.clone();
+                        let cands = b2.enemies_in_keys(&keys, Some(t), Some(prof.rule()));
+                        if !cands.is_empty() { let i = b2.rng.pick_idx(cands.len()).unwrap_or(0); c.targets = vec![cands[i]]; }
+                    }), 0.0, Owner::Unit(unit), false);
+                }
             }),
             Rc::new(move |bt: &mut Battle, unit: UId| { // 开源节流: 莱茵生命 ops of the owner cost less DP to redeploy (once per owner)
                 let oid = bt.units[unit].owner_id.clone();

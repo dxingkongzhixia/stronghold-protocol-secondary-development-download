@@ -10,7 +10,8 @@ import {
   convertForkStage, convertForkStages, convertForkWave, convertForkWaves, convertVersionData,
 } from '../../tools/alphaark/fork-data.mjs';
 import {
-  FORK_REWARD, TRAINING_PROFILE, assertTrainingProfile, normalizeSimdata, alphaarkForkEnv, stageDiyPool, versionInfo,
+  ACT2_CURRICULA, FORK_REWARD, FORK_REWARD_ACT2, TRAINING_PROFILE, assertTrainingProfile, normalizeSimdata,
+  alphaarkForkEnv, stageDiyPool, versionInfo,
 } from '../../tools/alphaark/fork-training.mjs';
 import { checkLoadout } from '../../shared/protocol.js';
 
@@ -265,6 +266,9 @@ test('alphaarkForkEnv points the Rust env and PPO at the staging data', () => {
   assert.equal(train.ECON_TRAIN_ONLY, 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W');
   assert.equal(train.ALPHAARK_PROFILE, TRAINING_PROFILE);
   for (const [k, v] of Object.entries(FORK_REWARD)) assert.equal(train[k], v, `fork reward profile ${k}`);
+  assert.equal(train.ECON_REAL_TB_T0, undefined, 'regulation versions keep the linear time bonus');
+  assert.equal(train.ECON_REAL_TB_FA_MAX, undefined);
+  assert.equal(train.ECON_REAL_TB_HC_MAX, undefined);
   for (const k of ['SH_LITE', 'SH_TOK', 'SH_CORE_CHOICE', 'SH_BAN_W', 'ECON_GEN_SEARCH', 'SH_ENEMY_BLEND', 'ECON_GEN_LABEL_HARD']) assert.equal(train[k], undefined, k);
   const ev = alphaarkForkEnv(P, { net: 'N', evalMode: true });
   assert.equal(ev.SH_LITE, '1');
@@ -325,12 +329,28 @@ test('alphaarkForkEnv uses act2-localized tables, curricula, loadout and placeme
     assert.equal(env.SH_DIY, '');
     assert.equal(env.ECON_DIY_POOL, '');
     assert.equal(env.ECON_DIY_TIERS, undefined);
+    // act2 band: only band_amiya is both ported by the Rust env and offered by the act2 data; there is no act2 equivalent
+    // of band_bonus (复奏, promote_char_extra_award), so the env never synthesizes a regulation band into act2.
+    const bands = JSON.parse(fs.readFileSync(path.join(dataDir, 'bands.json'), 'utf8'));
+    assert.ok(bands.band_amiya, 'act2 data offers band_amiya');
+    assert.equal(bands.band_bonus, undefined, 'act2 data has no band_bonus');
+    assert.equal(Object.values(bands).some((b) => (b.buffs || []).some((x) => x.key === 'promote_char_extra_award')), false,
+      'no act2 band carries 复奏 promote_char_extra_award');
     assert.equal(env.ECON_BAND, 'band_amiya');
-    assert.equal(env.SH_HC_BRANCH, 'random:2');
+    for (const [k, v] of Object.entries(ACT2_CURRICULA)) assert.equal(env[k], v, `act2 curriculum ${k}`);
+    assert.equal(env.SH_HC_BRANCH, 'random:3', 'act2 has three hidden cores: train on all of them');
     assert.equal(env.SH_STAGE_W, 'act2autochess_m01:1,act2autochess_m02:4,act2autochess_m03:4,act2autochess_m04:3');
     assert.equal(env.SH_ETYPE_W, 'REFLECTION:3,FLY:2,TIMES:2,INVISIBLE:1.5,ELEMENT:1,DOT:1');
     assert.equal(env.SH_ITEM_W, 'chess_item_5_05_e_a:3');
     assert.equal(env.ECON_TRAIN_ONLY, 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W');
+    for (const [k, v] of Object.entries(FORK_REWARD_ACT2)) assert.equal(env[k], v, `act2 reward profile ${k}`);
+    assert.equal(env.ECON_REAL_FA, '20', 'act2 raises Final Assault credit');
+    assert.equal(env.ECON_REAL_HC, '25', 'act2 raises Hidden Core credit');
+    assert.equal(env.ECON_REAL_TB_MODE, 'inverse', 'act2 uses the no-cutoff inverse time bonus');
+    assert.equal(env.ECON_REAL_TB_T0, '120');
+    assert.equal(env.ECON_REAL_TB_FA_MAX, '30');
+    assert.equal(env.ECON_REAL_TB_HC_MAX, '50');
+    for (const k of ['ECON_REAL_TB_FA', 'ECON_REAL_TB_HC']) assert.equal(env[k], undefined, `act2 does not use linear ${k}`);
     for (const kv of env.SH_STAGE_W.split(',')) {
       const [id, w] = kv.split(':');
       assert.ok(stages[id] && stages[id].active !== false && Number(w) > 0, `act2 curriculum stage ${id}`);
@@ -361,6 +381,34 @@ test('alphaarkForkEnv uses act2-localized tables, curricula, loadout and placeme
     for (const k of ['SH_STAGE_W', 'SH_ETYPE_W', 'SH_ITEM_W', 'ECON_TRAIN_ONLY']) assert.equal(ev[k], undefined, `eval clears ${k}`);
   } finally {
     await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('act2 env honors caller reward/curriculum overrides while keeping band_amiya', () => {
+  const version = versionInfo({ version: 'act2autochess' });
+  const P = { repo: 'R', generated: path.join(os.tmpdir(), 'sp-alphaark-no-such-generated'), tables: 'T', simdata: 'S', alphaarkRoot: 'A', runs: 'X', version };
+  const keys = ['ECON_REAL_FA', 'ECON_REAL_HC', 'ECON_REAL_TB_MODE', 'SH_STAGE_W', 'SH_HC_BRANCH', 'ECON_BAND'];
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  try {
+    process.env.ECON_REAL_FA = '33';
+    process.env.ECON_REAL_HC = '44';
+    process.env.ECON_REAL_TB_MODE = 'linear';
+    process.env.SH_STAGE_W = 'act2autochess_m01:5';
+    process.env.SH_HC_BRANCH = 'random:2';
+    process.env.ECON_BAND = 'band_bonus';
+    const env = alphaarkForkEnv(P, { net: 'N' });
+    assert.equal(env.ECON_REAL_FA, '33', 'caller reward override wins');
+    assert.equal(env.ECON_REAL_HC, '44');
+    assert.equal(env.ECON_REAL_TB_MODE, 'linear');
+    assert.equal(env.ECON_REAL_TB_T0, FORK_REWARD_ACT2.ECON_REAL_TB_T0, 'unset act2 defaults still apply');
+    assert.equal(env.SH_STAGE_W, 'act2autochess_m01:5', 'caller curriculum override wins');
+    assert.equal(env.SH_HC_BRANCH, 'random:2');
+    assert.equal(env.SH_ETYPE_W, ACT2_CURRICULA.SH_ETYPE_W, 'unset curricula still use act2 defaults');
+    assert.equal(env.ECON_BAND, 'band_amiya', 'act2 stays on the ported band its data offers');
+  } finally {
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
+    }
   }
 });
 

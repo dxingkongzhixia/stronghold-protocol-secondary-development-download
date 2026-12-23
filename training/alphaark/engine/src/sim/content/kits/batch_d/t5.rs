@@ -382,25 +382,93 @@ fn straight_run(b: &mut Battle, r: i32, c: i32) -> f64 {
 }
 
 #[derive(Clone)]
-struct Zone { x: f64, y: f64, vx: f64, vy: f64, t: f64, acc: f64, dur: f64, key: String }
+struct Zone { x: f64, y: f64, vx: f64, vy: f64, t: f64, acc: f64, dur: f64, key: String,
+    kind: u8, anchor: Option<UId>, atk: Option<f64>, r: i32, c: i32, def_key: Option<String>,
+    burn: Option<(Vec<UId>, f64)>, boundary: Option<Vec<(f64, f64)>>, vision_anchor: Option<(f64, f64)> }
 
-/// 5_15 引星棘刺: S2 解构涌潮 (a drifting, growing alchemy unit), 心相, 视界, module SP. S1 / S3 are todo.
+fn sea_cross(a: (f64, f64), b: (f64, f64), p: (f64, f64)) -> f64 { (b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0) }
+fn sea_boundary(mut pts: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
+    pts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal)));
+    pts.dedup_by(|a, b| a.0 == b.0 && a.1 == b.1);
+    if pts.len() <= 2 { return pts; }
+    fn half(vertices: &[(f64, f64)]) -> Vec<(f64, f64)> {
+        let mut hull: Vec<(f64, f64)> = vec![];
+        for &p in vertices {
+            while hull.len() >= 2 && sea_cross(hull[hull.len() - 2], hull[hull.len() - 1], p) <= 0.0 { hull.pop(); }
+            hull.push(p);
+        }
+        hull.pop();
+        hull
+    }
+    let mut rev = pts.clone(); rev.reverse();
+    let mut out = half(&pts);
+    out.extend(half(&rev));
+    out
+}
+fn inside_sea(boundary: &[(f64, f64)], p: (f64, f64)) -> bool {
+    if boundary.is_empty() { return false; }
+    if boundary.len() == 1 { let a = boundary[0]; return crate::detmath::hypot(p.0 - a.0, p.1 - a.1) <= 1.5; }
+    let margin = 0.325;
+    if boundary.len() == 2 {
+        let (a, b) = (boundary[0], boundary[1]);
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let along = (p.0 - a.0) * dx + (p.1 - a.1) * dy;
+        return along >= 0.0 && along <= dx * dx + dy * dy && sea_cross(a, b, p).abs() <= margin * crate::detmath::hypot(dx, dy);
+    }
+    for i in 0..boundary.len() {
+        let a = boundary[i]; let b = boundary[(i + 1) % boundary.len()];
+        if sea_cross(a, b, p) < -margin * crate::detmath::hypot(b.0 - a.0, b.1 - a.1) { return false; }
+    }
+    true
+}
+/// tier5 farthestAhead(battle, unit): the farthest straight-ahead tile in range
+fn farthest_ahead(b: &Battle, unit: UId) -> Option<(f64, f64)> {
+    let mut best: Option<(i32, i32)> = None;
+    let mut far = 0;
+    for &k in &b.units[unit].range_keys {
+        let y = (k as f64 / COLS as f64).floor() as i32;
+        let x = k % COLS;
+        let (lat, d) = crate::sim::summons::local_order(y - b.units[unit].tile_r, x - b.units[unit].tile_c, b.units[unit].dir);
+        if lat == 0 && d > far && b.grid.in_rect(y, x) { far = d; best = Some((x, y)); }
+    }
+    best.map(|(x, y)| (x as f64, y as f64))
+}
+/// tier5 pulseDamage(battle, unit, target, z, scale, tag)
+fn thorn_pulse(bt: &mut Battle, unit: UId, e: UId, atk0: Option<f64>, scale: f64, tag: &str, precomputed: bool) {
+    let atk = match atk0.filter(|x| x.is_finite()) { Some(a) => a, None => bt.units[unit].s().atk };
+    let amount = atk * scale;
+    let tags = vec!["skill".to_string(), tag.to_string()];
+    if precomputed {
+        bt.deal_damage_req(Some(unit), Some(unit), e, DmgOpts { amount, typ: "arts".into(), is_skill: true, calculation: Some("precomputed".into()), tags, ..Default::default() }, None);
+    } else {
+        bt.deal_damage(Some(unit), e, DmgOpts { amount, typ: "arts".into(), is_skill: true, tags, ..Default::default() });
+    }
+}
+
+/// 5_15 引星棘刺: S1 阵线壁垒 (guard zone on the lowest-HP ally: DEF + regen), S2 解构涌潮 (drifting alchemy unit),
+/// S3 海神的代谢 (sea zones on up to 3 operators: ramping ATK/DEF/RES down + arts burn), 心相, 视界, module SP.
 pub fn thorn2(b: &mut Battle, u: UId) -> Kit {
     let d = b.units[u].def.op_rc();
     let chess = d.raw.clone();
     let bb = sel_bb(b, u);
-    let sid = selected5(b, u, &chess);
-    if sid.as_deref() == Some("skchr_thorn2_1") || sid.as_deref() == Some("skchr_thorn2_3") { todo!("thorn2 skill {:?}", sid); }
+    let _sid = selected5(b, u, &chess);
     let (t0, t1, tm) = (talent5(&chess, 0), talent5(&chess, 1), talent5(&chess, -1));
+    let upgraded_vision = talent_rec5(&chess, 1).map(|t| crate::jsv::truthy(t.get("fromModule"))).unwrap_or(false);
+    let throw_scale = num5(trait_bb5(&chess).get("atk_up"), 0.0);
+    let precomputed = throw_scale > 0.0;
     let base_dur = num5(bb.get("projectile_delay_time"), num5(bb.get("remaining_time"), 12.0));
     let (r0, grow, speed) = (num5(bb.get("projectile_range"), 1.1), num5(bb.get("value"), 0.0), num5(bb.get("projectile_move_speed"), 0.0));
     let heal_mul = crate::jsmath::max(0.0, num5(bb.get("heal_scale"), 1.0));
     let max_charges = num5(d.v.get("skill").and_then(|s| s.get("maxCharges")), num5(chess.get("skill").and_then(|s| s.get("maxChargeTime")), 1.0));
     let zones: Rc<RefCell<Vec<Zone>>> = Rc::new(RefCell::new(vec![]));
     let zone_seq: Rc<Cell<f64>> = Rc::new(Cell::new(0.0));
+    let vision_anchor: Rc<RefCell<Option<(f64, f64)>>> = Rc::new(RefCell::new(None));
     let (pe, pem) = (num5(t0.get("projectile_extend"), 0.0), num5(t0.get("projectile_extend_max"), f64::INFINITY));
+    // ---- S2 skill spec
     let z1 = zones.clone();
-    let sk = SkillSpec {
+    let seq_s2 = zone_seq.clone();
+    let snap_atk = move |bt: &mut Battle, unit: UId| -> Option<f64> { if throw_scale > 0.0 { Some(bt.units[unit].s().atk * throw_scale) } else { None } };
+    let sk_s2 = SkillSpec {
         kind: Some(if max_charges > 1.0 { "charges" } else { "instant" }.into()),
         ally_targets: Some(true),
         on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
@@ -428,45 +496,193 @@ pub fn thorn2(b: &mut Battle, u: UId) -> Kit {
             let extra = if allies_in_grid(bt, unit).into_iter().any(|a| a != unit && is_op(bt, a)) { crate::jsmath::min(pe, pem) } else { 0.0 };
             let (dx, dy) = (tx - bt.units[unit].x, ty - bt.units[unit].y);
             let len = { let l = crate::detmath::hypot(dx, dy); if l == 0.0 || l.is_nan() { 1.0 } else { l } };
-            zone_seq.set(zone_seq.get() + 1.0);
-            let key = format!("thorn2:{}:{}", bt.units[unit].id, zone_seq.get());
-            z1.borrow_mut().push(Zone { x: tx, y: ty, vx: (dx / len) * speed, vy: (dy / len) * speed, t: 0.0, acc: 0.0, dur: base_dur + extra, key });
+            seq_s2.set(seq_s2.get() + 1.0);
+            let key = format!("thorn2:{}:{}", bt.units[unit].id, seq_s2.get());
+            let atk = snap_atk(bt, unit);
+            z1.borrow_mut().push(Zone { x: tx, y: ty, vx: (dx / len) * speed, vy: (dy / len) * speed, t: 0.0, acc: 0.0, dur: base_dur + extra, key,
+                kind: 0, anchor: None, atk, r: 0, c: 0, def_key: None, burn: None, boundary: None, vision_anchor: None });
         })),
         ..Default::default()
     };
-    let skill = crate::sim::content::kits::select_spec(b, u, Some(sk), vec![]);
+    // ---- S1 阵线壁垒: instant, SP_FULL; a guard zone on the ally in range with the lowest HP ratio
+    let z_s1 = zones.clone();
+    let seq_s1 = zone_seq.clone();
+    let s1_delay = num5(bb.get("projectile_delay_time"), 6.0);
+    let sk_s1 = SkillSpec {
+        kind: Some(if max_charges > 1.0 { "charges" } else { "instant" }.into()),
+        trigger_rule: Some("SP_FULL".into()),
+        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            let mut list: Vec<(UId, f64, u64, u32)> = vec![];
+            for a in allies_in_grid(bt, unit) {
+                if !(bt.units[a].hp > 0.0) { continue; }
+                let x = &mut bt.units[a]; let mh = x.s().max_hp; let hr = if mh > 0.0 { x.hp / mh } else { 0.0 };
+                list.push((a, hr, x.deploy_seq, x.id));
+            }
+            list.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal).then(b.2.cmp(&a.2)).then(a.3.cmp(&b.3)));
+            let t = match list.first().map(|x| x.0) { Some(t) => t, None => return };
+            let extra = if allies_in_grid(bt, unit).into_iter().any(|a| a != unit && is_op(bt, a)) { crate::jsmath::min(pe, pem) } else { 0.0 };
+            seq_s1.set(seq_s1.get() + 1.0);
+            let key = format!("thorn2:guard:{}:{}", bt.units[unit].id, seq_s1.get());
+            let def_key = format!("thorn2:bastion:{}:{}", bt.units[unit].id, seq_s1.get());
+            let (r, cc) = (bt.units[t].tile_r, bt.units[t].tile_c);
+            let (x, y) = (bt.units[t].x, bt.units[t].y);
+            let atk = snap_atk(bt, unit);
+            z_s1.borrow_mut().push(Zone { x, y, vx: 0.0, vy: 0.0, t: 0.0, acc: 0.0, dur: s1_delay + extra, key,
+                kind: 1, anchor: None, atk, r, c: cc, def_key: Some(def_key), burn: None, boundary: None, vision_anchor: None });
+        })),
+        ..Default::default()
+    };
+    // ---- S3 海神的代谢: instant; sea zones on up to max_target_token operators, anchor follows them
+    let z_s3 = zones.clone();
+    let seq_s3 = zone_seq.clone();
+    let va_s3 = vision_anchor.clone();
+    let s3_delay = num5(bb.get("projectile_delay_time"), 19.0);
+    let s3_iv = crate::jsmath::max(0.1, num5(bb.get("interval"), 1.0));
+    let s3_max_tok = crate::jsmath::max(1.0, num5(bb.get("max_target_token"), 3.0).floor());
+    let sk_s3 = SkillSpec {
+        kind: Some(if max_charges > 1.0 { "charges" } else { "instant" }.into()),
+        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            let owner = bt.units[unit].owner_id.clone();
+            let (ux0, uy0) = (bt.units[unit].x, bt.units[unit].y);
+            let allies0 = bt.ally_units.clone();
+            let mut ops: Vec<(UId, f64, u64, f64, u32)> = vec![];
+            for a in allies0 {
+                { let x = &bt.units[a]; if !(x.kind == Kind::Op && x.alive && x.hp > 0.0 && x.owner_id == owner) { continue; } }
+                let x = &mut bt.units[a];
+                let d = if upgraded_vision { 0.0 } else { crate::detmath::hypot(x.x - ux0, x.y - uy0) };
+                ops.push((a, x.s().block_cnt, x.deploy_seq, d, x.id));
+            }
+            ops.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| if upgraded_vision { b.2.cmp(&a.2) } else { a.3.partial_cmp(&b.3).unwrap_or(std::cmp::Ordering::Equal) })
+                .then(a.4.cmp(&b.4)));
+            ops.truncate(s3_max_tok as usize);
+            let extra = if allies_in_grid(bt, unit).into_iter().any(|a| a != unit && is_op(bt, a)) { crate::jsmath::min(pe, pem) } else { 0.0 };
+            let dur = s3_delay + extra;
+            let acc = s3_iv - AURA_IV;
+            let atk = snap_atk(bt, unit);
+            let (ux, uy) = (bt.units[unit].x, bt.units[unit].y);
+            if upgraded_vision && !ops.is_empty() {
+                let mut pts: Vec<(f64, f64)> = ops.iter().map(|x| (bt.units[x.0].x, bt.units[x.0].y)).collect();
+                let va = *va_s3.borrow();
+                if let Some(v) = va { pts.push(v); }
+                let boundary = sea_boundary(pts);
+                seq_s3.set(seq_s3.get() + 1.0);
+                let key = format!("thorn2:{}:{}", bt.units[unit].id, seq_s3.get());
+                z_s3.borrow_mut().push(Zone { x: ux, y: uy, vx: 0.0, vy: 0.0, t: 0.0, acc, dur, key,
+                    kind: 2, anchor: None, atk, r: 0, c: 0, def_key: None, burn: None, boundary: Some(boundary), vision_anchor: va });
+                return;
+            }
+            for (a, _, _, _, _) in ops {
+                seq_s3.set(seq_s3.get() + 1.0);
+                let key = format!("thorn2:{}:{}", bt.units[unit].id, seq_s3.get());
+                let (ax, ay) = (bt.units[a].x, bt.units[a].y);
+                z_s3.borrow_mut().push(Zone { x: ax, y: ay, vx: 0.0, vy: 0.0, t: 0.0, acc, dur, key,
+                    kind: 2, anchor: Some(a), atk, r: 0, c: 0, def_key: None, burn: None, boundary: None, vision_anchor: None });
+            }
+        })),
+        ..Default::default()
+    };
+    let skill = crate::sim::content::kits::select_spec(b, u, Some(sk_s2), vec![("skchr_thorn2_1", sk_s1), ("skchr_thorn2_3", sk_s3)]);
     let mind = num5(t0.get("atk"), 0.0);
     let cnt = num5(t1.get("cnt"), 6.0);
     let (ally, ally_x, foe, foe_x) = (num5(t1.get("attack_speed_ally"), 0.0), num5(t1.get("attack_speed_ally_extra"), 0.0), num5(t1.get("attack_speed_enemy"), 0.0), num5(t1.get("attack_speed_enemy_extra"), 0.0));
     let sp = num5(tm.get("sp_recovery_per_sec"), 0.0);
     let golden = crate::jsv::truthy(chess.get("isGolden"));
     let (atk_scale, regen_ratio) = (num5(bb.get("atk_scale"), 0.0), num5(bb.get("hp_recovery_per_sec_ratio_chr"), 0.0));
-    let z2 = zones;
+    let guard_def = num5(bb.get("def"), 0.0);
+    let guard_regen_ratio = num5(bb.get("hp_recovery_per_sec_ratio"), 0.0);
+    let sea_max_stack = crate::jsmath::max(0.0, num5(bb.get("max_stack_cnt"), 15.0));
+    let sea_base_atk_scale = num5(bb.get("atk_scale"), 0.0);
+    let sea_per_atk_scale = num5(bb.get("atk_scale_per_interval"), 0.0);
+    let sea_max_atk_scale = bb.get("max_atk_scale").and_then(|x| x.as_f64());
+    let sea_atk = num5(bb.get("atk"), 0.0);
+    let sea_atk_per = num5(bb.get("atk_per_interval"), 0.0);
+    let sea_max_atk = bb.get("max_atk").and_then(|x| x.as_f64());
+    let sea_def = num5(bb.get("def"), 0.0);
+    let sea_def_per = num5(bb.get("def_per_interval"), 0.0);
+    let sea_max_def = bb.get("max_def").and_then(|x| x.as_f64());
+    let sea_res = num5(bb.get("magic_resistance"), 0.0);
+    let sea_res_per = num5(bb.get("magic_resistance_per_interval"), 0.0);
+    let sea_max_res = bb.get("max_magic_resistance").and_then(|x| x.as_f64());
+    let z_talent = zones.clone();
+    let z_install = zones.clone();
+    let va_talent = vision_anchor.clone();
     Kit {
         skill,
         talents: vec![
             Rc::new(move |bt: &mut Battle, unit: UId| { perm_buff(bt, unit, "thorn2:mind", mods5(&[("atkPct", mind)])); }),
             Rc::new(move |bt: &mut Battle, unit: UId| { // 视界
+                let va = va_talent.clone();
+                let zs = z_talent.clone();
                 while_on(bt, unit, AURA_IV, Rc::new(move |b2: &mut Battle| {
+                    let near = |b2: &Battle, target: UId, p: (f64, f64)| -> bool {
+                        crate::sim::body::body_tile_reach(&b2.units[target], crate::jsmath::round(p.1) as i32, crate::jsmath::round(p.0) as i32) <= 1
+                    };
+                    let mut apply = |b2: &mut Battle, target: UId, r: i32, c: i32, base: f64, extra: f64| {
+                        let mut doubled = straight_run(b2, r, c) >= cnt;
+                        if upgraded_vision {
+                            if let Some(p) = *va.borrow() { if near(b2, target, p) { doubled = true; } }
+                            if !doubled {
+                                for z in zs.borrow().iter() {
+                                    if let Some(p) = z.vision_anchor { if Some(p) != *va.borrow() && near(b2, target, p) { doubled = true; break; } }
+                                }
+                            }
+                        }
+                        let v = base + if doubled { extra } else { 0.0 };
+                        if v != 0.0 && !v.is_nan() {
+                            if upgraded_vision {
+                                let skip = b2.units[target].find_buff("thorn2:vision").map(|old| {
+                                    let x = old.borrow();
+                                    x.source.map(|src| src != unit && {
+                                        let oa = x.mods.as_ref().and_then(|m| m.iter().find(|y| y.0 == "aspd").map(|y| y.1)).unwrap_or(0.0);
+                                        oa.abs() > v.abs()
+                                    }).unwrap_or(false)
+                                }).unwrap_or(false);
+                                if skip { return; }
+                                let mut bs = timed("thorn2:vision", AURA_DUR, vec![("aspd".into(), v)]); bs.source = Some(unit); b2.add_buff(target, bs);
+                            } else { b2.add_buff(target, timed("thorn2:vision", AURA_DUR, vec![("aspd".into(), v)])); }
+                        }
+                    };
                     for a in allies_for(b2, unit) {
                         let (r, c) = (b2.units[a].tile_r, b2.units[a].tile_c);
-                        let v = ally + if straight_run(b2, r, c) >= cnt { ally_x } else { 0.0 };
-                        if v != 0.0 && !v.is_nan() { b2.add_buff(a, timed("thorn2:vision", AURA_DUR, vec![("aspd".into(), v)])); }
+                        apply(b2, a, r, c, ally, ally_x);
                     }
                     let mut __li = 0usize; while __li < b2.enemies.len() { let e = b2.enemies[__li]; __li += 1;
                         if !b2.units[e].alive || b2.units[e].hidden { continue; }
                         let (r, c) = (crate::jsmath::round(b2.units[e].y) as i32, crate::jsmath::round(b2.units[e].x) as i32);
-                        let v = foe + if straight_run(b2, r, c) >= cnt { foe_x } else { 0.0 };
-                        if v != 0.0 && !v.is_nan() { b2.add_buff(e, timed("thorn2:vision", AURA_DUR, vec![("aspd".into(), v)])); }
+                        apply(b2, e, r, c, foe, foe_x);
                     }
                 }));
             }),
         ],
         install: Some(Rc::new(move |bt: &mut Battle, unit: UId| {
-            let zones = z2.clone();
+            let zones = z_install.clone();
+            let va = vision_anchor.clone();
+            if upgraded_vision {
+                let va1 = va.clone();
+                bt.on("deploy", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                    if c.unit != Some(unit) { return; }
+                    let p = farthest_ahead(b2, unit).unwrap_or((b2.units[unit].tile_c as f64, b2.units[unit].tile_r as f64));
+                    *va1.borrow_mut() = Some(p);
+                }), 0.0, Owner::Unit(unit), false);
+                let va2 = va.clone();
+                bt.on("death", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                    if c.unit != Some(unit) { return; }
+                    *va2.borrow_mut() = None;
+                    let list: Vec<UId> = b2.ally_units.clone().into_iter().chain(b2.enemies.clone()).collect();
+                    for u in list {
+                        let hit = b2.units[u].find_buff("thorn2:vision").map(|bf| bf.borrow().source == Some(unit)).unwrap_or(false);
+                        if hit { b2.remove_buff_key(u, "thorn2:vision"); }
+                    }
+                }), 0.0, Owner::Unit(unit), false);
+                if on5(bt, unit) { let p = farthest_ahead(bt, unit).unwrap_or((bt.units[unit].tile_c as f64, bt.units[unit].tile_r as f64)); *va.borrow_mut() = Some(p); }
+            }
             bt.every(AURA_IV, Rc::new(move |b2: &mut Battle, _s: &SchedRef| {
                 if zones.borrow().is_empty() { return; }
                 let (c0, c1, r0r, r1r) = (b2.rect.c0 as f64, b2.rect.c1 as f64, b2.rect.r0 as f64, b2.rect.r1 as f64);
+                let mut sea_hits: Vec<(UId, f64)> = vec![];
                 let mut i = 0;
                 while i < zones.borrow().len() {
                     let z = {
@@ -474,36 +690,103 @@ pub fn thorn2(b: &mut Battle, u: UId) -> Kit {
                         let z = &mut zs[i];
                         z.t += AURA_IV;
                         z.acc += AURA_IV;
-                        z.x = crate::jsmath::max(c0, crate::jsmath::min(c1, z.x + z.vx * AURA_IV));
-                        z.y = crate::jsmath::max(r0r, crate::jsmath::min(r1r, z.y + z.vy * AURA_IV));
+                        if z.kind == 0 {
+                            z.x = crate::jsmath::max(c0, crate::jsmath::min(c1, z.x + z.vx * AURA_IV));
+                            z.y = crate::jsmath::max(r0r, crate::jsmath::min(r1r, z.y + z.vy * AURA_IV));
+                        } else if z.kind == 2 {
+                            if let Some(a) = z.anchor { if b2.units[a].alive && b2.units[a].deployed { z.x = b2.units[a].x; z.y = b2.units[a].y; } }
+                        }
                         z.clone()
                     };
-                    let r = r0 + grow * z.t;
-                    let foes: Vec<UId> = { let l = b2.foes_in_radius(z.x, z.y, r, false); l.into_iter().filter(|&e| !b2.units[e].is_flying()).collect() };
-                    for &e in &foes { b2.add_buff(e, timed("thorn2:rot", AURA_DUR, vec![("healingTakenMul".into(), heal_mul)])); }
-                    if z.acc >= 1.0 - 1e-9 {
-                        zones.borrow_mut()[i].acc -= 1.0;
-                        for &e in &foes {
-                            let atk = b2.units[unit].s().atk;
-                            b2.deal_damage(Some(unit), e, DmgOpts { amount: atk * atk_scale, typ: "arts".into(), is_skill: true, tags: vec!["skill".into(), "alchemy".into()], ..Default::default() });
+                    if z.kind == 0 {
+                        let r = r0 + grow * z.t;
+                        let foes: Vec<UId> = { let l = b2.foes_in_radius(z.x, z.y, r, false); l.into_iter().filter(|&e| !b2.units[e].is_flying()).collect() };
+                        for &e in &foes { b2.add_buff(e, timed("thorn2:rot", AURA_DUR, vec![("healingTakenMul".into(), heal_mul)])); }
+                        if z.acc >= 1.0 - 1e-9 {
+                            zones.borrow_mut()[i].acc -= 1.0;
+                            for &e in &foes { thorn_pulse(b2, unit, e, z.atk, atk_scale, "alchemy", precomputed); }
+                            // (白铁's 铁钳号 too, like a ground enemy — its kit cancels the hit)
+                            for a in b2.ally_targets_in_radius(z.x, z.y, r, unit) { thorn_pulse(b2, unit, a, z.atk, atk_scale, "alchemy", precomputed); }
+                            let regen = match z.atk.filter(|x| x.is_finite()) { Some(a) => a, None => b2.units[unit].s().atk } * regen_ratio;
+                            if regen > 0.0 {
+                                for a in b2.allies_in_radius(z.x, z.y, r, None, false) {
+                                    if a == unit || !b2.units[a].s().flags.has("isolated") {
+                                        let mut bs = timed(&format!("{}:regen", z.key), 1.0 + 2.0 * b2.dt, vec![("hpRegen".into(), regen)]); bs.source = Some(unit);
+                                        b2.add_buff(a, bs);
+                                    }
+                                }
+                            }
                         }
-                        // (白铁's 铁钳号 too, like a ground enemy — its kit cancels the hit)
-                        for a in b2.ally_targets_in_radius(z.x, z.y, r, unit) {
-                            let atk = b2.units[unit].s().atk;
-                            b2.deal_damage(Some(unit), a, DmgOpts { amount: atk * atk_scale, typ: "arts".into(), is_skill: true, tags: vec!["skill".into(), "alchemy".into()], ..Default::default() });
+                    } else if z.kind == 1 {
+                        // S1 guard: DEF buff on the zone, regen once a second
+                        let allies: Vec<UId> = allies_for(b2, unit).into_iter().filter(|&a| {
+                            let x = &b2.units[a]; (x.tile_r - z.r).abs() <= 1 && (x.tile_c - z.c).abs() <= 1
+                        }).collect();
+                        if let Some(dk) = &z.def_key {
+                            if guard_def != 0.0 && !guard_def.is_nan() {
+                                for &a in &allies { b2.add_buff(a, timed(dk, AURA_DUR, vec![("defFlat".into(), guard_def)])); }
+                            }
                         }
-                        let regen = b2.units[unit].s().atk * regen_ratio;
-                        if regen > 0.0 {
-                            for a in b2.allies_in_radius(z.x, z.y, r, None, false) {
-                                if a == unit || !b2.units[a].s().flags.has("isolated") {
-                                    let mut bs = timed(&format!("{}:regen", z.key), 1.0 + 2.0 * b2.dt, vec![("hpRegen".into(), regen)]); bs.source = Some(unit);
+                        if z.acc >= 1.0 - 1e-9 {
+                            zones.borrow_mut()[i].acc -= 1.0;
+                            let atk = match z.atk.filter(|x| x.is_finite()) { Some(a) => a, None => b2.units[unit].s().atk };
+                            let regen = atk * guard_regen_ratio;
+                            if regen > 0.0 {
+                                for &a in &allies {
+                                    let mut bs = timed(&z.key, 1.0 + 2.0 * b2.dt, vec![("hpRegen".into(), regen)]); bs.source = Some(unit);
                                     b2.add_buff(a, bs);
                                 }
                             }
                         }
+                    } else {
+                        // S3 sea: follow the anchor / point area; track step count; pulse damage per interval
+                        let steps = crate::jsmath::min(sea_max_stack, crate::jsmath::max(0.0, ((z.t - AURA_IV + 1e-9) / s3_iv).floor()));
+                        let foes: Vec<UId> = if let Some(boundary) = &z.boundary {
+                            let cand = b2.foes_in_radius(z.x, z.y, f64::INFINITY, false);
+                            cand.into_iter().filter(|&e| {
+                                let x = &b2.units[e];
+                                if inside_sea(boundary, (x.x, x.y)) { return true; }
+                                match x.blocked_by { Some(o) if b2.units[o].kind != Kind::Device => inside_sea(boundary, (b2.units[o].x, b2.units[o].y)), _ => false }
+                            }).collect()
+                        } else { b2.foes_in_radius(z.x, z.y, 1.5, false) };
+                        for &e in &foes {
+                            match sea_hits.iter_mut().find(|x| x.0 == e) { Some(x) => { if steps > x.1 { x.1 = steps; } } None => sea_hits.push((e, steps)) }
+                        }
+                        if z.acc >= s3_iv - 1e-9 {
+                            let acc = { let mut zs = zones.borrow_mut(); zs[i].acc -= s3_iv; zs[i].acc };
+                            let _ = acc;
+                            let ramp = |base: f64, per: f64, max: Option<f64>| -> f64 {
+                                let v = base + per * steps;
+                                match max.filter(|x| x.is_finite()) { Some(mx) => if mx < base { v.max(mx) } else { v.min(mx) }, None => v }
+                            };
+                            let scale = ramp(sea_base_atk_scale, sea_per_atk_scale, sea_max_atk_scale);
+                            zones.borrow_mut()[i].burn = Some((foes, scale));
+                        }
                     }
                     i += 1;
                 }
+                // S3 sea debuffs: strongest zone's step count wins
+                let ramp = |base: f64, per: f64, max: Option<f64>, steps: f64| -> f64 {
+                    let v = base + per * steps;
+                    match max.filter(|x| x.is_finite()) { Some(mx) => if mx < base { v.max(mx) } else { v.min(mx) }, None => v }
+                };
+                for &(e, steps) in sea_hits.iter() {
+                    if !b2.units[e].alive { continue; }
+                    let mut m: Mods = vec![];
+                    let atk_v = ramp(sea_atk, sea_atk_per, sea_max_atk, steps);
+                    let def_v = ramp(sea_def, sea_def_per, sea_max_def, steps);
+                    let res_v = 1.0 + ramp(sea_res, sea_res_per, sea_max_res, steps);
+                    if atk_v.is_finite() && atk_v != 0.0 { m.push(("atkPct".into(), atk_v)); }
+                    if def_v.is_finite() && def_v != 0.0 { m.push(("defPct".into(), def_v)); }
+                    if res_v.is_finite() && res_v != 1.0 { m.push(("resMul".into(), res_v)); }
+                    let mut bs = BuffSpec::new("thorn2:sea"); bs.duration = Some(AURA_DUR); bs.visible = true; bs.mods = if m.is_empty() { None } else { Some(m) };
+                    b2.add_buff(e, bs);
+                }
+                let burns: Vec<(Vec<UId>, f64, Option<f64>)> = zones.borrow().iter().filter_map(|z| z.burn.clone().map(|(f, s)| (f, s, z.atk))).collect();
+                for (foes, scale, atk0) in burns {
+                    for e in foes { if b2.units[e].alive { thorn_pulse(b2, unit, e, atk0, scale, "mySea", precomputed); } }
+                }
+                for z in zones.borrow_mut().iter_mut() { z.burn = None; }
                 zones.borrow_mut().retain(|z| z.t < z.dur - 1e-9);
                 if golden && sp > 0.0 && on5(b2, unit) && !zones.borrow().is_empty() { b2.add_buff(unit, timed("thorn2:module", AURA_DUR, vec![("spRecoveryFlat".into(), sp)])); }
             }), Owner::Unit(unit), false);

@@ -5,6 +5,7 @@ use crate::sim::hooks::{Ctx, Owner};
 use crate::sim::skills::{SkillCtx, SkillSpec, Targeting};
 use crate::sim::unit::*;
 use crate::sim::{Battle, COLS, ROWS};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// tier6 live(u)
@@ -24,14 +25,51 @@ pub fn aura6(b: &mut Battle, unit: UId, period: f64, f: Rc<dyn Fn(&mut Battle)>)
 pub fn t6_pub(b: &Battle, u: UId, i: usize) -> serde_json::Value { t6(b, u, i) }
 fn t6(b: &Battle, u: UId, i: usize) -> serde_json::Value { serde_json::Value::Object(b.units[u].def.op().talents.get(i).map(|t| t.bb.clone()).unwrap_or_default()) }
 
+type AgoatVeils = RefCell<Vec<(Vec<i32>, f64, f64, UId)>>;
+fn agoat_veils(b: &mut Battle) -> Rc<AgoatVeils> {
+    if let Some(x) = b.ext.get("agoat2:veils").and_then(|x| x.clone().downcast::<AgoatVeils>().ok()) { return x; }
+    let x: Rc<AgoatVeils> = Rc::new(RefCell::new(vec![]));
+    b.ext.insert("agoat2:veils", x.clone());
+    x
+}
+fn agoat_veil_hook(b: &mut Battle, veils: Rc<AgoatVeils>) {
+    let hooked = if let Some(x) = b.ext.get("agoat2:veilHook").and_then(|x| x.clone().downcast::<Cell<bool>>().ok()) { x } else {
+        let x: Rc<Cell<bool>> = Rc::new(Cell::new(false)); b.ext.insert("agoat2:veilHook", x.clone()); x
+    };
+    if hooked.get() { return; }
+    hooked.set(true);
+    b.on("elementHit", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+        let t = match c.target { Some(t) => t, None => return };
+        if b2.units[t].side != Side::Ally { return; }
+        let d = match &c.info { Some(d) => d.clone(), None => return };
+        { let x = d.borrow(); if x.typ != "element" || x.cancel { return; } }
+        let k = b2.units[t].tile_r * COLS + b2.units[t].tile_c;
+        let now = b2.time;
+        let mut vs = veils.borrow_mut();
+        vs.retain(|v| v.1 > 1e-9 && now < v.2);
+        for v in vs.iter_mut() {
+            if !v.0.contains(&k) { continue; }
+            let eff = { let x = d.borrow(); x.amount * x.mul };
+            if !(eff > 0.0) { return; }
+            let take = crate::jsmath::min(v.1, eff);
+            v.1 -= take;
+            if take >= eff - 1e-9 { d.borrow_mut().cancel = true; return; }
+            let x = d.borrow().mul;
+            d.borrow_mut().mul = x * (eff - take) / eff;
+        }
+    }), -2000.0, Owner::None, false);
+}
+
 pub fn agoat2(b: &mut Battle, u: UId) -> Kit {
     let d = b.units[u].def.op_rc();
     let bb = serde_json::Value::Object(d.skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default());
+    let sid = d.skill.as_ref().map(|s| s.id.clone());
     let (t0, t1) = (t6(b, u, 0), t6(b, u, 1));
     let tb = serde_json::Value::Object(d.trait_bb.clone());
     let hs = num(bb.get("attack@heal_scale"), 1.0);
     let shots = crate::jsmath::max(1.0, text_count(&d.skill.as_ref().map(|s| s.description.clone()).unwrap_or_default(), "", "连发", 1.0)) as usize;
-    let sk = SkillSpec {
+    // S3 (default): whole-field 5-shot heal, element recovery ratio × talent_scale
+    let sk3 = SkillSpec {
         kind: Some("duration".into()), heal: Some(true),
         targeting: Some(Targeting { range_grid: Some(whole_field()), max_targets: Some(shots as f64), ..Default::default() }),
         attack: Some(ProfileOv { heal_scale: Some(hs), ..Default::default() }),
@@ -46,15 +84,68 @@ pub fn agoat2(b: &mut Battle, u: UId) -> Kit {
         })),
         ..Default::default()
     };
-    let skill = select_spec(b, u, Some(sk), vec![]);
-    if d.skill.as_ref().map(|s| s.id.as_str()) != Some("skchr_agoat2_3") && skill.is_some() && d.v.get("skillSource").and_then(|x| x.as_str()) == Some("skills") { todo!("agoat2 skill 1 / 2"); }
+    // S1 火山灰治疗: toggle, SP_FULL; ATK +atk, two heal targets, every ally in range recovers ep_heal_ratio × ATK element gauge per second
+    let s1_ep = bv(&bb, "ep_heal_ratio", 0.0);
+    let s1_acc: Rc<Cell<(f64, bool)>> = Rc::new(Cell::new((0.0, false)));
+    let (a1, a2, a3) = (s1_acc.clone(), s1_acc.clone(), s1_acc);
+    let sk1 = SkillSpec {
+        kind: Some("toggle".into()), heal: Some(true), trigger_rule: Some("SP_FULL".into()),
+        mods: Some(vec![("atkPct".into(), num(bb.get("atk"), 0.0))]),
+        targeting: Some(Targeting { max_targets: Some(2.0), ..Default::default() }),
+        on_start: Some(Rc::new(move |_bt: &mut Battle, _c: &mut SkillCtx| a1.set((0.0, true)))),
+        on_tick: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let (mut acc, active) = a2.get();
+            if !active { return; }
+            acc += c.dt;
+            if acc + 1e-9 < 1.0 { a2.set((acc, active)); return; }
+            acc -= 1.0;
+            a2.set((acc, active));
+            let unit = c.unit;
+            let v = bt.units[unit].s().atk * s1_ep;
+            if v > 0.0 { for a in allies_in_grid(bt, unit) { bt.heal_element(a, v, None); } }
+        })),
+        on_end: Some(Rc::new(move |_bt: &mut Battle, _c: &mut SkillCtx| { let (acc, _) = a3.get(); a3.set((acc, false)); })),
+        ..Default::default()
+    };
+    // S2 火山回响: instant heal of every ally in range + a barrier absorbing elemental damage (byBattle elementHit)
+    let s2_scale = bv(&bb, "atk_scale", 5.0);
+    let s2_dur = num(bb.get("duration"), 12.0);
+    let tb_ep0 = num(tb.get("ep_heal_ratio"), 0.5);
+    let sk2 = SkillSpec {
+        kind: Some("instant".into()), heal: Some(true),
+        on_start: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            let er = bt.units[unit].profile.as_ref().and_then(|p| p.heal.as_ref()).and_then(|h| h.element_heal_ratio).filter(|x| x.is_finite()).unwrap_or(tb_ep0);
+            let atk = bt.units[unit].s().atk;
+            let allies = allies_in_grid(bt, unit);
+            for a in allies {
+                if er > 0.0 { bt.heal_element(a, atk * er, None); }
+                let mh = bt.units[a].s().max_hp;
+                if bt.units[a].hp < mh { bt.heal(unit, a, atk, crate::sim::attack::HealOpts { skill_heal: true, ..Default::default() }); }
+            }
+            let veils = agoat_veils(bt);
+            { let mut vs = veils.borrow_mut(); vs.retain(|v| v.3 != unit);
+              vs.push((bt.units[unit].range_keys.clone(), atk * s2_scale, bt.time + s2_dur, unit)); }
+            agoat_veil_hook(bt, veils);
+        })),
+        ..Default::default()
+    };
+    let skill = select_spec(b, u, Some(sk3), vec![("skchr_agoat2_1", sk1), ("skchr_agoat2_2", sk2)]);
     let (sc, dur, max) = (num(t0.get("heal_scale"), 0.0), num(t0.get("duration"), 6.0), crate::jsmath::max(1.0, num(t0.get("max_stack_cnt"), 3.0).floor()));
     let (hp, er, mul_s) = (num(t1.get("max_hp"), 0.0), num(t1.get("ep_damage_resistance"), 0.0), num(bb.get("talent_scale"), 1.0));
     let tb_ep = num(tb.get("ep_heal_ratio"), 0.5);
     let aspd = num(tb.get("attack_speed"), 0.0);
+    let _ = &sid;
     Kit {
         skill,
-        install: Some(Rc::new(move |_bt: &mut Battle, _unit: UId| { if aspd != 0.0 { todo!("agoat2 trait attack_speed (linger)"); } })),
+        install: Some(Rc::new(move |bt: &mut Battle, unit: UId| {
+            if aspd != 0.0 && !aspd.is_nan() {
+                aura6(bt, unit, 0.25, Rc::new(move |b2: &mut Battle| {
+                    let on = allies_in_grid(b2, unit).into_iter().any(|a| { let e = &b2.units[a].elem; e[0] + e[1] + e[2] + e[3] + e[4] > 0.0 });
+                    if on { let mut bs = BuffSpec::new("agoat2:linger"); bs.mods = Some(vec![("aspd".into(), aspd)]); bs.duration = Some(0.4); bs.refresh = Some(Refresh::Replace); b2.add_buff(unit, bs); }
+                }));
+            }
+        })),
         talents: vec![
             Rc::new(move |bt: &mut Battle, unit: UId| {
                 bt.on("beforeAttack", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
@@ -240,27 +331,108 @@ pub fn halo2(b: &mut Battle, u: UId) -> Kit {
     let (t0, t1) = (t6(b, u, 0), t6(b, u, 1));
     let module = super::module_bb(&chess);
     let arcane = chess.get("talents").and_then(|x| x.as_array()).and_then(|a| a.iter().find(|t| t.get("index").and_then(|x| x.as_i64()) == Some(-1) && num(t.get("bb").and_then(|bb| bb.get("damage_scale")), 0.0) > 1.0).cloned());
-    if arcane.is_some() { todo!("halo2 arcane module"); }
+    let arc = arcane.as_ref().map(|t| num(t.get("bb").and_then(|b| b.get("damage_scale")), 1.0) - 1.0).unwrap_or(0.0);
+    let arc_grid: Vec<(f64, f64)> = arcane.as_ref().and_then(|t| t.get("rangeGrid").and_then(|x| x.as_array()).filter(|a| !a.is_empty()).map(|a| a.iter().map(|p| (p[0].as_f64().unwrap_or(0.0), p[1].as_f64().unwrap_or(0.0))).collect::<Vec<_>>()))
+        .unwrap_or_else(|| vec![(0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)]);
     let is_def = { let dflt = chess.get("skills").and_then(|x| x.as_array()).and_then(|a| a.iter().find(|s| crate::jsv::truthy(s.get("isDefault"))).cloned());
         dflt.map(|x| chess.get("skill").map(|s| s.get("skillId") == x.get("skillId")).unwrap_or(true)).unwrap_or(true) };
     let sid = chess.get("skill").and_then(|s| s.get("skillId")).and_then(|x| x.as_str()).map(|s| s.to_string()).or(d.skill.as_ref().map(|s| s.id.clone()));
-    if sid.as_deref() != Some("skchr_halo2_3") { todo!("halo2 skill {:?}", sid); }
     let n = crate::jsmath::max(1.0, num(bb.get("attack@max_target"), 1.0).floor()) as usize;
     let share = num(bb.get("attack@atk_share"), 0.0);
     let grid = d.skill.as_ref().and_then(|s| s.range_grid.clone()).filter(|g| !g.is_empty());
     let locks: Rc<std::cell::RefCell<Vec<UId>>> = Rc::new(std::cell::RefCell::new(vec![]));
     let (l1, l2) = (locks.clone(), locks.clone());
-    let sk = SkillSpec { kind: Some("duration".into()), mods: Some(vec![("atkPct".into(), num(bb.get("atk"), 0.0)), ("batPct".into(), bat_of(bb.get("base_attack_time"), &d, false))]),
+    let sk3 = SkillSpec { kind: Some("duration".into()), mods: Some(vec![("atkPct".into(), num(bb.get("atk"), 0.0)), ("batPct".into(), bat_of(bb.get("base_attack_time"), &d, false))]),
         targeting: Some(Targeting { max_targets: Some(n as f64), range_grid: grid, ..Default::default() }),
         on_start: Some(Rc::new(move |_bt: &mut Battle, _c: &mut SkillCtx| l1.borrow_mut().clear())),
         on_end: Some(Rc::new(move |_bt: &mut Battle, _c: &mut SkillCtx| l2.borrow_mut().clear())), ..Default::default() };
-    let skill = select_spec(b, u, Some(sk), vec![]);
+    // S1 星图闪烁: ATK +atk, every attack bounces chain.max_target times (each a full hit with her sluggish)
+    let s1_jumps = crate::jsmath::max(0.0, num(bb.get("attack@chain.max_target"), 3.0).floor()) as usize;
+    let s1_radius = num(bb.get("attack@projectile_range"), 1.7);
+    let sk1 = SkillSpec {
+        kind: Some("duration".into()), mods: Some(vec![("atkPct".into(), num(bb.get("atk"), 0.0))]),
+        attack: Some(ProfileOv { on_hit: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            let target = match c.target { Some(t) => t, None => return };
+            let mut prev = target;
+            let (mut px, mut py) = (bt.units[target].x, bt.units[target].y);
+            for _ in 0..s1_jumps {
+                let cands = bt.foes_in_radius(px, py, s1_radius, false);
+                let mut best: Option<UId> = None; let mut bd = f64::INFINITY;
+                for e in cands {
+                    if e == prev || !bt.can_target_enemy(Some(unit), e, Some(crate::sim::queries::TargetRule { can_hit_fly: true, ..Default::default() })) { continue; }
+                    let d = crate::sim::body::body_dist(&bt.units[e], px, py);
+                    if d < bd - 1e-9 { bd = d; best = Some(e); }
+                }
+                let e = match best { Some(e) => e, None => break };
+                let atk = bt.units[unit].s().atk;
+                bt.deal_damage(Some(unit), e, crate::sim::attack::DmgOpts { amount: atk, typ: "arts".into(), is_attack: true, is_skill: true, tags: vec!["chain".into()], ..Default::default() });
+                let sd = bt.units[unit].profile.as_ref().and_then(|p| p.on_hit_status.as_ref()).filter(|s| s.key == "sluggish").map(|s| s.duration).unwrap_or(0.0);
+                if sd > 0.0 && bt.units[e].alive { bt.apply_status(e, "sluggish", crate::sim::status::StatusOpts { duration: Some(sd), source: Some(unit), ..Default::default() }); }
+                prev = e; px = bt.units[e].x; py = bt.units[e].y;
+            }
+        })), ..Default::default() }),
+        ..Default::default()
+    };
+    // S2 聚束指令: next attack at atk_scale with sluggish, links up to max_target enemies (pull + atk_scale_link arts)
+    let s2_scale = num(bb.get("atk_scale"), 1.0);
+    let s2_slug = num(bb.get("sluggish"), 3.0);
+    let s2_r = num(bb.get("ability_range_radius"), 2.0);
+    let s2_k = crate::jsmath::max(0.0, num(bb.get("max_target"), 2.0).floor()) as usize;
+    let s2_force = num(bb.get("force"), 0.0);
+    let s2_link = num(bb.get("atk_scale_link"), s2_scale);
+    let sk2 = SkillSpec {
+        kind: Some("instant".into()),
+        attack: Some(ProfileOv { atk_scale: Some(s2_scale),
+            on_hit_status: Some(crate::sim::professions::OnHitStatus { key: "sluggish".into(), duration: s2_slug, value: None }),
+            on_hit: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+                let unit = c.unit;
+                let target = match c.target { Some(t) => t, None => return };
+                let (tx, ty) = (bt.units[target].x, bt.units[target].y);
+                let cand0 = bt.foes_in_radius(tx, ty, s2_r, false);
+                let mut near: Vec<(UId, f64, u64)> = vec![];
+                for e in cand0 {
+                    if e == target || !bt.can_target_enemy(Some(unit), e, Some(crate::sim::queries::TargetRule { can_hit_fly: true, ..Default::default() })) { continue; }
+                    let d = crate::sim::body::body_dist(&bt.units[e], tx, ty);
+                    near.push((e, d, bt.units[e].spawn_seq));
+                }
+                near.sort_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal).then(a.2.cmp(&b.2)));
+                near.truncate(s2_k);
+                for (e, _, _) in near {
+                    bt.pull(e, s2_force, (tx, ty), None, 0.3);
+                    if bt.units[e].alive {
+                        let atk = bt.units[unit].s().atk;
+                        bt.deal_damage(Some(unit), e, crate::sim::attack::DmgOpts { amount: atk * s2_link, typ: "arts".into(), is_skill: true, tags: vec!["skill".into(), "link".into()], ..Default::default() });
+                    }
+                }
+            })), ..Default::default() }),
+        ..Default::default()
+    };
+    let skill = select_spec(b, u, Some(sk3), vec![("skchr_halo2_1", sk1), ("skchr_halo2_2", sk2)]);
     let sp = num(module.get("sp_recovery_per_sec"), 0.0);
     let (asp, max, full_atk) = (num(t0.get("attack_speed"), 0.0), crate::jsmath::max(1.0, num(t0.get("max_stack_cnt"), 18.0).floor()), num(module.get("atk"), 0.0));
     let (base, max_s, iv) = (bv(&t1, "damage_scale", 1.0), bv(&t1, "damage_scale_max", bv(&t1, "damage_scale", 1.0)), bv(&t1, "interval", 7.0));
+    let is_s2 = sid.as_deref() == Some("skchr_halo2_2");
     Kit {
         skill,
-        install: Some(Rc::new(move |_bt: &mut Battle, _unit: UId| { if sp > 0.0 { todo!("halo2 module SP bonus (spTimeBonus)"); } })),
+        install: Some(Rc::new(move |bt: &mut Battle, unit: UId| {
+            if sp > 0.0 {
+                super::t1x::sp_time_bonus(bt, unit, sp, Rc::new(move |b2: &mut Battle| !enemies_in6(b2, unit, None).is_empty()));
+            }
+            if is_s2 {
+                bt.on("beforeAttack", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                    if c.attacker != Some(unit) { return; }
+                    if !b2.units[unit].skill.as_ref().map(|s| s.active && s.pending).unwrap_or(false) { return; }
+                    let keys = b2.units[unit].range_keys.clone();
+                    let prof = crate::sim::ai::effective_profile(b2, unit);
+                    let list = b2.enemies_in_keys(&keys, Some(unit), Some(prof.rule()));
+                    if list.is_empty() { return; }
+                    let mut best = list[0]; let mut bd = b2.remaining_distance(best);
+                    for &e in &list { let d = b2.remaining_distance(e); if d > bd + 1e-9 { bd = d; best = e; } }
+                    c.targets = vec![best];
+                }), 0.0, Owner::Unit(unit), false);
+            }
+        })),
         talents: vec![
             Rc::new(move |bt: &mut Battle, unit: UId| {
                 if !is_def { return; }
@@ -313,6 +485,19 @@ pub fn halo2(b: &mut Battle, u: UId) -> Kit {
                         if v > 1.0 { b2.apply_status(e, "fragile", crate::sim::status::StatusOpts { duration: Some(0.4), value: Some(v - 1.0), source: Some(unit), ..Default::default() }); }
                     }
                 }));
+                // DEC-X stages 2 / 3: 术法充盈 on her and the operators on the module part's grid
+                if arc > 0.0 {
+                    let grid = arc_grid.clone();
+                    aura6(bt, unit, 0.25, Rc::new(move |b2: &mut Battle| {
+                        let mut list: Vec<UId> = vec![unit];
+                        for a in crate::sim::content::kits::batch_b::allies_in_grid_of(b2, unit, Some(&grid)) { if !list.contains(&a) { list.push(a); } }
+                        for a in list {
+                            if b2.units[a].kind == Kind::Op {
+                                b2.apply_strongest(a, "magicArcane", 0.4, arc, Rc::new(|v: Option<f64>| Some(vec![("artsDealtMul".into(), 1.0 + v.unwrap_or(0.0))])), Some(unit));
+                            }
+                        }
+                    }));
+                }
             }),
         ],
         ..Default::default()

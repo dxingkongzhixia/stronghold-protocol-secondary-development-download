@@ -115,6 +115,20 @@ pub fn buff_params(rec: Option<&Value>, key: &str) -> Option<serde_json::Map<Str
     None
 }
 pub fn bond_record<'a>(b: &'a Battle, id: &str) -> Option<&'a Value> { b.data.raw.get("game").and_then(|g| g.get("bonds")).and_then(|x| x.get(id)) }
+/// support playerBondRecord: a 规程 指令 may replace a bond's effectId through the battle input's `bondEffectOverrides`
+/// (effect-id → effect-id). The replacement only applies when the target effect record exists in the data.
+fn bond_override(b: &Battle, pid: &str, eff: &str) -> Option<String> {
+    let ov = b.players.iter().find(|p| p.player_id == pid)
+        .and_then(|p| p.input.get("bondEffectOverrides")).and_then(|o| o.get(eff)).and_then(|x| x.as_str())?;
+    if ov.is_empty() || ov == eff || effect_record(b, ov).is_none() { return None; }
+    Some(ov.to_string())
+}
+/// core.js bb lookup with playerBondRecord: an override replaces the bond record's buffs with the override effect's
+/// buffs; otherwise the bond record's buff wins, then the effect record's (version builds).
+fn core_buff_params(b: &Battle, pid: &str, bond: &str, eff: &str, key: &str) -> Option<serde_json::Map<String, Value>> {
+    if let Some(ov) = bond_override(b, pid, eff) { return buff_params(effect_record(b, &ov).as_ref(), key); }
+    buff_params(bond_record(b, bond), key).or_else(|| buff_params(effect_record(b, eff).as_ref(), key))
+}
 
 const CORE: [&str; 8] = ["yanShip", "sargonShip", "victoriaShip", "kjeragShip", "lateranoShip", "egirShip", "siracusaShip", "kazimierzShip"];
 const EXTRA: [&str; 4] = ["ursusShip", "iberiaShip", "lethaniaShip", "docShip"];
@@ -128,9 +142,9 @@ pub fn install(b: &mut Battle) {
             if !bond_active(b, pid, id) { continue; }
             let members: Vec<usize> = b.ally_units.iter().copied().filter(|&u| b.units[u].owner_id.as_deref() == Some(pid.as_str()) && b.units[u].kind == Kind::Op && is_member(b, u, id)).collect();
             if members.is_empty() { continue; }
-            let eff = bond_record(b, id).and_then(|r| r.get("effectId").and_then(|x| x.as_str()).map(|s| s.to_string())).unwrap_or_default();
+            let eff0 = bond_record(b, id).and_then(|r| r.get("effectId").and_then(|x| x.as_str()).map(|s| s.to_string())).unwrap_or_default();
             // playerBondRecord: a 规程 指令 may swap the effect (input.bondEffectOverrides[effectId])
-            if b.players.iter().find(|p| &p.player_id == pid).and_then(|p| p.input.get("bondEffectOverrides").and_then(|o| o.get(&eff)).cloned()).map(|x| crate::jsv::truthy(Some(&x))).unwrap_or(false) { todo!("bondEffectOverrides (playerBondRecord)"); }
+            let eff = bond_override(b, pid, &eff0).unwrap_or(eff0);
             match eff.as_str() {
                 "bondeffect_sargon_2" => install_sargon2(b, pid, &eff, members),
                 "bondeffect_kjerag_2" => install_kjerag2(b, pid, &eff, members),
@@ -141,42 +155,54 @@ pub fn install(b: &mut Battle) {
                 "bondeffect_yan" => install_yan(b, pid, &eff, members),
                 "bondeffect_laterano" => install_laterano(b, pid, &eff, members),
                 "bondeffect_kazimierz" => {
-                    let bb = bb_of(b, "kazimierzShip", &eff, "act2autochess_bond_eff_kazimierz");
+                    let bb = bb_of(b, pid, "kazimierzShip", &eff, "act2autochess_bond_eff_kazimierz");
                     let ms = Rc::new(members);
                     install_kazimierz_core(b, pid, &bb, &ms);
                 }
-                _ if id == "egirShip" && eff != "bondeffect_egir_2" => {
+                _ if id == "egirShip" => {
                     // core.js install: the bond record's 盟约 buff, else the effect record's (key act1autochess_bond_eff_egir)
                     let key = "act1autochess_bond_eff_egir";
-                    let bb = buff_params(bond_record(b, id), key).or_else(|| buff_params(effect_record(b, &eff).as_ref(), key));
-                    match bb { Some(bb) => install_egir(b, pid, bb, members), None => todo!("core bond battle effect {} without its buff ({})", id, eff) }
+                    if let Some(bb) = core_buff_params(b, pid, id, &eff, key) { install_egir(b, pid, bb, members); }
                 }
-                _ if id == "victoriaShip" && !eff.starts_with("bondeffect_victoria_2") => {
+                _ if id == "victoriaShip" => {
                     // core.js install: the bond record's 盟约 buff, else the effect record's (legacy key act1autochess_bond_eff_victoria)
                     let key = "act1autochess_bond_eff_victoria";
-                    let bb = buff_params(bond_record(b, id), key).or_else(|| buff_params(effect_record(b, &eff).as_ref(), key));
-                    match bb { Some(bb) => install_victoria(b, pid, bb, members), None => todo!("core bond battle effect {} without its buff ({})", id, eff) }
+                    if let Some(bb) = core_buff_params(b, pid, id, &eff, key) { install_victoria(b, pid, bb, members); }
                 }
-                _ if id == "kjeragShip" && eff != "bondeffect_kjerag_2" => {
+                _ if id == "kjeragShip" => {
                     // V3_1_1 (bondeffect_kjerag, buff env_gbuff_new with bbStr.key act1autochess_bond_eff_kjerag): core.js
                     // installKjerag with the bond record's 盟约 buff, else the effect record's
                     let key = "act1autochess_bond_eff_kjerag";
-                    let bb = buff_params(bond_record(b, id), key).or_else(|| buff_params(effect_record(b, &eff).as_ref(), key));
-                    match bb {
-                        Some(bb) => {
-                            install_kjerag_core(b, pid, &bb, &members);
-                            if reached(b, pid, "kjeragShip", super::kits::num(bb.get("power_bond_char_cnt"), 0.0)) { kjerag_cold_wind(b, pid, &bb); }
-                        }
-                        None => todo!("core bond battle effect {} without its buff ({})", id, eff),
+                    if let Some(bb) = core_buff_params(b, pid, id, &eff, key) {
+                        install_kjerag_core(b, pid, &bb, &members);
+                        if reached(b, pid, "kjeragShip", super::kits::num(bb.get("power_bond_char_cnt"), 0.0)) { kjerag_cold_wind(b, pid, &bb); }
                     }
                 }
-                _ if id == "siracusaShip" && eff != "bondeffect_siracusa_2" => {
+                _ if id == "siracusaShip" => {
                     // V3_1_1 (bondeffect_siracusa, bbStr.key act2autochess_bond_eff_siracusa): core.js installSiracusa
                     let key = "act2autochess_bond_eff_siracusa";
-                    let bb = buff_params(bond_record(b, id), key).or_else(|| buff_params(effect_record(b, &eff).as_ref(), key));
-                    match bb { Some(bb) => install_siracusa_core(b, pid, &bb, members), None => todo!("core bond battle effect {} without its buff ({})", id, eff) }
+                    if let Some(bb) = core_buff_params(b, pid, id, &eff, key) { install_siracusa_core(b, pid, &bb, members); }
                 }
-                _ => todo!("core bond battle effect {} ({})", id, eff),
+                // an effectId the core record does not know: fall back to the bond's own record by bond id
+                _ => {
+                    let key = match id { "yanShip" => Some("act1autochess_bond_eff_yan"), "sargonShip" => Some("act1autochess_bond_eff_sargon"), "victoriaShip" => Some("act1autochess_bond_eff_victoria"),
+                        "kjeragShip" => Some("act1autochess_bond_eff_kjerag"), "lateranoShip" => Some("act1autochess_bond_eff_laterano"), "egirShip" => Some("act1autochess_bond_eff_egir"),
+                        "siracusaShip" => Some("act2autochess_bond_eff_siracusa"), "kazimierzShip" => Some("act2autochess_bond_eff_kazimierz"), _ => None };
+                    let bb = key.and_then(|k| buff_params(bond_record(b, id), k));
+                    if let Some(bb) = bb {
+                        match id {
+                            "yanShip" => install_yan(b, pid, &eff, members),
+                            "sargonShip" => install_sargon(b, pid, &eff, members),
+                            "victoriaShip" => install_victoria(b, pid, bb, members),
+                            "kjeragShip" => { install_kjerag_core(b, pid, &bb, &members); if reached(b, pid, "kjeragShip", super::kits::num(bb.get("power_bond_char_cnt"), 0.0)) { kjerag_cold_wind(b, pid, &bb); } }
+                            "lateranoShip" => install_laterano(b, pid, &eff, members),
+                            "egirShip" => install_egir(b, pid, bb, members),
+                            "siracusaShip" => install_siracusa_core(b, pid, &bb, members),
+                            "kazimierzShip" => { let ms = Rc::new(members); install_kazimierz_core(b, pid, &bb, &ms); }
+                            _ => {}
+                        }
+                    }
+                }
             }
         }
     }
@@ -192,7 +218,7 @@ pub fn install(b: &mut Battle) {
                 "lethaniaShip" => super::lethania::install(b, pid, members), "docShip" => install_doc(b, pid, cur.as_deref().unwrap_or(eff), members),
                 "ursusShip" => install_ursus(b, pid, cur.as_deref().unwrap_or(eff), members),
                 "iberiaShip" => install_iberia(b, pid, cur.as_deref().unwrap_or(eff), members),
-                o => todo!("regulation extra bond {}", o),
+                _ => {}
             }
         }
     }
@@ -215,7 +241,7 @@ fn ally_in_range(b: &Battle, m: usize, a: usize) -> bool { b.units[m].range_keys
 /// (heal_base + per_stack × layers); 生命回复速度, not a heal); every second their element gauges recover and at the power
 /// count the operators in range hold the strongest 庇护 (dropped at the next check once no member covers them)
 fn install_doc(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
-    let bb = bb_of(b, "docShip", eff, "act3autochess_bond_eff_doc");
+    let bb = bb_of(b, pid, "docShip", eff, "act3autochess_bond_eff_doc");
     let three = reached(b, pid, "docShip", nb(&bb, "power_bond_char_cnt"));
     let pid = pid.to_string();
     let members = Rc::new(members);
@@ -293,7 +319,7 @@ fn yanyou_share(b: &Battle) -> f64 {
 /// core.js installYan(battle, pid, bb, members): members ATK +(base + per·L); 6: at battle start summon 1 炎佑 (9: 2,
 /// ×atk, damage taken ×(1 − damage_resistance)) with the 炎 sums' ATK / max HP × the text share added to its template
 fn install_yan(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
-    let bb = bb_of(b, "yanShip", eff, "act1autochess_bond_eff_yan");
+    let bb = bb_of(b, pid, "yanShip", eff, "act1autochess_bond_eff_yan");
     let members = Rc::new(members);
     let apply: Rc<dyn Fn(&mut Battle)> = { let (p, m, bb) = (pid.to_string(), members.clone(), bb.clone()); Rc::new(move |bt: &mut Battle| {
         let l = bond_layers(bt, &p, "yanShip");
@@ -328,7 +354,7 @@ fn install_yan(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
 /// ASPD stack for base_time + time_per_stack·L s (≤ max_buff_stack_cnt); 6: each stack also ATK +base_atk (direct mods).
 /// The band_narant share variant (lendItemEffects) is not ported (items.rs has no lent grants).
 fn install_sargon(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
-    let bb = bb_of(b, "sargonShip", eff, "act1autochess_bond_eff_sargon");
+    let bb = bb_of(b, pid, "sargonShip", eff, "act1autochess_bond_eff_sargon");
     let share = buff_params(bond_record(b, "sargonShip"), "act2autochess_bond_eff_sargon[share]");
     let band = b.players.iter().find(|p| p.player_id == pid).and_then(|p| p.band_id.clone());
     let narant = match (&share, &band) { (Some(s), Some(bd)) => s.get("valid_in_band").and_then(|x| x.as_str()) == Some(bd.as_str()), _ => false };
@@ -370,7 +396,7 @@ fn install_sargon(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
 /// core.js installLaterano(battle, pid, bb, members): an ammo skill's start → ammo ×(1 + base_ammo_percent +
 /// ammo_percent_per_stack·L) floored; 6: every ammo used by a member → all members ATK +atk_per_consume (≤ cap)
 fn install_laterano(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
-    let bb = bb_of(b, "lateranoShip", eff, "act1autochess_bond_eff_laterano");
+    let bb = bb_of(b, pid, "lateranoShip", eff, "act1autochess_bond_eff_laterano");
     let members = Rc::new(members);
     let (m1, p1, bb1) = (members.clone(), pid.to_string(), bb.clone());
     b.on("skillStart", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
@@ -402,8 +428,8 @@ fn install_laterano(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
 }
 pub fn effect_record(b: &Battle, id: &str) -> Option<Value> { b.data.raw.get("game").and_then(|g| g.get("effects")).and_then(|x| x.get(id)).cloned() }
 /// regulation.js bbOf(bondId, effectId, key): the bond record's buff, else the effect record's, else {}
-fn bb_of(b: &Battle, bond: &str, eff: &str, key: &str) -> serde_json::Map<String, Value> {
-    buff_params(bond_record(b, bond), key).or_else(|| buff_params(effect_record(b, eff).as_ref(), key)).unwrap_or_default()
+fn bb_of(b: &Battle, pid: &str, bond: &str, eff: &str, key: &str) -> serde_json::Map<String, Value> {
+    core_buff_params(b, pid, bond, eff, key).unwrap_or_default()
 }
 /// regulation.js scaled(bb, baseKey, perKey, L, maxKey)
 fn scaled(bb: &serde_json::Map<String, Value>, base: &str, per: &str, l: f64, max: &str) -> f64 {
@@ -416,9 +442,9 @@ fn on_field(b: &Battle, u: usize) -> bool { b.units[u].alive && b.units[u].deplo
 /// regulation.js installSargon2: member skill start → ASPD stacks for every member on the field; 6: the tile listener
 /// (slow on the enemies in a member's range, periodic arts damage + bind, and a second pulse while a member's skill runs)
 fn install_sargon2(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
-    let bb = bb_of(b, "sargonShip", eff, "act3autochess_bond_eff_sargon");
-    let tile = bb_of(b, "sargonShip", eff, "act3autochess_bond_eff_sargon_power[tile_listener]");
-    let pw = bb_of(b, "sargonShip", eff, "act3autochess_bond_eff_sargon_power");
+    let bb = bb_of(b, pid, "sargonShip", eff, "act3autochess_bond_eff_sargon");
+    let tile = bb_of(b, pid, "sargonShip", eff, "act3autochess_bond_eff_sargon_power[tile_listener]");
+    let pw = bb_of(b, pid, "sargonShip", eff, "act3autochess_bond_eff_sargon_power");
     let power = reached(b, pid, "sargonShip", nb(&pw, "power_bond_char_cnt"));
     let max_stacks = crate::jsmath::max(1.0, super::kits::num(bb.get("max_buff_stack_cnt"), 25.0).floor());
     let members = Rc::new(members);
@@ -748,10 +774,10 @@ fn nearest_open(b: &Battle, fr: i32, fc: i32, radius: i32) -> Option<(i32, i32)>
 /// record enemy_9024_acsgnt as an allied token, ATK / HP by floor(layers / BondBuff.stackStep)) near the first member
 fn install_kjerag2(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
     const GIANT: &str = "enemy_9024_acsgnt";
-    let bb = bb_of(b, "kjeragShip", eff, "act3autochess_bond_eff_kjerag");
+    let bb = bb_of(b, pid, "kjeragShip", eff, "act3autochess_bond_eff_kjerag");
     let mut legacy = bb.clone(); legacy.insert("power_bond_char_cnt".into(), 0.into());
     install_kjerag_core(b, pid, &legacy, &members);
-    let power = bb_of(b, "kjeragShip", eff, "act3autochess_bond_eff_kjerag_power");
+    let power = bb_of(b, pid, "kjeragShip", eff, "act3autochess_bond_eff_kjerag_power");
     let pc = power.get("power_bond_char_cnt").filter(|x| crate::jsv::truthy(Some(x))).or(bb.get("power_bond_char_cnt")).cloned();
     if !reached(b, pid, "kjeragShip", super::kits::num(pc.as_ref(), 0.0)) { return; }
     let p = pid.to_string();
@@ -793,7 +819,8 @@ fn spawn_pursuer_token(b: &mut Battle, owner: usize, def: Rc<crate::sim::defs::O
     for (k, v) in &stats {
         if !v.is_finite() { continue; }
         let x = &mut b.units[u].base;
-        match k.as_str() { "maxHp" => x.max_hp = *v, "atk" => x.atk = *v, "blockCnt" => x.block_cnt = *v, "moveSpeed" => x.move_speed = *v, "rangeRadius" => x.range_radius = *v, o => todo!("spawnToken stats key {}", o) }
+        match k.as_str() { "maxHp" => x.max_hp = *v, "atk" => x.atk = *v, "def" => x.def = *v, "res" => x.res = *v, "blockCnt" => x.block_cnt = *v,
+            "moveSpeed" => x.move_speed = *v, "rangeRadius" => x.range_radius = *v, "bat" => x.bat = *v, "aspd" => x.aspd = *v, _ => {} }
     }
     b.setup_unit_with(u, Some(kit));
     if !b.deploy(u, crate::sim::deploy::DeployOpts { mobile_position: Some((col as f64, row as f64)), ..Default::default() }) {
@@ -921,8 +948,8 @@ fn melee_on_high_ground(rec: &Value) -> bool {
 /// still at a3944330, though the engine has the `rampage` gauge since V3_1_1: JS left it for the maintainer)
 const YAN_ELEMENTS: [&str; 5] = ["neural", "erosion", "burn", "apoptosis", "necrosis"];
 fn install_yan2(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
-    let bb = bb_of(b, "yanShip", eff, "act3autochess_bond_eff_yan");
-    let enemy = bb_of(b, "yanShip", eff, "act3autochess_bond_eff_yan[enemy]");
+    let bb = bb_of(b, pid, "yanShip", eff, "act3autochess_bond_eff_yan");
+    let enemy = bb_of(b, pid, "yanShip", eff, "act3autochess_bond_eff_yan[enemy]");
     let members = Rc::new(members);
     let apply: Rc<dyn Fn(&mut Battle)> = { let (p, m, bb) = (pid.to_string(), members.clone(), bb.clone()); Rc::new(move |bt: &mut Battle| {
         let mods = direct_mods(nb(&bb, "atk_base") + nb(&bb, "atk_per_stack") * bond_layers(bt, &p, "yanShip"), 0.0, 0.0);
@@ -975,7 +1002,7 @@ fn abnormal_count(b: &mut Battle, u: usize) -> f64 {
     n
 }
 fn install_siracusa2(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
-    let bb = bb_of(b, "siracusaShip", eff, "act3autochess_bond_eff_siracusa");
+    let bb = bb_of(b, pid, "siracusaShip", eff, "act3autochess_bond_eff_siracusa");
     let members = Rc::new(members);
     let six = reached(b, pid, "siracusaShip", nb(&bb, "power_bond_char_cnt"));
     { let (p, m, bb) = (pid.to_string(), members.clone(), bb.clone());
@@ -1087,7 +1114,7 @@ fn install_kazimierz_core(b: &mut Battle, pid: &str, bb: &serde_json::Map<String
 /// restarted — not extended — by every new deployment and every skill cast) makes its hits carry ATK × |scale| true
 /// ADDITION damage (element / dot / periodic hits: one tick later); a ground member knocked out is replaced from the bench
 fn install_kazimierz2(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
-    let bb = bb_of(b, "kazimierzShip", eff, "act3autochess_bond_eff_kazimierz");
+    let bb = bb_of(b, pid, "kazimierzShip", eff, "act3autochess_bond_eff_kazimierz");
     let members = Rc::new(members);
     install_kazimierz_core(b, pid, &bb, &members);
     if !reached(b, pid, "kazimierzShip", nb(&bb, "power_bond_char_cnt")) { return; }
@@ -1377,7 +1404,7 @@ struct IberiaSt { stacks: f64, until: f64, atk: f64, slow: f64, slow_until: f64,
 type IberiaMem = std::cell::RefCell<Vec<(usize, Rc<std::cell::RefCell<IberiaSt>>)>>;
 fn install_iberia(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
     const SPEED: &str = "act3autochess_bond_eff_iberia[enemy][speed]";
-    let bb = Rc::new(bb_of(b, "iberiaShip", eff, "act3autochess_bond_eff_iberia[enemy]"));
+    let bb = Rc::new(bb_of(b, pid, "iberiaShip", eff, "act3autochess_bond_eff_iberia[enemy]"));
     let six = reached(b, pid, "iberiaShip", nb(&bb, "power_bond_char_cnt"));
     let mem: Rc<IberiaMem> = match b.ext.get("bonds:reg:iberia") { Some(x) => x.clone().downcast().unwrap(), None => { let m: Rc<IberiaMem> = Rc::new(Default::default()); b.ext.insert("bonds:reg:iberia", m.clone()); m } };
     let cd: Rc<std::cell::RefCell<Vec<(usize, Vec<(usize, f64)>)>>> = Rc::new(Default::default());
@@ -1467,7 +1494,7 @@ pub fn temp_bond_layers(b: &Battle, pid: &str, bond: &str) -> f64 { temp_layers(
 /// ursusexbondcnt garrison extra); damage taken partly turned into a 10 s true-damage bleed from its source; 6: the enemies a
 /// member blocks take ATK × scale arts every second
 fn install_ursus(b: &mut Battle, pid: &str, eff: &str, members: Vec<usize>) {
-    let bb = bb_of(b, "ursusShip", eff, "act3autochess_bond_eff_ursus");
+    let bb = bb_of(b, pid, "ursusShip", eff, "act3autochess_bond_eff_ursus");
     let members = Rc::new(members);
     let apply: Rc<dyn Fn(&mut Battle)> = { let (p, m, bb) = (pid.to_string(), members.clone(), bb.clone()); Rc::new(move |bt: &mut Battle| {
         let l = bond_layers(bt, &p, "ursusShip");
@@ -1866,7 +1893,7 @@ fn install_addon(b: &mut Battle, pids: &[String]) {
         for id in ADDON {
             let t = bond_tier(b, pid, id);
             if t <= 0.0 { continue; }
-            if !matches!(id, "preciShip" | "soloShip" | "arcaneShip" | "suntShip" | "skillfulShip" | "swiftShip" | "indomShip" | "steadShip" | "deputShip" | "raidShip" | "emptyShip") { todo!("add-on bond battle effect {}", id); }
+            if !matches!(id, "preciShip" | "soloShip" | "arcaneShip" | "suntShip" | "skillfulShip" | "swiftShip" | "indomShip" | "steadShip" | "deputShip" | "raidShip" | "emptyShip") { continue; }
             st.tiers.push((id, t));
             st.bb.push((id, buff_params(bond_record(b, id), "env_gbuff_new").unwrap_or_default()));
             st.members.push((id, ops.iter().copied().filter(|&u| is_member(b, u, id)).collect()));

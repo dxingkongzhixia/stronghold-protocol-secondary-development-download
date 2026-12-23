@@ -71,6 +71,34 @@ export const FORK_REWARD = Object.freeze({
   ECON_REAL_TB_HC: '0.5',
 });
 
+// act2 (盟约) reward profile (real_reward.py semantics). Its Final Assault / Hidden Core fights run on the configured
+// 120 s levelMaxPlayTime and the cleared leader fights in evaluation finish at ~100-145 s, so the linear time bonus
+// (rem = max(0, 1 - sec / 120), zero past 120 s) is almost always 0 and gives no clear/speed signal. The inverse mode
+// has no countdown cut-off: (TB_*_MAX - FA/HC) * min(1, T0 / sec), so a 120 s T0 pays nearly the full clear bonus at
+// the observed kill times while still paying less for slow clears. With FA=20/HC=25 and the 30/50 caps the effective
+// clear reward is 30 (FA) / 50 (HC), and partial pool progress is worth 20/25 instead of 15/15; survival stays low
+// (3) so the late-game leader fights dominate the return. All values remain overridable from the caller's environment.
+export const FORK_REWARD_ACT2 = Object.freeze({
+  ECON_REAL_SURV: '3',
+  ECON_REAL_FA: '20',
+  ECON_REAL_HC: '25',
+  ECON_REAL_TB_MODE: 'inverse',
+  ECON_REAL_TB_T0: '120',
+  ECON_REAL_TB_FA_MAX: '30',
+  ECON_REAL_TB_HC_MAX: '50',
+});
+
+/** act2 (盟约) training-only curricula (SH_* are stripped from ppo_attn's evals via ECON_TRAIN_ONLY and cleared in evalMode). */
+export const ACT2_CURRICULA = Object.freeze({
+  // act2 has exactly three hidden cores (boss_8/9/10) and evaluation branches over all three with equal weight; random:3
+  // plays every core (own + both others) from the Hidden Core round's start, matching that coverage instead of random:2's
+  // two-of-three subset.
+  SH_HC_BRANCH: 'random:3',
+  SH_STAGE_W: 'act2autochess_m01:1,act2autochess_m02:4,act2autochess_m03:4,act2autochess_m04:3',
+  SH_ETYPE_W: 'REFLECTION:3,FLY:2,TIMES:2,INVISIBLE:1.5,ELEMENT:1,DOT:1',
+  SH_ITEM_W: 'chess_item_5_05_e_a:3',
+});
+
 /** Data-only content plugins whose patches can be composed on the fork V3_1_1 data set; script/keel/sim plugins are rejected. */
 export function trainingPlugins(opts = {}) {
   const raw = opts.plugin ?? opts.plugins ?? opts['content-set'] ?? opts.cs;
@@ -504,26 +532,25 @@ export function alphaarkForkEnv(P, extra = {}) {
     SH_BOSSES: '1',
     // AlphaArk's training-only curricula (hidden-core branches, hard stages/enemy types, mimic item); ppo_attn strips
     // them from its own evals via ECON_TRAIN_ONLY, and evalMode clears them for direct sh_env evaluations.
-    // act2 (盟约) has its own stages, special enemy types and 拟态物质 item: act2autochess_m02..m04, REFLECTION
-    // (no REBORN in its factions) and chess_item_5_05_e_a; the regulation values stay unchanged for V3_1/V3_1_1.
-    ...(v.id === 'act2autochess'
-      ? {
-          SH_HC_BRANCH: 'random:2',
-          SH_STAGE_W: 'act2autochess_m01:1,act2autochess_m02:4,act2autochess_m03:4,act2autochess_m04:3',
-          SH_ETYPE_W: 'REFLECTION:3,FLY:2,TIMES:2,INVISIBLE:1.5,ELEMENT:1,DOT:1',
-          SH_ITEM_W: 'chess_item_5_05_e_a:3',
-        }
-      : {
-          SH_HC_BRANCH: 'random:2',
-          SH_STAGE_W: 'm09:5,m12:5,m04:2',
-          SH_ETYPE_W: 'REBORN:3,FLY:2,TIMES:2,INVISIBLE:1.5',
-          SH_ITEM_W: 'chess_item_5_03_e_a:3',
-        }),
+    // The regulation values stay unconditional (V3_1/V3_1_1 unchanged); act2 (盟约) has its own curricula
+    // (ACT2_CURRICULA: act2 stages, REFLECTION without REBORN, 拟态物质 chess_item_5_05_e_a, all three hidden cores)
+    // and honors caller overrides from the environment.
     ECON_TRAIN_ONLY: 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W',
     ALPHAARK_PROFILE: P.profile || `vanilla:${v.id}`,
   };
-  // fork reward profile (unless the caller set a reward override in the environment)
-  for (const [k, v] of Object.entries(FORK_REWARD)) if (env[k] === undefined || env[k] === '') env[k] = v;
+  if (v.id === 'act2autochess') {
+    for (const [k, val] of Object.entries(ACT2_CURRICULA)) if (env[k] === undefined || env[k] === '') env[k] = val;
+  } else {
+    Object.assign(env, {
+      SH_HC_BRANCH: 'random:2',
+      SH_STAGE_W: 'm09:5,m12:5,m04:2',
+      SH_ETYPE_W: 'REBORN:3,FLY:2,TIMES:2,INVISIBLE:1.5',
+      SH_ITEM_W: 'chess_item_5_03_e_a:3',
+    });
+  }
+  // fork reward profile (unless the caller set a reward override in the environment); act2 uses its late-game profile
+  const rewardProfile = v.id === 'act2autochess' ? FORK_REWARD_ACT2 : FORK_REWARD;
+  for (const [k, val] of Object.entries(rewardProfile)) if (env[k] === undefined || env[k] === '') env[k] = val;
   // GPU-heavy PPO defaults: the CUDA update is cheap (seconds), so overlap it with the next CPU rollout
   // and take more gradient passes per rollout; all remain overridable via the caller's environment
   if (env.ECON_OVERLAP === undefined) env.ECON_OVERLAP = '1';
@@ -534,7 +561,11 @@ export function alphaarkForkEnv(P, extra = {}) {
   // GPU rollout / bf16 flags are only acted on by ppo_attn when torch sees CUDA; harmless on CPU
   if (env.ECON_GPU_ROLL === undefined) env.ECON_GPU_ROLL = '1';
   if (env.ECON_BF16 === undefined) env.ECON_BF16 = '1';
-  // 盟约 act2 has no band_bonus (the regulation default); band_amiya is a ported band present in its roster.
+  // 盟约 act2 has no band_bonus (the regulation default) and no act2 band carries its promote_char_extra_award buff:
+  // data/bands.json (40 bands) offers only band_amiya among the Rust port's PORTED_BANDS (band_bonus / band_amiya /
+  // band_takecare / band_fund), so band_amiya is the only genuine act2 choice the env can play. Synthesizing a
+  // regulation band_bonus record in the staging act2 data would make training and evaluation play a strategy the real
+  // 盟约 mode never offers (and eval would no longer measure act2), so keep band_amiya and adapt the policy to it.
   // Its localized econ tables (operators remapped by charId, base embedding slots preserved) live in staging generated/.
   if (v.id === 'act2autochess') {
     env.ECON_BAND = 'band_amiya';

@@ -192,8 +192,10 @@ fn is_elite_enemy(b: &Battle, e: UId) -> bool { let x = &b.units[e]; x.is_boss |
 /// 4_13 灵知: S2 零度爆发 (charges: arts + 寒冷 to all in range, a second 寒冷 when cast with every charge), 坚冰 (attacks chill,
 /// cold / frozen enemies in range fragile), 殊途同归 (谢拉格 operators 抵抗 after `interval` s), module UMD-Y SP aura
 pub fn gnosis(b: &mut Battle, u: UId) -> Kit {
-    need_skill(b, u, "gnosis", &["skchr_gnosis_2"]);
+    need_skill(b, u, "gnosis", &["skchr_gnosis_1", "skchr_gnosis_2", "skchr_gnosis_3"]);
     let bb = sel_bb(b, u);
+    let sid = super::super::selected_skill_id(b, u);
+    let s3_on = sid.as_deref() == Some("skchr_gnosis_3");
     let (t0, t1) = (tbb(b, u, 0), tbb(b, u, 1));
     let tb = super::trait_bb_def(b, u);
     let (scale, cold) = (n4(bb.get("atk_scale"), 1.3), n4(bb.get("cold"), 2.5));
@@ -212,7 +214,56 @@ pub fn gnosis(b: &mut Battle, u: UId) -> Kit {
         })),
         ..Default::default()
     };
-    let skill = select_spec(b, u, Some(sk), vec![]);
+    // S1 低温精准: the next attack is two arts hits at atk_scale
+    let s1 = SkillSpec {
+        kind: Some(instant_kind(b, u)),
+        attack: Some(ProfileOv { atk_scale: Some(n4(bb.get("atk_scale"), 1.35)), hits: Some(2.0), ..Default::default() }),
+        ..Default::default()
+    };
+    // S3 失温症: ASPD up, 2 targets (unfrozen first); frozen enemies in range stay frozen until the skill ends, then shatter
+    let s3_scale = n4(bb.get("atk_scale"), 3.0);
+    let s3_aspd = n4(bb.get("attack_speed"), 0.0);
+    let s3_maxt = crate::jsmath::max(1.0, n4(bb.get("max_target"), 2.0).floor());
+    let hypo: Rc<RefCell<Vec<u32>>> = Rc::new(RefCell::new(vec![]));
+    let (h1, h2, h3) = (hypo.clone(), hypo.clone(), hypo.clone());
+    let s3 = SkillSpec {
+        kind: Some("duration".into()),
+        mods: Some(vec![("aspd".into(), s3_aspd)]),
+        targeting: Some(Targeting { max_targets: Some(s3_maxt), ..Default::default() }),
+        on_start: Some(Rc::new(move |_bt: &mut Battle, _c: &mut SkillCtx| { h1.borrow_mut().clear(); })),
+        on_tick: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            let left = bt.units[unit].skill.as_ref().map(|s| s.time_left).unwrap_or(0.0);
+            let es = enemies_on_range(bt, unit);
+            let mut h = h2.borrow_mut();
+            for e in es {
+                if let Some(f) = bt.units[e].find_buff("freeze") {
+                    let id = bt.units[e].id;
+                    if !h.contains(&id) { h.push(id); }
+                    let mut fb = f.borrow_mut();
+                    if fb.time_left < left { fb.time_left = left; if fb.duration < left { fb.duration = left; } }
+                }
+            }
+        })),
+        on_end: Some(Rc::new(move |bt: &mut Battle, c: &mut SkillCtx| {
+            let unit = c.unit;
+            let ids = std::mem::take(&mut *h3.borrow_mut());
+            if c.reason == "death" || !bt.units[unit].alive { return; }
+            let mut list: Vec<UId> = enemies_on_range(bt, unit).into_iter().filter(|&e| bt.units[e].find_buff("freeze").is_some()).collect();
+            for id in ids {
+                if let Some(e) = bt.units.iter().position(|x| x.id == id && x.alive && x.side == Side::Enemy && x.find_buff("freeze").is_some()) {
+                    if !list.contains(&e) { list.push(e); }
+                }
+            }
+            for e in list {
+                let atk = bt.units[unit].s().atk;
+                bt.deal_damage(Some(unit), e, DmgOpts { amount: atk * s3_scale, typ: "arts".into(), is_skill: true, tags: vec!["skill".into(), "shatter".into()], ..Default::default() });
+                if bt.units[e].alive { bt.remove_buff_key(e, "freeze"); }
+            }
+        })),
+        ..Default::default()
+    };
+    let skill = select_spec(b, u, Some(sk), vec![("skchr_gnosis_1", s1), ("skchr_gnosis_3", s3)]);
     let sp = n4(tb.get("sp_recovery_per_sec"), 0.0);
     let (c0, fz, fc) = (n4(t0.get("cold"), 1.0), n4(t0.get("damage_scale_freeze"), 1.5), n4(t0.get("damage_scale_cold"), 1.25));
     let value = crate::jsmath::min(1.0, crate::jsmath::max(0.0, -n4(t1.get("one_minus_status_resistance"), -0.5)));
@@ -225,6 +276,24 @@ pub fn gnosis(b: &mut Battle, u: UId) -> Kit {
                     let on = enemies_on_range(b2, unit).into_iter().any(|e| is_elite_enemy(b2, e));
                     toggle4(b2, unit, "gnosis:module", on, vec![("spRecoveryFlat".into(), sp)]);
                 }));
+            }
+            if s3_on {
+                // 失温症: while the skill runs, attack unfrozen targets first (keep frozen ones frozen)
+                bt.on("beforeAttack", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                    if c.attacker != Some(unit) || !skill_active(b2, unit) { return; }
+                    let prof = crate::sim::ai::effective_profile(b2, unit);
+                    let keys = b2.units[unit].range_keys.clone();
+                    let mut cands = b2.enemies_in_keys(&keys, Some(unit), Some(prof.rule()));
+                    for e in b2.blocked_targets(unit, Some(prof.rule())) { if !cands.contains(&e) { cands.push(e); } }
+                    if cands.len() <= 1 { return; }
+                    b2.sort_enemy_targets(unit, &mut cands, prof.priority.as_deref());
+                    let base = if prof.max_targets != 0.0 { prof.max_targets } else { 1.0 };
+                    let n = crate::jsmath::max(1.0, (base + b2.units[unit].s().max_targets).floor()) as usize;
+                    let mut out: Vec<UId> = cands.iter().copied().filter(|&e| b2.units[e].find_buff("freeze").is_none()).collect();
+                    out.extend(cands.iter().copied().filter(|&e| b2.units[e].find_buff("freeze").is_some()));
+                    out.truncate(n);
+                    if !out.is_empty() { c.targets = out; }
+                }), 5.0, Owner::Unit(unit), false);
             }
         })),
         talents: vec![
