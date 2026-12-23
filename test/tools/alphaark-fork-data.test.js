@@ -344,8 +344,10 @@ test('alphaarkForkEnv uses act2-localized tables, curricula, loadout and placeme
     assert.equal(env.SH_ITEM_W, 'chess_item_5_05_e_a:3');
     assert.equal(env.ECON_TRAIN_ONLY, 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W');
     for (const [k, v] of Object.entries(FORK_REWARD_ACT2)) assert.equal(env[k], v, `act2 reward profile ${k}`);
-    assert.equal(env.ECON_REAL_FA, '20', 'act2 raises Final Assault credit');
-    assert.equal(env.ECON_REAL_HC, '25', 'act2 raises Hidden Core credit');
+    assert.equal(env.ECON_REAL_FA, FORK_REWARD_ACT2.ECON_REAL_FA, 'act2 Final Assault credit follows the profile');
+    assert.equal(env.ECON_REAL_HC, FORK_REWARD_ACT2.ECON_REAL_HC, 'act2 Hidden Core credit follows the profile');
+    assert.equal(env.ECON_REAL_HID_GATE_MODE, 'hinge', 'act2 gate shaping uses the hinge curve');
+    assert.equal(env.ECON_REAL_HID_GATE_W, '40');
     assert.equal(env.ECON_REAL_TB_MODE, 'inverse', 'act2 uses the no-cutoff inverse time bonus');
     assert.equal(env.ECON_REAL_TB_T0, '120');
     assert.equal(env.ECON_REAL_TB_FA_MAX, '30');

@@ -59,6 +59,21 @@ COOP_RW_SCALE = float(os.environ.get('ECON_COOP_RW_SCALE') or 30)   # 联合模�
 # default (0), so the original reward is unchanged unless a version profile opts in (act2 does).
 HID_GATE = float(os.environ.get('ECON_REAL_HID_GATE') or 350)
 HID_GATE_W = float(os.environ.get('ECON_REAL_HID_GATE_W') or 0)
+HID_GATE_MODE = (os.environ.get('ECON_REAL_HID_GATE_MODE') or 'linear').strip().lower()  # linear | power | hinge
+HID_GATE_POWER = float(os.environ.get('ECON_REAL_HID_GATE_POWER') or 2)
+HID_GATE_KNEE = float(os.environ.get('ECON_REAL_HID_GATE_KNEE') or 0.75)
+
+
+def hid_gate_progress(hs):
+    """Layer-sum progress x in [0, 1] toward the hidden-core gate: linear, power (x**p), or a convex hinge that pays most
+    of the bonus in the last (1 - knee) of the way to the gate."""
+    x = max(0.0, min(1.0, float(hs) / HID_GATE))
+    if HID_GATE_MODE == 'power':
+        return x ** max(1e-6, HID_GATE_POWER)
+    if HID_GATE_MODE == 'hinge':
+        k = max(1e-6, min(0.999999, HID_GATE_KNEE))
+        return 0.25 * x if x < k else 0.25 * k + 0.75 * (x - k) / (1.0 - k)
+    return x
 TB_DESC = {'off': 'off', 'linear': f'linear k {TB_FA:g} / {TB_HC:g}' + (f', full at ≤ {TB_CAP:g} s' if TB_CAP > 0 else '') + (f', reciprocal k {TB_K:g}' if TB_K > 0 else ''), 'inverse': f'inverse T0 {TB_T0:g} s, max {TB_FA_MAX:g} / {TB_HC_MAX:g}'}[TB_MODE]
 
 def survived(real):
@@ -94,7 +109,7 @@ def reward(real):
     if HID_GATE_W > 0 and real.get('win') and not real.get('hid') and HID_GATE > 0:
         hs = real.get('hidSum')
         if hs is not None:
-            R += HID_GATE_W * max(0.0, min(1.0, float(hs) / HID_GATE))
+            R += HID_GATE_W * hid_gate_progress(hs)
     return R
 
 def summary(games):

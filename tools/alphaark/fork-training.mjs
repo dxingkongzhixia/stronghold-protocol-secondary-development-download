@@ -79,17 +79,21 @@ export const FORK_REWARD = Object.freeze({
 // clear reward is 30 (FA) / 50 (HC), and partial pool progress is worth 20/25 instead of 15/15; survival stays low
 // (3) so the late-game leader fights dominate the return. All values remain overridable from the caller's environment.
 export const FORK_REWARD_ACT2 = Object.freeze({
-  ECON_REAL_SURV: '3',
+  // defaults tuned on the act2 long runs (act2j/act2k/act2l): minimal survival weight, strong hidden-core gate shaping.
+  ECON_REAL_SURV: '1',
   ECON_REAL_FA: '20',
-  ECON_REAL_HC: '25',
+  ECON_REAL_HC: '35',
   ECON_REAL_TB_MODE: 'inverse',
   ECON_REAL_TB_T0: '120',
   ECON_REAL_TB_FA_MAX: '30',
   ECON_REAL_TB_HC_MAX: '50',
   // Dense shaping for the hidden-core gate: on a Final Assault win that did not reach the Hidden Core, reward the
   // FA-win layer-sum progress toward the gate (> 350 layers solo in act2); the HC term takes over once reached.
+  // `hinge` pays 25% linearly below the knee and 75% over the last stretch into the gate.
   ECON_REAL_HID_GATE: '350',
-  ECON_REAL_HID_GATE_W: '10',
+  ECON_REAL_HID_GATE_W: '40',
+  ECON_REAL_HID_GATE_MODE: 'hinge',
+  ECON_REAL_HID_GATE_KNEE: '0.75',
 });
 
 /** act2 (盟约) training-only curricula (SH_* are stripped from ppo_attn's evals via ECON_TRAIN_ONLY and cleared in evalMode). */
