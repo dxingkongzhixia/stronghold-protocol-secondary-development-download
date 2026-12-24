@@ -80,3 +80,8 @@ setup for the relocated tree.
 - `training/tools/eval-suite.mjs` + `training/eval/registry.json`：`run` 多 seed 配对评估、`register` 登记、`list` 排序、`compare` 配对 bootstrap CI / McNemar；输出在 `training/.runs/eval-suite/`。
 - `training/tools/placement-gate.mjs`：`export-clean` / `verify` / `compare` / 安装 gate（hidden clear/reach、FA progress 不回退、死亡不恶化），当前 act2 干净导出 NB226 未通过 gate，保留现装 NB229。
 - `training/tools/act2-teacher.mjs` + `training/trainer/econ/full/attn/act2_bc.py` v2：`--teacher net` 自博弈教师、offer/阶段匹配修复、价值头塑形回报 BC（`--value-coef`、`--min-round`、`--wins-only`、`--oversample-late`）；测试见 `test/tools/alphaark-act2-teacher.test.js` 与 `test_act2_bc.py`。
+
+## 教师/BC v2 结果（2026-12-24）
+
+- 自博弈教师采集 `teacher-net-300`（act2o，300 局，0 errors）与 BC v2 独立/PPO warm-start 结果详见 `docs/BOT-STRATEGIES.md` 盟约训练记录；目前 BC 初始化整体低于 act2o，未设为默认。
+- fast opt1 `training/engine/target/release/sh_env.exe` 已重建并包含新增 token/bearer 规则。
