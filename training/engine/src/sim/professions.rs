@@ -395,6 +395,22 @@ pub fn resolve_profile(b: &mut Battle, u: UId, kit_trait: Option<&super::content
             p.extra.insert("hpDrain".into(), num(tb.get("hp_ratio"), 0.03).into());
             p.install = Some(Rc::new(install_hp_drain));
         }
+        // SUB bearer P({ install: installBearer }): while a skill runs block 0 (blockCnt −99) and release blocked enemies
+        "bearer" => {
+            p.install = Some(Rc::new(|b: &mut Battle, u: UId| {
+                b.on("skillStart", Rc::new(move |bt: &mut Battle, c: &mut super::hooks::Ctx| {
+                    if c.unit == Some(u) {
+                        let mut bs = BuffSpec::new("trait:bearer");
+                        bs.mods = Some(vec![("blockCnt".into(), -99.0)]);
+                        bt.add_buff(u, bs);
+                        bt.release_blocked(u);
+                    }
+                }), 0.0, super::hooks::Owner::Unit(u), false);
+                b.on("skillEnd", Rc::new(move |bt: &mut Battle, c: &mut super::hooks::Ctx| {
+                    if c.unit == Some(u) { bt.remove_buff_key(u, "trait:bearer"); }
+                }), 0.0, super::hooks::Owner::Unit(u), false);
+            }));
+        }
         // a sub the JS SUB table does not list (token subs like notchar1): `SUB[sub]` is undefined → nothing
         s if !super::content::ids::is_js_sub(b, s) => {}
         s => todo!("SUB profile {} (professions.js)", s),

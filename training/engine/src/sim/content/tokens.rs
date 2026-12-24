@@ -533,6 +533,262 @@ pub fn spawn_yanyou(b: &mut Battle, pid: &str, atk: f64, hp: f64, atk_mul: f64, 
     out
 }
 
+// ---------------------------------------------------------------- standard token kits (tokens.js curseDoll / obelisk /
+// rosmonGear / champagne / ulpiaMarker) and the inert tokens
+
+const TOKEN_GRID_3X3: [(f64, f64); 9] = [(1.0, -1.0), (1.0, 0.0), (1.0, 1.0), (0.0, -1.0), (0.0, 0.0), (0.0, 1.0), (-1.0, -1.0), (-1.0, 0.0), (-1.0, 1.0)];
+
+/// tokens.js ownerAtk(u): the summoner's ATK (the token's own without an owner)
+fn token_owner_atk(b: &mut Battle, t: UId) -> f64 {
+    match b.units[t].owner_unit { Some(o) => b.units[o].s().atk, None => b.units[t].s().atk }
+}
+/// tokens.js untargetable(battle, unit)
+fn token_untargetable(b: &mut Battle, t: UId) {
+    let mut bs = BuffSpec::new("trait:untargetable");
+    bs.flags = Some(Flags::of(&["untargetable"])); bs.persist = true; bs.allow_dead = true;
+    b.add_buff(t, bs);
+}
+/// tokens.js enemiesOnKeys(battle, keys): visible enemies whose body is on any of the absolute tile keys
+fn token_enemies_on_keys_visible(b: &Battle, keys: &[i32]) -> Vec<UId> {
+    b.enemies.iter().copied().filter(|&e| b.units[e].alive && !b.units[e].hidden && crate::sim::content::kits::body_in_range(b, e, keys)).collect()
+}
+/// tokens.js burst(battle, unit, { grid, amount, type, stun, hits, source }): appear damage + stun on the enemies of `grid`
+fn token_burst(b: &mut Battle, t: UId, grid: &[(f64, f64)], amount: f64, typ: &str, stun: f64, hits: u32) {
+    let keys = { let x = &b.units[t]; absolute_range_keys(grid, x.tile_r, x.tile_c, x.dir, 0.0) };
+    let victims = token_enemies_on_keys_visible(b, &keys);
+    for e in victims {
+        let mut i = 0;
+        while i < hits && b.units[e].alive && amount > 0.0 {
+            b.deal_damage(Some(t), e, crate::sim::attack::DmgOpts {
+                amount, typ: typ.to_string(), is_skill: true, can_dodge: Some(false),
+                tags: vec!["summon".into(), "burst".into()], ..Default::default()
+            });
+            i += 1;
+        }
+        if stun > 0.0 && b.units[e].alive {
+            b.apply_status(e, "stun", crate::sim::status::StatusOpts { duration: Some(stun), source: Some(t), ..Default::default() });
+        }
+    }
+}
+/// tokens.js curseDoll (巫恋 S2 诅咒娃娃): ATK/DEF debuff aura on the enemies in its range; lasts its skill duration
+fn curse_doll(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
+    let d = b.units[u].def.op_rc();
+    let bb = d.skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default();
+    let life = d.skill.as_ref().map(|s| s.duration).filter(|x| x.is_finite()).unwrap_or(0.0);
+    let atk_pct = num(bb.get("atk"), 0.0);
+    let def_pct = num(bb.get("def"), 0.0);
+    let mut mods: Mods = vec![];
+    if atk_pct != 0.0 { mods.push(("atkPct".into(), atk_pct)); }
+    if def_pct != 0.0 { mods.push(("defPct".into(), def_pct)); }
+    const AURA: f64 = 0.2;
+    let skill = crate::sim::skills::SkillSpec {
+        kind: Some("passive".into()),
+        on_start: Some(Rc::new(|bt: &mut Battle, c: &mut crate::sim::skills::SkillCtx| {
+            bt.units[c.unit].mem.insert("auraAcc".into(), serde_json::json!(AURA));
+        })),
+        on_tick: Some(Rc::new(move |bt: &mut Battle, c: &mut crate::sim::skills::SkillCtx| {
+            let unit = c.unit;
+            let acc = bt.units[unit].mem.get("auraAcc").and_then(|x| x.as_f64()).unwrap_or(0.0) + c.dt;
+            if acc < AURA - 1e-9 { bt.units[unit].mem.insert("auraAcc".into(), acc.into()); return; }
+            bt.units[unit].mem.insert("auraAcc".into(), 0.0.into());
+            let keys = bt.units[unit].range_keys.clone();
+            let foes = token_enemies_on_keys_visible(bt, &keys);
+            for e in foes {
+                let mut bs = BuffSpec::new("token:curseDoll");
+                bs.duration = Some(AURA + 0.15); bs.refresh = Some(Refresh::Extend);
+                bs.mods = if mods.is_empty() { None } else { Some(mods.clone()) };
+                bs.source = Some(unit);
+                bt.add_buff(e, bs);
+            }
+        })),
+        ..Default::default()
+    };
+    crate::sim::content::Kit {
+        skill: Some(Rc::new(skill)),
+        trait_: Some(crate::sim::content::ProfileOv { no_attack: Some(true), ..Default::default() }),
+        install: Some(Rc::new(move |bt: &mut Battle, t: UId| {
+            bt.on("deploy", Rc::new(move |b4: &mut Battle, c: &mut Ctx| {
+                if c.unit != Some(t) { return; }
+                schedule_lifetime(b4, t, life);
+            }), 0.0, Owner::Unit(t), false);
+            // PRTS 诅咒娃娃 备注: "巫恋退场时强制撤退场上的诅咒娃娃" (knocked out or withdrawn)
+            bt.on("death", Rc::new(move |b4: &mut Battle, c: &mut Ctx| {
+                if c.unit.is_some() && c.unit == b4.units[t].owner_unit && b4.units[t].alive { b4.retreat(t, "expired", true, false); }
+            }), 0.0, Owner::Unit(t), false);
+        })),
+        ..Default::default()
+    }
+}
+/// tokens.js obelisk (蜜蜡 S2 沙之碑): appear burst (owner ATK × atk_scale arts + stun, skill range), blocks 3 (data),
+/// talent duration
+fn obelisk(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
+    let d = b.units[u].def.op_rc();
+    let bb = d.skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default();
+    let grid = d.skill.as_ref().and_then(|s| s.range_grid.clone()).filter(|g| !g.is_empty()).unwrap_or_else(|| TOKEN_GRID_3X3.to_vec());
+    let life = talent_with(&d, "duration").map(|t| num(t.get("duration"), 0.0)).unwrap_or(0.0);
+    let scale = num(bb.get("atk_scale"), 0.0);
+    let stun = num(bb.get("stun"), 0.0);
+    crate::sim::content::Kit {
+        skill: None,
+        trait_: Some(crate::sim::content::ProfileOv { no_attack: Some(true), ..Default::default() }),
+        install: Some(Rc::new(move |bt: &mut Battle, t: UId| {
+            let grid = grid.clone();
+            bt.on("deploy", Rc::new(move |b4: &mut Battle, c: &mut Ctx| {
+                if c.unit != Some(t) { return; }
+                let amount = token_owner_atk(b4, t) * scale;
+                token_burst(b4, t, &grid, amount, "arts", stun, 1);
+                schedule_lifetime(b4, t, life);
+            }), 0.0, Owner::Unit(t), false);
+        })),
+        ..Default::default()
+    }
+}
+/// tokens.js rosmonGear (迷迭香的战术装备): appear stun, blocked enemies DEF + talent def, talent duration
+fn rosmon_gear(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
+    let d = b.units[u].def.op_rc();
+    let bb = d.skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default();
+    let grid = d.skill.as_ref().and_then(|s| s.range_grid.clone()).filter(|g| !g.is_empty()).unwrap_or_else(|| TOKEN_GRID_3X3.to_vec());
+    let tbb = talent_with(&d, "duration").unwrap_or_default();
+    let life = num(tbb.get("duration"), 0.0);
+    let def_flat = num(tbb.get("def"), 0.0);
+    let stun = num(bb.get("stun"), 0.0);
+    crate::sim::content::Kit {
+        skill: None,
+        trait_: Some(crate::sim::content::ProfileOv { no_attack: Some(true), ..Default::default() }),
+        install: Some(Rc::new(move |bt: &mut Battle, t: UId| {
+            let grid = grid.clone();
+            bt.on("deploy", Rc::new(move |b4: &mut Battle, c: &mut Ctx| {
+                if c.unit != Some(t) { return; }
+                token_burst(b4, t, &grid, 0.0, "phys", stun, 1);
+                schedule_lifetime(b4, t, life);
+            }), 0.0, Owner::Unit(t), false);
+            if def_flat != 0.0 {
+                bt.on("tick", Rc::new(move |b4: &mut Battle, _c: &mut Ctx| {
+                    if !b4.units[t].alive || b4.units[t].blocking.is_empty() { return; }
+                    let list = b4.units[t].blocking.clone();
+                    for e in list {
+                        if b4.units[e].alive {
+                            let mut bs = BuffSpec::new("token:rosmonGear");
+                            bs.duration = Some(0.2); bs.refresh = Some(Refresh::Extend);
+                            bs.mods = Some(vec![("defFlat".into(), def_flat)]); bs.source = Some(t);
+                            b4.add_buff(e, bs);
+                        }
+                    }
+                }), 0.0, Owner::Unit(t), false);
+            }
+        })),
+        ..Default::default()
+    }
+}
+/// tokens.js champagneHold(battle, bomb): 禁疗 / no HP loss / never gone by HP; hits and element hits on it are cancelled
+fn champagne_hold(b: &mut Battle, bomb: UId) {
+    let mut hold = BuffSpec::new("token:champagneHold");
+    hold.flags = Some(Flags::of(&["noHeal", "healFree", "isolated"]));
+    hold.persist = true; hold.allow_dead = true;
+    b.add_buff(bomb, hold);
+    b.on("hit", Rc::new(move |_b2: &mut Battle, c: &mut Ctx| {
+        if c.target == Some(bomb) { if let Some(d) = &c.info { d.borrow_mut().cancel = true; } }
+    }), 1000.0, Owner::Unit(bomb), false);
+    b.on("elementHit", Rc::new(move |_b2: &mut Battle, c: &mut Ctx| {
+        if c.target == Some(bomb) { if let Some(d) = &c.info { d.borrow_mut().cancel = true; } }
+    }), 1000.0, Owner::Unit(bomb), false);
+    b.on("damaged", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+        if c.target == Some(bomb) && b2.units[bomb].alive { let mh = b2.units[bomb].s().max_hp; b2.units[bomb].hp = mh; }
+    }), 1000.0, Owner::Unit(bomb), false);
+}
+/// tokens.js champagne (琳琅诗怀雅 S2 香槟炸弹): untargetable trap consumed by the first selectable ground enemy
+/// touching its tile (champagneHold); after duration_switch s on the field it deals its damage one extra time
+fn champagne_token(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
+    let d = b.units[u].def.op_rc();
+    let bb = d.skill.as_ref().map(|s| s.bb.clone()).unwrap_or_default();
+    let scale = { let v = bb.get("attack@atk_scale").filter(|x| !x.is_null()); if v.is_some() { num(v, 0.0) } else { num(bb.get("atk_scale"), 0.0) } };
+    let slug = { let v = bb.get("attack@sluggish").filter(|x| !x.is_null()); if v.is_some() { num(v, 0.0) } else { num(bb.get("sluggish"), 0.0) } };
+    let extra_after = num(bb.get("duration_switch"), f64::INFINITY);
+    let skill = crate::sim::skills::SkillSpec {
+        kind: Some("passive".into()),
+        on_tick: Some(Rc::new(move |bt: &mut Battle, c: &mut crate::sim::skills::SkillCtx| {
+            let unit = c.unit;
+            if !bt.units[unit].alive { return; }
+            let mut hit: Option<UId> = None;
+            let mut bseq = u64::MAX;
+            for e in bt.enemies.clone() {
+                let rule = crate::sim::queries::TargetRule { can_hit_fly: false, ground_only: true, ..Default::default() };
+                if !bt.can_target_enemy(Some(unit), e, Some(rule)) { continue; } // (no unrevealed 隐匿 enemy)
+                let (tr, tc) = (bt.units[unit].tile_r, bt.units[unit].tile_c);
+                let on = if bt.units[e].hit_area.is_some() { crate::sim::body::body_on_tile(&bt.units[e], tr, tc) }
+                    else { (bt.units[e].x - tc as f64).abs() <= 0.5 && (bt.units[e].y - tr as f64).abs() <= 0.5 };
+                if on && (hit.is_none() || bt.units[e].spawn_seq < bseq) { bseq = bt.units[e].spawn_seq; hit = Some(e); }
+            }
+            let hit = match hit { Some(h) => h, None => return };
+            let hits = if bt.time - bt.units[unit].deployed_at >= extra_after - 1e-9 { 2 } else { 1 };
+            let amount = token_owner_atk(bt, unit) * scale;
+            for _ in 0..hits {
+                if !bt.units[hit].alive { break; }
+                bt.deal_damage(Some(unit), hit, crate::sim::attack::DmgOpts {
+                    amount, typ: "phys".into(), is_skill: true,
+                    tags: vec!["summon".into(), "trap".into()], ..Default::default()
+                });
+            }
+            if bt.units[hit].alive && slug > 0.0 {
+                bt.apply_status(hit, "sluggish", crate::sim::status::StatusOpts { duration: Some(slug), source: Some(unit), ..Default::default() });
+            }
+            bt.retreat(unit, "expired", true, false);
+        })),
+        ..Default::default()
+    };
+    crate::sim::content::Kit {
+        skill: Some(Rc::new(skill)),
+        trait_: Some(crate::sim::content::ProfileOv { no_attack: Some(true), ..Default::default() }),
+        install: Some(Rc::new(|bt: &mut Battle, t: UId| {
+            token_untargetable(bt, t);
+            champagne_hold(bt, t);
+        })),
+        ..Default::default()
+    }
+}
+/// tokens.js ulpiaMarker (乌尔比安 S3 从不混淆的方向): marker of the owner's original tile; untargetable, bound to the
+/// owner's running skill; at skill end it retreats and brings the owner home (a 【移动】, clearSp), or leaves on death
+fn ulpia_marker_token() -> crate::sim::content::Kit {
+    let bound: Rc<std::cell::Cell<Option<u64>>> = Default::default();
+    let (b1, b2, b3) = (bound.clone(), bound.clone(), bound.clone());
+    crate::sim::content::Kit {
+        skill: None,
+        trait_: Some(crate::sim::content::ProfileOv { no_attack: Some(true), ..Default::default() }),
+        install: Some(Rc::new(move |bt: &mut Battle, t: UId| {
+            token_untargetable(bt, t);
+            // bindToOwnerSkill: remember the owner's running timed skill activation on deploy
+            let bd = b1.clone();
+            bt.on("deploy", Rc::new(move |b4: &mut Battle, c: &mut Ctx| {
+                if c.unit != Some(t) { return; }
+                let o = b4.units[t].owner_unit.filter(|&o| b4.units[o].side == Side::Ally);
+                bd.set(o.and_then(|o| b4.units[o].skill.as_ref().filter(|s| s.active && s.is_timed()).map(|s| s.activations)));
+            }), 0.0, Owner::Unit(t), false);
+            // runs before bindToOwnerSkill's plain retreat (higher priority): retreat + bring the owner home
+            let be = b2.clone();
+            bt.on("skillEnd", Rc::new(move |b4: &mut Battle, c: &mut Ctx| {
+                if !b4.units[t].alive || c.unit != b4.units[t].owner_unit || be.get().is_none() { return; }
+                let o = match c.unit { Some(o) => o, None => return };
+                if b4.units[o].skill.as_ref().map(|s| s.activations) != be.get() { return; }
+                let (r, cc) = (b4.units[t].tile_r, b4.units[t].tile_c);
+                b4.retreat(t, "expired", true, false);
+                let home = b4.units[t].owner_unit.filter(|&o2| b4.units[o2].side == Side::Ally && b4.units[o2].alive && b4.units[o2].deployed && (b4.units[o2].tile_r != r || b4.units[o2].tile_c != cc));
+                if let Some(o2) = home { b4.move_redeploy(o2, r, cc, true); }
+            }), 10.0, Owner::Unit(t), false);
+            // bindToOwnerSkill's plain skillEnd retreat (priority 0)
+            let bp = b3.clone();
+            bt.on("skillEnd", Rc::new(move |b4: &mut Battle, c: &mut Ctx| {
+                if !b4.units[t].alive || c.unit != b4.units[t].owner_unit || bp.get().is_none() { return; }
+                let o = match c.unit { Some(o) => o, None => return };
+                if b4.units[o].skill.as_ref().map(|s| s.activations) == bp.get() { b4.retreat(t, "expired", true, false); }
+            }), 0.0, Owner::Unit(t), false);
+            bt.on("death", Rc::new(move |b4: &mut Battle, c: &mut Ctx| {
+                if c.unit.is_some() && c.unit == b4.units[t].owner_unit && b4.units[t].alive { b4.retreat(t, "expired", true, false); }
+            }), 0.0, Owner::Unit(t), false);
+        })),
+        ..Default::default()
+    }
+}
+
 /// tokens.js kits[def.id] (RAW_KITS): the token kits this port has
 pub fn token_kit(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
     let id = b.units[u].def_id.clone();
@@ -711,6 +967,19 @@ pub fn token_kit(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
                 ..Default::default()
             }
         }
+        // curseDoll (巫恋 S2 诅咒娃娃): ATK/DEF debuff aura on the enemies in its range, lasts its skill duration
+        "curseDoll" => curse_doll(b, u),
+        // obelisk (蜜蜡 S2 沙之碑): appear arts burst + stun, blocks 3 (data), talent duration
+        "obelisk" => obelisk(b, u),
+        // rosmonGear (迷迭香的战术装备): appear stun, blocked enemies DEF + talent def, talent duration
+        "rosmonGear" => rosmon_gear(b, u),
+        // champagne (琳琅诗怀雅 S2 香槟炸弹): untargetable trap, first selectable ground enemy touching its tile sets it off
+        "champagne" => champagne_token(b, u),
+        // ulpiaMarker (乌尔比安 S3 从不混淆的方向): untargetable marker of his home tile, returns him there at skill end
+        "ulpiaMarker" => ulpia_marker_token(),
+        // inert pieces (tokens.js inert): 投递坐标, the 凛御银灰 eagles (untargetable) and 保护目标 (冻结状态)
+        "deliveryTarget" | "eagle1" | "eagle2" | "eagle3" => inert_kit(true),
+        "iceTarget" => inert_kit(false),
         // the band map characters (Touch 外勤医疗): content/misc.rs
         "reserveMedic" | "touch" => super::misc::map_char_kit(b, u, &name),
         // manifold (缪尔赛思 净水即生命 流形): the copy skill (toggle, never auto-cast: started by the install tick once an
@@ -880,6 +1149,13 @@ pub fn token_kit(b: &mut Battle, u: UId) -> crate::sim::content::Kit {
         _ if id == "token_10068_kalts2_mtship" => anchor_kit(),
         _ if id == "token_10070_aphris_pc" => inert_kit(true),
         _ if id == "token_10071_aglna2_agairp" => inert_kit(false),
+        _ if id == "token_10006_vodfox_doll" => curse_doll(b, u),
+        _ if id == "token_10011_beewax_oblisk" => obelisk(b, u),
+        _ if id == "token_10012_rosmon_shield" => rosmon_gear(b, u),
+        _ if id == "token_10031_swire2_gdtrap" => champagne_token(b, u),
+        _ if id == "token_10039_ulpia_block" => ulpia_marker_token(),
+        _ if id == "token_10056_angel2_target" || id == "token_10057_svash2_eagle1" || id == "token_10057_svash2_eagle2" || id == "token_10057_svash2_eagle3" => inert_kit(true),
+        _ if id == "token_10058_sbell2_icetgt" => inert_kit(false),
         // 莫菲丝's 卡尔顿 (token_10073_morphs_ghost): a plain summon body (skill: null, talents: [])
         _ if id == "token_10000_silent_healrb" => heal_drone(b, u),
         _ if id == "token_10073_morphs_ghost" => crate::sim::content::Kit::default(),
