@@ -95,68 +95,146 @@
       "seeds": {
         "9200000": {
           "seed": 9200000,
-          "games": 100,
+          "games": 500,
           "summary": {
-            "games": 100,
+            "games": 500,
             "errors": 0,
-            "R": 9.4451,
-            "median": 9.3357,
-            "dmg": 29.4427,
-            "surv": 5.1904,
-            "dead": 0.03,
-            "faWin": 0.45,
-            "hidden": 0.27,
-            "hcClear": 0.08,
-            "hiddenReach": 0.27,
-            "fa": 0.7926,
-            "hc": 0.1519,
-            "faProgress": 0.7926,
-            "hcProgress": 0.1519,
+            "R": 9.1263,
+            "median": 9.0062,
+            "dmg": 28.0538,
+            "surv": 5.3174,
+            "dead": 0.024,
+            "faWin": 0.42,
+            "hidden": 0.2,
+            "hcClear": 0.056,
+            "hiddenReach": 0.2,
+            "fa": 0.7898,
+            "hc": 0.1228,
+            "faProgress": 0.7898,
+            "hcProgress": 0.1228,
             "hidSum": {
-              "mean": 306,
-              "median": 321,
-              "p90": 422.3,
-              "max": 463
+              "mean": 306.81,
+              "median": 317,
+              "p90": 403.1,
+              "max": 594
+            },
+            "gen": {
+              "picks": 7083,
+              "changed": 7055,
+              "applied": 7055,
+              "fallback": 0,
+              "errors": 0
             }
           },
-          "runDir": "training/.runs/fork-act2/runs/eval-act2o-9200000",
-          "gamesPath": "training/.runs/fork-act2/runs/eval-act2o-9200000/games.json",
-          "source": "existing-run"
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 9.1263,
+              "median": 9.0062,
+              "dmg": 28.0538,
+              "surv": 5.3174,
+              "dead": 0.024,
+              "faWin": 0.42,
+              "hidden": 0.2,
+              "hcClear": 0.056,
+              "hiddenReach": 0.2,
+              "fa": 0.7898,
+              "hc": 0.1228,
+              "faProgress": 0.7898,
+              "hcProgress": 0.1228,
+              "hidSum": {
+                "mean": 306.81,
+                "median": 317,
+                "p90": 403.1,
+                "max": 594
+              },
+              "gen": {
+                "picks": 7083,
+                "changed": 7055,
+                "applied": 7055,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate-act2o-500/act2/seed-9200000-g500",
+          "gamesPath": "training/.runs/eval-suite/gate-act2o-500/act2/seed-9200000-g500/games.json",
+          "source": "eval-suite"
         },
         "9700000": {
           "seed": 9700000,
-          "games": 100,
+          "games": 500,
           "summary": {
-            "games": 100,
+            "games": 500,
             "errors": 0,
-            "R": 9.585,
-            "median": 9.555,
-            "dmg": 28.2241,
-            "surv": 5.3545,
+            "R": 9.3815,
+            "median": 9.2127,
+            "dmg": 27.8215,
+            "surv": 5.3125,
             "dead": 0.03,
-            "faWin": 0.45,
-            "hidden": 0.22,
-            "hcClear": 0.04,
-            "hiddenReach": 0.22,
-            "fa": 0.8286,
-            "hc": 0.1299,
-            "faProgress": 0.8286,
-            "hcProgress": 0.1299,
+            "faWin": 0.42,
+            "hidden": 0.21,
+            "hcClear": 0.056,
+            "hiddenReach": 0.21,
+            "fa": 0.803,
+            "hc": 0.1352,
+            "faProgress": 0.803,
+            "hcProgress": 0.1352,
             "hidSum": {
-              "mean": 306.27,
-              "median": 321,
-              "p90": 397.7,
-              "max": 500
+              "mean": 302.83,
+              "median": 308,
+              "p90": 411.1,
+              "max": 642
+            },
+            "gen": {
+              "picks": 7079,
+              "changed": 7053,
+              "applied": 7053,
+              "fallback": 0,
+              "errors": 0
             }
           },
-          "runDir": "training/.runs/fork-act2/runs/eval-act2o-9700000",
-          "gamesPath": "training/.runs/fork-act2/runs/eval-act2o-9700000/games.json",
-          "source": "existing-run"
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 9.3815,
+              "median": 9.2127,
+              "dmg": 27.8215,
+              "surv": 5.3125,
+              "dead": 0.03,
+              "faWin": 0.42,
+              "hidden": 0.21,
+              "hcClear": 0.056,
+              "hiddenReach": 0.21,
+              "fa": 0.803,
+              "hc": 0.1352,
+              "faProgress": 0.803,
+              "hcProgress": 0.1352,
+              "hidSum": {
+                "mean": 302.83,
+                "median": 308,
+                "p90": 411.1,
+                "max": 642
+              },
+              "gen": {
+                "picks": 7079,
+                "changed": 7053,
+                "applied": 7053,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate-act2o-500/act2/seed-9700000-g500",
+          "gamesPath": "training/.runs/eval-suite/gate-act2o-500/act2/seed-9700000-g500/games.json",
+          "source": "eval-suite"
         }
       },
-      "name": "baseline-act2",
-      "tag": "baseline-act2",
-      "kind": "baseline",
+      "name": "gate-act2o-500",
+      "tag": "gate-act2o-500",
+      "kind": "candidate",
       "version": "act2autochess",
       "versionShort": "act2",
       "netPrefix": "training/.runs/fork-act2/runs/ppo-fork-act2o/cur",
@@ -175,7 +253,7 @@
         "tablesHash": "b0dcca5d2597e9e4714fa52848914ba71fcf12d988cdfc908ef681f7b45e8564",
         "genrsHash": "ea5aab3b40a287666a44f7fefc66c565c0d19c045e1166bc5974a7ce0d0e518a"
       },
-      "updatedAt": "2026-12-24T14:18:28.044Z"
+      "updatedAt": "2026-12-24T15:17:37.636Z"
     },
     "705e0f48f9e19bd6d34fb5e1817f3fffab5fe0cde713cf20b21ce8f2081594d1": {
       "key": "705e0f48f9e19bd6d34fb5e1817f3fffab5fe0cde713cf20b21ce8f2081594d1",
