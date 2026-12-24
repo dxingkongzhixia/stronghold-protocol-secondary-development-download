@@ -2,19 +2,34 @@
 
 Reads the binary run directory written by training/tools/act2-teacher.mjs (tok.json + games.json + tn/ti/tf/cp/kc/ct/cA/cB/cI/
 cY/cd/a/round/phase/lg/value/eval; see that file's header), loads an existing checkpoint such as
-training/models/econ-v0.3.1.pt, fits its candidate policy to the legacy rule bot's actions (cross-entropy on the
-multi-candidate steps; the value head is frozen, so the checkpoint stays a drop-in PPO init with its critic scale intact)
-and writes a checkpoint + JS/Rust net prefix ready for:
+training/models/econ-v0.3.1.pt, fits its candidate policy to the recorded actions (cross-entropy on the multi-candidate
+steps) and optionally its value head to the shaped real-game return of each game, and writes a checkpoint + JS/Rust net
+prefix ready for:
 
   node training/tools/fork-training.mjs train --version act2autochess --init <out>/bc.pt --run <name>
   node training/tools/fork-training.mjs eval  --version act2autochess --net  <out>/bc --games 100
 
+Value targets (--value-coef > 0, default 0.5): each step of a game is labelled with that game's shaped terminal reward
+(real_reward.py's formula with the act2 profile constants: SURV=1, FA=20, HC=35, inverse time bonus T0=120 s /
+FA_MAX=30 / HC_MAX=50, hidden-core gate HID_GATE=350, HID_GATE_W=40, hinge mode, KNEE=0.75), read from the games.json
+`real` record (older records without fa/hc/hidSum fall back to win/hcl and the game row's dead/round). The target is
+multiplied by --value-scale (default 0.1 = full_net.REW, PPO's reward scale / value units; pass 1.0 for raw reward
+units) and trained with MSE alongside the policy loss. The value head is unfrozen when --value-coef > 0; pass
+--init-value-frozen to keep the initial value head frozen (policy-only training, old behaviour, value metrics still
+logged). --value-coef 0 disables value training entirely and reproduces the old policy-only run exactly.
+
 The optional parity check compares the Python AttnNet's logits / value with the JS attention forward's outputs that the
 collector stored on `eval.u8` steps (proves token + candidate alignment against the net's input).
+
+Data filters: --min-round N keeps only steps with round >= N; --wins-only keeps only games whose real record won.
+--oversample-late W (>= 1.0) samples late-round training steps (round >= 10) with weight W (training split only).
+result.json / the summary include late / win state counts and the value loss metrics.
 
 usage: python act2_bc.py <teacher run dir> <init .pt> <out dir>
        [--epochs 4] [--lr 1e-4] [--batch 64] [--weight-decay 0.01] [--seed 0] [--split seed|none]
        [--threads 1] [--label-smoothing 0.0] [--no-parity] [--quiet]
+       [--value-coef 0.5] [--value-scale 0.1] [--init-value-frozen]
+       [--min-round 0] [--wins-only] [--oversample-late 1.0]
 The data split follows train.py: seed % 10 == 0 test, == 1 val, the rest train (--split none trains/evaluates on all).
 """
 import argparse
@@ -34,6 +49,67 @@ from model import AttnNet, pad_emb, pad_team, TI, TF, NTYPE  # noqa: E402
 
 FILES = ('tn.u8', 'ti.i16', 'tf.f16', 'cp.i16', 'kc.i32', 'ct.u8', 'cA.u16', 'cB.u16', 'cI.u16', 'cY.u8', 'cd.f16',
          'a.i16', 'round.i16', 'phase.u8', 'lg.f32', 'value.f32', 'eval.u8')
+
+LATE_ROUND = 10
+# training/profiles/act2autochess.json rewardProfile (real_reward.py env values) + real_reward.py constants
+ACT2_REWARD = {
+    'surv': 1.0, 'fa': 20.0, 'hc': 35.0, 'boss_round': 14,
+    'tb_mode': 'inverse', 'tb_t0': 120.0, 'tb_fa_max': 30.0, 'tb_hc_max': 50.0,
+    'hid_gate': 350.0, 'hid_gate_w': 40.0, 'hid_gate_mode': 'hinge', 'hid_gate_knee': 0.75,
+}
+
+
+def act2_real_reward(real, cfg=ACT2_REWARD):
+    """real_reward.py's reward() for an act2 game record with the act2 reward profile constants (pure)."""
+    if not real:
+        return 0.0
+    n = int(cfg['boss_round']) - 1
+    dead = bool(real.get('dead'))
+    rnd = real.get('round')
+    s = max(0, min(n, int(rnd if rnd is not None else 1) - 1)) if dead else n
+    win, hid, hcl = bool(real.get('win')), bool(real.get('hid')), bool(real.get('hcl'))
+    fa = float(real['fa']) if real.get('fa') is not None else (1.0 if win else 0.0)
+    hc = float(real['hc']) if real.get('hc') is not None else (1.0 if hcl else 0.0)
+    R = cfg['surv'] * s * (s + 1) / (n * (n + 1)) + cfg['fa'] * fa + cfg['hc'] * hc
+    if cfg.get('tb_mode', 'off') == 'inverse':
+        t0 = float(cfg['tb_t0'])
+        if win and real.get('faSec') is not None:
+            t = float(real['faSec'])
+            R += (float(cfg['tb_fa_max']) - float(cfg['fa'])) * (min(1.0, t0 / t) if t > 0 else 1.0)
+        if hcl and real.get('hcSec') is not None:
+            t = float(real['hcSec'])
+            R += (float(cfg['tb_hc_max']) - float(cfg['hc'])) * (min(1.0, t0 / t) if t > 0 else 1.0)
+    gate_w = float(cfg.get('hid_gate_w', 0.0))
+    gate = float(cfg.get('hid_gate', 0.0))
+    if gate_w > 0 and win and not hid and gate > 0 and real.get('hidSum') is not None:
+        x = max(0.0, min(1.0, float(real['hidSum']) / gate))
+        mode = cfg.get('hid_gate_mode', 'linear')
+        if mode == 'hinge':
+            k = max(1e-6, min(0.999999, float(cfg.get('hid_gate_knee', 0.75))))
+            prog = 0.25 * x if x < k else 0.25 * k + 0.75 * (x - k) / (1.0 - k)
+        elif mode == 'power':
+            prog = x ** max(1e-6, float(cfg.get('hid_gate_power', 2.0)))
+        else:
+            prog = x
+        R += gate_w * prog
+    return float(R)
+
+
+def game_value_target(game, cfg=ACT2_REWARD):
+    """(raw shaped terminal reward, valid) for one games.json row; fills missing fields from the game row."""
+    real = game.get('real')
+    if not real:
+        return 0.0, False
+    r = dict(real)
+    if r.get('dead') is None:
+        r['dead'] = game.get('dead', False)
+    if r.get('round') is None:
+        r['round'] = game.get('round', int(cfg['boss_round']) - 1)
+    if r.get('fa') is None:
+        r['fa'] = 1.0 if r.get('win') else 0.0
+    if r.get('hc') is None:
+        r['hc'] = 1.0 if r.get('hcl') else 0.0
+    return act2_real_reward(r, cfg), True
 
 
 class TeacherData:
@@ -108,6 +184,28 @@ class TeacherData:
             pos += int(g['n'])
         if pos != self.N:
             raise ValueError(f'games cover {pos} steps, N is {self.N}')
+        self.value_target, self.value_valid = self._value_targets()
+        self.win_mask = self._game_mask(lambda g: bool((g.get('real') or {}).get('win')))
+        self.late_mask = self.round >= LATE_ROUND
+
+    def _game_mask(self, fn):
+        out = np.zeros(self.N, bool)
+        for g in self.games:
+            if fn(g):
+                s, n = int(g['start']), int(g['n'])
+                out[s:s + n] = True
+        return out
+
+    def _value_targets(self):
+        tgt = np.zeros(self.N, np.float32)
+        valid = np.zeros(self.N, np.float32)
+        for g in self.games:
+            v, ok = game_value_target(g)
+            if ok:
+                s, n = int(g['start']), int(g['n'])
+                tgt[s:s + n] = v
+                valid[s:s + n] = 1.0
+        return tgt, valid
 
     def seed_of_step(self):
         out = np.zeros(self.N, np.int64)
@@ -115,6 +213,14 @@ class TeacherData:
             s, n = int(g['start']), int(g['n'])
             out[s:s + n] = int(g['seed'])
         return out
+
+    def filter_mask(self, min_round=0, wins_only=False):
+        mask = np.ones(self.N, bool)
+        if min_round and int(min_round) > 0:
+            mask &= self.round >= int(min_round)
+        if wins_only:
+            mask &= self.win_mask
+        return mask
 
     def summary(self):
         multi = self.kc > 1
@@ -126,6 +232,9 @@ class TeacherData:
             'cands_mean': round(float(self.kc.mean()), 2) if self.N else 0.0,
             'phases': {int(k): int((self.phase == k).sum()) for k in (0, 1, 2)},
             'eval_steps': int(self.evalmask.astype(bool).sum()),
+            'rounds_max': int(self.round.max()) if self.N else 0,
+            'late_steps': int(self.late_mask.sum()), 'win_steps': int(self.win_mask.sum()),
+            'win_games': int(sum(1 for g in self.games if (g.get('real') or {}).get('win'))),
             'unmatched': {k: v for g in self.games for k, v in (g.get('unmatched') or {}).items()},
         }
 
@@ -189,24 +298,50 @@ def policy_loss(lg, cmask, target, label_smoothing=0.0):
     return (nll * m).sum() / m.sum().clamp(min=1), multi
 
 
+def value_loss(v, target, valid=None):
+    """masked MSE and MAE of the value head; returns (mse, mae), both zero when no valid step is in the batch."""
+    if valid is None:
+        valid = torch.ones_like(v)
+    w = valid.float()
+    denom = w.sum().clamp(min=1.0)
+    diff = v - target
+    return (diff * diff * w).sum() / denom, (diff.abs() * w).sum() / denom
+
+
 @torch.no_grad()
-def evaluate(m, data, D, idx, dev, batch=256, label_smoothing=0.0):
+def evaluate(m, data, D, idx, dev, batch=256, label_smoothing=0.0, value_scale=0.1):
     m.eval()
     if len(idx) == 0:
-        return {'steps': 0, 'loss': None, 'acc': None}
+        return {'steps': 0, 'loss': None, 'acc': None, 'value_steps': 0, 'value_loss': None, 'value_mae': None}
     loss_sum = 0.0
     hit = 0.0
     n = 0
+    vloss_sum = 0.0
+    vmae_sum = 0.0
+    vn = 0.0
     for j in range(0, len(idx), batch):
         ii = idx[j:j + batch]
         b = make_batch(data, D, ii, dev)
-        lg, _ = m(b)
-        loss, multi = policy_loss(lg, b['cmask'], torch.from_numpy(data.a[ii]).to(dev), label_smoothing)
+        lg, v = m(b)
+        target = torch.from_numpy(data.a[ii]).to(dev)
+        loss, multi = policy_loss(lg, b['cmask'], target, label_smoothing)
         cnt = int(multi.sum())
-        loss_sum += float(loss) * cnt
-        hit += float(((lg.argmax(1) == torch.from_numpy(data.a[ii]).to(dev)) & multi).sum())
-        n += cnt
-    return {'steps': int(n), 'loss': loss_sum / max(n, 1), 'acc': hit / max(n, 1)}
+        if cnt:
+            loss_sum += float(loss) * cnt
+            hit += float(((lg.argmax(1) == target) & multi).sum())
+            n += cnt
+        vt = torch.from_numpy(data.value_target[ii] * value_scale).to(dev)
+        vv = torch.from_numpy(data.value_valid[ii]).to(dev)
+        vl, vmae = value_loss(v, vt, vv)
+        vc = float(vv.sum())
+        if vc > 0:
+            vloss_sum += float(vl) * vc
+            vmae_sum += float(vmae) * vc
+            vn += vc
+    return {
+        'steps': int(n), 'loss': loss_sum / n if n else None, 'acc': hit / n if n else None,
+        'value_steps': int(vn), 'value_loss': vloss_sum / vn if vn else None, 'value_mae': vmae_sum / vn if vn else None,
+    }
 
 
 @torch.no_grad()
@@ -272,7 +407,21 @@ def main(argv=None):
     ap.add_argument('--label-smoothing', type=float, default=0.0)
     ap.add_argument('--no-parity', action='store_true')
     ap.add_argument('--quiet', action='store_true')
+    ap.add_argument('--value-coef', type=float, default=0.5,
+                    help='weight of the value-head MSE loss (default 0.5; 0 disables value training and keeps the old policy-only run)')
+    ap.add_argument('--value-scale', type=float, default=0.1,
+                    help='multiplier on the shaped real-game reward target (default 0.1 = full_net.REW, PPO value units; 1.0 = raw reward)')
+    ap.add_argument('--init-value-frozen', action='store_true',
+                    help='keep the init value head frozen (no value gradient; policy-only training, value metrics still logged)')
+    ap.add_argument('--min-round', type=int, default=0, help='keep only steps with round >= N')
+    ap.add_argument('--wins-only', action='store_true', help='keep only steps of games whose real record won')
+    ap.add_argument('--oversample-late', type=float, default=1.0,
+                    help='training-split sampling weight of late-round (round >= %d) steps (>= 1.0)' % LATE_ROUND)
     args = ap.parse_args(argv)
+    if args.value_coef < 0:
+        raise SystemExit('--value-coef must be >= 0')
+    if args.oversample_late < 1.0:
+        raise SystemExit('--oversample-late must be >= 1.0')
     t0 = time.time()
     os.makedirs(args.out, exist_ok=True)
     logf = open(os.path.join(args.out, 'log.txt'), 'a', encoding='utf-8')
@@ -289,6 +438,11 @@ def main(argv=None):
 
     data = TeacherData(args.data)
     ds = data.summary()
+    fmask = data.filter_mask(args.min_round, args.wins_only)
+    if not fmask.any():
+        raise SystemExit(f'no steps left after filters (--min-round {args.min_round} --wins-only {args.wins_only}); total N {data.N}')
+    ds['filter'] = {'min_round': int(args.min_round), 'wins_only': bool(args.wins_only), 'steps': int(fmask.sum()),
+                    'late_steps': int((data.late_mask & fmask).sum()), 'win_steps': int((data.win_mask & fmask).sum())}
     m, minfo = load_model(args.init)
     if m.dyn != data.DYN:
         raise ValueError(f'init net dyn {m.dyn} != data DYN {data.DYN}')
@@ -298,29 +452,45 @@ def main(argv=None):
     P('init', os.path.abspath(args.init), json.dumps(minfo))
     D = to_tensors(data)
 
-    # seed split as train.py: test % 10 == 0, val == 1, rest train; only multi-candidate steps carry a BC gradient
+    # seed split as train.py: test % 10 == 0, val == 1, rest train.
+    # policy: only multi-candidate steps carry a BC gradient. value: all steps of a game (broadcast terminal return) when
+    # value training is active, so single-candidate / end decisions train the critic too.
     seeds = data.seed_of_step()
-    multi = data.kc > 1
+    multi = (data.kc > 1) & fmask
+    value_trained = args.value_coef > 0 and not args.init_value_frozen
     if args.split == 'seed':
         te = np.nonzero(multi & (seeds % 10 == 0))[0]
         va = np.nonzero(multi & (seeds % 10 == 1))[0]
         tr = np.nonzero(multi & (seeds % 10 != 0) & (seeds % 10 != 1))[0]
+        vte = np.nonzero(fmask & (seeds % 10 == 0))[0]
+        vva = np.nonzero(fmask & (seeds % 10 == 1))[0]
+        vtr = np.nonzero(fmask & (seeds % 10 != 0) & (seeds % 10 != 1))[0]
     else:
         te = np.zeros(0, np.int64); va = np.zeros(0, np.int64); tr = np.nonzero(multi)[0]
+        vte = np.zeros(0, np.int64); vva = np.zeros(0, np.int64); vtr = np.nonzero(fmask)[0]
     if len(tr) == 0:
         raise SystemExit(f'no multi-candidate training steps (split {args.split}): collect more seeds or use --split none')
-    P(f'split: train {len(tr)} val {len(va)} test {len(te)} (multi steps {int(multi.sum())}/{data.N}; games {ds["games"]})')
+    train_idx = vtr if value_trained else tr
+    val_idx = vva if value_trained else va
+    test_idx = vte if value_trained else te
+    P(f'split: train {len(train_idx)} val {len(val_idx)} test {len(test_idx)} (policy multi steps train {len(tr)} val {len(va)} test {len(te)}; '
+      f'steps {int(fmask.sum())}/{data.N}; games {ds["games"]}; late {ds["late_steps"]} win {ds["win_steps"]}/{ds["win_games"]}g)')
+    P(f'value: coef {args.value_coef} scale {args.value_scale} trained {value_trained} init_frozen {bool(args.init_value_frozen)}')
 
     # parity between the Python AttnNet and the collector's JS forward on sampled steps
     parity = None if args.no_parity else parity_check(m, data, D, dev)
     if parity is not None:
         P('parity(js vs torch)', json.dumps({k: (round(v, 6) if isinstance(v, float) else v) for k, v in parity.items()}))
 
-    for p in m.vhead.parameters():
-        p.requires_grad_(False)   # policy-only BC: keep the critic (value head) from the init checkpoint untouched
+    if value_trained:
+        for p in m.vhead.parameters():
+            p.requires_grad_(True)
+    else:
+        for p in m.vhead.parameters():
+            p.requires_grad_(False)   # policy-only BC: keep the critic (value head) from the init checkpoint untouched
     params = [p for p in m.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=args.weight_decay)
-    steps_per_epoch = math.ceil(len(tr) / max(1, args.batch))
+    steps_per_epoch = math.ceil(len(train_idx) / max(1, args.batch))
     total = max(1, steps_per_epoch * max(1, args.epochs))
     warm = max(1, min(50, total // 10))
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / total))))
@@ -331,46 +501,89 @@ def main(argv=None):
     for ep in range(args.epochs):
         te0 = time.time()
         m.train()
-        perm = tr[rng.permutation(len(tr))]
+        if args.oversample_late > 1.0:
+            wts = np.where(data.late_mask[train_idx], args.oversample_late, 1.0).astype(np.float64)
+            wts /= wts.sum()
+            perm = rng.choice(train_idx, size=len(train_idx), replace=True, p=wts)
+        else:
+            perm = train_idx[rng.permutation(len(train_idx))]
+        tlp = 0.0
         tl = 0.0
         nb = 0
         for j in range(0, len(perm), args.batch):
             ii = perm[j:j + args.batch]
             b = make_batch(data, D, ii, dev)
             target = torch.from_numpy(data.a[ii]).to(dev)
-            lg, _ = m(b)
-            loss, _ = policy_loss(lg, b['cmask'], target, args.label_smoothing)
+            lg, vpred = m(b)
+            pl, _ = policy_loss(lg, b['cmask'], target, args.label_smoothing)
+            loss = pl
+            if value_trained:
+                vt = torch.from_numpy(data.value_target[ii] * args.value_scale).to(dev)
+                vv = torch.from_numpy(data.value_valid[ii]).to(dev)
+                vl, _ = value_loss(vpred, vt, vv)
+                loss = pl + args.value_coef * vl
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             opt.step()
             sched.step()
+            tlp += float(pl.detach())
             tl += float(loss.detach())
             nb += 1
-        train_eval = evaluate(m, data, D, tr, dev, label_smoothing=args.label_smoothing)
-        val = evaluate(m, data, D, va, dev, label_smoothing=args.label_smoothing) if len(va) else None
-        rec = {'epoch': ep + 1, 'train_loss_batches': tl / max(nb, 1), 'train': train_eval, 'val': val,
-               'lr': sched.get_last_lr()[0], 'sec': round(time.time() - te0, 1)}
+        train_eval = evaluate(m, data, D, train_idx, dev, label_smoothing=args.label_smoothing, value_scale=args.value_scale)
+        val = evaluate(m, data, D, val_idx, dev, label_smoothing=args.label_smoothing, value_scale=args.value_scale) if len(val_idx) else None
+        rec = {'epoch': ep + 1, 'train_loss_batches': tlp / max(nb, 1), 'train_total_batches': tl / max(nb, 1),
+               'train': train_eval, 'val': val, 'lr': sched.get_last_lr()[0], 'sec': round(time.time() - te0, 1)}
         history.append(rec)
         P('epoch', json.dumps(rec))
-        # select on val accuracy / loss when a val split exists, else on train accuracy / loss
-        sel = val if val and val['steps'] else train_eval
-        key = (sel['acc'] if sel['acc'] is not None else -1.0, -(sel['loss'] if sel['loss'] is not None else 1e9))
+        # select on val accuracy / loss when a val split exists, else on train accuracy / loss (value loss breaks ties)
+        sel = val if val and (val['steps'] or val.get('value_steps')) else train_eval
+        acc = sel['acc'] if sel.get('acc') is not None else -1.0
+        ploss = sel['loss'] if sel.get('loss') is not None else 1e9
+        key = (acc, -ploss, -(sel.get('value_loss') if value_trained and sel.get('value_loss') is not None else 0.0))
         if best is None or key > best:
             best = key
             best_state = {k: v.detach().clone() for k, v in m.state_dict().items()}
     if best_state is not None:
         m.load_state_dict(best_state)
-    test = evaluate(m, data, D, te, dev, label_smoothing=args.label_smoothing) if len(te) else None
+    test = evaluate(m, data, D, test_idx, dev, label_smoothing=args.label_smoothing, value_scale=args.value_scale) if len(test_idx) else None
     P('test', json.dumps(test))
+
+    # value-target diagnostics (raw shaped reward + scaled target, per game as written to games.json)
+    vvalid = fmask & (data.value_valid > 0)
+    vt_raw = data.value_target[vvalid]
+    by_game = []
+    for g in data.games:
+        v, ok = game_value_target(g)
+        real = g.get('real') or {}
+        by_game.append({'seed': int(g['seed']), 'rounds': int(g.get('rounds', g.get('round', 0))),
+                        'dead': bool(g.get('dead')), 'win': bool(real.get('win')), 'hcl': bool(real.get('hcl')),
+                        'target_raw': round(v, 4), 'target': round(v * args.value_scale, 4), 'valid': bool(ok)})
+    last = history[-1] if history else {}
+    value_metrics = {
+        'coef': float(args.value_coef), 'scale': float(args.value_scale), 'trained': bool(value_trained),
+        'init_value_frozen': bool(args.init_value_frozen),
+        'target_raw_mean': round(float(vt_raw.mean()), 4) if vt_raw.size else None,
+        'target_raw_min': round(float(vt_raw.min()), 4) if vt_raw.size else None,
+        'target_raw_max': round(float(vt_raw.max()), 4) if vt_raw.size else None,
+        'target_mean': round(float(vt_raw.mean()) * args.value_scale, 4) if vt_raw.size else None,
+        'target_by_game': by_game,
+        'train_loss': (last.get('train') or {}).get('value_loss'),
+        'val_loss': ((last.get('val') or {}).get('value_loss')) if last.get('val') else None,
+        'test_loss': (test or {}).get('value_loss'),
+        'test_mae': (test or {}).get('value_mae'),
+    }
+    P('value', json.dumps(value_metrics, ensure_ascii=False))
 
     # save best state as ppo_attn init (a dict with 'net' => no imitation value rescale in load_init) + exportable net
     ckpt = os.path.join(args.out, 'bc.pt')
-    torch.save({'net': m.state_dict(), 'kind': 'act2_bc', 'meta': {'data': ds, 'history': history, 'test': test, 'parity': parity, 'args': vars(args)}}, ckpt)
+    torch.save({'net': m.state_dict(), 'kind': 'act2_bc', 'meta': {'data': ds, 'history': history, 'test': test, 'parity': parity,
+                                                                  'value': value_metrics, 'args': vars(args)}}, ckpt)
     torch.save(m.state_dict(), os.path.join(args.out, 'best.pt'))
     export_net(m, os.path.join(args.out, 'bc'))
     res = {'data': ds, 'init': {'path': os.path.abspath(args.init), **minfo}, 'args': vars(args), 'history': history, 'best': best,
-           'test': test, 'parity': parity, 'checkpoint': os.path.abspath(ckpt), 'net_prefix': os.path.abspath(os.path.join(args.out, 'bc')),
+           'test': test, 'parity': parity, 'value': value_metrics,
+           'checkpoint': os.path.abspath(ckpt), 'net_prefix': os.path.abspath(os.path.join(args.out, 'bc')),
            'sec': round(time.time() - t0, 1)}
     with open(os.path.join(args.out, 'result.json'), 'w', encoding='utf-8') as f:
         json.dump(res, f, indent=1, ensure_ascii=False)

@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "entries": {
+    "e103eac4960a10fc3c86776451988a600bfd0000855a32df4163123ab949a2c9": {
+      "key": "e103eac4960a10fc3c86776451988a600bfd0000855a32df4163123ab949a2c9",
+      "createdAt": "2026-12-24T14:18:25.257Z",
+      "seeds": {
+        "9200000": {
+          "seed": 9200000,
+          "games": 100,
+          "summary": {
+            "games": 100,
+            "errors": 0,
+            "R": 18.0737,
+            "median": 20,
+            "dmg": 195.6874,
+            "surv": 5.7163,
+            "dead": 0,
+            "faWin": 0.95,
+            "hidden": 0.88,
+            "hcClear": 0.83,
+            "hiddenReach": 0.88,
+            "fa": 0.9692,
+            "hc": 0.8382,
+            "faProgress": 0.9692,
+            "hcProgress": 0.8382,
+            "hidSum": {
+              "mean": 547.36,
+              "median": 545,
+              "p90": 760,
+              "max": 929
+            }
+          },
+          "runDir": "training/.runs/fork-v3_1_1/runs/eval-v3_1_1-9200000",
+          "gamesPath": "training/.runs/fork-v3_1_1/runs/eval-v3_1_1-9200000/games.json",
+          "source": "existing-run"
+        },
+        "9700000": {
+          "seed": 9700000,
+          "games": 100,
+          "summary": {
+            "games": 100,
+            "errors": 0,
+            "R": 17.6048,
+            "median": 20,
+            "dmg": 181.9572,
+            "surv": 5.7724,
+            "dead": 0.01,
+            "faWin": 0.94,
+            "hidden": 0.84,
+            "hcClear": 0.77,
+            "hiddenReach": 0.84,
+            "fa": 0.9652,
+            "hc": 0.7953,
+            "faProgress": 0.9652,
+            "hcProgress": 0.7953,
+            "hidSum": {
+              "mean": 531.93,
+              "median": 521,
+              "p90": 734.5,
+              "max": 963
+            }
+          },
+          "runDir": "training/.runs/fork-v3_1_1/runs/eval-v3_1_1-9700000",
+          "gamesPath": "training/.runs/fork-v3_1_1/runs/eval-v3_1_1-9700000/games.json",
+          "source": "existing-run"
+        }
+      },
+      "name": "baseline-v3_1_1",
+      "tag": "baseline-v3_1_1",
+      "kind": "baseline",
+      "version": "act3autochess@V3_1_1",
+      "versionShort": "v3_1_1",
+      "netPrefix": "training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur",
+      "netBinary": "training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur",
+      "netJson": "training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur.json",
+      "netHash": "ebe7e145f3a5cb20d7bc2ad64220234f1774b02e8167fa13fe2748eaf72c2909",
+      "statePt": "training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/state.pt",
+      "iteration": 11,
+      "parent": null,
+      "notes": "best v3_1_1 PPO checkpoint (ppo-fork-v3_1_1/cur); collected from existing eval outputs",
+      "fingerprint": {
+        "version": "act3autochess@V3_1_1",
+        "versionShort": "v3_1_1",
+        "netHash": "ebe7e145f3a5cb20d7bc2ad64220234f1774b02e8167fa13fe2748eaf72c2909",
+        "envHash": "ff7f4fc49c0587d81279326f1da41b22a0d356131f8bee63e01597f6387d34d4",
+        "tablesHash": "90d622bc3a379da99b27f0349f5b0a191c85c14ab57b6e6cddd995f6abb8152a",
+        "genrsHash": "f97cef538b69e0e194a7924ef482cf2c3ec282c14700ec036704024c09bfa82a"
+      },
+      "updatedAt": "2026-12-24T14:18:25.257Z"
+    },
+    "6f2ec164a33cec0634cae9ee329dbe97743dbeede9b0f81a1ee222a83496eeac": {
+      "key": "6f2ec164a33cec0634cae9ee329dbe97743dbeede9b0f81a1ee222a83496eeac",
+      "createdAt": "2026-12-24T14:18:28.044Z",
+      "seeds": {
+        "9200000": {
+          "seed": 9200000,
+          "games": 100,
+          "summary": {
+            "games": 100,
+            "errors": 0,
+            "R": 9.4451,
+            "median": 9.3357,
+            "dmg": 29.4427,
+            "surv": 5.1904,
+            "dead": 0.03,
+            "faWin": 0.45,
+            "hidden": 0.27,
+            "hcClear": 0.08,
+            "hiddenReach": 0.27,
+            "fa": 0.7926,
+            "hc": 0.1519,
+            "faProgress": 0.7926,
+            "hcProgress": 0.1519,
+            "hidSum": {
+              "mean": 306,
+              "median": 321,
+              "p90": 422.3,
+              "max": 463
+            }
+          },
+          "runDir": "training/.runs/fork-act2/runs/eval-act2o-9200000",
+          "gamesPath": "training/.runs/fork-act2/runs/eval-act2o-9200000/games.json",
+          "source": "existing-run"
+        },
+        "9700000": {
+          "seed": 9700000,
+          "games": 100,
+          "summary": {
+            "games": 100,
+            "errors": 0,
+            "R": 9.585,
+            "median": 9.555,
+            "dmg": 28.2241,
+            "surv": 5.3545,
+            "dead": 0.03,
+            "faWin": 0.45,
+            "hidden": 0.22,
+            "hcClear": 0.04,
+            "hiddenReach": 0.22,
+            "fa": 0.8286,
+            "hc": 0.1299,
+            "faProgress": 0.8286,
+            "hcProgress": 0.1299,
+            "hidSum": {
+              "mean": 306.27,
+              "median": 321,
+              "p90": 397.7,
+              "max": 500
+            }
+          },
+          "runDir": "training/.runs/fork-act2/runs/eval-act2o-9700000",
+          "gamesPath": "training/.runs/fork-act2/runs/eval-act2o-9700000/games.json",
+          "source": "existing-run"
+        }
+      },
+      "name": "baseline-act2",
+      "tag": "baseline-act2",
+      "kind": "baseline",
+      "version": "act2autochess",
+      "versionShort": "act2",
+      "netPrefix": "training/.runs/fork-act2/runs/ppo-fork-act2o/cur",
+      "netBinary": "training/.runs/fork-act2/runs/ppo-fork-act2o/cur",
+      "netJson": "training/.runs/fork-act2/runs/ppo-fork-act2o/cur.json",
+      "netHash": "9d825a248be6c42d14ed0fd04183b684b0193ca5b946592cad203c75347d7493",
+      "statePt": "training/.runs/fork-act2/runs/ppo-fork-act2o/state.pt",
+      "iteration": 163,
+      "parent": null,
+      "notes": "best act2 PPO checkpoint (ppo-fork-act2o/cur); collected from existing eval outputs",
+      "fingerprint": {
+        "version": "act2autochess",
+        "versionShort": "act2",
+        "netHash": "9d825a248be6c42d14ed0fd04183b684b0193ca5b946592cad203c75347d7493",
+        "envHash": "825997402c41513ce0ffbe8ec478ab6c26450928529209cb1310694755c1dde0",
+        "tablesHash": "b0dcca5d2597e9e4714fa52848914ba71fcf12d988cdfc908ef681f7b45e8564",
+        "genrsHash": "ea5aab3b40a287666a44f7fefc66c565c0d19c045e1166bc5974a7ce0d0e518a"
+      },
+      "updatedAt": "2026-12-24T14:18:28.044Z"
+    },
+    "705e0f48f9e19bd6d34fb5e1817f3fffab5fe0cde713cf20b21ce8f2081594d1": {
+      "key": "705e0f48f9e19bd6d34fb5e1817f3fffab5fe0cde713cf20b21ce8f2081594d1",
+      "createdAt": "2026-12-24T14:18:28.096Z",
+      "seeds": {
+        "9200000": {
+          "seed": 9200000,
+          "games": 100,
+          "summary": {
+            "games": 100,
+            "errors": 0,
+            "R": 13.0383,
+            "median": 10,
+            "dmg": 49.3283,
+            "surv": 5.2102,
+            "dead": 0.06,
+            "faWin": 0.82,
+            "hidden": 0.47,
+            "hcClear": 0.37,
+            "hiddenReach": 0.47,
+            "fa": 0.8893,
+            "hc": 0.4145,
+            "faProgress": 0.8893,
+            "hcProgress": 0.4145,
+            "hidSum": {
+              "mean": 376.27,
+              "median": 370,
+              "p90": 644.7,
+              "max": 821
+            }
+          },
+          "runDir": "training/.runs/fork-v3_1/runs/eval-v31c-final-9200000",
+          "gamesPath": "training/.runs/fork-v3_1/runs/eval-v31c-final-9200000/games.json",
+          "source": "existing-run"
+        },
+        "9700000": {
+          "seed": 9700000,
+          "games": 100,
+          "summary": {
+            "games": 100,
+            "errors": 0,
+            "R": 12.3436,
+            "median": 10,
+            "dmg": 49.756,
+            "surv": 4.9136,
+            "dead": 0.08,
+            "faWin": 0.79,
+            "hidden": 0.45,
+            "hcClear": 0.35,
+            "hiddenReach": 0.45,
+            "fa": 0.8511,
+            "hc": 0.3832,
+            "faProgress": 0.8511,
+            "hcProgress": 0.3832,
+            "hidSum": {
+              "mean": 348.28,
+              "median": 334,
+              "p90": 610.2,
+              "max": 868
+            }
+          },
+          "runDir": "training/.runs/fork-v3_1/runs/eval-v31c-final-9700000",
+          "gamesPath": "training/.runs/fork-v3_1/runs/eval-v31c-final-9700000/games.json",
+          "source": "existing-run"
+        }
+      },
+      "name": "baseline-v3_1",
+      "tag": "baseline-v3_1",
+      "kind": "baseline",
+      "version": "act3autochess@V3_1",
+      "versionShort": "v3_1",
+      "netPrefix": "training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur",
+      "netBinary": "training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur",
+      "netJson": "training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur.json",
+      "netHash": "46c983458f0c4daa5340eb4d7decb06913eb8a961e218d742f56dd2405141e99",
+      "statePt": "training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/state.pt",
+      "iteration": 23,
+      "parent": null,
+      "notes": "best v3_1 PPO checkpoint (ppo-fork-v3_1c/cur); collected from existing eval outputs",
+      "fingerprint": {
+        "version": "act3autochess@V3_1",
+        "versionShort": "v3_1",
+        "netHash": "46c983458f0c4daa5340eb4d7decb06913eb8a961e218d742f56dd2405141e99",
+        "envHash": "17a61df95713f857054c73cdd344433054476a76420531b3c9efdfaf5e522f05",
+        "tablesHash": "ed960828d85b70155960bf232314043375f3dfdf396fd29505e013d8dedd6fe1",
+        "genrsHash": "be40831a456373e1b73f0c2d9d4059cba68911906da85ca1b72db800c6200810"
+      },
+      "updatedAt": "2026-12-24T14:18:28.096Z"
+    }
+  }
+}

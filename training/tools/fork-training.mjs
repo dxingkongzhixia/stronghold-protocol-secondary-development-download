@@ -142,7 +142,7 @@ function run(cmd, args, { cwd, env, label }) {
 }
 
 /** Staging layout: <out>/repo (server/shared/tools/data + converted version dir), <out>/generated, <out>/runs. */
-function pathsOf(outRoot, alphaarkRoot, version = versionInfo({})) {
+export function pathsOf(outRoot, alphaarkRoot, version = versionInfo({})) {
   // V3_1 uses its own generated-table names; V3_1_1/act2 keep the historical v3_1_1 names (existing staging dirs).
   const suffix = version.short === 'v3_1' ? 'v3_1' : 'v3_1_1';
   return {
@@ -627,7 +627,18 @@ function train(P, opts, { iters, games, jobs }) {
     { cwd: path.join(L.econ, 'full'), env, label: 'ppo_attn' });
 }
 
-function placement(P, opts, { maxIts, maxHours, B, K, threads, holdEvery, seeds, lr, beta }) {
+/**
+ * Where `placement` stages a freshly fine-tuned export for gating: <out>/genrs/candidates/, never the installed
+ * <out>/genrs/placement-<short>.genrs path. Installing is a separate, gated step (`--install-if-better` runs
+ * placement-gate's comparison against the currently installed bundle first).
+ */
+export function placementArtifactPath(P, v, runName = 'placement', stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14)) {
+  const base = P.outRoot || path.dirname(P.genrs || P.runs || '.');
+  const safe = String(runName || 'placement').replace(/[^0-9A-Za-z._-]+/g, '-');
+  return path.resolve(base, 'genrs', 'candidates', `placement-${v.short}-${safe}-${stamp}.genrs`);
+}
+
+async function placement(P, opts, { maxIts, maxHours, B, K, threads, holdEvery, seeds, lr, beta }) {
   assertPrepared(P);
   const v = P.version || versionInfo({});
   const L = trainingLayout(P.alphaarkRoot);
@@ -658,11 +669,38 @@ function placement(P, opts, { maxIts, maxHours, B, K, threads, holdEvery, seeds,
     '--max-its', String(maxIts), '--max-hours', String(maxHours), '--hold-every', String(holdEvery), '--save-every', '25', '--export-final', '1'],
   { cwd: P.alphaarkRoot, env, label: 'rl_gen' });
   const exported = path.join(outDir, 'final.genrs');
-  if (fs.existsSync(exported) && P.genrs) {
-    fs.mkdirSync(path.dirname(P.genrs), { recursive: true });
-    fs.copyFileSync(exported, P.genrs);
-    console.log(`[alphaark] installed ${v.id} placement generator: ${fmt(exported)} -> ${fmt(P.genrs)}`);
+  if (!fs.existsSync(exported) || !P.genrs) return;
+  const runName = opts.run || 'placement';
+  const artifact = opts['candidate-out']
+    ? path.resolve(opts['candidate-out'])
+    : placementArtifactPath(P, v, runName, opts['artifact-stamp'] ? String(opts['artifact-stamp']) : undefined);
+  fs.mkdirSync(path.dirname(artifact), { recursive: true });
+  fs.copyFileSync(exported, artifact);
+  console.log(`[alphaark] placement candidate export: ${fmt(exported)} -> ${fmt(artifact)} (installed generator untouched)`);
+  if (!opts['install-if-better']) {
+    console.log(`[alphaark] candidate not installed; gate it with "node training/tools/placement-gate.mjs compare --version ${v.id} --candidate ${fmt(artifact)}" or rerun placement with --install-if-better`);
+    return;
   }
+  const gate = await import('./placement-gate.mjs');
+  if (fs.existsSync(P.genrs)) {
+    const report = await gate.compare({
+      version: v.id, alphaark: P.alphaarkRoot, out: P.outRoot, python: opts.python, net: opts.net,
+      candidate: artifact, baseline: P.genrs, seeds: opts.seeds, games: opts['gate-games'] ?? 100, jobs: opts['gate-jobs'] ?? 10,
+      label: opts['gate-label'] || `placement-${runName}`, 'gate-root': opts['gate-root'], 'install-if-better': true,
+    });
+    if (report.install.installed) {
+      console.log(`[alphaark] gate passed; installed ${v.id} placement generator -> ${fmt(report.install.target)} (backup ${fmt(report.install.backup)})`);
+    } else {
+      const failed = Object.entries(report.gate.checks).filter(([, c]) => !c.ok).map(([k]) => k).join(', ');
+      console.log(`[alphaark] gate not passed (${failed || 'not better'}); kept current ${fmt(P.genrs)}; candidate remains at ${fmt(artifact)}`);
+    }
+    return;
+  }
+  // First install: no installed bundle to compare against. Verify the export is accepted by sh_env, then install.
+  const vrf = gate.verifyCandidate({ version: v.id, alphaark: P.alphaarkRoot, out: P.outRoot, python: opts.python, net: opts.net, candidate: artifact, 'gate-root': opts['gate-root'] });
+  if (!vrf.accepted) throw new Error(`placement candidate ${fmt(artifact)} failed verification: ${JSON.stringify(vrf.verify.summary?.gen || vrf.verify.summary)}`);
+  fs.copyFileSync(artifact, P.genrs);
+  console.log(`[alphaark] no installed generator to compare against; verified and installed ${v.id} placement generator: ${fmt(artifact)} -> ${fmt(P.genrs)}`);
 }
 export async function main(argv = process.argv.slice(2)) {
   const { positional, opts } = parseArgs(argv);
@@ -691,7 +729,7 @@ export async function main(argv = process.argv.slice(2)) {
       return;
     case 'placement':
       P.profile = profile;
-      placement(P, opts, { maxIts: Number(opts['max-its'] ?? 5), maxHours: Number(opts['max-hours'] ?? 1), B: Number(opts.B ?? 16), K: Number(opts.K ?? 8), threads: Number(opts.threads ?? 6), holdEvery: Number(opts['hold-every'] ?? 100), seeds: Number(opts.seeds ?? 4), lr: Number(opts.lr ?? 2e-5), beta: Number(opts.beta ?? 0.05) });
+      await placement(P, opts, { maxIts: Number(opts['max-its'] ?? 5), maxHours: Number(opts['max-hours'] ?? 1), B: Number(opts.B ?? 16), K: Number(opts.K ?? 8), threads: Number(opts.threads ?? 6), holdEvery: Number(opts['hold-every'] ?? 100), seeds: Number(opts.seeds ?? 4), lr: Number(opts.lr ?? 2e-5), beta: Number(opts.beta ?? 0.05) });
       return;
     default:
       console.log('usage: node training/tools/fork-training.mjs <prepare|smoke|eval|train|placement> [--version act2autochess|act3autochess@V3_1|act3autochess@V3_1_1] [--alphaark DIR] [--out DIR] [--plugin id,...] [options]');

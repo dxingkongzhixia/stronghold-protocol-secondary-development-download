@@ -74,3 +74,9 @@ with the profile's localized tables, and never modifies `data/`. Default output 
 The Rust engine is built once with `cargo build --release --bin sh_env` in `training/engine/`; a prebuilt binary at
 `training/engine/target/release/sh_env(.exe)` is used when present. `training/env.sh` keeps the upstream-style shell
 setup for the relocated tree.
+
+## Phase 2 工具（2026-12-24）
+
+- `training/tools/eval-suite.mjs` + `training/eval/registry.json`：`run` 多 seed 配对评估、`register` 登记、`list` 排序、`compare` 配对 bootstrap CI / McNemar；输出在 `training/.runs/eval-suite/`。
+- `training/tools/placement-gate.mjs`：`export-clean` / `verify` / `compare` / 安装 gate（hidden clear/reach、FA progress 不回退、死亡不恶化），当前 act2 干净导出 NB226 未通过 gate，保留现装 NB229。
+- `training/tools/act2-teacher.mjs` + `training/trainer/econ/full/attn/act2_bc.py` v2：`--teacher net` 自博弈教师、offer/阶段匹配修复、价值头塑形回报 BC（`--value-coef`、`--min-round`、`--wins-only`、`--oversample-late`）；测试见 `test/tools/alphaark-act2-teacher.test.js` 与 `test_act2_bc.py`。

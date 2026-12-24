@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  ACT2_TEACHER_ENV, TI, TF, act2TeacherPaths, bumpStepStats, concatPacked, packTeacherSteps, phaseCode,
+  ACT2_TEACHER_ENV, TI, TF, act2TeacherPaths, bumpStepStats, callPhaseOrder, classifyMove, concatPacked,
+  makeRng, offerBlocked, packTeacherSteps, phaseCode, phaseOf, pickCandidateIndex, resolveCallPhase,
 } from '../../training/tools/act2-teacher.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -157,4 +158,107 @@ test('concatPacked joins games in order and keeps offsets intact', () => {
   assert.deepEqual([...all.lg], [0.1, 0.2, 0.1, 0.2, 0.1, 0.2].map(Math.fround));
   const empty = concatPacked([], dyn);
   assert.equal(empty.N, 0); assert.equal(empty.K, 0); assert.equal(empty.T, 0); assert.equal(empty.cd.length, 0);
+});
+
+test('phaseOf / offerBlocked mirror the model env offer wait rule', () => {
+  const mk = (slots, handRoom) => ({
+    offers: slots ? [{ slots }] : [],
+    handSlot: (kind) => (handRoom[kind] == null ? -1 : handRoom[kind]),
+  });
+  const openChess = [{ kind: 'chess', sold: false }];
+  const openItem = [{ kind: 'item', sold: false }];
+  assert.equal(offerBlocked({ offers: [] }), false);
+  assert.equal(offerBlocked(mk(openChess, { chess: 0 })), false);
+  assert.equal(offerBlocked(mk(openChess, { chess: -1 })), true);
+  assert.equal(offerBlocked(mk([{ kind: 'chess', sold: true }], { chess: -1 })), false, 'sold slots are not open');
+  const envOn = { ECON_OFFER_WAIT: '1' }, envOff = {};
+  assert.equal(phaseOf(null, mk(openChess, { chess: 2 }), envOn), 'offer');
+  assert.equal(phaseOf(null, mk(openChess, { chess: -1 }), envOn), 'econ', 'blocked offer waits in econ');
+  assert.equal(phaseOf(null, mk(openChess, { chess: -1 }), envOff), 'offer', 'offer wait off: always offer');
+  assert.equal(phaseOf(null, mk(null, {}), envOn), 'econ');
+  assert.equal(phaseOf(null, mk(openItem, { item: -1 }), envOn), 'econ', 'item offer blocked by equipment row');
+});
+
+test('callPhaseOrder / resolveCallPhase record econ actions under an offer in the econ candidate space', () => {
+  assert.deepEqual(callPhaseOrder('offer', 'buy'), ['econ']);
+  assert.deepEqual(callPhaseOrder('offer', 'refresh'), ['econ']);
+  assert.deepEqual(callPhaseOrder('offer', 'bench'), ['econ']);
+  assert.deepEqual(callPhaseOrder('offer', 'field'), ['econ']);
+  assert.deepEqual(callPhaseOrder('econ', 'buy'), ['econ']);
+  assert.deepEqual(callPhaseOrder('offer', 'offer'), ['offer', 'econ']);
+  assert.deepEqual(callPhaseOrder('econ', 'offer'), ['econ', 'offer']);
+  assert.deepEqual(callPhaseOrder('econ', 'card'), ['card']);
+
+  const econCands = [{ act: { kind: 'end' } }, { act: { kind: 'buy', idx: 2 } }, { act: { kind: 'refresh' } }];
+  const offerCands = [{ act: { kind: 'offer', idx: 0 } }, { act: { kind: 'skipOffer' } }];
+  const enumerate = (phase) => (phase === 'offer' ? offerCands : econCands);
+  const matchCall = (cands, call) => cands.findIndex((c) => {
+    const a = c.act;
+    if (call.kind === 'offer' || call.kind === 'buy') return a.kind === call.kind && a.idx === call.idx;
+    return a.kind === call.kind;
+  });
+  // legacy teacher buys / refreshes while a reward offer is pending: model offer space has no buy, so label econ
+  const buy = resolveCallPhase('offer', { kind: 'buy', idx: 2 }, enumerate, matchCall);
+  assert.equal(buy.phase, 'econ');
+  assert.equal(buy.k, 1);
+  assert.equal(buy.cands, econCands);
+  const refresh = resolveCallPhase('offer', { kind: 'refresh' }, enumerate, matchCall);
+  assert.equal(refresh.phase, 'econ');
+  assert.equal(refresh.k, 2);
+  // pickReward is matched in the offer space, also when the model phase was econ (waiting offer)
+  const pick = resolveCallPhase('econ', { kind: 'offer', idx: 0 }, enumerate, matchCall);
+  assert.equal(pick.phase, 'offer');
+  assert.equal(pick.k, 0);
+  assert.equal(resolveCallPhase('offer', { kind: 'offer', idx: 1 }, enumerate, matchCall), null, 'unmatched offer stays unmatched');
+  // a move classification result marked nonModel is never resolved as a real call
+  assert.equal(resolveCallPhase('econ', { kind: 'bay', idx: 9 }, enumerate, matchCall), null);
+});
+
+test('classifyMove separates model field/bench candidates from non-model swaps', () => {
+  const piece = { kind: 'chess', uid: 7, id: 'c1' };
+  const handLoc = { area: 'hand', idx: 0, piece };
+  const boardLoc = { area: 'board', key: '9,2', piece };
+  assert.deepEqual(classifyMove({ loc: handLoc, to: { area: 'board', row: 9, col: 2 }, deployCount: 1, deployCap: 4 }), { kind: 'field', uid: 7 });
+  assert.deepEqual(classifyMove({ loc: boardLoc, to: { area: 'hand', idx: 0 }, handFree: 1 }), { kind: 'bench', uid: 7 });
+  assert.deepEqual(
+    classifyMove({ loc: handLoc, to: { area: 'board', row: 9, col: 2 }, boardOcc: { kind: 'chess', uid: 9 }, deployCount: 1, deployCap: 4 }),
+    { kind: null, nonModel: 'swap' });
+  assert.deepEqual(
+    classifyMove({ loc: handLoc, to: { area: 'board', row: 9, col: 2 }, deployCount: 4, deployCap: 4 }),
+    { kind: null, nonModel: 'swap' });
+  assert.deepEqual(
+    classifyMove({ loc: handLoc, to: { area: 'board', row: 9, col: 2 }, benched: new Set([7]), deployCount: 1, deployCap: 4 }),
+    { kind: null, nonModel: 'fieldAfterBench' });
+  assert.deepEqual(
+    classifyMove({ loc: boardLoc, to: { area: 'hand', idx: 0 }, handOcc: { kind: 'chess', uid: 8 }, handFree: 1 }),
+    { kind: null, nonModel: 'swap' });
+  assert.deepEqual(
+    classifyMove({ loc: boardLoc, to: { area: 'hand', idx: 0 }, handFree: 0 }),
+    { kind: null, nonModel: 'swap' });
+  assert.deepEqual(
+    classifyMove({ loc: boardLoc, to: { area: 'hand', idx: 0 }, fielded: new Set([7]), handFree: 1 }),
+    { kind: null, nonModel: 'benchAfterField' });
+  assert.equal(classifyMove({ loc: { area: 'board', piece: { kind: 'token', uid: 3 } }, to: { area: 'hand', idx: 0 }, handFree: 1 }), null);
+  assert.equal(classifyMove({ loc: boardLoc, to: { area: 'board', row: 10, col: 3 }, deployCount: 1, deployCap: 4 }), null);
+});
+
+test('pickCandidateIndex picks argmax greedily and samples deterministically with temperature', () => {
+  assert.equal(pickCandidateIndex([]), 0);
+  assert.equal(pickCandidateIndex([0.1, 2.5, 2.5, -3]), 1, 'ties take the first max');
+  assert.equal(pickCandidateIndex([-Infinity, -1, -2]), 1);
+  assert.equal(pickCandidateIndex([0, 10, 0], 0), 1);
+  assert.equal(pickCandidateIndex([0, 10, 0], 0.0, () => 0.99), 1, 'temp 0 is greedy even if rng would pick otherwise');
+  const a = makeRng(12345), b = makeRng(12345);
+  for (let i = 0; i < 5; i++) assert.equal(a(), b(), 'same seed, same stream');
+  const logits = [0, 0, 0];
+  const r1 = makeRng(7), r2 = makeRng(7);
+  const seq1 = Array.from({ length: 30 }, () => pickCandidateIndex(logits, 1, r1));
+  const seq2 = Array.from({ length: 30 }, () => pickCandidateIndex(logits, 1, r2));
+  assert.deepEqual(seq1, seq2);
+  assert.ok(new Set(seq1).size > 1, 'temperature sampling explores');
+  const sharp = makeRng(9);
+  let hit = 0;
+  for (let i = 0; i < 200; i++) if (pickCandidateIndex([0, 8, 0], 0.5, sharp) === 1) hit++;
+  assert.ok(hit > 180, `low temperature concentrates on the best logit (${hit}/200)`);
+  assert.equal(pickCandidateIndex([0, 0], 1, () => 0.999999), 1, 'rng at the top of the range picks the last bucket');
 });

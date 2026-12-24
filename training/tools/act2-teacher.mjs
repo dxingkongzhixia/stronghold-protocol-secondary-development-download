@@ -25,13 +25,34 @@
 //   value.f32    JS attention-net value for sampled steps (N; 0 when eval == 0)
 //   eval.u8      1 when the step's JS logits/value were computed (stride-sampled multi-candidate steps; parity check)
 //
+// Teacher modes:
+//   --teacher rule (default): records the legacy rule bot's PlayerState calls. Each step's tokens are taken from the
+//       pre-action state, and the recorded phase always matches the candidate space the action was matched in: an
+//       econ action (buy/refresh/sell/equip/field/bench/level/freeze/link/end) the legacy bot makes while a reward
+//       offer is pending is labelled `econ` (offer candidates only hold offer/skipOffer, so recording it as `offer`
+//       would pair an econ action with an offer-only candidate list); pickReward is tried as offer, or econ then
+//       offer when the model phase is econ (a blocked offer waiting for room). Moves outside the model candidate
+//       space (board<->hand swaps, field-after-bench / bench-after-field inside one prep, no hand room) are counted
+//       under `nonModel`, not `unmatched`.
+//   --teacher net: plays the candidate policy itself with the JS attention forward (A.forward), choosing argmax
+//       (--temp 0, default) or a temperature sample (--temp T > 0) over the same candidate space, and records every
+//       chosen action (including offer/skipOffer/card/end) as the BC label. Enables self-play / late-game data from
+//       stronger nets (e.g. training/.runs/fork-act2/runs/ppo-fork-act2o/cur). With --net-eval > 0 the step's own
+//       logits/value/eval are stored on multi-candidate steps (Python parity check).
+//
+// games.json rows also carry a real_reward.py-shaped `real` record (win/hid/hcl/fa/hc/dead/round/hidSum/faSec/faRem/
+// hcSec/hcRem; fa/hc are the leader-pool share depleted when the fight ended, null times when unavailable) for
+// act2_bc.py's value-target training.
+//
 // Usage:
 //   node training/tools/act2-teacher.mjs [--out DIR] [--games N] [--seed S0] [--jobs J] [--net-eval N]
 //        [--alphaark DIR] [--out-root DIR] [--net PREFIX] [--refresh-tables] [--quiet]
+//        [--teacher rule|net] [--temp T] [--greedy]
 // The staging repo must already exist (`node training/tools/fork-training.mjs prepare --version act2autochess`).
 // The tracked act2 econ tables (training/tables/versions/act2autochess) are copied into the staging repo's
 // server/ai/alphaark/econ/versions/act2autochess before the match modules load, so ECON_VERSION=act2autochess resolves
-// them without touching the live checkout. Deterministic per seed: the collector consumes no match RNG itself.
+// them without touching the live checkout. Deterministic per seed: the collector consumes no match RNG itself (the
+// net teacher's temperature sampling uses its own per-seed RNG).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -72,6 +93,103 @@ export const ACT2_TEACHER_ENV = Object.freeze({
 export function phaseCode(phase) {
   if (!Object.hasOwn(PHASE_CODES, phase)) throw new Error(`unknown phase: ${phase}`);
   return PHASE_CODES[phase];
+}
+
+/** True when the first reward offer has open slots but none has room to land in the hand (ECON_OFFER_WAIT=1 keeps it). */
+export function offerBlocked(ps) {
+  const o = ps?.offers?.[0]; if (!o) return false;
+  const open = (o.slots || []).filter((s) => s && !s.sold);
+  return open.length > 0 && open.every((s) => ps.handSlot(s.kind) < 0);
+}
+
+/** Model env phase rule (env.rs / cands.mjs): an offer with room is phase 'offer', else 'econ'. */
+export function phaseOf(m, ps, env = process.env) {
+  return ps?.offers?.length && !(env.ECON_OFFER_WAIT === '1' && offerBlocked(ps)) ? 'offer' : 'econ';
+}
+
+/**
+ * Candidate-space phase order tried for a recorded PlayerState call. The model's offer phase only enumerates
+ * offer/skipOffer candidates; every econ action (buy/refresh/sell/equip/field/bench/level/freeze/link/end) the
+ * legacy bot makes while an offer is pending is therefore recorded in the econ candidate space (`phase='econ'`).
+ * pickReward is matched as offer in the offer phase, or tried as econ then offer when the model phase is econ
+ * (e.g. a blocked offer waiting for hand room). Pure helper shared by the collector and its unit test.
+ */
+export function callPhaseOrder(modelPhase, kind) {
+  if (kind === 'card') return ['card'];
+  if (kind === 'offer' || kind === 'skipOffer') return modelPhase === 'offer' ? ['offer', 'econ'] : ['econ', 'offer'];
+  return ['econ'];
+}
+
+/** Resolve a recorded call to {phase, cands, k} by enumerating candidates phase by phase; null when no phase matches. */
+export function resolveCallPhase(modelPhase, call, enumeratePhase, matchCall) {
+  for (const phase of callPhaseOrder(modelPhase, call.kind)) {
+    const cands = enumeratePhase(phase);
+    const k = matchCall(cands, call);
+    if (k >= 0) return { phase, cands, k };
+  }
+  return null;
+}
+
+/**
+ * Classify a wrapped `ps.move(uid, to)` into a model candidate action or a non-model move. The model only has
+ * field (hand -> board into a free slot while deployCount < deployCap) and bench (board -> hand with a free hand
+ * slot); swaps onto an occupied chess slot, field-after-bench, bench-after-field and full-hand moves are not
+ * representable and return { kind: null, nonModel }. Pure: the caller supplies the occupancy snapshot.
+ */
+export function classifyMove({ loc, to, boardOcc = null, handOcc = null, handFree = 0, fielded = null, benched = null, deployCount = 0, deployCap = Infinity }) {
+  if (!loc || !loc.piece || loc.piece.kind !== 'chess') return null;
+  const uid = loc.piece.uid ?? loc.uid ?? loc.piece.uid;
+  if (loc.area === 'hand' && to?.area === 'board') {
+    if (boardOcc?.kind === 'chess') return { kind: null, nonModel: 'swap' };
+    if (deployCount >= deployCap) return { kind: null, nonModel: 'swap' };
+    if (benched?.has(uid)) return { kind: null, nonModel: 'fieldAfterBench' };
+    return { kind: 'field', uid };
+  }
+  if (loc.area === 'board' && to?.area === 'hand') {
+    if (handOcc?.kind === 'chess') return { kind: null, nonModel: 'swap' };
+    if (handFree <= 0) return { kind: null, nonModel: 'swap' };
+    if (fielded?.has(uid)) return { kind: null, nonModel: 'benchAfterField' };
+    return { kind: 'bench', uid };
+  }
+  return null;
+}
+
+/** Deterministic 32-bit RNG (mulberry32) for the net teacher's temperature sampling. */
+export function makeRng(seed) {
+  let a = (Number(seed) >>> 0) || 0x9e3779b9;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Choose a candidate index from logits: argmax when temp <= 0 (greedy), otherwise softmax(logits / temp) sampling. */
+export function pickCandidateIndex(logits, temp = 0, rng = Math.random) {
+  const n = logits?.length || 0;
+  if (!n) return 0;
+  if (!(temp > 0)) {
+    let best = 0, bv = -Infinity;
+    for (let i = 0; i < n; i++) { const v = Number.isFinite(logits[i]) ? logits[i] : -Infinity; if (v > bv) { bv = v; best = i; } }
+    return best;
+  }
+  let mx = -Infinity;
+  for (let i = 0; i < n; i++) { const v = Number.isFinite(logits[i]) ? logits[i] : -Infinity; if (v > mx) mx = v; }
+  let z = 0; const p = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = Number.isFinite(logits[i]) ? logits[i] : -Infinity;
+    p[i] = Number.isFinite(v) ? Math.exp((v - mx) / temp) : 0;
+    z += p[i];
+  }
+  if (!(z > 0)) {
+    // all -inf: uniform over candidates
+    return Math.min(n - 1, Math.floor(rng() * n));
+  }
+  let r = rng() * z, acc = 0;
+  for (let i = 0; i < n; i++) { acc += p[i]; if (r < acc) return i; }
+  return n - 1;
 }
 
 /** Staging layout of `fork-training.mjs --version act2autochess` + the teacher output / staged act2 econ tables. */
@@ -247,10 +365,39 @@ if (!isMainThread) {
   const { defineBotStrategy, LEGACY_BOT } = await import(R('server/match/botStrategyContract.js'));
   const B = await import(R('server/match/bot.js'));
   const { runMatch } = await import(R('tools/ai/run-match.mjs'));
+  const { frontOf } = await import(R('server/sim/dir.js'));
   const SV = await import(R('shared/alphaarkStandardView.js'));
   const C = await import(pathToFileURL(path.join(cfg.stagedEcon, '..', '..', 'full', 'cands.mjs')).href);
   const A = await import(pathToFileURL(path.join(cfg.stagedEcon, '..', '..', 'full', 'attn', 'attn.mjs')).href);
   const { scoreLineup } = await import(pathToFileURL(path.join(cfg.stagedEcon, '..', '..', 'score7.mjs')).href);
+
+  // env_full.mjs's _finishFinal wrapper: record the share of the Final Assault / Hidden Core leader pool depleted when
+  // the fight ended, plus the kill time fields real_reward.py's inverse time bonus reads.
+  if (typeof Match.prototype._finishFinal === 'function' && !Match.prototype._act2TeacherSharePatched) {
+    const origFinishFinal = Match.prototype._finishFinal;
+    Match.prototype._finishFinal = function (hidden, resultOf) {
+      const k = hidden ? 'hc' : 'fa';
+      const sh = (this._act2Share ??= {});
+      if (sh[k] == null) {
+        const p = this.bossPool;
+        sh[k] = p && p.maxHp > 0 ? Math.max(0, Math.min(1, 1 - p.hp / p.maxHp)) : 0;
+        if (p) {
+          try { sh[k + 'Lp'] = this.teamLp; } catch { /* ignore */ }
+          try {
+            const gt = this.runner ? this.runner.time : null;
+            const kill = this._finalEnding ? this._finalEnding === 'cleared' : p.hp <= 0;
+            const sec = gt == null ? null : gt / this.gd.combatTimeScale;
+            const lt = typeof this.gd.bossLevelTime === 'function' ? this.gd.bossLevelTime(this.round) : null;
+            const tot = lt ?? this.gd.bossOvertimeAfterReal;
+            sh[k + 'Sec'] = sec == null || !Number.isFinite(sec) ? null : +sec.toFixed(2);
+            sh[k + 'Rem'] = sh[k + 'Sec'] == null ? null : kill ? +Math.max(0, 1 - sec / tot).toFixed(4) : 0;
+          } catch { sh[k + 'Sec'] = null; sh[k + 'Rem'] = null; }
+        }
+      }
+      return origFinishFinal.call(this, hidden, resultOf);
+    };
+    Match.prototype._act2TeacherSharePatched = true;
+  }
 
   const errors = [];
   const quiet = { info() {}, debug() {}, warn() {}, error(...a) { errors.push(a.map(String).join(' ')); } };
@@ -293,27 +440,24 @@ if (!isMainThread) {
     const tv = SV.alphaarkTokenizerView({ m, ps, stage: sc.view, stageId: m.stageId, transform: sc.tx });
     return TOK(tv.m, tv.ps, ctx, st, phase, score, cands);
   }
-  const offerBlocked = (ps) => {
-    const o = ps.offers?.[0]; if (!o) return false;
-    const open = (o.slots || []).filter((s) => s && !s.sold);
-    return open.length > 0 && open.every((s) => ps.handSlot(s.kind) < 0);
-  };
-  const phaseOf = (m, ps) => (ps.offers?.length && !(process.env.ECON_OFFER_WAIT === '1' && offerBlocked(ps)) ? 'offer' : 'econ');
-
   async function collectOne(seed) {
+    const netMode = cfg.teacher === 'net';
+    const sampleRng = makeRng((seed ^ 0x9e3779b9) >>> 0);
     const S = {
       live: false, st: { refreshes: 0, buys: 0, sells: 0, steps: 0 }, lastScore: null, froze: false,
       fielded: new Set(), benched: new Set(), linked: new Set(), steps: [], unmatched: {}, unmatchedEx: null,
-      wrapErrs: 0, firstErr: null,
+      nonModel: {}, nonModelEx: null, wrapErrs: 0, firstErr: null,
     };
     const extraOf = () => ({ frozeThisPrep: S.froze, fielded: S.fielded, benched: S.benched, linked: S.linked });
-    const pushStep = (m, ps, ctx, phase, cands, k) => {
-      const tk = tokensOf(m, ps, ctx, S.st, phase, S.lastScore, cands);
+    const reducedCands = (cands) => cands.map((c) => ({ t: c.t, A: c.A || 0, B: c.B || 0, I: c.I || 0, Y: c.Y || 0, dyn: c.dyn }));
+    const pushStep = (m, _ps, ctx, phase, cands, k, tk = null) => {
+      tk = tk || tokensOf(m, _ps, ctx, S.st, phase, S.lastScore, cands);
       S.steps.push({
         ti: tk.ti, tf: tk.tf, ptr: tk.ptr,
-        cands: cands.map((c) => ({ t: c.t, A: c.A || 0, B: c.B || 0, I: c.I || 0, Y: c.Y || 0, dyn: c.dyn })),
+        cands: reducedCands(cands),
         a: k, round: m.round, phase, lg: null, value: 0, eval: 0,
       });
+      return tk;
     };
     const noteUnmatched = (call, phase, m, ps) => {
       const key = `${call.kind}@${phase}`;
@@ -322,6 +466,18 @@ if (!isMainThread) {
         const l = ps.find?.(call.uid); const it = call.item != null ? ps.find?.(call.item) : null;
         S.unmatchedEx = { key, round: m.round, area: l?.area, piece: l?.piece?.id, itemType: it ? (ps.gd || m.gd).item(it.piece?.id)?.itemType : undefined };
       }
+    };
+    const noteNonModel = (reason, phase, m, _ps) => {
+      const key = `${reason}@${phase}`;
+      S.nonModel[key] = (S.nonModel[key] || 0) + 1;
+      if (!S.nonModelEx) S.nonModelEx = { key, round: m.round };
+    };
+    const applyBookkeeping = (m, ps, a) => {
+      if (a.kind === 'freeze') S.froze = true;
+      if (a.kind === 'field') S.fielded.add(a.uid);
+      else if (a.kind === 'bench') S.benched.add(a.uid);
+      else if (a.kind === 'link') S.linked.add(a.source);
+      if (['field', 'bench', 'sell', 'equip', 'buy', 'offer'].includes(a.kind)) S.lastScore = scoreSafe(m, ps, S.lastScore);
     };
     const wrapTeacher = (m, ps) => {
       if (ps._act2TeacherWrapped) return; ps._act2TeacherWrapped = true;
@@ -332,31 +488,28 @@ if (!isMainThread) {
           if (S.live) {
             try {
               const call = toCall(...args);
-              if (call) {
-                let phase = phaseOf(m, ps);
+              if (call && call.kind) {
+                const modelPhase = phaseOf(m, ps);
                 const ctx = C.context(m, ps);
-                let cands = filterModelCands(m, ps, phase, C.enumerate(m, ps, ctx, phase, extraOf()), itemKey);
-                let k = C.matchCall(cands, call);
-                if (k < 0 && phase !== 'offer' && call.kind === 'offer') {
-                  const co = filterModelCands(m, ps, 'offer', C.enumerate(m, ps, ctx, 'offer', extraOf()), itemKey);
-                  const k2 = C.matchCall(co, call);
-                  if (k2 >= 0) { cands = co; k = k2; phase = 'offer'; }
+                const resolved = resolveCallPhase(modelPhase, call,
+                  (ph) => filterModelCands(m, ps, ph, C.enumerate(m, ps, ctx, ph, extraOf()), itemKey),
+                  C.matchCall);
+                if (resolved) {
+                  // tokens must describe the pre-action state (the model env decides, then applies the action)
+                  const tk = tokensOf(m, ps, ctx, S.st, resolved.phase, S.lastScore, resolved.cands);
+                  pending = { m, ps, ctx, phase: resolved.phase, cands: resolved.cands, k: resolved.k, tk };
+                } else {
+                  noteUnmatched(call, callPhaseOrder(modelPhase, call.kind)[0], m, ps);
                 }
-                if (k >= 0) pending = { m, ps, ctx, phase, cands, k };
-                else noteUnmatched(call, phase, m, ps);
               }
-            } catch (e) { S.wrapErrs++; if (!S.firstErr) S.firstErr = String(e?.stack || e).slice(0, 600); }
+            } catch (e) { S.wrapErrs++; if (!S.firstErr) S.firstErr = String(e?.stack || e).slice(0, 600); pending = null; }
           }
           const r = orig(...args);
           if (pending && C.okR(r)) {
             const a = pending.cands[pending.k].act;
-            pushStep(pending.m, pending.ps, pending.ctx, pending.phase, pending.cands, pending.k);
+            pushStep(pending.m, pending.ps, pending.ctx, pending.phase, pending.cands, pending.k, pending.tk);
             bumpStepStats(S.st, a.kind, true);
-            if (a.kind === 'freeze') S.froze = true;
-            if (a.kind === 'field') S.fielded.add(a.uid);
-            else if (a.kind === 'bench') S.benched.add(a.uid);
-            else if (a.kind === 'link') S.linked.add(a.source);
-            if (['field', 'bench', 'sell', 'equip', 'buy', 'offer'].includes(a.kind)) S.lastScore = scoreSafe(m, ps, S.lastScore);
+            applyBookkeeping(m, ps, a);
           }
           return r;
         };
@@ -369,62 +522,184 @@ if (!isMainThread) {
       hook('pickReward', (i) => ({ kind: 'offer', idx: i }));
       hook('equip', (item, target, rep) => (rep == null ? { kind: 'equip', item, target } : null));
       hook('move', (uid, to) => {
-        const loc = ps.find(uid); if (!loc || loc.piece.kind !== 'chess') return null;
-        if (loc.area === 'hand' && to?.area === 'board') return { kind: 'field', uid };
-        if (loc.area === 'board' && to?.area === 'hand') return { kind: 'bench', uid };
-        return null;
+        const loc = ps.find(uid);
+        if (!loc || loc.piece?.kind !== 'chess') return null;
+        const boardOcc = to?.area === 'board' ? ps.board?.get?.(`${to.row},${to.col}`) : null;
+        const handOcc = to?.area === 'hand' ? ps.hand?.[to.idx] : null;
+        const handFree = ps.hand ? ps.hand.filter((x) => x == null).length : 0;
+        const c = classifyMove({
+          loc, to, boardOcc, handOcc, handFree, fielded: S.fielded, benched: S.benched,
+          deployCount: ps.deployCount, deployCap: ps.deployCap,
+        });
+        if (!c) return null;
+        if (!c.kind) {
+          if (S.live) noteNonModel(c.nonModel, phaseOf(m, ps), m, ps);
+          return { kind: null, nonModel: c.nonModel };
+        }
+        return c;
       });
     };
 
-    const strategy = defineBotStrategy({
-      id: 'act2-teacher', base: LEGACY_BOT,
-      pickBand(m, ps) { return m.gd.bandIds().includes(BAND) && !m.bandTaken(BAND, ps.playerId) ? BAND : B.botPickBand(m, ps); },
-      pickCard(m, ps, cards, available) {
-        const killChance = (k) => { try { return B.bountyKillChance(m, ps, k); } catch { return 0.5; } };
-        const ctx = C.context(m, ps);
-        let cands = C.enumerate(m, ps, ctx, 'card', { cards, available, killChance });
-        const pick = B.botPickCard(m, ps, cards, available);
-        const k = cands.findIndex((c) => c.act.idx === pick);
-        if (k >= 0) {
-          try { pushStep(m, ps, ctx, 'card', cands, k); } catch (e) { S.wrapErrs++; if (!S.firstErr) S.firstErr = String(e?.stack || e).slice(0, 600); }
+    // ---- net teacher: drive the model's own candidate policy with the JS attention forward
+    const chooseNet = (m, ps, ctx, phase, cands, st, score) => {
+      const tk = tokensOf(m, ps, ctx, st, phase, score, cands);
+      if (cands.length <= 1) return { k: 0, tk, lg: null, value: 0, evalFlag: 0 };
+      const { logits, value } = A.forward(NET, tk.ti, tk.tf, tk.ptr, cands, null);
+      const k = pickCandidateIndex(logits, cfg.temp, sampleRng);
+      const keep = cfg.netEval > 0;
+      return { k, tk, lg: keep ? Array.from(logits) : null, value: keep ? value : 0, evalFlag: keep ? 1 : 0 };
+    };
+    const pushNetStep = (m, phase, res, cands) => {
+      S.steps.push({
+        ti: res.tk.ti, tf: res.tk.tf, ptr: res.tk.ptr,
+        cands: reducedCands(cands),
+        a: res.k, round: m.round, phase, lg: res.lg, value: res.value, eval: res.evalFlag,
+      });
+    };
+    const netSetupPrep = (m, ps) => {
+      m.botRehearsal = 0;
+      S.st = { refreshes: 0, buys: 0, sells: 0, steps: 0 };
+      S.lastScore = scoreSafe(m, ps, null);
+      S.froze = false; S.fielded = new Set(); S.benched = new Set(); S.linked = new Set();
+    };
+    const layoutOnly = function* (m, ps) {
+      const chosen = C.boardChess(ps).map(([, p]) => p);
+      if (!chosen.length) return;
+      const plan = yield* B.planLayoutSteps(m, ps, chosen);
+      const dirOf = (uid) => (plan && plan.dirs instanceof Map ? plan.dirs.get(uid) : null) ?? 'RIGHT';
+      for (const p of [...ps.board.values()]) {
+        if (p && p.kind === 'token') { const i = C.freeHandIdx(ps); if (i >= 0) try { ps.move(p.uid, { area: 'hand', idx: i }); } catch { /* ignore */ } }
+      }
+      for (let pass = 0; pass < 3; pass++) {
+        let moved = false;
+        for (const p of chosen) {
+          const k = plan.get(p.uid); if (!k) continue;
+          const loc = ps.find(p.uid); if (!loc) continue;
+          if (loc.area === 'board' && loc.key === k && (loc.piece.dir || 'RIGHT') === dirOf(p.uid)) continue;
+          const [r, c] = k.split(',').map(Number);
+          try {
+            if (C.okR(ps.move(p.uid, { area: 'board', row: r, col: c }, dirOf(p.uid))) && loc.key !== k) moved = true;
+          } catch { /* ignore */ }
         }
-        return pick;
-      },
-      *prepBegin(m, ps, o) {
-        m.botRehearsal = 0;
-        S.live = true;
-        S.st = { refreshes: 0, buys: 0, sells: 0, steps: 0 };
-        S.lastScore = scoreSafe(m, ps, null);
-        S.froze = false; S.fielded = new Set(); S.benched = new Set(); S.linked = new Set();
-        wrapTeacher(m, ps);
-        return yield* B.botPrepBeginSteps(m, ps, o);
-      },
-      *prepEnd(m, ps, job) {
-        if (S.live) {
-          if (ps.alive) {
+        if (!moved) break;
+      }
+      for (const p of chosen) {
+        const loc = ps.find(p.uid);
+        if (loc && loc.area !== 'board' && ps.deployCount < ps.deployCap) C.apply(m, ps, { act: { kind: 'field', uid: p.uid } });
+      }
+      try { C.autoLinks(m, ps); } catch { /* ignore */ }
+      try { C.placeLinks(m, ps, frontOf); } catch { /* ignore */ }
+    };
+
+    const strategy = netMode
+      ? defineBotStrategy({
+          id: 'act2-net-teacher', base: LEGACY_BOT,
+          pickBand(m, ps) { return m.gd.bandIds().includes(BAND) && !m.bandTaken(BAND, ps.playerId) ? BAND : B.botPickBand(m, ps); },
+          pickCard(m, ps, cards, available) {
+            const killChance = (k) => { try { return B.bountyKillChance(m, ps, k); } catch { return 0.5; } };
+            const ctx = C.context(m, ps);
+            const cands = C.enumerate(m, ps, ctx, 'card', { cards, available, killChance });
+            if (!cands.length) return available?.[0] ?? 0;
             try {
+              const res = chooseNet(m, ps, ctx, 'card', cands, S.st, S.lastScore);
+              pushNetStep(m, 'card', res, cands);
+              return cands[res.k].act.idx;
+            } catch (e) {
+              S.wrapErrs++; if (!S.firstErr) S.firstErr = String(e?.stack || e).slice(0, 600);
+              return B.botPickCard(m, ps, cards, available);
+            }
+          },
+          *prepBegin(m, ps) {
+            netSetupPrep(m, ps);
+            if (!ps.alive || ps.ready) return null;
+            m.autoPickPersonalChoice?.(ps, 'bot');
+            let steps = 0, fails = 0;
+            while (steps < 160) {
+              const phase = phaseOf(m, ps);
               const ctx = C.context(m, ps);
-              let phase = phaseOf(m, ps);
-              let cands = filterModelCands(m, ps, phase, C.enumerate(m, ps, ctx, phase, extraOf()), itemKey);
-              let k = cands.findIndex((c) => c.act.kind === 'end' || c.act.kind === 'skipOffer');
-              if (k < 0 && phase !== 'econ') {
-                phase = 'econ';
-                cands = filterModelCands(m, ps, 'econ', C.enumerate(m, ps, ctx, 'econ', extraOf()), itemKey);
-                k = cands.findIndex((c) => c.act.kind === 'end');
+              const cands = filterModelCands(m, ps, phase, C.enumerate(m, ps, ctx, phase, extraOf()), itemKey);
+              if (!cands.length) break;
+              const res = chooseNet(m, ps, ctx, phase, cands, S.st, S.lastScore);
+              const c = cands[res.k];
+              const kind = c.act.kind;
+              pushNetStep(m, phase, res, cands);
+              steps++; S.st.steps++;
+              if (kind === 'end') break;
+              let ok = false;
+              try { ok = C.apply(m, ps, c); } catch (e) { S.wrapErrs++; if (!S.firstErr) S.firstErr = String(e?.stack || e).slice(0, 600); }
+              if (kind === 'skipOffer' || (!ok && phase === 'offer')) {
+                if (ps.offers?.length) ps.offers.shift();
+                ps.dirty?.();
               }
-              if (k < 0) k = 0;
-              pushStep(m, ps, ctx, phase, cands, k);
-              bumpStepStats(S.st, cands[k].act.kind, true);
-            } catch (e) { S.wrapErrs++; if (!S.firstErr) S.firstErr = String(e?.stack || e).slice(0, 600); }
-          }
-          S.live = false;
-        }
-        if (ps.alive) ps._botFaHunt = m.round;   // mirror the model env's ECON_NOHUNT=1 (no legacy FA item hunt)
-        const ret = yield* B.botPrepEndSteps(m, ps, job);
-        try { C.autoLinks(m, ps); } catch { /* links are a model-only feature */ }
-        return ret;
-      },
-    });
+              if (ok) {
+                if (kind === 'refresh') S.st.refreshes++;
+                if (kind === 'buy') S.st.buys++;
+                if (kind === 'sell') S.st.sells++;
+                applyBookkeeping(m, ps, c.act);
+              } else { fails++; if (fails > 12) break; }
+              if (steps % 6 === 0) yield;
+            }
+            yield* layoutOnly(m, ps);
+            return null;
+          },
+          *prepEnd(m, ps) {
+            if (!ps.alive || ps.ready) return;
+            if (ps.alive) ps._botFaHunt = m.round;
+            try { B.resolveTemp(m, ps); } catch { /* none */ }
+            m.autoPickPersonalChoice?.(ps, 'bot');
+            try { ps.setReady(true); } catch { /* ignore */ }
+            yield;
+          },
+        })
+      : defineBotStrategy({
+          id: 'act2-teacher', base: LEGACY_BOT,
+          pickBand(m, ps) { return m.gd.bandIds().includes(BAND) && !m.bandTaken(BAND, ps.playerId) ? BAND : B.botPickBand(m, ps); },
+          pickCard(m, ps, cards, available) {
+            const killChance = (k) => { try { return B.bountyKillChance(m, ps, k); } catch { return 0.5; } };
+            const ctx = C.context(m, ps);
+            let cands = C.enumerate(m, ps, ctx, 'card', { cards, available, killChance });
+            const pick = B.botPickCard(m, ps, cards, available);
+            const k = cands.findIndex((c) => c.act.idx === pick);
+            if (k >= 0) {
+              try { pushStep(m, ps, ctx, 'card', cands, k); } catch (e) { S.wrapErrs++; if (!S.firstErr) S.firstErr = String(e?.stack || e).slice(0, 600); }
+            }
+            return pick;
+          },
+          *prepBegin(m, ps, o) {
+            m.botRehearsal = 0;
+            S.live = true;
+            S.st = { refreshes: 0, buys: 0, sells: 0, steps: 0 };
+            S.lastScore = scoreSafe(m, ps, null);
+            S.froze = false; S.fielded = new Set(); S.benched = new Set(); S.linked = new Set();
+            wrapTeacher(m, ps);
+            return yield* B.botPrepBeginSteps(m, ps, o);
+          },
+          *prepEnd(m, ps, job) {
+            if (S.live) {
+              if (ps.alive) {
+                try {
+                  const ctx = C.context(m, ps);
+                  let phase = phaseOf(m, ps);
+                  let cands = filterModelCands(m, ps, phase, C.enumerate(m, ps, ctx, phase, extraOf()), itemKey);
+                  let k = cands.findIndex((c) => c.act.kind === 'end' || c.act.kind === 'skipOffer');
+                  if (k < 0 && phase !== 'econ') {
+                    phase = 'econ';
+                    cands = filterModelCands(m, ps, 'econ', C.enumerate(m, ps, ctx, 'econ', extraOf()), itemKey);
+                    k = cands.findIndex((c) => c.act.kind === 'end');
+                  }
+                  if (k < 0) k = 0;
+                  pushStep(m, ps, ctx, phase, cands, k);
+                  bumpStepStats(S.st, cands[k].act.kind, true);
+                } catch (e) { S.wrapErrs++; if (!S.firstErr) S.firstErr = String(e?.stack || e).slice(0, 600); }
+              }
+              S.live = false;
+            }
+            if (ps.alive) ps._botFaHunt = m.round;   // mirror the model env's ECON_NOHUNT=1 (no legacy FA item hunt)
+            const ret = yield* B.botPrepEndSteps(m, ps, job);
+            try { C.autoLinks(m, ps); } catch { /* links are a model-only feature */ }
+            return ret;
+          },
+        });
 
     let summary = null;
     const m = new Match({
@@ -459,30 +734,43 @@ if (!isMainThread) {
       try { m.dispose(); } catch { /* ignore */ }
     }
 
-    // sample the current net's logits/value on a few multi-candidate steps (Python parity check, not BC labels)
-    const multi = [];
-    for (let i = 0; i < S.steps.length; i++) if (S.steps[i].cands.length > 1) multi.push(i);
-    const nEval = Math.min(cfg.netEval, multi.length);
-    const evalIdx = [];
-    for (let j = 0; j < nEval; j++) evalIdx.push(multi[Math.floor((j + 0.5) * multi.length / nEval)]);
-    for (const i of evalIdx) {
-      const s = S.steps[i];
-      const { logits, value } = A.forward(NET, s.ti, s.tf, s.ptr, s.cands, null);
-      s.lg = Array.from(logits); s.value = value; s.eval = 1;
+    // rule teacher: sample the current net's logits/value on a few multi-candidate steps (Python parity check, not BC
+    // labels). the net teacher already stored its decision logits/value on multi-candidate steps when --net-eval > 0.
+    if (!netMode) {
+      const multi = [];
+      for (let i = 0; i < S.steps.length; i++) if (S.steps[i].cands.length > 1) multi.push(i);
+      const nEval = Math.min(cfg.netEval, multi.length);
+      const evalIdx = [];
+      for (let j = 0; j < nEval; j++) evalIdx.push(multi[Math.floor((j + 0.5) * multi.length / nEval)]);
+      for (const i of evalIdx) {
+        const s = S.steps[i];
+        const { logits, value } = A.forward(NET, s.ti, s.tf, s.ptr, s.cands, null);
+        s.lg = Array.from(logits); s.value = value; s.eval = 1;
+      }
     }
 
     const arrays = packTeacherSteps(S.steps, C.DYN);
     const ps = m.order[0];
     const gd = ps?.gd || m.gd;
     const unmatched = { ...S.unmatched };
+    const sh = m._act2Share || {};
+    const fa = summary?.victory ? 1 : (sh.fa ?? 0);
+    const hc = summary?.hiddenCleared ? 1 : (sh.hc ?? 0);
+    const dead = ps ? !ps.alive && m.round < (gd.bossRound ?? 14) : null;
+    const real = summary ? {
+      win: !!summary.victory, hid: !!summary.hiddenReached, hcl: !!summary.hiddenCleared,
+      fa: +Number(fa).toFixed(4), hc: +Number(hc).toFixed(4),
+      hidSum: Number.isFinite(m.hiddenLayerSum) ? m.hiddenLayerSum : null,
+      dead, round: m.round,
+      faSec: sh.faSec ?? null, faRem: sh.faRem ?? null, hcSec: sh.hcSec ?? null, hcRem: sh.hcRem ?? null,
+    } : null;
     return {
       seed, arrays,
       game: {
-        seed, band: ps?.bandId || null, rounds: m.round, stageId: m.stageId || null, bossId: m.bossId || null,
+        seed, teacher: cfg.teacher, band: ps?.bandId || null, rounds: m.round, stageId: m.stageId || null, bossId: m.bossId || null,
         core: m.coreBondPicked, n: arrays.N, k: arrays.K, t: arrays.T,
-        real: summary ? { win: !!summary.victory, hid: !!summary.hiddenReached, hcl: !!summary.hiddenCleared } : null,
-        dead: ps ? !ps.alive && m.round < (gd.bossRound ?? 14) : null,
-        round: m.round, lp: ps?.lp, lvl: ps?.shop?.level, unmatched, unmatchedEx: S.unmatchedEx,
+        real, dead, round: m.round, lp: ps?.lp, lvl: ps?.shop?.level,
+        unmatched, unmatchedEx: S.unmatchedEx, nonModel: { ...S.nonModel }, nonModelEx: S.nonModelEx,
         wrapErrs: S.wrapErrs, firstErr: S.firstErr, errors: errors.splice(0),
       },
     };
@@ -507,11 +795,18 @@ export async function runAct2TeacherCli(argv = process.argv.slice(2)) {
   if (!opts.quiet) console.error(`[act2-teacher] staging econ tables: ${tables.staged ? 'copied' : 'present'} -> ${paths.stagedEcon}`);
   if (!fs.existsSync(paths.net + '.json') || !fs.existsSync(paths.net)) throw new Error(`net not found: ${paths.net}(.json)`);
 
+  const teacherRaw = String(opts.teacher ?? 'rule').toLowerCase();
+  const teacher = teacherRaw === 'legacy' ? 'rule' : teacherRaw;
+  if (teacher !== 'rule' && teacher !== 'net') throw new Error(`--teacher must be rule or net (got ${opts.teacher})`);
+  let temp = Math.max(0, Number(opts.temp ?? 0) || 0);
+  if (opts.greedy) temp = 0;
+  if (!Number.isFinite(temp)) throw new Error(`--temp must be a finite number (got ${opts.temp})`);
   const games = Math.max(1, Number(opts.games ?? 4) || 4);
   const seed0 = Number(opts.seed ?? 9500000) || 9500000;
   const jobs = Math.max(1, Math.min(games, Number(opts.jobs ?? 1) || 1));
   const cfg = {
     repo: paths.repo, stagedEcon: paths.stagedEcon, netPath: paths.net, mode: 'mode_single_20', band: 'band_amiya',
+    teacher, temp,
     netEval: Math.max(0, Number(opts['net-eval'] ?? 32) || 0), env: { ...ACT2_TEACHER_ENV, SP_REPO: paths.repo },
   };
   fs.mkdirSync(paths.teacherDir, { recursive: true });
@@ -569,10 +864,11 @@ export async function runAct2TeacherCli(argv = process.argv.slice(2)) {
   writeF16(path.join(outDir, 'cd.f16'), packed.cd);
   const tok = {
     kind: 'act2-teacher', version, TI, TF, T: packed.T, N: packed.N, K: packed.K, DYN: ACT2_DYN, ext: 0, ban: 0, diy: 0, pool: 0,
+    teacher: cfg.teacher, temp: cfg.temp,
     net: paths.net, env: cfg.env, wrote: 'teach', files: Object.keys(files).concat(['tf.f16', 'cd.f16']),
   };
   fs.writeFileSync(path.join(outDir, 'tok.json'), JSON.stringify(tok, null, 2));
-  const gamesDoc = { N: packed.N, K: packed.K, DYN: tok.DYN, T: packed.T, mode: cfg.mode, band: cfg.band, version, net: paths.net, games: gameRows };
+  const gamesDoc = { N: packed.N, K: packed.K, DYN: tok.DYN, T: packed.T, mode: cfg.mode, band: cfg.band, version, teacher: cfg.teacher, temp: cfg.temp, net: paths.net, games: gameRows };
   fs.writeFileSync(path.join(outDir, 'games.json'), JSON.stringify(gamesDoc, null, 2));
 
   const hist = {};
@@ -585,11 +881,25 @@ export async function runAct2TeacherCli(argv = process.argv.slice(2)) {
     k0 += kc;
   }
   const unmatched = {};
-  for (const g of gameRows) for (const [k, v] of Object.entries(g.unmatched || {})) unmatched[k] = (unmatched[k] || 0) + v;
+  const nonModel = {};
+  let lateSteps = 0, winSteps = 0, winGames = 0;
+  for (const g of gameRows) {
+    for (const [k, v] of Object.entries(g.unmatched || {})) unmatched[k] = (unmatched[k] || 0) + v;
+    for (const [k, v] of Object.entries(g.nonModel || {})) nonModel[k] = (nonModel[k] || 0) + v;
+    if (g.real?.win) winGames++;
+  }
+  {
+    let off = 0;
+    for (const g of gameRows) {
+      const n = Number(g.n || 0);
+      for (let i = off; i < off + n; i++) { if (packed.round[i] >= 10) lateSteps++; if (g.real?.win) winSteps++; }
+      off += n;
+    }
+  }
   const summary = {
-    out: outDir, version, games: tasks.length, errors: results.filter((r) => !r || !r.arrays).length,
+    out: outDir, version, teacher: cfg.teacher, temp: cfg.temp, games: tasks.length, errors: results.filter((r) => !r || !r.arrays).length,
     N: packed.N, multiSteps: multi, K: packed.K, T: packed.T, netEval: packed.eval.reduce((a, b) => a + b, 0),
-    actionTypes: hist, unmatched, sec: Math.round((Date.now() - t0) / 1000),
+    actionTypes: hist, unmatched, nonModel, lateSteps, winSteps, winGames, sec: Math.round((Date.now() - t0) / 1000),
   };
   console.log(JSON.stringify(summary));
 }
