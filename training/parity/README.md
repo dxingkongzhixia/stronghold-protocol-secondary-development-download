@@ -1,9 +1,13 @@
-# Training parity / capability audit (Phase 1)
+# Training parity / capability audit (Phase 1) + battle parity (Phase 2)
 
 Own-training parity tooling. Phase 1 is a **read-only static audit** of the fork's data,
-staged simdata and the Rust engine sources. It does not train, build Rust, run Python, edit
-game data or replace any existing training tooling. The only possible write is the optional
-`--json <path>` / `--out <path>` manifest file (or parity-check's `--json` stdout).
+staged simdata and the Rust engine sources. Phase 2 adds a runnable **fixed-seed JS <-> Rust
+battle corpus** (`battle-parity.mjs`): it generates small rehearsal battles from the staging
+loadout, traces JS via `training/engine/tools/synth_ref.mjs`, compares Rust via
+`training/engine/target/release/sim_check`, and reports matches, field differences and
+separate capability gaps. Neither phase trains, builds Rust, runs Python, edits game data or
+replaces existing training tooling. Writes are limited to optional JSON output files and
+battle-parity's temporary work directory (`--keep` keeps it).
 
 ## Files
 
@@ -11,6 +15,7 @@ game data or replace any existing training tooling. The only possible write is t
 | --- | --- |
 | `capability-manifest.mjs` | deterministic capability/gap manifest + human summary |
 | `parity-check.mjs` | dry-run staging prerequisite audit and JS/Rust token/real parity plan |
+| `battle-parity.mjs` | Phase 2 deterministic fixed-seed JS/Rust battle trace/compare harness (CLI + pure helpers) |
 | `README.md` | this boundary/usage/schema note |
 
 ## Runtime path detection
@@ -112,6 +117,126 @@ capability gaps from the manifest, and lists what is needed for JS<->Rust parity
 1. **Static/token parity**: `tokenKitIds` / kit keys / SUB profiles / enemy `hasKit` are
    compared statically by `capability-manifest.mjs`; remaining `missing` ids are the exact
    Rust arms to add before a token/battle parity run is meaningful.
-2. **Real (battle) parity**: not wired in Phase 1. Phase 2 must add a replay/trace harness
-   comparing JS `simrun` and Rust `sh_env`/`sim_check` on the same seed, loadout, stage and
-   battle input, using the same staging files (`--manifest <path>` can reuse a saved manifest).
+2. **Real (battle) parity**: implemented as the Phase 2 foundation below (`battle-parity.mjs`).
+
+## Phase 2 battle parity (`battle-parity.mjs`)
+
+`battle-parity.mjs` is a deterministic fixed-seed battle corpus parity harness. It does not rebuild
+Rust, run training or use a model. The default path is one or more versions (default
+`act2autochess`) x `--max` fixed scenarios per version (default `2`) x normal round-1 rehearsal
+battles.
+
+### What it does
+
+1. **Resolve staging artifacts** for the version: `<runs>/fork-<short>/generated/simdata_*.json`
+   (with the existing simdata fallbacks), `tables_*.json` (loadout + `loadoutSha`), and the staged
+   repo `<runs>/fork-<short>/repo` when present. JS side uses that staged repo's data/server code
+   via `SP_REPO`; if the repo directory is absent it falls back to the main checkout and records a
+   `staging-repo-fallback` todo gap. The Rust binary is
+   `training/engine/target/release/sim_check(.exe)` (must already be built).
+2. **Build the deterministic plan** (`buildScenarioPlan`, pure): sorted `tables.loadout` entries,
+   `LINEUP_SIZE=4` sliding window per scenario, scenario `i` seed `(baseSeed + i) >>> 0 || (i + 1)`
+   with base seed `--seed` (default `20261224`, 0 normalizes to 1), scenario id `bp-<short>-<i>`,
+   mode `mode_single_20`, round 1, first usable normal stage of the mode's stage list (rotated by
+   `i`), and the round's real `buildNormalWave` template/spawns/routes with `ownerPlayerId='p1'`.
+   The child process (`--internal-emit-specs`) runs with the selected version's JS data/server
+   code, resolves each unit's loadout through `resolveRecordLoadout` (potential 1, default
+   cultivation), places units on legal deploy tiles (melee on the enemy ground path, ranged beside
+   it), and writes `specs.jsonl` + `plan.json`.
+3. **JS reference trace**: `node training/engine/tools/synth_ref.mjs <specs> <ref> --version <id>`
+   with `SP_REPO=<jsRepo>`; produces per-tick FNV state hashes, 30-tick full-state checkpoints,
+   end state and handler-error counts (the same sim_check record layout).
+4. **Rust compare**: `<sim_check> <simdata> <ref> --all`; parses `identical`, first-difference,
+   `panicked` and skipped lines plus panic summaries.
+5. **Field-level detail**: if a first difference falls off the 30-tick JS checkpoints (or the line
+   had no unit detail), the harness runs `simone.mjs --line <i> --dump <tick>` (JS full state)
+   and `sim_check ... --line <i> --dump <tick>` (Rust full state), then `diffFullState` reports the
+   exact unit/field mismatch (`buffs`, `hp`, `x`, `y`, `sp`, etc.).
+6. **Report**: deterministic JSON (`schema: "training-battle-parity/1"`) and human lines. Mismatches
+   (`mismatches`, `fieldCounts`) are separate from capability gaps / unsupported / todo notes
+   (`capabilityGaps`, `boundaries`). Exit code: `0` all identical or `--dry-run`; `1` mismatch,
+   panic, skipped JS-error, blocker or error; `2` bad CLI.
+
+### Commands
+
+```powershell
+# plan/prerequisites only (no node/sim_check battle work, no writes)
+node training/parity/battle-parity.mjs --version act2autochess --max 2 --dry-run
+
+# small real corpus: act2 first (default version/seed/max; exits 1 on any mismatch)
+node training/parity/battle-parity.mjs
+
+# explicit both versions, JSON file + human stdout
+node training/parity/battle-parity.mjs --version act2autochess,act3autochess@V3_1_1 --max 2 --seed 20261224 --out var/battle-parity-report.json
+
+# JSON only on stdout, keep temp specs/plan/ref for debugging
+node training/parity/battle-parity.mjs --version act2autochess --max 1 --json --keep
+
+# pure helper tests + Phase 1 audit tests (no binary dependency in default test)
+node --test test/training/battle-parity.test.js test/training/parity-audit.test.js
+npx eslint training/parity/battle-parity.mjs test/training/battle-parity.test.js training/parity/parity-check.mjs
+```
+
+Options: `--version <id>[,<id>]` (repeatable; aliases `act2`/`covenant`, `v3_1`, `v3_1_1`; also
+`act3autochess@V3_1`, `act3autochess@V3_1_1`), `--max <n>`, `--seed <n>`, `--dry-run`, `--keep`,
+`--json` (JSON on stdout), `--out <path>` (JSON file; `--out -` also prints JSON), `--repo/--engine/
+--runs/--data` (same root overrides as `parity-check.mjs`). Unknown options/trailing bad values
+exit `2`.
+
+### Report schema (`schema: "training-battle-parity/1"`)
+
+Deterministic: no timestamps; paths are repo-relative; field maps are sorted; the temp work dir is
+omitted unless `--keep` (then `workDir` is included only for debugging).
+
+- `dryRun`, `seedBase`, `maxPerVersion`, `boundaries` (static todo/unsupported notes).
+- `versions[]`: `version`, `status` (`ok` | `mismatch` | `error` | `blocked` | `dry-run`),
+  `artifacts` (`stagingDir`, `simdata`, `simdataSha256`, `tables`, `loadoutSha`, `loadoutEntries`,
+  `jsRepo`, `jsRepoKind`, `simCheck`, `synthRef`, `simone` + presence flags), `plan`,
+  `scenarios[]` (`id`, `seed`, `stageId`, `waveId`, `modeId`, `round`, `ticks`, `rustTicks`,
+  `firstDifferenceTick`, `status`, `fields`, `note`), `counts` (`planned/executed/identical/
+  mismatched/panicked/skipped/jsErrors`), `mismatches[]`, `fieldCounts`, `capabilityGaps[]`,
+  `commands` (relative templates).
+- `summary`: aggregated counts, `blockers` (missing/invalid prerequisites), `capabilityGaps`,
+  `dryRun`, `ok` (`true` only when every executed version is `ok` with no mismatch/panic/skip/JS
+  error/blocker; `true` for dry-run).
+
+Capability gaps are classified with `kind`: `missing-prerequisite`, `invalid-prerequisite`,
+`spec-generation-failed`, `js-trace-failed`, `js-battle-error`, `rust-panic`, `sim-check-failed`,
+`missing-result`, `sim-check-summary-mismatch`, and `todo` notices such as
+`staging-repo-fallback`. A Rust panic (for example a missing simdata def / `todo!`) is reported
+there rather than as a field mismatch but still makes the run fail.
+
+### Boundaries / current findings
+
+Current boundaries (also emitted in `boundaries`):
+
+- **Not wired yet (`todo`)**: live mid-match capture with `SH_DUMP_BATTLES` / `sh_env` (a real
+  `sh_env` match -> `synth_ref`/`jsref` -> `sim_check` pipeline). This foundation compares fixed
+  rehearsal specs generated from staged tables/loadout; it does not claim policy/eval or
+  `sh_env` smoke parity.
+- **Scenario coverage (`unsupported`)**: normal round-1 battles with 4 operators from the staging
+  loadout only; no items, bonds, bands, DIY picks, stand-ins, token placements, boss/hidden/unite
+  fields or native multi-region maps yet.
+- **Digest fields outside `full_state` (`todo`)**: `sim_check`'s digest mixes per-player DP and team
+  LP, but `full_state` serializes units only. A digest-only difference whose unit `full_state`
+  matches is reported with that limitation instead of a field.
+- **Prerequisites**: `sim_check(.exe)` and `sh_env(.exe)` are built artifacts (not committed);
+  staging `generated/` and `repo/` must exist (`node training/tools/fork-training.mjs prepare
+  --version <id>`). Missing prerequisites are reported as capability gaps and exit `1` in a real
+  run (not silently skipped).
+
+Actual smoke run recorded on 2026-12-24 (staging snapshot + release `sim_check.exe`; rerun to refresh,
+numbers are not a hard-coded parity claim):
+
+```powershell
+node training/parity/battle-parity.mjs --version act2autochess,act3autochess@V3_1_1 --max 2 --seed 20261224
+# summary: versions=2 planned=4 executed=4 identical=1 mismatched=3 panicked=0 skipped=0 jsErrors=0
+# act2autochess         : 2/2 mismatched; first diff ticks 901 (unit 8 buffs: JS has cetsyr:tie:4, Rust not)
+#                         and 182 (unit 8 buffs: Rust has qiubai_talent_1[damage], JS not); js ticks 789 vs rust 771
+# act3autochess@V3_1_1  : 1/2 identical (bp-v3_1_1-0, 817 ticks); 1 mismatch at tick 553
+#                         (unit 10 buffs: Rust has qiubai_talent_1[damage], JS not); ticks 768/768
+```
+
+The smoke uses `training/.runs/fork-{act2,v3_1_1}/generated` + their staged `repo/` snapshots; the
+mismatch fields above are the actual reported differences, not inferred. `--dry-run` on the same
+tree reports `planned=2` per version, `blockers=0`, `capabilityGaps=0`.
