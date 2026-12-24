@@ -76,7 +76,16 @@ server/match/botPrior.json.prev
 # 核心皮肤 (docs/SKINS.md): skins/catalogue.json is tracked metadata; the extracted official art under skins/sets/ is not.
 /skins/sets/
 
-# --- vendored AlphaArk training stack: model weights, build outputs and run artifacts stay local ----------
+# --- independent bot-training system (training/): model weights, build outputs and run artifacts stay local --------
+training/engine/target/
+training/models/
+training/.runs/
+training/runs/
+training/data/
+training/trainer/models/
+training/trainer/runs/
+training/trainer/data/
+# legacy locations (compatibility copy of the weights / old checkouts)
 training/alphaark/engine/target/
 training/alphaark/models/
 training/alphaark/.runs/

@@ -8,11 +8,16 @@ import path from 'node:path';
 import {
   ALPHAARK_VERSION_SLUG, REPO_ROOT,
   convertForkStage, convertForkStages, convertForkWave, convertForkWaves, convertVersionData,
-} from '../../tools/alphaark/fork-data.mjs';
+} from '../../training/tools/fork-data.mjs';
 import {
   ACT2_CURRICULA, FORK_REWARD, FORK_REWARD_ACT2, TRAINING_PROFILE, assertTrainingProfile, normalizeSimdata,
   alphaarkForkEnv, stageDiyPool, versionInfo,
-} from '../../tools/alphaark/fork-training.mjs';
+} from '../../training/tools/fork-training.mjs';
+import { MODEL_MANIFEST, manifestSumsText, verifyModels } from '../../training/tools/models.mjs';
+import { PROFILES, PROFILE_LIST } from '../../training/tools/profiles.mjs';
+import * as legacyForkData from '../../tools/alphaark/fork-data.mjs';
+import * as legacyForkTraining from '../../tools/alphaark/fork-training.mjs';
+import * as legacyAct2Teacher from '../../tools/alphaark/act2-teacher.mjs';
 import { checkLoadout } from '../../shared/protocol.js';
 
 const VDIR = path.join(REPO_ROOT, 'data', 'versions', ALPHAARK_VERSION_SLUG);
@@ -244,6 +249,7 @@ test('alphaarkForkEnv points the Rust env and PPO at the staging data', () => {
   assert.equal(train.SH_DIY, 'D');
   assert.equal(train.SH_SIMDATA, 'S');
   assert.equal(train.SH_LOADOUT, path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'versions', 'v3_1_1', 'loadout.json'));
+  assert.equal(train.ECON_TABLES_DIR, path.join(REPO_ROOT, 'training', 'tables', 'versions', 'v3_1_1'));
   assert.equal(train.ECON_DIY_POOL, 'POOL');
   assert.equal(train.ECON_GPU_ROLL, '1', 'GPU rollouts are preferred when CUDA is available');
   assert.equal(train.ECON_BF16, '1', 'bf16 is preferred when CUDA is available');
@@ -299,7 +305,8 @@ test('alphaarkForkEnv uses the fork-localized V3_1 tables and loadout', () => {
   assert.equal(withGenrs.ECON_GEN_RS, path.join(REPO_ROOT, 'placement-v3_1.genrs'), 'a V3_1 export is accepted for V3_1');
   assert.equal(withGenrs.GENRS, withGenrs.ECON_GEN_RS);
   assert.equal(alphaarkForkEnv(P, { net: 'N', genrs: 'none' }).ECON_GEN_RS, '', 'built-in layout can be forced');
-  const staged = { ...P, genrs: path.join(REPO_ROOT, 'training', 'alphaark', '.runs', 'fork-v3_1', 'genrs', 'placement-v3_1.genrs') };
+  assert.equal(env.ECON_TABLES_DIR, path.join(REPO_ROOT, 'training', 'tables', 'versions', 'v3_1'));
+  const staged = { ...P, genrs: path.join(REPO_ROOT, 'training', '.runs', 'fork-v3_1', 'genrs', 'placement-v3_1.genrs') };
   assert.equal(alphaarkForkEnv(staged, { net: 'N' }).ECON_GEN_RS, fs.existsSync(staged.genrs) ? staged.genrs : '', 'staged fine-tuned V3_1 generator is picked up when present');
   const ev = alphaarkForkEnv(P, { net: 'N', evalMode: true });
   assert.equal(ev.SH_LITE, '1');
@@ -310,7 +317,7 @@ test('alphaarkForkEnv uses act2-localized tables, curricula, loadout and placeme
   const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'sp-alphaark-act2-env-'));
   try {
     const version = versionInfo({ version: 'act2autochess' });
-    const act2Tables = path.join(REPO_ROOT, 'training', 'alphaark', 'training', 'econ', 'versions', 'act2autochess');
+    const act2Tables = path.join(REPO_ROOT, 'training', 'tables', 'versions', 'act2autochess');
     const P = {
       repo: 'R', generated: path.join(tmp, 'generated'), tables: 'T', simdata: 'S', alphaarkRoot: 'A', runs: 'X',
       version, genrs: path.join(tmp, 'genrs', 'placement-act2.genrs'),
@@ -416,7 +423,7 @@ test('act2 env honors caller reward/curriculum overrides while keeping band_amiy
 
 test('act2 localized loadout covers the supported base roster and passes checkLoadout', () => {
   const chess = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'data', 'chess.json'), 'utf8'));
-  const dir = path.join(REPO_ROOT, 'training', 'alphaark', 'training', 'econ', 'versions', 'act2autochess');
+  const dir = path.join(REPO_ROOT, 'training', 'tables', 'versions', 'act2autochess');
   const loadout = JSON.parse(fs.readFileSync(path.join(dir, 'loadout.json'), 'utf8'));
   const validBases = Object.values(chess)
     .filter((b) => !b.isGolden && !b.isDiy && b.visible !== false && !b.isHidden && (!b.baseId || b.baseId === b.chessId))
@@ -485,7 +492,7 @@ test('V3_1 localized tables are built from the fork V3_1 data and match across s
   const items = JSON.parse(fs.readFileSync(path.join(vdir, 'items.json'), 'utf8'));
   const dirs = [
     path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'versions', 'v3_1'),
-    path.join(REPO_ROOT, 'training', 'alphaark', 'training', 'econ', 'versions', 'v3_1'),
+    path.join(REPO_ROOT, 'training', 'tables', 'versions', 'v3_1'),
   ];
   const files = ['cycle_dps2.json', 'zones.json', 'rates.json', 'rates_user.json', 'rates_skillref.json', 'loadout.json', 'full/vocab.json'];
   for (const f of files) {
@@ -510,7 +517,7 @@ test('V3_1 localized tables are built from the fork V3_1 data and match across s
   const iItem = vocab.items.indexOf('chess_item_3_11_e_a');
   assert.ok(iItem >= 0);
   assert.equal(vocab.itemStatic[iItem][2], 0, 'itemStatic uses the fork V3_1 item record');
-  const rootVocab = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'training', 'alphaark', 'training', 'econ', 'full', 'vocab.json'), 'utf8'));
+  const rootVocab = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'training', 'trainer', 'econ', 'full', 'vocab.json'), 'utf8'));
   assert.notDeepEqual(vocab.chessStatic, rootVocab.chessStatic, 'localized vocab differs from the upstream root vocab');
 
   const tab = JSON.parse(fs.readFileSync(path.join(dir, 'cycle_dps2.json'), 'utf8'));
@@ -559,4 +566,48 @@ test('assertTrainingProfile accepts vanilla and data-only content plugins, rejec
     assert.equal(assertTrainingProfile({ [opt]: 'prts-kaltsit,prts-source-code' }), `${TRAINING_PROFILE}+plugins:prts-kaltsit+prts-source-code`);
   }
   assert.throws(() => assertTrainingProfile({ plugin: 'no-such-plugin' }), /PLUGIN_UNSUPPORTED_FOR_RUST/);
+});
+
+test('training profiles describe every version and resolve their localized tables', () => {
+  assert.deepEqual(Object.keys(PROFILES).sort(), ['act2autochess', 'act3autochess@V3_1', 'act3autochess@V3_1_1']);
+  assert.equal(PROFILE_LIST.length, 3);
+  assert.equal(versionInfo({}), PROFILES['act3autochess@V3_1_1']);
+  for (const alias of ['v3_1_1', 'V3_1_1']) assert.equal(versionInfo({ version: alias }).id, 'act3autochess@V3_1_1');
+  for (const alias of ['v3_1', 'V3_1']) assert.equal(versionInfo({ version: alias }).id, 'act3autochess@V3_1');
+  for (const alias of ['act2', 'covenant']) assert.equal(versionInfo({ version: alias }).id, 'act2autochess');
+  assert.throws(() => versionInfo({ version: 'nope' }), /unknown fork training version/);
+  for (const p of PROFILE_LIST) {
+    assert.equal(p.tablesDir, `tables/versions/${p.tablesTag}`);
+    assert.ok(fs.existsSync(path.join(REPO_ROOT, 'training', p.tablesDir, 'full', 'vocab.json')), `${p.id} tables`);
+    assert.ok(p.stageAliasesNote && p.dataDir && p.evalCurricula?.SH_HC_BRANCH, `${p.id} metadata`);
+  }
+  assert.match(PROFILES.act2autochess.stageAliasesNote, /STAGE_ALIASES/);
+});
+
+test('training model manifest lists external CC BY-NC weights with SHA-256 and verifies a directory', async () => {
+  assert.equal(MODEL_MANIFEST.length, 5);
+  for (const m of MODEL_MANIFEST) assert.match(m.sha256, /^[0-9a-f]{64}$/);
+  assert.deepEqual(manifestSumsText().trim().split('\n').length, MODEL_MANIFEST.length);
+  const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'sp-training-models-'));
+  try {
+    const miss = verifyModels({ dir: tmp });
+    assert.equal(miss.ok, false);
+    assert.equal(miss.missing.length, MODEL_MANIFEST.length);
+    // a same-size but wrong content file is reported as mismatched
+    await fsp.writeFile(path.join(tmp, MODEL_MANIFEST[0].name), Buffer.alloc(MODEL_MANIFEST[0].bytes));
+    const bad = verifyModels({ dir: tmp, role: 'econ-net' });
+    assert.equal(bad.ok, false);
+    assert.equal(bad.mismatched[0].name, MODEL_MANIFEST[0].name);
+  } finally {
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('legacy tools/alphaark shims re-export the relocated training tools', () => {
+  assert.equal(legacyForkData.convertForkStage, convertForkStage);
+  assert.equal(legacyForkData.REPO_ROOT, REPO_ROOT);
+  assert.equal(legacyForkTraining.alphaarkForkEnv, alphaarkForkEnv);
+  assert.equal(legacyForkTraining.versionInfo({ version: 'act2' }).id, 'act2autochess');
+  assert.equal(typeof legacyAct2Teacher.act2TeacherPaths, 'function');
+  assert.equal(typeof legacyAct2Teacher.runAct2TeacherCli, 'function');
 });

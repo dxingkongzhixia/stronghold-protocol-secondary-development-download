@@ -51,6 +51,8 @@ const nodeFiles = [
   'scripts/**/*.js',
   'scripts/**/*.mjs',
   'types/**/*.js',
+  'training/tools/**/*.js',
+  'training/tools/**/*.mjs',
 ];
 
 export default [

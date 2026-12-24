@@ -1,0 +1,76 @@
+# Bot training system (`training/`)
+
+Independent, top-level training stack for the Stronghold-Protocol fork. It adapts the vendored AlphaArk Rust
+environment and Python/JS trainer to this fork's own game data, tables and model weights. Code is GPL-3.0-or-later
+(see [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md)); game data remains the property of its original rights holders.
+
+## Layout
+
+| path | purpose |
+|---|---|
+| [`profiles/`](profiles/) | Version/profile config: one JSON per playable data version (id, aliases, econ version tag, data dir kind, tables dir, reward/curricula defaults, eval curricula, placement-generator location, stage-alias note). |
+| [`tools/`](tools/) | Node entry points: `fork-training.mjs` (prepare/smoke/eval/train/placement), `fork-data.mjs` (native → standard 19×21 data conversion), `act2-teacher.mjs` (act2 teacher trajectories), `profiles.mjs` (profile loader), `models.mjs` (weights manifest/verify). |
+| [`engine/`](engine/) | Rust environment (`sh_env`) and table generators (`engine/tools/gen_tables.mjs`, `gen_diy.mjs`, `gen_simdata.mjs`). Build outputs in `engine/target/` are gitignored. |
+| [`trainer/`](trainer/) | Python/JS economy and placement trainer (`econ/`, `train/`), including `econ/full/attn/ppo_attn.py`, `econ/full/attn/act2_bc.py`, `train/gen/rl_gen.py`. |
+| [`tables/`](tables/) | Tracked fork-localized econ tables under `tables/versions/{v3_1,v3_1_1,act2autochess}/` (cycle_dps2, zones, rates, loadout, full/vocab, and the act2 builder). |
+| `models/` (gitignored) | External model weights (CC BY-NC 4.0, not committed). |
+| `.runs/` (gitignored) | Prepared staging snapshots and training/eval outputs. |
+
+`training/alphaark/` is kept only as a compatibility pointer; the old `tools/alphaark/*.mjs` paths are thin forwarding
+shims. Old `--alphaark training/alphaark` callers can still find the copied weights there.
+
+## Profiles (`profiles/*.json`)
+
+| profile | version id | econ version | data dir | tables |
+|---|---|---|---|---|
+| `act3autochess-v3_1_1.json` | `act3autochess@V3_1_1` | `act3autochess@V3_1_1` | `data/versions/act3autochess-v3_1_1` | `tables/versions/v3_1_1` |
+| `act3autochess-v3_1.json` | `act3autochess@V3_1` | `act3autochess@v3_1` (lowercase tag reads the localized V3_1 tables) | `data/versions/act3autochess-v3_1` | `tables/versions/v3_1` |
+| `act2autochess.json` | `act2autochess` | `act3autochess@V3_1` | `data/` (root) | `tables/versions/act2autochess` |
+
+`--version` accepts the profile id, short tag (`v3_1_1`, `v3_1`, `act2`) or listed aliases (`covenant`). The default is
+`act3autochess@V3_1_1`. Each profile carries its reward overrides (`rewardProfile`), training curricula (`curricula`),
+evaluation curricula (`evalCurricula`), `placementGenrs` source and a `stageAliasesNote` (act2 stage names map onto
+the existing attention-net stage slots via `attn.mjs STAGE_ALIASES` / `tokens.rs STAGE_ALIASES`).
+
+## Weights (`models/`, external CC BY-NC 4.0)
+
+Weights are **not committed**. Install them under `training/models/` (or pass `--alphaark-root`/`ALPHAARK_ROOT` pointing
+at a root whose `models/` holds them):
+
+- `econ-v0.3.1` + `econ-v0.3.1.json` — JS/Rust economy net (`NET`)
+- `econ-v0.3.1.pt` — PPO/B cloning init checkpoint (`--init`)
+- `placement-v0.2.0.genrs` — placement generator (`placementGenrs` for V3_1_1)
+- `placement-v0.2.0.pt` — placement generator init (`--init` for `placement`)
+
+`training/tools/models.mjs` embeds the SHA-256/byte-size manifest (matching `models/SHA256SUMS`) and verifies it:
+
+```powershell
+node training/tools/models.mjs list
+node training/tools/models.mjs verify
+node training/tools/models.mjs verify --role econ-net
+```
+
+## Typical use (from the repository root)
+
+```powershell
+node training/tools/models.mjs verify
+node training/tools/fork-training.mjs prepare                 # default profile act3autochess@V3_1_1
+node training/tools/fork-training.mjs smoke                   # one greedy sh_env game
+node training/tools/fork-training.mjs eval --seed 9700000
+node training/tools/fork-training.mjs train --python <python-with-numpy-torch>
+node training/tools/fork-training.mjs --help
+
+node training/tools/fork-training.mjs prepare --version act2autochess
+node training/tools/act2-teacher.mjs --games 4 --jobs 2
+```
+
+`prepare` stages the fork's `server/ shared/ tools/ data/` plus converted version data under
+`training/.runs/fork-<short>/repo`, generates `generated/{tables,diy,diy_pool,simdata}` from the fork's own code/data
+with the profile's localized tables, and never modifies `data/`. Default output root is `training/.runs/fork-<short>`
+(`--out` / `ALPHAARK_FORK_OUT` override). Environment variables: `ALPHAARK_ROOT` (training root, default `training/`),
+`ALPHAARK_PYTHON` (default `python`), `ALPHAARK_SH_BIN`, `ALPHAARK_FORK_VERSION`. An external legacy AlphaArk checkout
+(`engine/`, `training/econ/`, `training/train/`, `models/`) is accepted through `--alphaark` / `ALPHAARK_ROOT`.
+
+The Rust engine is built once with `cargo build --release --bin sh_env` in `training/engine/`; a prebuilt binary at
+`training/engine/target/release/sh_env(.exe)` is used when present. `training/env.sh` keeps the upstream-style shell
+setup for the relocated tree.

@@ -1,36 +1,22 @@
-# Vendored AlphaArk training stack
+# Compatibility pointer: the training system moved
 
-This directory vendors the AlphaArk Rust environment and Python trainer used by
-`tools/alphaark/fork-training.mjs` to build and train our own model on the fork's
-V3_1_1 staging data.
+The AlphaArk-derived training stack no longer lives under `training/alphaark/`. The independent bot-training system is
+now rooted at [`training/`](../README.md):
 
-- Upstream: <https://github.com/Archettto/alpha-ark.git> (retrieved 2026-12-20).
-- Code licence: GPL-3.0-or-later (see `LICENSE`, `NOTICE.md`). AlphaArk is an
-  unofficial fan work derived from Stronghold-Protocol; game data belongs to its
-  original rights holders and is not relicensed here.
-- Weights (`econ-v0.3.1.*`, `placement-v0.2.0.*`) are CC BY-NC 4.0 and are **not**
-  committed: keep them in the gitignored `models/` directory, or point
-  `ALPHAARK_ROOT` / `--alphaark` at another checkout.
-- Build outputs (`engine/target/`), run artifacts (`.runs/`, `runs/`) and raw data
-  (`data/`) are gitignored as well.
+| old path | new path |
+|---|---|
+| `training/alphaark/engine/` | [`training/engine/`](../engine/) |
+| `training/alphaark/training/` | [`training/trainer/`](../trainer/) |
+| `training/alphaark/training/econ/versions/<tag>/` | [`training/tables/versions/<tag>/`](../tables/versions/) |
+| `training/alphaark/models/` | [`training/models/`](../models/) (gitignored, external CC BY-NC weights) |
+| `training/alphaark/.runs/` | [`training/.runs/`](../.runs/) (gitignored staging + run outputs) |
+| `training/alphaark/env.sh` | [`training/env.sh`](../env.sh) |
+| `training/alphaark/LICENSE`, `NOTICE.md` | [`training/LICENSE`](../LICENSE), [`training/NOTICE.md`](../NOTICE.md) |
+| `tools/alphaark/fork-data.mjs` | [`training/tools/fork-data.mjs`](../tools/fork-data.mjs) |
+| `tools/alphaark/fork-training.mjs` | [`training/tools/fork-training.mjs`](../tools/fork-training.mjs) |
+| `tools/alphaark/act2-teacher.mjs` | [`training/tools/act2-teacher.mjs`](../tools/act2-teacher.mjs) |
 
-Vendored: `engine/src`, `engine/tools`, `engine/Cargo.toml`, `engine/Cargo.lock`,
-`training/econ` (including `versions/v3_1_1`), `training/train`, `env.sh`,
-`LICENSE`, `NOTICE.md`. Local adjustments needed on this machine: the `mimalloc`
-allocator dependency/attributes were removed from the engine so it builds with the
-available MSVC toolchain, and the engine `target/release/sh_env(.exe)` is built
-locally from that source.
-
-Typical use (from the repository root):
-
-```powershell
-node tools/alphaark/fork-training.mjs prepare
-node tools/alphaark/fork-training.mjs smoke
-node tools/alphaark/fork-training.mjs eval --seed 9700000
-node tools/alphaark/fork-training.mjs train --python <python-with-numpy-torch-cuda>
-```
-
-The CLI defaults to this directory as `ALPHAARK_ROOT`; outputs go to
-`training/alphaark/.runs/fork-v3_1_1` unless `--out` / `ALPHAARK_FORK_OUT` is set.
-Only the vanilla `act3autochess@V3_1_1` profile is currently supported for Rust
-training; plugin content sets are rejected with `PLUGIN_UNSUPPORTED_FOR_RUST`.
+The old `tools/alphaark/*.mjs` entry points remain as thin forwarding shims, and this folder keeps a copy of the
+gitignored model weights for old `--alphaark training/alphaark` callers. New work should use
+`node training/tools/fork-training.mjs <prepare|smoke|eval|train|placement>` and the profiles in
+[`training/profiles/`](../profiles/).

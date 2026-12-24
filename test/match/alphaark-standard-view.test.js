@@ -1,5 +1,5 @@
 // test/match/alphaark-standard-view.test.js — the in-server AlphaArk standard 19×21 view of the fork's native 36×55
-// V3_1_1 stages: conversion parity with tools/alphaark/fork-data.mjs, native↔standard board/wave transforms and the
+// V3_1_1 stages: conversion parity with training/tools/fork-data.mjs, native↔standard board/wave transforms and the
 // non-mutating tokenizer view wrapper.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import {
   alphaarkTokenizerView, convertStageToStandard, standardBoardTransform, standardStageView, standardWaveView,
 } from '../../shared/alphaarkStandardView.js';
-import { convertForkStage, convertForkWave, REPO_ROOT } from '../../tools/alphaark/fork-data.mjs';
+import { convertForkStage, convertForkWave, REPO_ROOT } from '../../training/tools/fork-data.mjs';
 import { buildDeployMap } from '../../server/match/board.js';
 import { deployCells, mapTiles } from '../../server/ai/alphaark/econ/full/attn/attn.mjs';
 
@@ -18,7 +18,7 @@ const rawWaves = JSON.parse(fs.readFileSync(path.join(VDIR, 'waves.json'), 'utf8
 const STAGE_IDS = Object.keys(rawStages).filter((id) => /^act3autochess_m\d{2}$/.test(id)).sort();
 const sortedEntries = (map) => [...map.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
 
-test('standardStageView matches tools/alphaark/fork-data.mjs for every V3_1_1 stage and is cached', () => {
+test('standardStageView matches training/tools/fork-data.mjs for every V3_1_1 stage and is cached', () => {
   for (const id of Object.keys(rawStages)) {
     const native = rawStages[id];
     const ours = convertStageToStandard(native);

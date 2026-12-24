@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "act3autochess@V3_1_1",
+  "slug": "act3autochess-v3_1_1",
+  "displayName": "Regulation V3_1_1 (act3autochess@V3_1_1)",
+  "short": "v3_1_1",
+  "tag": "v3_1_1",
+  "aliases": ["v3_1_1", "V3_1_1"],
+  "econVersion": "act3autochess@V3_1_1",
+  "trainingProfile": "vanilla:act3autochess@V3_1_1",
+  "dataDir": { "kind": "version", "slug": "act3autochess-v3_1_1" },
+  "dataConversion": "standard-19x21",
+  "diy": true,
+  "tablesTag": "v3_1_1",
+  "tablesDir": "tables/versions/v3_1_1",
+  "rewardProfile": {
+    "ECON_REAL_SURV": "3",
+    "ECON_REAL_FA": "15",
+    "ECON_REAL_HC": "15",
+    "ECON_REAL_TB_MODE": "linear",
+    "ECON_REAL_TB_FA": "0.5",
+    "ECON_REAL_TB_HC": "0.5"
+  },
+  "curricula": {
+    "SH_HC_BRANCH": "random:2",
+    "SH_STAGE_W": "m09:5,m12:5,m04:2",
+    "SH_ETYPE_W": "REBORN:3,FLY:2,TIMES:2,INVISIBLE:1.5",
+    "SH_ITEM_W": "chess_item_5_03_e_a:3"
+  },
+  "evalCurricula": {
+    "SH_HC_BRANCH": "boss_8:0.1666667,boss_9:0.1666667,boss_10:0.1666667,boss_14:0.1666667,boss_15:0.1666667,boss_16:0.1666665"
+  },
+  "placementGenrs": { "kind": "model", "path": "models/placement-v0.2.0.genrs" },
+  "stageAliasesNote": "Native regulation stages are converted to the standard 19x21 board by fork-data.mjs (convertVersionData); every act3autochess_m* stage resolves directly in attn.mjs STAGES / tokens.rs STAGES without aliases."
+}

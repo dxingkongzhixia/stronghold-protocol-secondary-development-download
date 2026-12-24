@@ -1,5 +1,5 @@
 // shared/alphaarkStandardView.js — the fork's native multi-region V3_1_1 stage / waves as the standard 19×21 AlphaArk
-// training layout (tools/alphaark/fork-data.mjs is the snapshot generator; this is the pure in-server equivalent).
+// training layout (training/tools/fork-data.mjs is the snapshot generator; this is the pure in-server equivalent).
 // One place owns the standard stage rows/devices/mapChars/deployTiles, the native↔standard board-coordinate
 // transform for the current field/region, the wave-route transform, and the non-mutating tokenizer view wrapper.
 
@@ -153,7 +153,7 @@ export function standardStageDeployTiles(stage) {
   return { normal, bossLeft, bossRight };
 }
 
-/** Convert a native stage object into its standard 19×21 view (same fields as tools/alphaark/fork-data.mjs). */
+/** Convert a native stage object into its standard 19×21 view (same fields as training/tools/fork-data.mjs). */
 export function convertStageToStandard(stage) {
   const src = structuredClone({ ...stage, id: stage?.id });
   const regions = hasRegions(src);

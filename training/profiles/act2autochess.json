@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "id": "act2autochess",
+  "slug": "",
+  "displayName": "Alliance act2 (act2autochess)",
+  "short": "act2",
+  "tag": "act2",
+  "aliases": ["act2", "covenant"],
+  "econVersion": "act3autochess@V3_1",
+  "trainingProfile": "vanilla:act2autochess",
+  "dataDir": { "kind": "root", "slug": "" },
+  "dataConversion": "none",
+  "stripDiy": true,
+  "aliasSingleMode": true,
+  "diy": false,
+  "band": "band_amiya",
+  "tablesTag": "act2autochess",
+  "tablesDir": "tables/versions/act2autochess",
+  "rewardProfile": {
+    "ECON_REAL_SURV": "1",
+    "ECON_REAL_FA": "20",
+    "ECON_REAL_HC": "35",
+    "ECON_REAL_TB_MODE": "inverse",
+    "ECON_REAL_TB_T0": "120",
+    "ECON_REAL_TB_FA_MAX": "30",
+    "ECON_REAL_TB_HC_MAX": "50",
+    "ECON_REAL_HID_GATE": "350",
+    "ECON_REAL_HID_GATE_W": "40",
+    "ECON_REAL_HID_GATE_MODE": "hinge",
+    "ECON_REAL_HID_GATE_KNEE": "0.75"
+  },
+  "curricula": {
+    "SH_HC_BRANCH": "random:3",
+    "SH_STAGE_W": "act2autochess_m01:1,act2autochess_m02:4,act2autochess_m03:4,act2autochess_m04:3",
+    "SH_ETYPE_W": "REFLECTION:3,FLY:2,TIMES:2,INVISIBLE:1.5,ELEMENT:1,DOT:1",
+    "SH_ITEM_W": "chess_item_5_05_e_a:3"
+  },
+  "evalCurricula": {
+    "SH_HC_BRANCH": "boss_8:0.3333333,boss_9:0.3333333,boss_10:0.3333334"
+  },
+  "placementGenrs": { "kind": "staged", "pattern": "genrs/placement-{short}.genrs" },
+  "stageAliasesNote": "act2 stages are already standard 19x21 (dataConversion none, single-player mode_single_abyss aliased to mode_single_20 and isDiy slot placeholders stripped during prepare). act1autochess_m01..m04 and act2autochess_m01..m04 have no native act3 stage table entry: attn.mjs STAGE_ALIASES (mirrored by tokens.rs STAGE_ALIASES) maps them onto the existing act3 slots 1..8, so the global token keeps a non-zero stage column without resizing the model. The act2 stage names are kept in curricula as act2autochess_m01..m04."
+}

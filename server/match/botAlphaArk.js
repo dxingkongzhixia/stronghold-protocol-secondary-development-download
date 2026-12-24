@@ -23,8 +23,8 @@ import { versionOfData } from '../../shared/versions.js';
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 export const REPO = path.resolve(HERE, '../..');
 const ACT2 = 'act2autochess';
-/** The tracked act2-localized econ tables (built by training/.../build_act2_econ.mjs, same schema as versions/v3_1_1). */
-export const ACT2_ECON_TABLES = path.join(REPO, 'training/alphaark/training/econ/versions', ACT2);
+/** The tracked act2-localized econ tables (built by training/tables/versions/act2autochess/build_act2_econ.mjs, same schema as versions/v3_1_1). */
+export const ACT2_ECON_TABLES = path.join(REPO, 'training', 'tables', 'versions', ACT2);
 const BANDS = Object.freeze({ [ACT2]: 'band_amiya' });
 const DEFAULT_BAND = 'band_bonus';
 const DIRS = ['RIGHT', 'UP', 'DOWN', 'LEFT'];

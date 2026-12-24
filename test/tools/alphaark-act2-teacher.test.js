@@ -1,4 +1,4 @@
-// act2 (盟约) teacher trajectory collector: pure packing / path helpers (tools/alphaark/act2-teacher.mjs).
+// act2 (盟约) teacher trajectory collector: pure packing / path helpers (training/tools/act2-teacher.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,7 +6,9 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   ACT2_TEACHER_ENV, TI, TF, act2TeacherPaths, bumpStepStats, concatPacked, packTeacherSteps, phaseCode,
-} from '../../tools/alphaark/act2-teacher.mjs';
+} from '../../training/tools/act2-teacher.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const tokStep = (nTok, vals = {}) => {
   const ti = new Int16Array(nTok * TI);
@@ -23,7 +25,7 @@ test('act2TeacherPaths matches fork-training --version act2autochess staging lay
   assert.equal(p.outRoot, path.join(path.resolve(ar), '.runs', 'fork-act2'));
   assert.equal(p.repo, path.join(path.resolve(ar), '.runs', 'fork-act2', 'repo'));
   assert.equal(p.stagedEcon, path.join(p.repo, 'server', 'ai', 'alphaark', 'econ', 'versions', 'act2autochess'));
-  assert.equal(p.tablesSrc, path.join(path.resolve(ar), 'training', 'econ', 'versions', 'act2autochess'));
+  assert.equal(p.tablesSrc, path.join(ROOT, 'training', 'tables', 'versions', 'act2autochess'));
   assert.equal(p.net, path.join(path.resolve(ar), 'models', 'econ-v0.3.1'));
   assert.equal(p.teacherDir, path.join(p.outRoot, 'teacher'));
   const q = act2TeacherPaths({ alphaarkRoot: ar, outRoot: 'Y:/stage', out: 'Y:/teach', net: 'Y:/net' });
@@ -43,7 +45,6 @@ test('act2 teacher env selects act2 tables, band_amiya and the 92-column morph f
 });
 
 test('act2 stages map onto existing attention stage slots; act3 stage codes and Rust aliases stay in sync', async () => {
-  const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const attnPath = path.join(ROOT, 'server', 'ai', 'alphaark', 'econ', 'full', 'attn', 'attn.mjs');
   const { STAGES, STAGE_ALIASES, stageCode } = await import(pathToFileURL(attnPath).href);
   const ACT3 = ['act3autochess_m01', 'act3autochess_m02', 'act3autochess_m03', 'act3autochess_m04', 'act3autochess_m05',
@@ -70,10 +71,10 @@ test('act2 stages map onto existing attention stage slots; act3 stage codes and 
     }
   }
   // The server and training attention tokenizers are copies of one file.
-  const trainingAttn = path.join(ROOT, 'training', 'alphaark', 'training', 'econ', 'full', 'attn', 'attn.mjs');
+  const trainingAttn = path.join(ROOT, 'training', 'trainer', 'econ', 'full', 'attn', 'attn.mjs');
   assert.equal(fs.readFileSync(attnPath, 'utf8'), fs.readFileSync(trainingAttn, 'utf8'), 'server/training attn.mjs identical');
   // tokens.rs carries the same STAGES order and alias table (no Rust build needed to check the source parity).
-  const rs = fs.readFileSync(path.join(ROOT, 'training', 'alphaark', 'engine', 'src', 'econ', 'tokens.rs'), 'utf8');
+  const rs = fs.readFileSync(path.join(ROOT, 'training', 'engine', 'src', 'econ', 'tokens.rs'), 'utf8');
   const sm = rs.match(/pub const STAGES: \[&str; 10\] = \[([\s\S]*?)\];/);
   assert.ok(sm, 'tokens.rs STAGES present');
   assert.deepEqual([...sm[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]), ACT3);
