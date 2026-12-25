@@ -466,7 +466,12 @@ pub fn cetsyr(b: &mut Battle, u: UId) -> Kit {
                             if let Some(h) = mote_hit.borrow_mut().as_mut() { match h.iter_mut().find(|x| x.0 == eid) { Some(x) => x.1 = t, None => h.push((eid, t)) } }
                             let atk = b2.units[unit].s().atk;
                             b2.deal_damage(Some(unit), e, DmgOpts { amount: atk * ascale, typ: "true".into(), is_skill: true, tags: vec!["skill".into(), "mote".into()], ..Default::default() });
-                            if b2.units[e].alive { b2.apply_status(e, "bind", StatusOpts { duration: Some(unmov), source: Some(unit), ..Default::default() }); }
+                            if b2.units[e].alive {
+                                b2.apply_status(e, "bind", StatusOpts { duration: Some(unmov), source: Some(unit), ..Default::default() });
+                                let mut bs = BuffSpec::new(&format!("cetsyr:tie:{}", b2.units[unit].id));
+                                bs.duration = Some(unmov); bs.refresh = Some(Refresh::Replace); bs.source = Some(unit);
+                                b2.add_buff(e, bs);
+                            }
                         }
                         return;
                     }

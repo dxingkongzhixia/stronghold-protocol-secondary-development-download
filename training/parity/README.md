@@ -225,8 +225,17 @@ Current boundaries (also emitted in `boundaries`):
   --version <id>`). Missing prerequisites are reported as capability gaps and exit `1` in a real
   run (not silently skipped).
 
-Actual smoke run recorded on 2026-12-24 (staging snapshot + release `sim_check.exe`; rerun to refresh,
-numbers are not a hard-coded parity claim):
+Corpus selection:
+
+```powershell
+# default: 1 scenario per requested version (repeat --version or use --version all)
+node training/parity/battle-parity.mjs --version act2autochess --max 1 --seed 20261224
+# broad: all three versions x up to 3 scenarios each = 9 rotated-stage battles
+node training/parity/battle-parity.mjs --corpus broad --json --out training/.runs/parity-broad-after.log
+```
+
+Actual smoke run recorded on 2026-12-24 before the Rust kernel fixes (staging snapshot + release
+`sim_check.exe`; rerun to refresh, numbers are not a hard-coded parity claim):
 
 ```powershell
 node training/parity/battle-parity.mjs --version act2autochess,act3autochess@V3_1_1 --max 2 --seed 20261224
@@ -237,6 +246,24 @@ node training/parity/battle-parity.mjs --version act2autochess,act3autochess@V3_
 #                         (unit 10 buffs: Rust has qiubai_talent_1[damage], JS not); ticks 768/768
 ```
 
-The smoke uses `training/.runs/fork-{act2,v3_1_1}/generated` + their staged `repo/` snapshots; the
+Fixes ported on 2026-12-25 from those diffs:
+
+- `cetsyr` S2 mote hit now applies the fork JS `cetsyr:tie:<unit.id>` buff (duration, refresh/replace,
+  source unit) after the shield bind.
+- `qiubai` rewritten to `trait.after_hit` matching fork JS ordering (module then talent gap damage,
+  then first-hit/probability bind), removing the temporary `qiubai_talent_1[damage]` /
+  `qiubai_e_002_t[damage]` buffs and `install_lord_arts_addition`.
+- `funnel` ranged sub-profession final projectile uses `drone` (speed 16 instead of 11), matching JS
+  attack projectile timing.
+
+After rebuilding the opt1 `sh_env.exe` + `sim_check.exe` binaries, recorded broad corpus result:
+
+```powershell
+node training/parity/battle-parity.mjs --corpus broad --json --out training/.runs/parity-broad-after.log
+# planned/executed=9 identical=9 mismatched=0 panicked=0 skipped=0 jsErrors=0 blockers=0 capabilityGaps=0 ok=true
+```
+
+The smoke uses `training/.runs/fork-{act2,v3_1,v3_1_1}/generated` + their staged `repo/` snapshots; the
 mismatch fields above are the actual reported differences, not inferred. `--dry-run` on the same
-tree reports `planned=2` per version, `blockers=0`, `capabilityGaps=0`.
+tree reports `planned=6` for the three default versions (`--corpus broad` plans 9), `blockers=0`,
+`capabilityGaps=0`.

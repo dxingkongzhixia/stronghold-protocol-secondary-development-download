@@ -416,6 +416,75 @@
           "gamesPath": "training/.runs/eval-suite/gate-act2p-500/act2/seed-9200000-g500/games.json",
           "source": "eval-suite"
         },
+        "9600000": {
+          "seed": 9600000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 9.8994,
+            "median": 9.8953,
+            "dmg": 30.9894,
+            "surv": 5.2221,
+            "dead": 0.034,
+            "faWin": 0.484,
+            "hidden": 0.24,
+            "hcClear": 0.1,
+            "hiddenReach": 0.24,
+            "fa": 0.8158,
+            "hc": 0.1741,
+            "faProgress": 0.8158,
+            "hcProgress": 0.1741,
+            "hidSum": {
+              "mean": 310.86,
+              "median": 321,
+              "p90": 423.1,
+              "max": 591
+            },
+            "gen": {
+              "picks": 7090,
+              "changed": 7058,
+              "applied": 7058,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 9.8994,
+              "median": 9.8953,
+              "dmg": 30.9894,
+              "surv": 5.2221,
+              "dead": 0.034,
+              "faWin": 0.484,
+              "hidden": 0.24,
+              "hcClear": 0.1,
+              "hiddenReach": 0.24,
+              "fa": 0.8158,
+              "hc": 0.1741,
+              "faProgress": 0.8158,
+              "hcProgress": 0.1741,
+              "hidSum": {
+                "mean": 310.86,
+                "median": 321,
+                "p90": 423.1,
+                "max": 591
+              },
+              "gen": {
+                "picks": 7090,
+                "changed": 7058,
+                "applied": 7058,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/holdout-act2p-500/act2/seed-9600000-g500",
+          "gamesPath": "training/.runs/eval-suite/holdout-act2p-500/act2/seed-9600000-g500/games.json",
+          "source": "eval-suite"
+        },
         "9700000": {
           "seed": 9700000,
           "games": 500,
@@ -498,7 +567,7 @@
       "statePt": "training/.runs/fork-act2/runs/ppo-fork-act2p/state.pt",
       "iteration": null,
       "parent": null,
-      "notes": null,
+      "notes": "act2p best; gate seeds 9700000/9200000 x500 plus frozen holdout seed9600000 x500",
       "fingerprint": {
         "version": "act2autochess",
         "versionShort": "act2",
@@ -507,7 +576,7 @@
         "tablesHash": "b0dcca5d2597e9e4714fa52848914ba71fcf12d988cdfc908ef681f7b45e8564",
         "genrsHash": "ea5aab3b40a287666a44f7fefc66c565c0d19c045e1166bc5974a7ce0d0e518a"
       },
-      "updatedAt": "2026-12-25T11:00:34.608Z"
+      "updatedAt": "2026-12-25T11:24:09.730Z"
     }
   }
 }

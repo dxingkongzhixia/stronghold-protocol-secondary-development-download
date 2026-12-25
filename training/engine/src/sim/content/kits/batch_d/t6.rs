@@ -152,7 +152,6 @@ pub fn qiubai(b: &mut Battle, u: UId) -> Kit {
     let gap_scale = if has_t { num5(t0.get("atk_scale_t"), 0.0) } else { num5(t0.get("atk_scale"), 0.0) };
     let both_mul = if has_t { num5(t0.get("value"), 1.0) } else { 1.0 };
     let mod_arts = num5(tb.get("atk_scale_m"), 0.0);
-    let gap_key: &'static str = if has_t { "qiubai_e_002_t[damage]" } else { "qiubai_talent_1[damage]" };
     let first_bind = num5(t1.get("duration_advanced"), 0.0);
     let (crowd_cnt, crowd_as) = (num5(t0.get("cnt"), 0.0), num5(t0.get("attack_speed"), 0.0));
     let (dur, aoe) = (num5(bb.get("duration"), 2.0), num5(bb.get("aoe_scale"), 1.0));
@@ -211,42 +210,33 @@ pub fn qiubai(b: &mut Battle, u: UId) -> Kit {
             }));
         })]
     } else { vec![] };
-    Kit {
-        skill,
-        talents,
-        install: Some(Rc::new(move |bt: &mut Battle, unit: UId| {
-            let hit_once: Rc<RefCell<HashMap<UId, u64>>> = Rc::new(RefCell::new(HashMap::new()));
-            bt.on("damageCalculate", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
-                let target = match c.target { Some(t) => t, None => return };
-                if c.source != Some(unit) || !b2.has_hp(target) || b2.units[target].side != Side::Enemy { return; }
-                if gap_scale > 0.0 {
-                    let finish: BuffFn = Rc::new(move |b3: &mut Battle, _x: UId, _bf: &BuffRef, _dt: f64| {
-                        if !b3.has_hp(target) { return; }
-                        let slug = b3.units[target].find_buff("sluggish").is_some() || b3.units[target].find_buff("sluggish[inf]").is_some();
-                        let bind = b3.units[target].find_buff("bind").is_some() || b3.units[target].s().flags.has("bind");
-                        if !slug && !bind { return; }
-                        let atk = b3.units[unit].s().atk;
-                        b3.deal_damage_req(Some(unit), Some(unit), target, DmgOpts { amount: atk * gap_scale * if slug && bind { both_mul } else { 1.0 }, typ: "arts".into(),
-                            attack_type: Some("ADDITION".into()), apply_way: Some("NONE".into()), calculation: Some("precomputed".into()), tags: vec!["talent".into(), "qiubai:gap".into()], ..Default::default() }, None);
-                    });
-                    let mut bs = BuffSpec::new(gap_key); bs.source = Some(unit); bs.refresh = Some(Refresh::Replace); bs.on_remove = Some(finish);
-                    let pending = b2.add_buff(target, bs);
-                    b2.after(0.1, Rc::new(move |b3: &mut Battle, _s: &SchedRef| {
-                        if let (Some(cur), Some(p)) = (b3.units[target].find_buff(gap_key), pending.as_ref()) { if Rc::ptr_eq(&cur, p) { b3.remove_buff(target, p); } }
-                    }), Owner::Unit(unit), false);
-                }
-                let seq = b2.units[unit].deploy_seq;
-                if first_bind > 0.0 && hit_once.borrow().get(&target) != Some(&seq) {
-                    hit_once.borrow_mut().insert(target, seq);
-                    b2.apply_status(target, "bind", StatusOpts { duration: Some(first_bind), source: Some(unit), ..Default::default() });
-                } else if prob > 0.0 && b2.rng.next() < prob {
-                    b2.apply_status(target, "bind", StatusOpts { duration: Some(t1dur), source: Some(unit), ..Default::default() });
-                }
-            }), 0.0, Owner::Unit(unit), false);
-            crate::sim::content::kits::install_lord_arts_addition(bt, unit, mod_arts);
+    let hit_once: Rc<RefCell<HashMap<UId, u64>>> = Rc::new(RefCell::new(HashMap::new()));
+    let trait_ = Some(ProfileOv {
+        after_hit: Some(Rc::new(move |bt: &mut Battle, unit: UId, target: Option<UId>, _d: f64, _x: f64, _y: f64, _is_skill: bool| {
+            let t = match target { Some(t) => t, None => return };
+            if !bt.units[t].alive { return; }
+            if mod_arts > 0.0 {
+                let atk = bt.units[unit].s().atk;
+                bt.deal_damage(Some(unit), t, DmgOpts { amount: atk * mod_arts, typ: "arts".into(), tags: vec!["module".into()], ..Default::default() });
+            }
+            let slug = bt.units[t].find_buff("sluggish").is_some();
+            let bind = bt.units[t].find_buff("bind").is_some() || bt.units[t].s().flags.has("bind");
+            if (slug || bind) && gap_scale > 0.0 && bt.units[t].alive {
+                let atk = bt.units[unit].s().atk;
+                bt.deal_damage(Some(unit), t, DmgOpts { amount: atk * gap_scale * if slug && bind { both_mul } else { 1.0 }, typ: "arts".into(), tags: vec!["talent".into()], ..Default::default() });
+            }
+            if !bt.units[t].alive { return; }
+            let seq = bt.units[unit].deploy_seq;
+            if first_bind > 0.0 && hit_once.borrow().get(&t) != Some(&seq) {
+                hit_once.borrow_mut().insert(t, seq);
+                bt.apply_status(t, "bind", StatusOpts { duration: Some(first_bind), source: Some(unit), ..Default::default() });
+            } else if prob > 0.0 && bt.rng.next() < prob {
+                bt.apply_status(t, "bind", StatusOpts { duration: Some(t1dur), source: Some(unit), ..Default::default() });
+            }
         })),
         ..Default::default()
-    }
+    });
+    Kit { skill, talents, trait_, ..Default::default() }
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -29,6 +29,11 @@ export const DEFAULT_VERSION = 'act2autochess';
 export const DEFAULT_SEED = 20261224;
 export const DEFAULT_MAX = 2;
 export const LINEUP_SIZE = 4;
+export const ALL_VERSIONS = Object.freeze(['act2autochess', 'act3autochess@V3_1', 'act3autochess@V3_1_1']);
+export const CORPUS_PRESETS = Object.freeze({
+  default: Object.freeze({ versions: Object.freeze([DEFAULT_VERSION]), max: DEFAULT_MAX }),
+  broad: Object.freeze({ versions: ALL_VERSIONS, max: 3 }),
+});
 export const FULL_STATE_FIELDS = Object.freeze(['id', 'kind', 'defId', 'alive', 'deployed', 'x', 'y', 'hp', 'sp', 'buffs']);
 
 export const BOUNDARIES = Object.freeze([
@@ -108,6 +113,7 @@ export function parseBattleParityArgs(argv) {
     versions: [],
     max: DEFAULT_MAX,
     seed: DEFAULT_SEED,
+    corpus: null,
     keep: false,
     json: false,
     out: null,
@@ -118,6 +124,8 @@ export function parseBattleParityArgs(argv) {
     dataRoot: null,
     help: false,
   };
+  let versionsGiven = false;
+  let maxGiven = false;
   const need = (a, i) => {
     const v = argv[i + 1];
     if (v === undefined || v.startsWith('--')) throw new Error(`missing value for ${a}`);
@@ -133,9 +141,20 @@ export function parseBattleParityArgs(argv) {
       const vals = need(a, i).split(',').map((x) => x.trim()).filter(Boolean);
       i++;
       if (!vals.length) throw new Error('missing value for --version');
-      o.versions.push(...vals);
+      for (const v of vals) {
+        if (v === 'all') o.versions.push(...ALL_VERSIONS);
+        else o.versions.push(v);
+      }
+      versionsGiven = true;
+    } else if (a === '--corpus') {
+      const raw = need(a, i); i++;
+      const key = String(raw).trim().toLowerCase();
+      if (!Object.prototype.hasOwnProperty.call(CORPUS_PRESETS, key)) throw new Error(`unknown corpus "${raw}" (use ${Object.keys(CORPUS_PRESETS).join(', ')})`);
+      if (o.corpus && o.corpus !== key) throw new Error(`--corpus given more than once (${o.corpus}, ${key})`);
+      o.corpus = key;
     } else if (a === '--max') {
       o.max = positiveInt(a, need(a, i)); i++;
+      maxGiven = true;
     } else if (a === '--seed') {
       const raw = need(a, i); i++;
       if (!/^\d+$/.test(String(raw))) throw new Error(`--seed needs a non-negative integer (got ${raw})`);
@@ -151,12 +170,23 @@ export function parseBattleParityArgs(argv) {
     else if (a === '--help' || a === '-h') o.help = true;
     else throw new Error(`unknown option: ${a}`);
   }
+  const preset = o.corpus ? CORPUS_PRESETS[o.corpus] : null;
+  if (!versionsGiven) o.versions = preset ? [...preset.versions] : [DEFAULT_VERSION];
+  if (!maxGiven && preset) o.max = preset.max;
   if (!o.versions.length) o.versions = [DEFAULT_VERSION];
-  o.versions = [...new Set(o.versions)];
+  o.versions = [...new Set(o.versions.map((v) => resolveVersionId(v) || v))];
   return o;
 }
 
 // ---------------------------------------------------------------------------------------------------------- planning
+
+/** Deterministic normal-stage rotation: scenario index i uses stages[i % stages.length] (wraps, negative-safe). */
+export function stageForScenario(stages, index) {
+  if (!Array.isArray(stages) || !stages.length) return null;
+  const n = stages.length;
+  const i = Math.trunc(Number(index) || 0);
+  return stages[((i % n) + n) % n];
+}
 
 /**
  * Deterministic scenario plan: `max` scenarios per version, fixed base seed, staged loadout entries in sorted order,
@@ -293,7 +323,7 @@ export async function emitScenarioSpecs({ version, jsRepo, tablesFile, specsOut,
   const lines = [];
   const scenarios = [];
   for (const sc of plan) {
-    const stageId = fallbackStages[sc.index % fallbackStages.length];
+    const stageId = stageForScenario(fallbackStages, sc.index);
     const stage = data.stages[stageId];
     const map = buildDeployMap(stage, { field: 'normal' });
     const bounds = map.field || { r0: 9, r1: 12, c0: 2, c1: 10 };
@@ -859,18 +889,21 @@ function analyzeVersion({ version, opts, artifacts, workDir }) {
  */
 export function runBattleParity(opts = {}) {
   const repoRoot = path.resolve(opts.repoRoot || defaultRepoRoot());
-  const versions = Array.isArray(opts.versions) ? opts.versions : [opts.version || DEFAULT_VERSION];
-  const canonical = [...new Set(versions.map((v) => resolveVersionSpec(v) ? resolveVersionSpec(v).id : String(v)))];
-  const parsed = parseBattleParityArgs([
-    ...canonical.map((v) => ['--version', String(v)]).flat(),
-    '--max', String(opts.max ?? DEFAULT_MAX),
-    '--seed', String(opts.seed ?? DEFAULT_SEED),
-    ...(opts.dryRun ? ['--dry-run'] : []),
-    ...(opts.keep ? ['--keep'] : []),
-    ...(opts.engineDir ? ['--engine', String(opts.engineDir)] : []),
-    ...(opts.runsRoot ? ['--runs', String(opts.runsRoot)] : []),
-    ...(opts.dataRoot ? ['--data', String(opts.dataRoot)] : []),
-  ]);
+  const cli = [];
+  if (opts.corpus != null) cli.push('--corpus', String(opts.corpus));
+  if (opts.versions != null || opts.version != null) {
+    const versions = Array.isArray(opts.versions) ? opts.versions : [opts.version || DEFAULT_VERSION];
+    const canonical = [...new Set(versions.map((v) => resolveVersionSpec(v) ? resolveVersionSpec(v).id : String(v)))];
+    for (const v of canonical) cli.push('--version', String(v));
+  }
+  if (opts.max != null) cli.push('--max', String(opts.max));
+  if (opts.seed != null) cli.push('--seed', String(opts.seed));
+  if (opts.dryRun) cli.push('--dry-run');
+  if (opts.keep) cli.push('--keep');
+  if (opts.engineDir) cli.push('--engine', String(opts.engineDir));
+  if (opts.runsRoot) cli.push('--runs', String(opts.runsRoot));
+  if (opts.dataRoot) cli.push('--data', String(opts.dataRoot));
+  const parsed = parseBattleParityArgs(cli);
   for (const v of parsed.versions) {
     if (!resolveVersionSpec(v)) throw new Error(`unknown version "${v}" (use ${VERSION_SPECS.map((x) => x.id).join(', ')})`);
   }
@@ -911,6 +944,7 @@ export function runBattleParity(opts = {}) {
       schema: SCHEMA,
       tool: TOOL,
       dryRun: !!parsed.dryRun,
+      corpus: parsed.corpus,
       seedBase: parsed.seed,
       maxPerVersion: parsed.max,
       versions: versionReports,
@@ -929,7 +963,7 @@ export function runBattleParity(opts = {}) {
 export function formatBattleParityReport(report) {
   const lines = [];
   const s = report.summary;
-  lines.push(`Battle parity (${report.schema}) dryRun=${report.dryRun} seeds=${report.seedBase}+i max=${report.maxPerVersion}`);
+  lines.push(`Battle parity (${report.schema}) dryRun=${report.dryRun} corpus=${report.corpus || 'custom'} seeds=${report.seedBase}+i max=${report.maxPerVersion}`);
   lines.push(`Summary: versions=${s.versions} planned=${s.planned} executed=${s.executed} identical=${s.identical} mismatched=${s.mismatched} panicked=${s.panicked} skipped=${s.skipped} jsErrors=${s.jsErrors} blockers=${s.blockers} capabilityGaps=${s.capabilityGaps} ok=${s.ok}`);
   for (const vr of report.versions) {
     const a = vr.artifacts;
@@ -970,10 +1004,12 @@ export function formatBattleParityReport(report) {
 }
 
 export const USAGE = [
-  'usage: node training/parity/battle-parity.mjs [--version <id>[,<id>...]] [--max N] [--seed N]',
+  'usage: node training/parity/battle-parity.mjs [--version <id>[,<id>...]] [--corpus default|broad] [--max N] [--seed N]',
   '       [--dry-run] [--keep] [--json] [--out <path>] [--repo <dir>] [--engine <dir>] [--runs <dir>] [--data <dir>]',
-  '  --version   act2autochess (default) | act3autochess@V3_1 | act3autochess@V3_1_1; repeatable or comma-separated',
-  '  --max       scenarios per version (default 2)',
+  '  --version   act2autochess (default) | act3autochess@V3_1 | act3autochess@V3_1_1 | all; repeatable or comma-separated',
+  '  --corpus    preset: default (act2autochess x2) | broad (all 3 versions x3 = 9 scenarios, 3 rotated normal stages each);',
+  '              explicit --version / --max override the preset',
+  '  --max       scenarios per version (default 2; broad 3)',
   '  --seed      base seed (0 normalizes to 1); scenario i uses (base + i) >>> 0 || (i + 1) (default 20261224)',
   '  --dry-run   print the deterministic plan/prerequisites; never spawns node/sim_check or writes battles',
   '  --keep      keep the temporary work directory (specs.jsonl, plan.json, ref.jsonl)',
@@ -1004,7 +1040,7 @@ export function main(argv = process.argv.slice(2)) {
   let report;
   try {
     report = runBattleParity({
-      versions: o.versions, max: o.max, seed: o.seed, dryRun: o.dryRun, keep: o.keep,
+      corpus: o.corpus, versions: o.versions, max: o.max, seed: o.seed, dryRun: o.dryRun, keep: o.keep,
       repoRoot: o.repoRoot || defaultRepoRoot(), engineDir: o.engineDir, runsRoot: o.runsRoot, dataRoot: o.dataRoot,
     });
   } catch (err) {

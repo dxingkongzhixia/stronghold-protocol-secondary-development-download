@@ -89,3 +89,8 @@ setup for the relocated tree.
 ## act2p 500-game gate (2026-12-25)
 
 - `gate-act2p-500` (2 seeds x 500 games, pooled 1000) vs `gate-act2o-500`: dead 2.7% -> 2.4%, FA win 42.0% -> 48.2% (McNemar p=0.0008), FA progress 79.6% -> 82.65%, hidden reach 20.5% -> 22.1%, hidden clear 5.6% -> 6.2%, HC progress 12.9% -> 14.6%, dmg 27.94 -> 29.70, R 9.254 -> 9.722. Gate passed; registered in `training/eval/registry.json` (key `ad7ead049952...`).
+
+## act2p holdout 500-game and parity broad (2026-12-25)
+
+- `holdout-act2p-500` (seed 9600000, 500 greedy games, 0 errors): R 9.8994, dmg 30.9894, dead 3.4%, FA win 48.4%, hidden reach 24.0%, hidden clear 10.0%. Registered under `gate-act2p-500` alongside the two 500-game gate seeds (three seeds / 1500 games pooled: hcClear 7.47%, hiddenReach 22.73%, faWin 48.27%, dead 2.73%, R 9.78).
+- JS↔Rust battle parity broad corpus (`node training/parity/battle-parity.mjs --corpus broad`): 9/9 scenarios identical after porting cetsyr tie buff, qiubai `trait.after_hit` ordering, and funnel ranged projectile speed; opt1 `sh_env.exe` + `sim_check.exe` rebuilt 2026-12-25 19:23.

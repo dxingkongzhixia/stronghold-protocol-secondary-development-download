@@ -436,6 +436,7 @@ pub fn resolve_profile(b: &mut Battle, u: UId, kit_trait: Option<&super::content
     // 本源近卫 (PRTS 分支特性信息): a flying unit it blocks is a valid target, like a 领主's air reach
     if def.sub_prof.as_deref() == Some("primguard") { p.can_hit_fly = true; }
     if p.boomerang && p.attack == "ranged" { p.projectile = "boomerang".into(); }
+    if p.sub.as_deref() == Some("funnel") && p.attack == "ranged" { p.projectile = "drone".into(); }
     if def.typ == "token" {
         if p.dmg_type == "heal" && p.heal.is_none() { p.heal = Some(Heal { mode: "single".into(), ..Default::default() }); }
         if def.stats.atk <= 0.0 { p.no_attack = true; }

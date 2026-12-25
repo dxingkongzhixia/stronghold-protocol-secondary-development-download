@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import {
+  ALL_VERSIONS,
   BOUNDARIES,
+  CORPUS_PRESETS,
   SCHEMA,
   buildScenarioPlan,
   countFields,
@@ -18,6 +21,7 @@ import {
   resolveVersionId,
   resolveVersionSpec,
   runBattleParity,
+  stageForScenario,
   valuesEqual,
 } from '../../training/parity/battle-parity.mjs';
 
@@ -49,11 +53,48 @@ test('parseBattleParityArgs parses defaults, multi-version and options', () => {
   assert.equal(o.dataRoot, 'd');
 
   assert.equal(parseBattleParityArgs(['--help']).help, true);
+  assert.equal(d.corpus, null);
   assert.throws(() => parseBattleParityArgs(['--max', '0']), /positive integer/);
   assert.throws(() => parseBattleParityArgs(['--max', 'x']), /positive integer/);
   assert.throws(() => parseBattleParityArgs(['--seed', '-1']), /non-negative integer/);
   assert.throws(() => parseBattleParityArgs(['--version']), /missing value/);
+  assert.throws(() => parseBattleParityArgs(['--corpus', 'nope']), /unknown corpus/);
+  assert.throws(() => parseBattleParityArgs(['--corpus', 'broad', '--corpus', 'default']), /more than once/);
   assert.throws(() => parseBattleParityArgs(['--bogus']), /unknown option/);
+});
+
+test('parseBattleParityArgs expands corpus presets and all-versions alias with explicit overrides', () => {
+  assert.deepEqual(CORPUS_PRESETS.broad.versions, ALL_VERSIONS);
+  assert.equal(CORPUS_PRESETS.broad.max, 3);
+  const broad = parseBattleParityArgs(['--corpus', 'broad']);
+  assert.equal(broad.corpus, 'broad');
+  assert.deepEqual(broad.versions, ['act2autochess', 'act3autochess@V3_1', 'act3autochess@V3_1_1']);
+  assert.equal(broad.max, 3);
+  assert.equal(broad.seed, 20261224);
+
+  const dflt = parseBattleParityArgs(['--corpus', 'default']);
+  assert.equal(dflt.corpus, 'default');
+  assert.deepEqual(dflt.versions, ['act2autochess']);
+  assert.equal(dflt.max, 2);
+
+  const all = parseBattleParityArgs(['--version', 'all,v3_1', '--max', '1', '--seed', '5']);
+  assert.deepEqual(all.versions, ['act2autochess', 'act3autochess@V3_1', 'act3autochess@V3_1_1']);
+  assert.equal(all.max, 1);
+  assert.equal(all.seed, 5);
+
+  const overridden = parseBattleParityArgs(['--corpus', 'broad', '--version', 'act2', '--max', '1']);
+  assert.equal(overridden.corpus, 'broad');
+  assert.deepEqual(overridden.versions, ['act2autochess']);
+  assert.equal(overridden.max, 1);
+});
+
+test('stageForScenario rotates normal stages deterministically and wraps', () => {
+  const stages = ['m02', 'm03', 'm04'];
+  assert.deepEqual([0, 1, 2, 3, 4].map((i) => stageForScenario(stages, i)), ['m02', 'm03', 'm04', 'm02', 'm03']);
+  assert.equal(stageForScenario(stages, -1), 'm04');
+  assert.equal(stageForScenario(['only'], 7), 'only');
+  assert.equal(stageForScenario([], 0), null);
+  assert.equal(stageForScenario(null, 0), null);
 });
 
 test('version aliases resolve to canonical ids and templates', () => {
@@ -240,4 +281,59 @@ test('runBattleParity dry-run reports a plan and missing prerequisites as separa
   assert.equal(v.mismatches.length, 0);
   assert.equal(v.capabilityGaps.some((g) => g.kind === 'missing-prerequisite' && g.id === 'simCheck'), true);
   assert.equal(JSON.stringify(r1).includes('sp-battle-parity-'), false);
+});
+
+test('runBattleParity broad corpus dry-run plans all three versions deterministically', (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-bp-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const tables = {
+    loadoutSha: 'sha1',
+    loadout: { chess_c: { skill: 2 }, chess_a: { skill: 0 }, chess_b: { skill: 1 }, chess_d: { skill: 0 } },
+  };
+  for (const rel of [
+    'training/.runs/fork-act2/generated/tables_v3_1_1.json',
+    'training/.runs/fork-v3_1/generated/tables_v3_1.json',
+    'training/.runs/fork-v3_1_1/generated/tables_v3_1_1.json',
+  ]) {
+    const file = path.join(tmp, rel);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(tables));
+  }
+  const r1 = runBattleParity({ repoRoot: tmp, corpus: 'broad', seed: 9, dryRun: true });
+  const r2 = runBattleParity({ repoRoot: tmp, corpus: 'broad', seed: 9, dryRun: true });
+  assert.equal(JSON.stringify(r1), JSON.stringify(r2));
+  assert.equal(r1.corpus, 'broad');
+  assert.equal(r1.maxPerVersion, 3);
+  assert.deepEqual(r1.versions.map((v) => v.version), ['act2autochess', 'act3autochess@V3_1', 'act3autochess@V3_1_1']);
+  assert.deepEqual(r1.versions.map((v) => v.plan.length), [3, 3, 3]);
+  assert.deepEqual(r1.versions[0].plan.map((p) => p.id), ['bp-act2-0', 'bp-act2-1', 'bp-act2-2']);
+  assert.deepEqual(r1.versions[1].plan.map((p) => p.id), ['bp-v3_1-0', 'bp-v3_1-1', 'bp-v3_1-2']);
+  assert.deepEqual(r1.versions[2].plan.map((p) => p.id), ['bp-v3_1_1-0', 'bp-v3_1_1-1', 'bp-v3_1_1-2']);
+  assert.deepEqual(r1.versions[0].plan[0].lineup.map((u) => u.chessId), ['chess_a', 'chess_b', 'chess_c', 'chess_d']);
+  assert.equal(r1.summary.planned, 9);
+  assert.equal(r1.summary.executed, 0);
+  assert.equal(r1.summary.ok, true);
+  assert.equal(r1.summary.blockers > 0, true);
+  assert.equal(formatBattleParityReport(r1).includes('corpus=broad'), true);
+
+  const narrowed = runBattleParity({ repoRoot: tmp, corpus: 'broad', versions: ['act2autochess'], max: 1, seed: 9, dryRun: true });
+  assert.equal(narrowed.maxPerVersion, 1);
+  assert.deepEqual(narrowed.versions.map((v) => v.version), ['act2autochess']);
+  assert.equal(narrowed.summary.planned, 1);
+});
+
+test('Rust rule sources mirror the diagnosed fork JS semantics', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+  const k4 = read('training/engine/src/sim/content/kits/batch_c/k4.rs');
+  assert.match(k4, /BuffSpec::new\(&format!\("cetsyr:tie:\{\}", b2\.units\[unit\]\.id\)\)/);
+  assert.match(k4, /bs\.duration = Some\(unmov\); bs\.refresh = Some\(Refresh::Replace\); bs\.source = Some\(unit\);/);
+  const t6 = read('training/engine/src/sim/content/kits/batch_d/t6.rs');
+  assert.doesNotMatch(t6, /qiubai_(?:talent_1|e_002_t)\[damage\]/);
+  assert.doesNotMatch(t6, /install_lord_arts_addition\(bt, unit, mod_arts\)/);
+  assert.match(t6, /let trait_ = Some\(ProfileOv \{\s*after_hit: Some\(Rc::new\(move \|bt: &mut Battle, unit: UId, target: Option<UId>/);
+  assert.match(t6, /tags: vec!\["module"\.into\(\)\]/);
+  assert.match(t6, /tags: vec!\["talent"\.into\(\)\]/);
+  const prof = read('training/engine/src/sim/professions.rs');
+  assert.match(prof, /if p\.sub\.as_deref\(\) == Some\("funnel"\) && p\.attack == "ranged" \{ p\.projectile = "drone"\.into\(\); \}/);
 });
