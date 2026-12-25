@@ -57,6 +57,5 @@ data-driven `equipHand`, `tuning.json` boost). GPU rollout inference is enabled 
 ## Status
 
 See [`docs/STATUS.md`](docs/STATUS.md). Current summary: JS↔Rust engine alignment is complete (act2o/act2p 5/5 seeds
-fully identical; broad battle parity 9/9 in plain + eval env). First aligned retrain `ppo-fork-act2-align1` (176→200)
-completed and improves aligned act2p (FA win 36.5% vs 28.5%, hcClear 2.5% vs 0.5%, dead 15% vs 18%, R 7.14 vs 6.27).
+fully identical; broad battle parity 9/9 in plain + eval env). Aligned retrains completed for all three versions: `act2-align1` (hcClear 2.5%, FA win 36.5%), `v3_1-align1` (hcClear 52.0%, FA win 85.5%), `v3_1_1-align1` (hcClear 74.0%, FA win 94.5%) — each beats its aligned baseline.
 Aligned baselines are registered in `training/eval/registry.json`; legacy entries are marked `legacy-pre-alignment-*`.

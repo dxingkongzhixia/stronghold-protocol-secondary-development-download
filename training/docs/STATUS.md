@@ -12,7 +12,7 @@ _Last updated: 2026-12-25._
 | JS↔Rust engine alignment (full parity) | **Done** (`22845ef33`): act2o and act2p 5/5 seeds full stream + outcome identical; broad battle parity 9/9 in plain+eval env; hidden branch smoke 27/27 |
 | Aligned rules environment | Active defaults: `SH_REAL_FIXES=''`, `SH_DEV_FIXES=haruka,mirror,mephis,jieyun,ursus`, `SH_LIVE_LAYERS=''`, `SH_OFFER_LOCK=''`, `SH_COCOON_FIX=''`, `SH_ITEM_ROW` data-driven, `tuning.json` boost in Rust, `equipHand=false` for act2 |
 | Old checkpoints | Trained under pre-alignment rules; aligned baselines registered with `aligned-*` names; old entries renamed `legacy-pre-alignment-*` |
-| Aligned retraining | `ppo-fork-act2-align1` completed 176→200 from `ppo-fork-act2p/state.pt` (0 errors, jobs12 GPU inference); aligned eval beats act2p across all primary metrics |
+| Aligned retraining | All three versions retrained on aligned engine: `act2-align1` 176→200 (hcClear 2.5%, FA win 36.5%), `v3_1-align1` 24→48 (hcClear 52.0%, FA win 85.5%), `v3_1_1-align1` 12→36 (hcClear 74.0%, FA win 94.5%); 2×100 evaluations registered |
 | GPU rollout inference | Windows loopback TCP transport implemented; `fork-training train` defaults `ECON_INFER=1`/`ECON_INFER_EVAL=1`; jobs12 rollout ~46 s vs CPU 169–184 s; balanced CPU ~58%/GPU ~56% |
 | Placement generator | Installed act2 `placement-act2.genrs` (NB229) kept; `placement-act2p-rl` candidate and clean NB226 failed old-env gate; candidate-only policy enforced |
 | Teacher/BC | v2 pipeline functional; BC/BC-PPO still below best PPO; recollect on aligned env before adopting |
@@ -21,7 +21,9 @@ _Last updated: 2026-12-25._
 
 | Version | Checkpoint | hcClear | hiddenReach | faWin | faProgress | dead | dmg | R |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
+| V3_1_1 | `training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1-align1/cur` | **74.0%** | **89.0%** | **94.5%** | **.9608** | 1.0% | **192.48** | **17.671** |
 | V3_1_1 | `training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur` | 65.0% | 78.5% | 91.5% | .9431 | 0.5% | 163.65 | 16.551 |
+| V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1-align1/cur` | **52.0%** | **65.0%** | **85.5%** | **.9071** | **4.5%** | **61.78** | **14.981** |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur` | 29.5% | 40.0% | 80.0% | .8616 | 7.0% | 44.95 | 11.953 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align1/cur` | **2.5%** | **20.5%** | **36.5%** | **.6202** | **15.0%** | **32.28** | **7.141** |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2p/cur` | 0.5% | 19.0% | 28.5% | .5575 | 18.0% | 28.96 | 6.269 |
@@ -48,8 +50,7 @@ aligned environment.
 
 ### Priority 0 — aligned retraining & rebaseline
 
-1. `act2-align1` completed; evaluate its final checkpoint on frozen holdout 9600000 and extend to 500-game gate;
-   register/promote as new aligned best if the gate confirms the 2×100 improvement.
+1. All three aligned `align1` checkpoints completed 2×100 evaluation; extend each to 500-game gates + holdout 9600000 before permanent promotion. Next training focus: act2 hidden-core/FA gap (largest), V3_1 longer PPO, V3_1_1 hidden-core polish.
 2. Continue act2 long PPO under aligned env (reward tuning/hidden gate diagnostics, 500-game gates) and then V3_1 and
    V3_1_1 aligned retraining/regression (same scripts, `--version` switched).
 3. Re-run placement generator state collection/RL under aligned env using current best net; gate must pass vs installed

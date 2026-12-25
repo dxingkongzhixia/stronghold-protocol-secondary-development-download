@@ -112,3 +112,9 @@ eval (2×100 games): hcClear 2.5%, hiddenReach 20.5%, FA win 36.5%, FA progress 
 - Standard evaluation seeds: `9700000`, `9200000`; frozen holdout: `9600000` (never used for tuning decisions).
 - Tiers: smoke 100 games × 1–2 seeds; gate 500 games × 2 seeds; release/baseline 1000 games × 2 seeds (+ holdout).
 - Runtime on opt1 act2: 100 games ≈ 30–35 s at jobs10; 500 games ≈ 2.5–3 min; 1000 games ≈ 5 min per seed.
+
+### Aligned V3_1 / V3_1_1 retrain (`align1`, 2026-12-26)
+
+- `ppo-fork-v3_1-align1`: from `ppo-fork-v3_1c` iter23 → 48 (24 iters ×512, 0 errors); aligned 2×100 eval: hcClear 52.0% (was 29.5%), hiddenReach 65.0% (40.0%), FA win 85.5% (80.0%), dead 4.5% (7.0%), dmg 61.78 (44.95), R 14.981 (11.953).
+- `ppo-fork-v3_1_1-align1`: from `ppo-fork-v3_1_1` iter11 → 36 (24 iters ×512, 0 errors); aligned 2×100 eval: hcClear 74.0% (was 65.0%), hiddenReach 89.0% (78.5%), FA win 94.5% (91.5%), dead 1.0% (0.5%), dmg 192.48 (163.65), R 17.671 (16.551).
+- Both used `--jobs 12`, `ECON_INFER=1`, `ECON_INFER_JOBS=12`, `ECON_INFER_EVAL=1`, eval every 4 iters; artifacts under gitignored `training/.runs/fork-*/runs/*-align1/`.
