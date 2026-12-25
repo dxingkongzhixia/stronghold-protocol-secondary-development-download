@@ -1,0 +1,95 @@
+# Current Status, History and Gap Register
+
+_Last updated: 2026-12-25._
+
+## 1. Current state
+
+| Area | Status |
+|---|---|
+| Independent `training/` subproject layout | Done (Phase 0, commit `7288d40d1`) |
+| Eval suite + registry + placement gate + teacher/BC v2 | Done (commit `9c374c91b`, subsequent fixes) |
+| Rust token kits/bearer and commit 48cf62cff | Done; capability manifest missing kit/token/sub/enemy = 0 |
+| JS↔Rust engine alignment (full parity) | **Done** (`22845ef33`): act2o and act2p 5/5 seeds full stream + outcome identical; broad battle parity 9/9 in plain+eval env; hidden branch smoke 27/27 |
+| Aligned rules environment | Active defaults: `SH_REAL_FIXES=''`, `SH_DEV_FIXES=haruka,mirror,mephis,jieyun,ursus`, `SH_LIVE_LAYERS=''`, `SH_OFFER_LOCK=''`, `SH_COCOON_FIX=''`, `SH_ITEM_ROW` data-driven, `tuning.json` boost in Rust, `equipHand=false` for act2 |
+| Old checkpoints | Trained under pre-alignment rules; aligned baselines registered with `aligned-*` names; old entries renamed `legacy-pre-alignment-*` |
+| Aligned retraining | `ppo-fork-act2-align1` completed 176→200 from `ppo-fork-act2p/state.pt` (0 errors, jobs12 GPU inference); aligned eval beats act2p across all primary metrics |
+| GPU rollout inference | Windows loopback TCP transport implemented; `fork-training train` defaults `ECON_INFER=1`/`ECON_INFER_EVAL=1`; jobs12 rollout ~46 s vs CPU 169–184 s; balanced CPU ~58%/GPU ~56% |
+| Placement generator | Installed act2 `placement-act2.genrs` (NB229) kept; `placement-act2p-rl` candidate and clean NB226 failed old-env gate; candidate-only policy enforced |
+| Teacher/BC | v2 pipeline functional; BC/BC-PPO still below best PPO; recollect on aligned env before adopting |
+
+## 2. Current aligned baselines (2×100 games, seeds 9700000/9200000)
+
+| Version | Checkpoint | hcClear | hiddenReach | faWin | faProgress | dead | dmg | R |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| V3_1_1 | `training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur` | 65.0% | 78.5% | 91.5% | .9431 | 0.5% | 163.65 | 16.551 |
+| V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur` | 29.5% | 40.0% | 80.0% | .8616 | 7.0% | 44.95 | 11.953 |
+| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align1/cur` | **2.5%** | **20.5%** | **36.5%** | **.6202** | **15.0%** | **32.28** | **7.141** |
+| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2p/cur` | 0.5% | 19.0% | 28.5% | .5575 | 18.0% | 28.96 | 6.269 |
+| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2o/cur` | 1.0% | 10.0% | 19.5% | .5210 | 18.0% | 28.54 | 5.636 |
+
+Legacy pre-alignment bests (not comparable): act2p gate 1000 games FA win 48.2%, hidden reach 22.1%, hcClear 6.2%,
+dead 2.4%, R 9.72; V3_1 hcClear 36%, hidden 46%, R 12.69; V3_1_1 hcClear 80%, hidden 86%, R 17.84. The aligned engine is
+harder (tuning boost, no Rust-only combat fixes, correct act2 equipment hand rules); models must be retrained in the
+aligned environment.
+
+## 3. Milestone history
+
+| Date | Milestone |
+|---|---|
+| 2026-12-21 | Three-version training support and separate econ/placement models; fork reward/curricula/plugin guard |
+| 2026-12-23 | Act2 Rust content ports (batch_e/f/g/wisdel/fork_custom, enemy kits, tokens, season-one bonds/items); JS/server act2 support; act2 teacher/BC pipeline |
+| 2026-12-24 | Hinge hidden-gate reward shaping (`FORK_REWARD_ACT2`) and act2 PPO iterations `act2m/n/o` (pre-alignment best act2o: 100g FA win 45%, hidden 22–27%, hcClear 4–8%) |
+| 2026-12-24 | Training system relocated to standalone `training/` (profiles, tools, engine, trainer, tables, models, parity) and Phase 2 tools (eval-suite/registry, placement-gate, teacher/BC v2); token kits/bearer port; opt1 `sh_env` rebuilt |
+| 2026-12-25 | act2p 500-game gate + holdout (`gate-act2p-500`: FA win 48.2%, hcClear 6.2%, dead 2.4%, R 9.72 under legacy env); broad battle parity 9/9 after cetsyr/qiubai/funnel fixes |
+| 2026-12-25 | **Full JS↔Rust alignment**: staging refresh/hash guard, SP draft alias, teacher genrs layout, `equipHand=false`, tuning boost, SH_REAL_FIXES/SH_DEV_FIXES/SH_LIVE_LAYERS/SH_OFFER_LOCK/SH_COCOON_FIX alignment, candidate order/score, act2 item effect keys, leader/boss/garrison/attack/profession fixes, teacher real schema + hidden branch replay; final opt1 build 22:56; act2o & act2p 5/5 seeds fully identical. Commit `22845ef33` |
+| 2026-12-25 | GPU rollout inference on Windows (loopback TCP endpoint); jobs12 rollout ~46 s vs CPU 169–184 s, balanced CPU ~58%/GPU ~56%; aligned retraining `align1` resumed |
+
+## 4. Known gaps / next steps
+
+### Priority 0 — aligned retraining & rebaseline
+
+1. `act2-align1` completed; evaluate its final checkpoint on frozen holdout 9600000 and extend to 500-game gate;
+   register/promote as new aligned best if the gate confirms the 2×100 improvement.
+2. Continue act2 long PPO under aligned env (reward tuning/hidden gate diagnostics, 500-game gates) and then V3_1 and
+   V3_1_1 aligned retraining/regression (same scripts, `--version` switched).
+3. Re-run placement generator state collection/RL under aligned env using current best net; gate must pass vs installed
+   generator before adoption (old candidate/gate result invalid under new rules).
+4. Re-collect act2 teacher data with aligned env/current best net; evaluate BC standalone/warm-start against aligned
+   baselines before considering as PPO init.
+
+### Priority 1 — parity coverage & capability
+
+- Extend parity corpus beyond current 9 broad battles + act2o/act2p 5 seeds: items/bonds/bands/DIY/boss/hidden/unite/
+  tokens, mid-match `SH_DUMP_BATTLES` live capture, all three versions' models.
+- Close remaining capability/content todo paths that become reachable (e.g. unselected kit alternates, generic
+  tokens/summons, enemy kit/garrison edge markers); manifest must stay at zero missing for core content.
+- Remaining non-env kit nuances: `child` summon counting split, `punish`/`brass` cadence, `mostbond` sold trigger,
+  `tumor`/agactr procedural kits, `thorns` V3_1, JS-missing `turbo` item; 2 act2 `onArt` item keys unreachable in
+  current action space.
+
+### Priority 2 — productization
+
+- Model registry/release manifest (weights SHA-256, profile, eval report, CC BY-NC attribution) and Node-side
+  `botbench` large-sample acceptance.
+- Plugin boundary: data-only plugin profiles where supported; Keel/DSL/script battle hooks stay JS-only and are
+  rejected for Rust training (`PLUGIN_UNSUPPORTED_FOR_RUST`).
+- Training throughput: keep CPU/GPU balanced (jobs12 default; avoid running full tests concurrently); investigate
+  coalescing GPU inference batches only if further throughput is needed.
+
+## 5. Verification snapshot (2026-12-25)
+
+- `training/parity/diag-net-gap.mjs --run --games 5 --seed 9700000` with final binary: act2p 5/5 streams identical and
+  outcomes identical; act2o 5/5 streams identical and outcomes identical; hidden branch smoke seed 9200006 27/27.
+- `training/parity/battle-parity.mjs --corpus broad --env-mode both`: plain + eval 9/9 identical.
+- Targeted tests: 138 Node tests passed; 44 alphaark-related tests passed after teacher/parity fixes; Python BC tests 6/6;
+  full suite 35 `FULLTEST_EXIT=0`. Full suite 36 failed 2 timing-sensitive tests while running concurrently with jobs32
+  training; both pass standalone on an idle machine (`test/plugins/rules.test.js`, `test/keel/e2e-match-units.test.js`).
+- Docs checks: `npm run docs:check`, docs link/mojibake tests; training docs are linked from `training/README.md`.
+
+## 6. Operational notes
+
+- Final opt1 engine binaries were rebuilt 2026-12-25 22:56 after alignment; GPU-infer-capable `sh_env` rebuilt 23:33;
+  scripts/binaries are gitignored (`training/engine/target/`), builds are reproducible with the opt1 command in
+  [`OPERATIONS.md`](OPERATIONS.md).
+- Logs referenced in this workspace under `D:\DOTK\alpha-ark\runs\` are outside the repository and not committed.
+- No production deployment has been performed.

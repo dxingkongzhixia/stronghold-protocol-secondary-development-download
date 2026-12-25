@@ -1,5 +1,7 @@
 # Training evaluation suite + checkpoint registry
 
+Full evaluation documentation is in [`../docs/EVALUATION.md`](../docs/EVALUATION.md); this file is the CLI/schema reference.
+
 `training/tools/eval-suite.mjs` runs **paired multi-seed greedy evaluations** for any training version and
 checkpoint, and records the scored checkpoints in [`training/eval/registry.json`](registry.json). It reuses
 [`training/tools/fork-training.mjs`](../tools/fork-training.mjs) (`versionInfo`, `trainingLayout`, `alphaarkForkEnv(P,

@@ -735,6 +735,11 @@ function train(P, opts, { iters, games, jobs }) {
   if (!fs.existsSync(init)) throw new Error(`init checkpoint not found: ${fmt(init)}`);
   fs.mkdirSync(P.runs, { recursive: true });
   const script = path.join(L.econ, 'full', 'attn', 'ppo_attn.py');
+  // GPU rollout inference server (infer_server.py): keeps sh_env's policy forward on the GPU instead of the CPU, which
+  // was the rollout bottleneck (CPU forward ~180 s/iter vs GPU update ~18 s). Windows uses a loopback TCP endpoint file,
+  // Unix keeps the AF_UNIX socket. Both remain overridable through the caller's environment (ECON_INFER=0 disables).
+  if (env.ECON_INFER === undefined) env.ECON_INFER = '1';
+  if (env.ECON_INFER_EVAL === undefined) env.ECON_INFER_EVAL = '1';
   console.log(`[alphaark] placement generator: ${env.ECON_GEN_RS ? fmt(env.ECON_GEN_RS) : 'built-in layout'}`);
   console.log(`[alphaark] PPO on fork staging data: init ${fmt(init)} -> ${fmt(runDir)} (${iters} iters × ${games} games, jobs ${jobs})`);
   run(python, ['-X', 'utf8', script, '--mode', 'single_20', init, runDir, String(iters), String(games), String(jobs)],

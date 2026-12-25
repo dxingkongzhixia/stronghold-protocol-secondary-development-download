@@ -1,5 +1,7 @@
 # Training parity / capability audit (Phase 1) + battle parity (Phase 2)
 
+See [`../docs/ENGINE.md`](../docs/ENGINE.md) for the full engine alignment/rule contract and [`../docs/OPERATIONS.md`](../docs/OPERATIONS.md) for the runbook.
+
 Own-training parity tooling. Phase 1 is a **read-only static audit** of the fork's data,
 staged simdata and the Rust engine sources. Phase 2 adds a runnable **fixed-seed JS <-> Rust
 battle corpus** (`battle-parity.mjs`): it generates small rehearsal battles from the staging

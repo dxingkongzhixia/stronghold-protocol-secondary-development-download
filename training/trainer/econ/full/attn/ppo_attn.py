@@ -64,7 +64,9 @@ Speed options (2026-12-05; all off by default = the original loop):
                    ECON_ZERO_IN part '…;fproj:55,56,57,58,59,60,61,62,63@<resume iteration>' (see ECON_ZERO_IN below).
   ECON_INFER=1     the rollouts' forward on the GPU (E3, 12-06): infer_server.py runs beside the trainer (<run>/infer.sock, log
                    <run>/infer.log; restarted if it died) and sh_env sends it its decisions in batches (stronghold-rs ECON_INFER_SOCK),
-                   so the CPUs only play the games. ECON_INFER_GPU = the server's physical GPU (default: the trainer's);
+                   so the CPUs only play the games. On Unix ECON_INFER_SOCK is the AF_UNIX socket <run>/infer.sock; on Windows
+                   infer_server.py listens on a loopback TCP port (127.0.0.1, chosen by the OS) and <run>/infer.sock is a file
+                   holding its "127.0.0.1:<port>" endpoint, which sh_env reads (same wire protocol). ECON_INFER_GPU = the server's physical GPU (default: the trainer's);
                    ECON_INFER_JOBS = rollout threads then (default JOBS; more than the CPUs, since a thread waits on the GPU);
                    ECON_INFER_EVAL=1 the evaluations too (default: they keep the CPU forward, comparable with earlier runs).
 Data for the offline critic study (critic_study.py, B/E):
@@ -307,20 +309,37 @@ infer_sock, infer_p = os.path.join(runp, 'infer.sock'), None
 
 
 def infer_up():
-    """ECON_INFER: the GPU forward server running ((re)started when it is not); returns its socket"""
+    """ECON_INFER: the GPU forward server running ((re)started when it is not); returns its socket (Unix) / endpoint file
+    (Windows: the file holds "127.0.0.1:<port>"; sh_env reads it). The server writes / renames the file only once it listens."""
     global infer_p
     if infer_p is not None and infer_p.poll() is None: return infer_sock
     if infer_p is not None: print(f'infer_server exited {infer_p.returncode}: restarting', flush=True)
     env = dict(os.environ, **({'CUDA_VISIBLE_DEVICES': INFER_GPU} if INFER_GPU else {}))
-    if os.path.exists(infer_sock): os.remove(infer_sock)
+    for f in (infer_sock, infer_sock + '.tmp'):   # stale socket / endpoint file from a previous run
+        if os.path.exists(f): os.remove(f)
     lf = open(os.path.join(runp, 'infer.log'), 'a')
-    infer_p = subprocess.Popen([sys.executable, os.path.join(HERE, 'infer_server.py'), infer_sock], stdout=lf, stderr=subprocess.STDOUT, env=env)
+    kw = {'creationflags': subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == 'nt' else {}   # Windows: own group, no Ctrl-C sharing
+    infer_p = subprocess.Popen([sys.executable, os.path.join(HERE, 'infer_server.py'), infer_sock], stdout=lf, stderr=subprocess.STDOUT, env=env, **kw)
     lf.close()
     for _ in range(1200):
         if os.path.exists(infer_sock): return infer_sock
         if infer_p.poll() is not None: raise RuntimeError(f'infer_server exited {infer_p.returncode} (see {runp}/infer.log)')
         time.sleep(0.1)
     raise RuntimeError('infer_server: no socket after 120 s')
+
+
+def infer_down():
+    """stop the GPU forward server (if running) and remove its socket / endpoint file"""
+    global infer_p
+    if infer_p is not None and infer_p.poll() is None:
+        infer_p.terminate()
+        try: infer_p.wait(timeout=10)
+        except subprocess.TimeoutExpired: infer_p.kill()
+    infer_p = None
+    if INFER:
+        for f in (infer_sock, infer_sock + '.tmp'):
+            try: os.remove(f)
+            except OSError: pass
 
 
 def start_collect(out, games, seed0, greedy, net_path, extra=None):
@@ -902,6 +921,6 @@ try:
     if WORLD > 1: dp_cmd((-1, 0))
 finally:
     if pend is not None and pend[0].poll() is None: pend[0].kill()   # a crash or kill must not leave the next rollout running
-    if infer_p is not None and infer_p.poll() is None: infer_p.terminate()
+    infer_down()
 export(net, netp)
 if WORLD > 1: dist.destroy_process_group()

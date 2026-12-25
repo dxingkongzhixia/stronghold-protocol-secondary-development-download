@@ -1,6 +1,12 @@
-"""GPU forward server for sh_env's attention net (stronghold-rs src/econ/remote.rs: ECON_INFER_SOCK=<this socket>).
+"""GPU forward server for sh_env's attention net (stronghold-rs src/econ/remote.rs: ECON_INFER_SOCK=<this endpoint file>).
 
   python infer_server.py <socket path>
+
+Unix: an AF_UNIX stream socket is bound at <socket path> (added as <path>.tmp and renamed into place once it accepts);
+ECON_INFER_SOCK names that socket. Windows: AF_UNIX is not used by the Rust client, so the server listens on a loopback
+TCP port (127.0.0.1, port chosen by the OS) and publishes "127.0.0.1:<port>" in <socket path> (written atomically, the
+same rename); ECON_INFER_SOCK names that endpoint file, which sh_env reads to get the address. The wire protocol is
+identical on both; TCP connections get TCP_NODELAY.
 
 sh_env connects once per process and names the net file it plays with (export.py's format: the file its CPU copy loads too);
 then it sends batches of decisions (tokens + candidates, each batch every decision its game threads are waiting on) and this
@@ -308,13 +314,28 @@ def main():
     torch.set_num_threads(2)
     for q in (path, path + '.tmp'):
         if os.path.exists(q): os.remove(q)
-    srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); srv.bind(path + '.tmp'); srv.listen(16)
-    os.replace(path + '.tmp', path)   # the socket appears only once it accepts (the trainer waits for the file)
-    log(f'infer_server on {path}, device {dev}{" " + torch.cuda.get_device_name(dev) if dev.type == "cuda" else ""}, '
+    tcp = os.name == 'nt'   # Windows: loopback TCP + endpoint file; Unix: AF_UNIX socket (unchanged)
+    if tcp:
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.bind(('127.0.0.1', 0)); srv.listen(16)
+        where = '127.0.0.1:%d' % srv.getsockname()[1]
+        with open(path + '.tmp', 'w', encoding='ascii') as f: f.write(where + '\n')
+        os.replace(path + '.tmp', path)   # the endpoint file appears only once the port listens (the trainer waits for it)
+    else:
+        srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM); srv.bind(path + '.tmp'); srv.listen(16)
+        os.replace(path + '.tmp', path)   # the socket appears only once it accepts (the trainer waits for the file)
+        where = path
+    log(f'infer_server on {where} ({"tcp endpoint file " + path if tcp else "unix socket"}), device {dev}{" " + torch.cuda.get_device_name(dev) if dev.type == "cuda" else ""}, '
         f'{"bf16" if BF16 else "fp32"}, graphs {GRAPHS}')
-    while True:
-        c, _ = srv.accept()
-        threading.Thread(target=serve, args=(c,), daemon=True).start()
+    try:
+        while True:
+            c, _ = srv.accept()
+            if tcp: c.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            threading.Thread(target=serve, args=(c,), daemon=True).start()
+    finally:   # clean end (Ctrl-C / daemon shutdown): close the listener and remove the socket / endpoint file
+        srv.close()
+        try: os.remove(path)
+        except OSError: pass
 
 
 if __name__ == '__main__':

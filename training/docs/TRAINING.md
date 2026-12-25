@@ -1,0 +1,114 @@
+# Training, Rewards, Teacher/BC and Placement
+
+## 1. Profiles, rewards and curricula
+
+| Version | Reward profile | Training curricula | Eval curricula / hidden cores |
+|---|---|---|---|
+| `act3autochess@V3_1_1` | `ECON_REAL_SURV=3`, `FA=15`, `HC=15`, linear time bonus `0.5` (`FORK_REWARD`) | regulation curricula defaults | 6 cores (`boss_8/9/10/14/15/16`) |
+| `act3autochess@V3_1` | same `FORK_REWARD` | same | same 6 cores |
+| `act2autochess` | `FORK_REWARD_ACT2`: `SURV=1`, `FA=20`, `HC=35`, inverse TB `T0=120`, `FA_MAX=30`, `HC_MAX=50`, `HID_GATE=350`, `HID_GATE_W=40`, mode `hinge`, knee `0.75` | `SH_HC_BRANCH=random:3`; stage weights `act2autochess_m01:1,m02:4,m03:4,m04:3`; etype weights `REFLECTION:3,FLY:2,TIMES:2,INVISIBLE:1.5,ELEMENT:1,DOT:1`; item `chess_item_5_05_e_a:3` | `SH_HC_BRANCH=boss_8:0.3333333,boss_9:0.3333333,boss_10:0.3333334` |
+
+Hidden-gate shaping in `training/trainer/econ/full/real_reward.py`: only when FA is won without clearing hidden core,
+adds `hidSum / 350` weighting with `W=40`; modes `linear`, `power` (default exponent 2), `hinge` (knee 0.75: 25% slope
+below, 75% above); default `W=0` preserves old behavior. `profiles/<version>.json` is the source of defaults; caller
+environment overrides are honored for act2 curricula.
+
+## 2. PPO / attention trainer
+
+`training/trainer/econ/full/attn/ppo_attn.py`:
+
+- Model: attention encoder over token/candidate tensors; net exported as f32 binary + JSON (`cur`, `cur.json`) shared by
+  Rust `sh_env`, PyTorch and JS `attn.mjs`.
+- Rollout: `sh_env policy` with `ECON_REAL=1`, reward profile, aligned rules, placement genrs; behavior logp/value/
+  candidate tensors recorded per step.
+- Update: GAE (`λ=0.95`), PPO clip `0.2`, value loss `0.5`, KL/BC terms; defaults GPU flags in `alphaarkForkEnv`:
+  `ECON_GPU_ROLL=1`, `ECON_BF16=1`, `ECON_OVERLAP=1` (rollout/update overlap), `ECON_EPOCHS=3`,
+  `ECON_UPD_FRAC=0.5`, `ECON_MB=512`, `ECON_REF_CACHE` optional.
+- Evaluation during training: `ECON_EVAL_EVERY`, `ECON_EVAL_GAMES`, `ECON_EVAL_GREEDY`.
+- `runDir/state.pt` stores `{net, opt, iter}`; resuming with same `--run` starts at `iter+1` and uses the initial
+  `--init` for KL reference. `<run>/stop` gracefully stops after the iteration saves state.
+
+### GPU rollout inference (ECON_INFER)
+
+- `ECON_INFER=1` starts `infer_server.py` beside the trainer and `sh_env` sends decision batches over a socket instead
+  of running the CPU forward in game threads. `fork-training train` enables it by default (`ECON_INFER=1`,
+  `ECON_INFER_EVAL=1`; set `ECON_INFER=0` to disable).
+- Transport: Unix AF_UNIX (`<run>/infer.sock`), Windows loopback TCP: server binds `127.0.0.1:0` and writes
+  `127.0.0.1:<port>` to `<run>/infer.sock`; Rust `econ/remote.rs` reads the endpoint file on non-Unix and connects via
+  `TcpStream` (brief startup retry). Wire format unchanged: `HELLO/BATCH/OUT`, fp32 by default (CUDA graphs).
+- Benchmarks (act2-align1, 512 games/iter, RTX 4060):
+  - CPU forward, jobs 8: rollout 169–184 s/iter, update 18 s, total 182–218 s/iter (GPU mostly idle except update).
+  - GPU inference jobs 12: rollout 46 s, total 64 s; GPU server busy ~44 s of 46 s rollout.
+  - GPU inference jobs 24: rollout 34 s, total 52 s; jobs 32: rollout 32 s, total 50 s, but 32 threads saturate a
+    16-thread CPU (CPU 100%).
+  - **Recommended default on the target i5-12600KF/RTX 4060: `--jobs 12`, `ECON_INFER_JOBS=12`, `ECON_INFER_EVAL=1`**
+    (CPU ~58%, `nvidia-smi` GPU ~56%); use 24/32 only when the machine is otherwise idle. Task Manager's "3D" graph
+    under-reports CUDA inference; use `nvidia-smi`.
+- Do not run full test suites concurrently with training (CPU starvation causes timing test failures and slows both).
+
+### Act2 aligned retraining run
+
+```powershell
+$env:ECON_INFER='1'; $env:ECON_INFER_JOBS='12'; $env:ECON_INFER_EVAL='1'
+$env:ECON_EVAL_GAMES='100'; $env:ECON_EVAL_EVERY='4'; $env:ECON_EVAL_GREEDY='1'
+$env:OMP_NUM_THREADS='8'; $env:MKL_NUM_THREADS='8'
+node training/tools/fork-training.mjs train --version act2autochess --out training/.runs/fork-act2 `
+  --python C:\Users\31273\AppData\Local\Python\pythoncore-3.14-64\python.exe `
+  --iters 200 --games 512 --jobs 12 --run ppo-fork-act2-align1
+```
+
+Current `ppo-fork-act2-align1` resumed from `ppo-fork-act2p/state.pt` (iter 176), was stopped/saved at iter 178 and 194
+while balancing GPU/CPU load, and completed 176→200 with the jobs12 GPU-infer configuration (0 errors). Final aligned
+eval (2×100 games): hcClear 2.5%, hiddenReach 20.5%, FA win 36.5%, FA progress 62.0%, dead 15.0%, dmg 32.28, R 7.14
+(vs aligned act2p: hcClear 0.5%, hidden 19.0%, FA win 28.5%, dead 18.0%, dmg 28.96, R 6.27). Logs are under
+`D:\DOTK\alpha-ark\runs\fork-ppo-act2-align1*.log` (outside repo; artifacts under gitignored `training/.runs/`).
+
+## 3. Teacher / BC v2 (act2)
+
+- `training/tools/act2-teacher.mjs` collects multi-candidate decision steps with tokens/candidates and chosen action.
+  - `--teacher rule|net` (`legacy` alias for rule). `--teacher net --net <prefix>` drives self-play via `attn.mjs`,
+    `--temp` (0=greedy), deterministic per-seed RNG.
+  - Default `--layout genrs` for net teacher: uses `sh_gen` with staged `genrs/placement-act2.genrs` (same layout path
+    as eval); `--layout legacy` explicit for rule/legacy path. Fallback errors are counted, never silent.
+  - `--hc-branch <spec|off>` / `--no-hc-branch`: defaults to evalMode `SH_HC_BRANCH` (act2 `boss_8/9/10` weights),
+    replays extra hidden cores deterministically on hidden-reaching games and writes Rust-compatible `br` branching
+    fields plus full `real` schema (`buildTeacherReal`, key order matches Rust `env.rs`).
+  - Staging staleness guard refuses stale repo/aliases; refresh via `prepare`.
+- `training/trainer/econ/full/attn/act2_bc.py`:
+  - positional data dir, init checkpoint, out dir; `--teacher` data from teacher output.
+  - `--value-coef` (default 0.5; 0 = old policy-only frozen vhead), `--value-scale` (default 0.1 = PPO `REW` units),
+    `--init-value-frozen`; shaped terminal reward target matches `real_reward.py` act2 profile and broadcasts to steps.
+  - `--min-round`, `--wins-only`, `--oversample-late` for late/win-focused training; `--label-smoothing`, `--split`.
+  - Saves `out/bc.pt` (`{'net': ..., 'kind':'act2_bc', ...}`) usable by `fork-training train --init out/bc.pt`.
+- Current empirical status: teacher-net-300 (act2o self-play under pre-alignment env) produced useful but still weaker
+  BC checkpoints; standalone BC/PPO warm-start trail act2o on the aligned metrics and are **not** the default init.
+  After full engine alignment, recollect teacher data with the aligned environment and current best net before BC
+  experiments.
+
+## 4. Placement generator (`rl_gen.py`)
+
+- Training entry: `node training/tools/fork-training.mjs placement --version <id> --net <prefix> --run <name> ...`
+  forwards `--seed0`, `--lowlp`, `--greedy-states`, `--leader-obj`, `--leader-w`, `--leader-t0`, `--leader-lam`,
+  `--leader-frac`, `--leader-K`, `--leader-seeds`, `--hold-mix`, `--hold-boss`, `--hold-seeds`, `--bc-coef`,
+  `--bc-kind`, `--kl-target`, plus `--pn`/`--hardban`; `--diy 1` is added only for regulation versions.
+- `--real 1 --gen 1 --prep-end 1 --lowlp 0` collects real prep-end states laid out by the staged generator; act2 needs
+  `ECON_BAND=band_amiya` (handled by `alphaarkForkEnv` and fixed in `serve.rs`).
+- Exports `final.genrs`; `fork-training placement` copies it only to `<out>/genrs/candidates/placement-<short>-<run>-<stamp>.genrs`.
+  It never overwrites the installed generator unless `--install-if-better` runs and passes the gate.
+- `training/tools/placement-gate.mjs`:
+  - `export-clean --version act2autochess --init training/models/placement-v0.2.0.pt --out <genrs>` exports clean NB226
+    under current act2 tables (old installed act2 genrs is NB229 with stale DIY placeholders).
+  - `verify`, `compare --baseline <genrs> --candidate <genrs> --net <prefix> --seeds 9700000,9200000 --games 100 --jobs 10`
+    runs evalMode games, writes reports/logs under `training/.runs/placement-gate/`, checks errors/fallback 0,
+    hidden clear/reach/FA progress non-regressive with at least one strict improvement, dead ≤ baseline + 1pp; only then
+    installs with a timestamped backup.
+  - 2026-12-25 act2 `placement-act2p-rl` (60 iters ×960 states, 45,604 battles, 0 restarts): gate FAILED against
+    installed NB229 on old env (hc clear 9.0→7.5%, hidden reach 23.5→22.0%, FA progress 0.815→0.818, dead 4→3.5%,
+    win 47.5→51.5%); candidate kept, installed generator unchanged. Clean NB226 export vs installed also failed gate
+    slightly and was not adopted. Re-evaluate after aligned-engine rebaseline.
+
+## 5. Seeds / tiers
+
+- Standard evaluation seeds: `9700000`, `9200000`; frozen holdout: `9600000` (never used for tuning decisions).
+- Tiers: smoke 100 games × 1–2 seeds; gate 500 games × 2 seeds; release/baseline 1000 games × 2 seeds (+ holdout).
+- Runtime on opt1 act2: 100 games ≈ 30–35 s at jobs10; 500 games ≈ 2.5–3 min; 1000 games ≈ 5 min per seed.

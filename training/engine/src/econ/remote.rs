@@ -1,5 +1,7 @@
-//! ECON_INFER_SOCK=<unix socket>: the attention net's forward runs on a GPU server (stronghold-rl
-//! econ/full/attn/infer_server.py) instead of in the game thread. Game threads hand their decision (tokens + candidates) to a
+//! ECON_INFER_SOCK=<unix socket | endpoint file>: the attention net's forward runs on a GPU server (stronghold-rl
+//! econ/full/attn/infer_server.py) instead of in the game thread. On Unix ECON_INFER_SOCK is the AF_UNIX socket;
+//! on Windows (no AF_UNIX client in std) it is the file infer_server.py writes, holding the loopback TCP endpoint
+//! "127.0.0.1:<port>" (same wire protocol over TcpStream, TCP_NODELAY). Game threads hand their decision (tokens + candidates) to a
 //! batcher and block; the batcher's sender thread waits until fewer than ECON_INFER_INFLIGHT (2) batches are out, then sends
 //! every waiting request (up to ECON_INFER_BMAX, 1024) as one message; its receiver thread hands each request its logits and
 //! value. No timer: a batch leaves as soon as the server has room, so the batch size follows the load. Inputs go out as the
@@ -18,10 +20,36 @@ use std::collections::VecDeque;
 use std::io::{Read, Write};
 #[cfg(unix)]
 use std::os::unix::net::UnixStream;
-#[cfg(not(unix))] // Windows build (local test only): the remote batcher is unused here
+#[cfg(not(unix))] // Windows: loopback TCP to the endpoint infer_server.py published in the ECON_INFER_SOCK file
 use std::net::TcpStream as UnixStream;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Condvar, Mutex, OnceLock};
+
+/// connect to the GPU forward server: Unix: ECON_INFER_SOCK is the AF_UNIX socket path (unchanged).
+#[cfg(unix)]
+fn connect(sock: &str) -> std::io::Result<UnixStream> { UnixStream::connect(sock) }
+
+/// Windows: ECON_INFER_SOCK is a file holding "127.0.0.1:<port>" (written by infer_server.py once it listens). Read it and
+/// connect over loopback TCP, retrying briefly if the endpoint file / port is not ready yet or is being replaced.
+#[cfg(not(unix))]
+fn connect(sock: &str) -> std::io::Result<UnixStream> {
+    use std::time::{Duration, Instant};
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let r = std::fs::read_to_string(sock).and_then(|s| {
+            let addr = s.trim().to_string();
+            if addr.is_empty() { return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "empty endpoint file")); }
+            let s = UnixStream::connect(&addr)?;
+            let _ = s.set_nodelay(true);
+            Ok(s)
+        });
+        match r {
+            Ok(s) => return Ok(s),
+            Err(e) if Instant::now() >= deadline => return Err(e),
+            Err(_) => std::thread::sleep(Duration::from_millis(50)),
+        }
+    }
+}
 
 pub const MAGIC_HELLO: u32 = 0x5348_4948; // "HISH"
 pub const MAGIC_OK: u32 = 0x5348_4F4B;
@@ -50,7 +78,7 @@ pub fn init(net: &str, dyn_w: usize) -> Option<&'static Remote> {
     R.get_or_init(|| {
         let sock = std::env::var("ECON_INFER_SOCK").ok().filter(|s| !s.is_empty())?;
         let path = std::fs::canonicalize(net).unwrap_or_else(|e| fail(net, e));
-        let mut s = UnixStream::connect(&sock).unwrap_or_else(|e| fail(&sock, e));
+        let mut s = connect(&sock).unwrap_or_else(|e| fail(&sock, e));
         let p = path.to_string_lossy().into_owned();
         let mut h = Vec::with_capacity(8 + p.len());
         h.extend_from_slice(&MAGIC_HELLO.to_le_bytes()); h.extend_from_slice(&(p.len() as u32).to_le_bytes()); h.extend_from_slice(p.as_bytes());
@@ -150,5 +178,53 @@ fn receiver(s: &mut UnixStream, inflight: &(Mutex<usize>, Condvar), fifo: &Mutex
         let mut k = inflight.0.lock().unwrap();
         *k -= 1;
         inflight.1.notify_one();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::connect;
+    use std::io::{Read, Write};
+
+    fn tmp(tag: &str) -> std::path::PathBuf {
+        let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        std::env::temp_dir().join(format!("sh_remote_{}_{}_{}", tag, std::process::id(), n))
+    }
+
+    /// Unix: ECON_INFER_SOCK is the AF_UNIX socket path itself.
+    #[cfg(unix)]
+    #[test]
+    fn connect_unix_socket() {
+        use std::os::unix::net::UnixListener;
+        let p = tmp("unix");
+        let l = UnixListener::bind(&p).unwrap();
+        let t = std::thread::spawn(move || { let (mut c, _) = l.accept().unwrap(); c.write_all(b"ok").unwrap(); });
+        let mut s = connect(p.to_str().unwrap()).unwrap();
+        let mut b = [0u8; 2]; s.read_exact(&mut b).unwrap();
+        assert_eq!(&b, b"ok");
+        t.join().unwrap();
+        let _ = std::fs::remove_file(&p);
+    }
+
+    /// Windows: ECON_INFER_SOCK is a file holding "127.0.0.1:<port>"; connect waits briefly for the file to appear.
+    #[cfg(not(unix))]
+    #[test]
+    fn connect_tcp_endpoint_file() {
+        use std::net::TcpListener;
+        let p = tmp("tcp");
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap().to_string();
+        let p2 = p.clone();
+        let t = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(150));   // the endpoint file appears after connect() starts
+            std::fs::write(&p2, format!("{}\n", addr)).unwrap();
+            let (mut c, _) = l.accept().unwrap();
+            c.write_all(b"ok").unwrap();
+        });
+        let mut s = connect(p.to_str().unwrap()).unwrap();
+        let mut b = [0u8; 2]; s.read_exact(&mut b).unwrap();
+        assert_eq!(&b, b"ok");
+        t.join().unwrap();
+        let _ = std::fs::remove_file(&p);
     }
 }
