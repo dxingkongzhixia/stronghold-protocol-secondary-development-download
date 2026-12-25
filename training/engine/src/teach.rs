@@ -101,11 +101,13 @@ pub fn real_effect_list(r: i64) -> Option<&'static [String]> {
     let sched = if HARD_ON.with(|h| h.get()) { hard_buffs().as_ref().or(real_buffs().as_ref())? } else { real_buffs().as_ref()? };
     Some(sched.iter().rev().find(|(k, _)| *k <= r).map(|(_, l)| l.as_slice()).unwrap_or_default())
 }
-/// SH_ENEMY_BUFFS: a spawn's own HP / ATK multipliers (its key's exclusions); the leader keeps its pool (no hpMul)
-fn real_override(d: &Data, r: i64, key: &str, is_boss: bool, mods: &mut Map<String, Value>) {
+/// SH_ENEMY_BUFFS: a spawn's own HP / ATK multipliers (its key's exclusions); the leader keeps its pool (no hpMul).
+/// `boost` is OUR tuning layer's (hp, atk) factor on top of the official/real buffs (None = no layer).
+fn real_override(d: &Data, r: i64, key: &str, is_boss: bool, boost: Option<(f64, f64)>, mods: &mut Map<String, Value>) {
     if let Some((hp, atk)) = real_mul(d, r, key) {
-        if !is_boss { mods.insert("hpMul".into(), jn(hp)); }
-        mods.insert("atkMul".into(), jn(atk));
+        let (bh, ba) = boost.unwrap_or((1.0, 1.0));
+        if !is_boss { mods.insert("hpMul".into(), jn(hp * bh)); }
+        mods.insert("atkMul".into(), jn(atk * ba));
     }
 }
 /// Both the teacher and layer analysis bound each candidate to 900 game seconds.
@@ -141,24 +143,69 @@ mod boss_clock_tests {
         assert_eq!((120.0 * super::boss_time_scale_for(&br, true) / crate::sim::BOSS_TICK).round(), 3600.0);
     }
 }
-/// a leader field's flags.enemyScale (bossRules, the round's scale for mid-fight summons) under SH_ENEMY_BUFFS
-pub fn boss_flag_scale(d: &Data, br: &Value, r: i64) -> Value {
-    let base = br["enemyScale"][r.to_string()].clone();
-    match real_mul(d, r, "") {
+/// gamedata.baseEnemyScale(r) before SH_ENEMY_BUFFS / SH_ENEMY_BLEND / the tuning boost: the mode's official round table
+fn base_enemy_scale(d: &Data, r: i64) -> Map<String, Value> {
+    let e = d.mode.get("enemyScale").and_then(|x| x.get(r.to_string())).filter(|x| x.is_object());
+    let mut m = Map::new();
+    let e = match e { Some(e) => e, None => { m.insert("hpMul".into(), json!(1)); m.insert("atkMul".into(), json!(1)); m.insert("speedMul".into(), json!(1)); return m; } };
+    let n = |k: &str| jsv::num_or(e.get(k), 1.0);
+    m.insert("hpMul".into(), jn(crate::jsmath::max(0.01, n("hp"))));
+    m.insert("atkMul".into(), jn(crate::jsmath::max(0.0, n("atk"))));
+    m.insert("speedMul".into(), jn(crate::jsmath::max(0.01, n("speed"))));
+    let supply = n("supplyHp");
+    if supply > 0.0 && supply != 1.0 { m.insert("supplyHpMul".into(), jn(supply)); }
+    let aspd = jsv::num_or(e.get("aspdAdd"), 0.0);
+    if aspd != 0.0 { m.insert("aspdAdd".into(), jn(aspd)); }
+    if let Some(x) = e.get("excludeEffect").filter(|x| x.is_string()) { m.insert("roundEnemyExcludeEffect".into(), x.clone()); }
+    m
+}
+
+/// gamedata.bossEnemyScale(r) before SH_ENEMY_BUFFS / summon-exclusion extras: the mode's official round table plus OUR
+/// leader boost (HP / ATK x boost.boss; DEF / RES keys only when the layer is on). The leader's own HP is the shared
+/// pool; its parts and mid-fight summons take this scale.
+fn boss_enemy_scale(d: &Data, r: i64) -> Map<String, Value> {
+    let mut m = match real_mul(d, r, "") {
         Some((hp, atk)) => {
-            let mut v = json!({ "hpMul": hp, "atkMul": atk, "speedMul": base.get("speedMul").cloned().unwrap_or(json!(1)) });
-            // SH_REAL_FIXES=summonexcl: `byKey` = the multipliers of every key some listed effect excludes (real_mul with that key),
-            // so a mid-fight summon takes its own (bosses.rs summon_mods): the official buffs spare 刺胄之弹 / 余音 from 补给线 /
-            // 攻坚装备XXXVII / LIX's HP as they spare them on the wave spawns (real_override). Off = the round's list with no exclusion.
-            if crate::realfix::on(crate::realfix::SUMMONEXCL) {
-                let mut by = Map::new();
-                for k in real_excluded_keys(d, r) { if let Some((h, a)) = real_mul(d, r, &k) { by.insert(k, json!({ "hpMul": h, "atkMul": a })); } }
-                v.as_object_mut().unwrap().insert("byKey".into(), Value::Object(by));
-            }
+            let speed = base_enemy_scale(d, r).get("speedMul").cloned().unwrap_or(json!(1));
+            let mut v = Map::new();
+            v.insert("hpMul".into(), jn(hp)); v.insert("atkMul".into(), jn(atk)); v.insert("speedMul".into(), speed);
             v
         }
-        None => base,
+        None => base_enemy_scale(d, r),
+    };
+    if let Some((bh, ba, bd, br)) = d.boss_boost() {
+        let hp = m.get("hpMul").and_then(|v| v.as_f64()).unwrap_or(1.0) * bh;
+        let atk = m.get("atkMul").and_then(|v| v.as_f64()).unwrap_or(1.0) * ba;
+        m.insert("hpMul".into(), jn(hp)); m.insert("atkMul".into(), jn(atk));
+        m.insert("defMul".into(), jn(bd)); m.insert("resMul".into(), jn(br));
     }
+    m
+}
+
+/// SH_REAL_FIXES=summonexcl: `byKey` = the multipliers of every key some listed effect excludes (real_mul with that key),
+/// so a mid-fight summon takes its own (bosses.rs summon_mods); the tuning boost multiplies those real buffs too.
+fn add_summon_by_key(d: &Data, r: i64, m: &mut Map<String, Value>, bh: f64, ba: f64) {
+    if real_mul(d, r, "").is_none() || !crate::realfix::on(crate::realfix::SUMMONEXCL) { return; }
+    let mut by = Map::new();
+    for k in real_excluded_keys(d, r) {
+        if let Some((h, a)) = real_mul(d, r, &k) { by.insert(k, json!({ "hpMul": jn(h * bh), "atkMul": jn(a * ba) })); }
+    }
+    m.insert("byKey".into(), Value::Object(by));
+}
+
+/// a leader field's flags.enemyScale: gamedata.bossEnemyScale(r) (live bossRounds.js fields, flags for their summons)
+pub fn boss_flag_scale(d: &Data, _br: &Value, r: i64) -> Value {
+    let mut m = boss_enemy_scale(d, r);
+    let (bh, ba) = d.boss_boost().map(|b| (b.0, b.1)).unwrap_or((1.0, 1.0));
+    add_summon_by_key(d, r, &mut m, bh, ba);
+    Value::Object(m)
+}
+/// a boss rehearsal field's flags.enemyScale: gamedata.enemyScale(r) (bot.js bossCandidateOpts, the enemy rate only)
+pub fn enemy_flag_scale(d: &Data, r: i64) -> Value {
+    let mut m = enemy_scale(d, r);
+    let (bh, ba) = d.enemy_boost(r).unwrap_or((1.0, 1.0));
+    add_summon_by_key(d, r, &mut m, bh, ba);
+    Value::Object(m)
 }
 /// the keys some effect of round r's SH_ENEMY_BUFFS list excludes (bbStr.enemy_exclude of its enemy_attribute_mul buffs), in
 /// first-seen order
@@ -175,33 +222,42 @@ fn real_excluded_keys(d: &Data, r: i64) -> Vec<String> {
     out
 }
 
-/// gamedata baseEnemyScale(r): { hpMul, atkMul, speedMul, supplyHpMul?, aspdAdd? (≠ 0), roundEnemyExcludeEffect? } (0.4.1)
+/// gamedata enemyScale(r): baseEnemyScale(r) x tuning boost.enemy (HP / ATK from fromRound; DEF / RES / speed untouched)
 fn enemy_scale(d: &Data, r: i64) -> Map<String, Value> {
     let e = d.mode.get("enemyScale").and_then(|x| x.get(r.to_string())).filter(|x| x.is_object());
     let mut m = Map::new();
-    let e = match e { Some(e) => e, None => { m.insert("hpMul".into(), json!(1)); m.insert("atkMul".into(), json!(1)); m.insert("speedMul".into(), json!(1)); return m; } };
-    let n = |k: &str| jsv::num_or(e.get(k), 1.0);
-    // SH_ENEMY_BUFFS: the real game's buffs (per enemy in real_override); the table's move speed only
-    if let Some((hp, atk)) = real_mul(d, r, "") {
-        m.insert("hpMul".into(), jn(hp)); m.insert("atkMul".into(), jn(atk));
-        m.insert("speedMul".into(), jn(crate::jsmath::max(0.01, n("speed"))));
-        return m;
+    if e.is_none() {
+        m = base_enemy_scale(d, r);
+    } else {
+        let e = e.unwrap();
+        let n = |k: &str| jsv::num_or(e.get(k), 1.0);
+        // SH_ENEMY_BUFFS: the real game's buffs (per enemy in real_override); the table's move speed only
+        if let Some((hp, atk)) = real_mul(d, r, "") {
+            m.insert("hpMul".into(), jn(hp)); m.insert("atkMul".into(), jn(atk));
+            m.insert("speedMul".into(), jn(crate::jsmath::max(0.01, n("speed"))));
+        } else {
+            // SH_ENEMY_BLEND: t of the way toward the other mode's multipliers on the normal rounds
+            let t = BlendGuard::t();
+            let other = if t > 0.0 && r < jsv::int_of(d.mode.get("bossRound")).unwrap_or(14) {
+                blend_cfg().as_ref().and_then(|(mode, _, _)| d.raw.get("config").and_then(|c| c.get("modes")).and_then(|ms| ms.get(mode.as_str())))
+                    .and_then(|om| om.get("enemyScale")).and_then(|x| x.get(r.to_string())).filter(|x| x.is_object())
+            } else { None };
+            let mix = |k: &str, def: f64| { let a = jsv::num_or(e.get(k), def); match other { Some(o) => a + t * (jsv::num_or(o.get(k), def) - a), None => a } };
+            m.insert("hpMul".into(), jn(crate::jsmath::max(0.01, mix("hp", 1.0))));
+            m.insert("atkMul".into(), jn(crate::jsmath::max(0.0, mix("atk", 1.0))));
+            m.insert("speedMul".into(), jn(crate::jsmath::max(0.01, mix("speed", 1.0))));
+            let supply = n("supplyHp");
+            if supply > 0.0 && supply != 1.0 { m.insert("supplyHpMul".into(), jn(supply)); }
+            let aspd = mix("aspdAdd", 0.0);
+            if aspd != 0.0 { m.insert("aspdAdd".into(), jn(aspd)); }
+            if let Some(x) = e.get("excludeEffect").filter(|x| x.is_string()) { m.insert("roundEnemyExcludeEffect".into(), x.clone()); }
+        }
     }
-    // SH_ENEMY_BLEND: t of the way toward the other mode's multipliers on the normal rounds
-    let t = BlendGuard::t();
-    let other = if t > 0.0 && r < jsv::int_of(d.mode.get("bossRound")).unwrap_or(14) {
-        blend_cfg().as_ref().and_then(|(mode, _, _)| d.raw.get("config").and_then(|c| c.get("modes")).and_then(|ms| ms.get(mode.as_str())))
-            .and_then(|om| om.get("enemyScale")).and_then(|x| x.get(r.to_string())).filter(|x| x.is_object())
-    } else { None };
-    let mix = |k: &str, def: f64| { let a = jsv::num_or(e.get(k), def); match other { Some(o) => a + t * (jsv::num_or(o.get(k), def) - a), None => a } };
-    m.insert("hpMul".into(), jn(crate::jsmath::max(0.01, mix("hp", 1.0))));
-    m.insert("atkMul".into(), jn(crate::jsmath::max(0.0, mix("atk", 1.0))));
-    m.insert("speedMul".into(), jn(crate::jsmath::max(0.01, mix("speed", 1.0))));
-    let supply = n("supplyHp");
-    if supply > 0.0 && supply != 1.0 { m.insert("supplyHpMul".into(), jn(supply)); }
-    let aspd = mix("aspdAdd", 0.0);
-    if aspd != 0.0 { m.insert("aspdAdd".into(), jn(aspd)); }
-    if let Some(x) = e.get("excludeEffect").filter(|x| x.is_string()) { m.insert("roundEnemyExcludeEffect".into(), x.clone()); }
+    if let Some((bh, ba)) = d.enemy_boost(r) {
+        let hp = m.get("hpMul").and_then(|v| v.as_f64()).unwrap_or(1.0) * bh;
+        let atk = m.get("atkMul").and_then(|v| v.as_f64()).unwrap_or(1.0) * ba;
+        m.insert("hpMul".into(), jn(hp)); m.insert("atkMul".into(), jn(atk));
+    }
     m
 }
 /// waves.js roundMods(scale, isBoss): the leader keeps everything but hpMul / supplyHpMul; the others get hpMul first and
@@ -235,6 +291,7 @@ pub struct WaveJs { pub template_id: Option<String>, pub spawns: Vec<Value>, pub
 /// templateSpawns(gd, tpl, round, pick)
 fn template_spawns(d: &Data, tpl: &Value, round: i64, pick: Option<&crate::waves::Pick>) -> (Vec<Value>, Vec<Action>) {
     let scale = enemy_scale(d, round);
+    let bscale = boss_enemy_scale(d, round);
     let routes = tpl.get("routes").and_then(|x| x.as_array()).cloned().unwrap_or_default();
     let leader = matches!(tpl.get("kind").and_then(|x| x.as_str()), Some("boss") | Some("hidden"));
     let ph = d.file("factions").and_then(|f| f.get("generation")).and_then(|g| g.get("placeholders"));
@@ -270,8 +327,11 @@ fn template_spawns(d: &Data, tpl: &Value, round: i64, pick: Option<&crate::waves
         }
         if crate::waves::enemy(d, &key).is_none() { continue; }
         let slot = match s.get("slot") { Some(x) if jsv::truthy(Some(x)) => x.clone(), _ => json!(class_of(d, &key)) };
-        let mut mods = round_mods(&scale, is_boss);
-        real_override(d, round, &key, is_boss, &mut mods);
+        // tag-'boss' / tag-'part' spawns take the leader rate (gd.bossEnemyScale: ATK / DEF / RES for the leader, HP too for
+        // a part); the round's other enemies take gd.enemyScale (waves.js templateSpawns).
+        let mut mods = if is_boss { round_mods(&bscale, true) } else if is_part { round_mods(&bscale, false) } else { round_mods(&scale, false) };
+        let boost = if is_boss || is_part { d.boss_boost().map(|b| (b.0, b.1)) } else { d.enemy_boost(round) };
+        real_override(d, round, &key, is_boss, boost, &mut mods);
         mods.insert("slot".into(), slot);
         let mut spec = Map::new();
         spec.insert("time".into(), jn(time)); spec.insert("enemyKey".into(), json!(key)); spec.insert("routeIndex".into(), json!(route_index));
@@ -397,6 +457,7 @@ type Retime = Vec<(usize, f64, f64, Vec<(usize, usize)>)>;
 /// bountyPlan(gd, round, wave, bounties, playerId, side): (specs, retime)
 fn bounty_plan(d: &Data, round: i64, wave: &WaveJs, bounties: &[crate::game::Bounty], pid: &str, side: Option<&str>) -> (Vec<Value>, Retime) {
     let scale = enemy_scale(d, round);
+    let boost = d.enemy_boost(round);
     let routes = wave.routes.as_array().cloned().unwrap_or_default();
     // groups: host action index → (host, items)
     let mut groups: Vec<(i64, Option<(usize, Value)>, Vec<(&crate::game::Bounty, Value, bool, i64)>)> = vec![];
@@ -440,7 +501,7 @@ fn bounty_plan(d: &Data, round: i64, wave: &WaveJs, bounties: &[crate::game::Bou
             let side_ok = !matches!(side, Some("L") | Some("R")) || r.and_then(|r| r.get("end")).and_then(|e| e.get(1)).and_then(|x| x.as_f64()).map(|c| if side == Some("R") { c > 10.0 } else { c < 10.0 }).unwrap_or(false);
             if !motion_ok || !side_ok { route_index = route_by_motion(&routes, *fly, side); }
             let mut mods = round_mods(&scale, false);
-            real_override(d, round, ek, false, &mut mods);
+            real_override(d, round, ek, false, boost, &mut mods);
             mods.insert("slot".into(), json!(class_of(d, ek))); mods.insert("bountyId".into(), json!(b.id));
             let mut spec = Map::new();
             spec.insert("time".into(), jn(time + start as f64 * step)); spec.insert("enemyKey".into(), json!(ek)); spec.insert("routeIndex".into(), json!(route_index));
@@ -600,19 +661,11 @@ pub fn battle_input(g: &Game, seat: &SeatTables, board: &Board, bonds: &[Option<
 
 /// support/meta.js contentb_info: ev.input.contentInfo of a battle of `kind`
 pub fn content_info(g: &Game, kind: &str) -> Value {
-    let mut hand_pieces = vec![];
-    for (slot, p) in g.hand.iter().enumerate() {
-        let p = match p { Some(p) if p.kind == Kind::Chess => p, _ => continue };
-        let rec = g.d.ch(p.id);
-        let bonds: Vec<Value> = crate::bonds::piece_bonds(g.d, p).into_iter().map(|b| json!(g.d.bond(b).id)).collect();
-        let mut hp = json!({ "slot": slot, "id": rec.id, "bonds": bonds, "position": if rec.position.is_empty() { Value::Null } else { json!(rec.position.to_uppercase()) } });
-        if p.uid > 0 { hp.as_object_mut().unwrap().insert("uid".into(), json!(p.uid)); } // 0.4.1 support/meta.js (handSwitch)
-        hand_pieces.push(hp);
-    }
     let rc = &g.rc;
+    // support/meta.js global:contentb_info writes exactly these fields; the fork's JS contentInfo has no handPieces
+    // (the Rust-only handPieces array made the spec differ from JS and fed handSwitch data the JS side never has)
     json!({ "round": g.round, "kind": kind, "shopLevel": g.shop.level, "funds": jn(g.funds),
         "handUnits": g.hand.iter().filter(|x| x.is_some()).count(), "handChess": g.hand.iter().filter(|x| x.as_ref().map(|p| p.kind == Kind::Chess).unwrap_or(false)).count(),
-        "handPieces": hand_pieces,
         "roundStats": { "refreshes": rc.refreshes, "buys": rc.buys, "sells": rc.sells, "spent": (rc.spent as i64) as i32, "gainedChess": rc.gained_chess, "arts": rc.arts },
         "matchBands": g.band_id.iter().map(|b| json!(b)).collect::<Vec<_>>(), "teammates": [] })
 }
@@ -647,7 +700,7 @@ pub fn normal_opts(g: &mut Game, seat: &SeatTables, wave: &WaveJs, plan: &Plan, 
     json!({
         "seed": seed, "kind": "normal", "modeId": g.d.mode_id, "round": g.round, "stageId": g.stage_id, "rect": { "r0": 9, "r1": 12, "c0": 0, "c1": 10 },
         "timeLimit": jn(wave.time_limit), "players": [input], "spawns": spawns, "routes": wave.routes, "sharedBoss": null,
-        "flags": { "layerGainsEnabled": true, "dpInit": dpn("init", 10.0), "dpPerSec": dpn("perSec", 1.0), "dpMax": dpn("max", 99.0) },
+        "flags": { "layerGainsEnabled": true, "dpInit": dpn("init", 10.0), "dpPerSec": dpn("perSec", 1.0), "dpMax": dpn("max", 99.0), "timeScale": jn(g.d.combat_time_scale()) },
         "fieldId": "r:ai_0", "enemyOverrides": wave.overrides, "waveId": wave.template_id,
     })
 }
@@ -671,7 +724,7 @@ pub fn live_normal_opts(g: &mut Game, seat: &SeatTables, wave: &WaveJs) -> Value
     json!({
         "seed": seed, "kind": "normal", "modeId": g.d.mode_id, "round": g.round, "stageId": g.stage_id, "rect": { "r0": 9, "r1": 12, "c0": 0, "c1": 10 },
         "timeLimit": jn(wave.time_limit), "players": [input], "spawns": spawns, "routes": wave.routes, "sharedBoss": null,
-        "flags": { "layerGainsEnabled": true, "dpInit": dpn("init", 10.0), "dpPerSec": dpn("perSec", 1.0), "dpMax": dpn("max", 99.0) },
+        "flags": { "layerGainsEnabled": true, "dpInit": dpn("init", 10.0), "dpPerSec": dpn("perSec", 1.0), "dpMax": dpn("max", 99.0), "timeScale": jn(g.d.combat_time_scale()) },
         "fieldId": "n:ai_0", "enemyOverrides": wave.overrides, "waveId": wave.template_id,
     })
 }
@@ -1183,8 +1236,7 @@ pub fn boss_candidate_opts(g: &mut Game, sim: &SimCtx, wave: &WaveJs, plan: &Pla
     g.board = live;
     let mut input = battle_input(g, &sim.seat, &board, &bonds);
     { let o = input.as_object_mut().unwrap(); o.insert("lpForBoss".into(), jn(team_lp)); o.insert("contentInfo".into(), content_info(g, kind)); }
-    let br = &sim.data.raw["game"]["bossRules"];
-    let hp = br["poolHp"][&bid].as_f64().unwrap();
+    let hp = g.d.boss_pool_hp(&bid, Some(1.0));
     let hp = crate::realfix::pool_extra(hp, 1).unwrap_or(hp);
     let dp = g.d.config.get("dp").filter(|x| x.is_object());
     let dpn = |k: &str, dflt: f64| jn(jsv::num_or(dp.and_then(|x| x.get(k)), dflt));
@@ -1192,7 +1244,9 @@ pub fn boss_candidate_opts(g: &mut Game, sim: &SimCtx, wave: &WaveJs, plan: &Pla
         "seed": crate::rng::derive_seed(0xA11CE, &format!("fa:{}:0", g.round)), "kind": kind, "modeId": g.d.mode_id, "round": g.round, "stageId": g.stage_id,
         "rect": { "r0": 0, "r1": 5, "c0": 0, "c1": 20 }, "timeLimit": null, "players": [input], "spawns": sanitize_spawns(g.d, spawns, None), "routes": wave.routes,
         "sharedBoss": { "maxHp": jn(hp), "hp": jn(hp) }, "boss": { "poolHp": jn(hp), "poolMax": jn(hp) },
-        "flags": { "layerGainsEnabled": g.d.boss_layer_gains_enabled(), "dpInit": dpn("init", 10.0), "dpPerSec": dpn("perSec", 1.0), "dpMax": dpn("max", 99.0), "enemyScale": boss_flag_scale(g.d, &br, g.round) },
+        // bot.js bossCandidateOpts: the rehearsal flags carry gd.enemyScale(round) (the enemy rate), not the live field's
+        // bossEnemyScale; the wave spawns themselves already have the leader scale from boss_wave.
+        "flags": { "layerGainsEnabled": g.d.boss_layer_gains_enabled(), "dpInit": dpn("init", 10.0), "dpPerSec": dpn("perSec", 1.0), "dpMax": dpn("max", 99.0), "enemyScale": enemy_flag_scale(g.d, g.round) },
         "fieldId": "rb:ai_0", "enemyOverrides": wave.overrides, "waveId": wave.template_id, "bossId": bid,
     })
 }
@@ -1327,7 +1381,7 @@ pub fn run_final_observed(g: &mut Game, sim: &SimCtx, hidden: bool, team_lp: &mu
     let kind = if hidden { "hidden" } else { "boss" };
     let bid = if hidden { g.setup.hidden_boss_id.clone() } else { g.boss_id.clone() }.unwrap_or_default();
     let br = sim.data.raw["game"]["bossRules"].clone();
-    let max_hp = crate::jsmath::max(1.0, br["poolHp"][&bid].as_f64().unwrap());
+    let max_hp = crate::jsmath::max(1.0, g.d.boss_pool_hp(&bid, Some(1.0)));
     let max_hp = crate::realfix::pool_extra(max_hp, 1).unwrap_or(max_hp);
     let wave = boss_wave(g.d, &g.setup, g.round, &bid);
     let spawns = boss_field_spawns(g.d, g.round, &wave, &g.bounties, "ai_0");
@@ -1346,7 +1400,9 @@ pub fn run_final_observed(g: &mut Game, sim: &SimCtx, hidden: bool, team_lp: &mu
     let spec = json!({
         "fieldId": "b1", "kind": kind, "seed": seed, "modeId": g.d.mode_id, "round": g.round, "stageId": g.stage_id, "rect": { "r0": 0, "r1": 5, "c0": 0, "c1": 20 },
         "timeLimit": null, "players": [input], "spawns": sanitize_spawns(g.d, spawns, None), "routes": wave.routes,
-        "flags": { "layerGainsEnabled": true, "dpInit": dpn("init", 10.0), "dpPerSec": dpn("perSec", 1.0), "dpMax": dpn("max", 99.0), "enemyScale": boss_flag_scale(g.d, &br, g.round) },
+        // gamedata.bossLayerGainsEnabled(gd) / bossRounds.js flags.layerGainsEnabled (false in act2: boss fields do not
+        // gain bond layers; only the regulation data enables it)
+        "flags": { "layerGainsEnabled": g.d.boss_layer_gains_enabled(), "dpInit": dpn("init", 10.0), "dpPerSec": dpn("perSec", 1.0), "dpMax": dpn("max", 99.0), "enemyScale": boss_flag_scale(g.d, &br, g.round), "timeScale": jn(g.d.combat_time_scale()) },
         "enemyOverrides": wave.overrides, "waveId": wave.template_id, "bossId": bid, "boss": { "poolHp": jn(max_hp), "poolMax": jn(max_hp) },
     });
     if let Some(p) = std::env::var("SH_DUMP_BATTLES").ok().filter(|s| !s.is_empty()) {
@@ -2134,4 +2190,110 @@ pub fn cultivate_for(d: &crate::data::Data, char_id: &str, dflt: i64) -> i64 {
     let key = match rar.get(char_id) { Some(Some(x)) => x.to_string(), Some(None) => "null".into(), None => return dflt };
     let find = |k: &str| m.iter().rev().find(|e| e.0 == k).map(|e| e.1);
     find(&key).or_else(|| find("*")).unwrap_or(dflt)
+}
+
+#[cfg(test)]
+mod tuning_boost_tests {
+    use super::*;
+    use crate::data::boost_of;
+    use std::collections::HashMap;
+
+    fn test_data(tuning: Option<Value>, mode_extra: Value) -> Data {
+        let mut mode = json!({
+            "type": "SINGLE", "difficulty": "ABYSS", "inScope": true,
+            "enemyScale": {
+                "5": { "hp": 1.2, "atk": 1.1, "speed": 1.15 },
+                "6": { "hp": 1.728, "atk": 1.331, "speed": 1.15 },
+                "14": { "hp": 3.583181, "atk": 1.948717, "speed": 1.15 }
+            },
+            "bossHpScale": { "perPlayer": true, "coop": 1, "solo": 1, "aliveFull": 4, "aliveScaling": false }
+        });
+        if let (Some(m), Some(e)) = (mode.as_object_mut(), mode_extra.as_object()) { for (k, v) in e { m.insert(k.clone(), v.clone()); } }
+        let config = json!({ "modes": { "m": mode }, "bossHpScale": { "perPlayer": true, "coop": 1, "solo": 1, "aliveFull": 4, "aliveScaling": false } });
+        let mut raw = HashMap::new();
+        raw.insert("bosses".to_string(), json!({ "boss_1": { "bloodPoint": { "ABYSS": 3600000 } } }));
+        raw.insert("enemies".to_string(), json!({ "e": { "rank": "NORMAL", "stats": { "maxHp": 100, "atk": 10, "def": 5, "res": 5, "moveSpeed": 1 } } }));
+        Data {
+            raw, boost: boost_of(tuning.as_ref().and_then(|t| t.get("boost"))),
+            chess: vec![], chess_ix: Default::default(), items: vec![], item_ix: Default::default(),
+            bonds: vec![], bond_ix: Default::default(), garrisons: vec![], garrison_ix: Default::default(),
+            token_ix: Default::default(), token_ids: vec![], mode_id: "mode_single_20".into(),
+            config, mode, economy: json!({}), visible_chess: vec![], shop_items_by_tier: Default::default(),
+            bond_ids: vec![], mode_inactive_bonds: vec![], inactive_enemies: vec![], fixed_gift_items: vec![],
+            econ: Default::default(), base_index_cache: Default::default(),
+        }
+    }
+    fn near(a: Option<f64>, b: f64) { assert!((a.unwrap() - b).abs() < 1e-9, "{:?} vs {}", a, b); }
+
+    #[test]
+    fn enemy_and_boss_scales_follow_tuning() {
+        let d = test_data(Some(json!({ "boost": {} })), json!({}));
+        near(enemy_scale(&d, 5).get("hpMul").and_then(|v| v.as_f64()), 1.2 * 1.3);
+        near(enemy_scale(&d, 6).get("hpMul").and_then(|v| v.as_f64()), 2.2464);
+        near(enemy_scale(&d, 6).get("atkMul").and_then(|v| v.as_f64()), 1.7303);
+        near(enemy_scale(&d, 14).get("speedMul").and_then(|v| v.as_f64()), 1.15);
+        assert!(enemy_scale(&d, 14).get("defMul").is_none());
+        let b = boss_enemy_scale(&d, 14);
+        near(b.get("hpMul").and_then(|v| v.as_f64()), 3.583181 * 1.4);
+        near(b.get("atkMul").and_then(|v| v.as_f64()), 1.948717 * 1.4);
+        near(b.get("defMul").and_then(|v| v.as_f64()), 1.4);
+        near(b.get("resMul").and_then(|v| v.as_f64()), 1.4);
+        assert!(b.get("aspdAdd").is_none());
+        let live = boss_flag_scale(&d, &json!({}), 14);
+        near(live.get("defMul").and_then(|v| v.as_f64()), 1.4);
+        near(live.get("atkMul").and_then(|v| v.as_f64()), 1.948717 * 1.4);
+        let rehearsal = enemy_flag_scale(&d, 14);
+        assert!(rehearsal.get("defMul").is_none());
+        near(rehearsal.get("hpMul").and_then(|v| v.as_f64()), 3.583181 * 1.3);
+        assert_eq!(d.boss_pool_hp("boss_1", Some(1.0)), 5040000.0);
+    }
+
+    #[test]
+    fn combat_time_scale_default_and_config() {
+        let d = test_data(None, json!({}));
+        assert!((d.combat_time_scale() - 2.0).abs() < 1e-12, "gamedata.combatTimeScale default 2");
+        let mut d2 = test_data(None, json!({}));
+        d2.config["combatTimeScale"] = json!(1.5);
+        assert!((d2.combat_time_scale() - 1.5).abs() < 1e-12);
+        d2.config["combatTimeScale"] = json!(0);
+        assert!((d2.combat_time_scale() - 2.0).abs() < 1e-12, "non-positive falls back to 2");
+    }
+
+    #[test]
+    fn boost_is_off_for_out_of_scope_modes_and_disabled_tuning() {
+        let d = test_data(Some(json!({ "boost": { "enabled": false } })), json!({}));
+        near(enemy_scale(&d, 6).get("hpMul").and_then(|v| v.as_f64()), 1.728);
+        assert!(boss_enemy_scale(&d, 14).get("defMul").is_none());
+        assert_eq!(d.boss_pool_hp("boss_1", Some(1.0)), 3600000.0);
+        let d = test_data(Some(json!({ "boost": {} })), json!({ "inScope": false }));
+        near(enemy_scale(&d, 6).get("hpMul").and_then(|v| v.as_f64()), 1.728);
+        assert!(boss_enemy_scale(&d, 14).get("defMul").is_none());
+        assert_eq!(d.boss_pool_hp("boss_1", Some(1.0)), 3600000.0);
+        // below fromRound the enemy is official; the leader layer has no round gate
+        let d = test_data(Some(json!({ "boost": {} })), json!({}));
+        near(enemy_scale(&d, 5).get("hpMul").and_then(|v| v.as_f64()), 1.2 * 1.3);
+        let d2 = test_data(Some(json!({ "boost": { "fromRound": 7 } })), json!({}));
+        near(enemy_scale(&d2, 6).get("hpMul").and_then(|v| v.as_f64()), 1.728);
+        near(boss_enemy_scale(&d2, 14).get("hpMul").and_then(|v| v.as_f64()), 3.583181 * 1.4);
+    }
+
+    #[test]
+    fn template_spawns_leader_part_and_plain_rates() {
+        let d = test_data(Some(json!({ "boost": {} })), json!({}));
+        let tpl = json!({ "routes": [], "spawns": [
+            { "time": 0, "key": "e", "tag": "boss", "count": 1 },
+            { "time": 0, "key": "e", "tag": "part", "count": 1 },
+            { "time": 0, "key": "e", "count": 1 }
+        ]});
+        let (spawns, _) = template_spawns(&d, &tpl, 14, None);
+        let mods = |i: usize| spawns[i].get("mods").unwrap();
+        near(mods(0).get("atkMul").and_then(|v| v.as_f64()), 1.948717 * 1.4);
+        assert!(mods(0).get("hpMul").is_none());
+        near(mods(0).get("defMul").and_then(|v| v.as_f64()), 1.4);
+        near(mods(0).get("resMul").and_then(|v| v.as_f64()), 1.4);
+        near(mods(1).get("hpMul").and_then(|v| v.as_f64()), 3.583181 * 1.4);
+        near(mods(1).get("defMul").and_then(|v| v.as_f64()), 1.4);
+        near(mods(2).get("hpMul").and_then(|v| v.as_f64()), 3.583181 * 1.3);
+        assert!(mods(2).get("defMul").is_none());
+    }
 }

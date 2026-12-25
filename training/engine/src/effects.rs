@@ -41,6 +41,7 @@ const GARRISON_KEYS: &[&str] = &[
     "SERVER_ADD_BOND_ROUND_COIN_COST", "SERVER_ADD_REFRESH_CNT_MULTIPLIER_BOND_LAYER", "SERVER_GAIN_BOND_LAYER_BY_REFRESH_CNT", "SERVER_CHESS_PRICE",
     "SERVER_GAIN_EQUIP", "SERVER_GAIN_FREE_REFRESH_COUNT", "SERVER_POOL_EQUIP", "SERVER_POOL_CHAR", "SERVER_MOST_BOND", "SERVER_ONCE_GOLD",
     "SERVER_SELL_CHESS_GAIN_SPECIAL_GOODS", "SERVER_TRIGGER_ANOTHER", "SERVER_TRIGGER_FRONT_COUNT", "SERVER_FRONT_SAME_EFFECT_PREP_FIN",
+    "SERVER_FRONT_SAME_EFFECT_PREP_START",
     "SERVER_SELF_SELL_PRICE_DELTA", "SERVER_SELF_SELL_PRICE_FIXED", "SERVER_GAIN_RANDOM_EQUIP", "SERVER_GAIN_SPECIAL_REFRESH_BOND_CHAR",
     "SERVER_UPGRADE_SELF_EQUIP", "SERVER_ADD_BOND_UPGRADE_LAYER", "SERVER_GAIN_FREE_REFRESH_UPGRADE_COUNT", "SERVER_ADD_ACTIVATED_BOND_BY_ALIVE_CHAR",
     "SERVER_CONVERT_TEMP_BOND", "SERVER_CONVERT_TEMP_BOND_BY_BOND_CHAR", "SERVER_ADD_BOND_BOARD_SELL_PRICE", "SERVER_ADD_BOND_POSITION_COUNT_SELL_PRICE",
@@ -136,19 +137,15 @@ impl<'d> Game<'d> {
         self.jsf_out(4, false);
         // 4. garrisons (onPrice ran first)
         if hook != Hook::Price { self.run_garrisons(hook, ev, refreshed); }
-        // 5. equipped items (snapshot of [holder, item] pairs)
-        if !matches!(hook, Hook::Equip | Hook::Art | Hook::Destroy) && matches!(hook, Hook::PrepEnd | Hook::RoundStart) {
+        // 5. equipped items (snapshot of [holder, item] pairs; only the hooks with item handlers)
+        if !matches!(hook, Hook::Equip | Hook::Art | Hook::Destroy) && matches!(hook, Hook::PrepEnd | Hook::RoundStart | Hook::Gain | Hook::Sold | Hook::BattleResult) {
             let mut pairs: Vec<(u32, u32)> = vec![];
             for h in self.all_chess() { for it in &self.piece(h).unwrap().items { pairs.push((h, it.uid)); } }
             for (h, iu) in pairs {
                 let still = self.find(h).map(|l| self.at(l).items.iter().any(|x| x.uid == iu)).unwrap_or(false);
                 if !still { continue; }
                 let item = self.piece(iu).unwrap().clone();
-                let k = item_key(&self.d.it(item.id).id);
-                if hook == Hook::PrepEnd && k == "chess_item_2_08_e" { self.item_prep_end_act_bond(&item, h); }
-                if hook == Hook::RoundStart && k == "chess_item_5_04_e" && self.d.it(item.id).raw["buffs"].as_array().map(|a| a.iter().any(|b| b["key"] == "equip_round_start_upgrade_char")).unwrap_or(false) {
-                    self.call_guard(|g| { g.destroy_piece(iu); g.promote(h); });
-                }
+                self.run_equipped_item_hook(&item, h, hook, ev);
             }
         }
         // 6. persistent effects (snapshot; only these hooks have handlers below)
@@ -210,11 +207,44 @@ impl<'d> Game<'d> {
         if self.dispatch_depth >= MAX_DEPTH { return; }
         if !self.has_item_handler(item.id) { return; }
         self.dispatch_depth += 1;
-        if hook == Hook::Equip { self.item_on_equip(item, holder.unwrap(), ev); }
+        match hook {
+            Hook::Equip => if let Some(h) = holder { self.item_on_equip(item, h, ev); },
+            Hook::Destroy => self.item_on_destroy(item, ev),
+            _ => {}
+        }
         self.dispatch_depth -= 1;
     }
+    /// Every prep-side item buff key implemented below (V3_1 + the fork's act2 items.json/versions data). Resolved from the
+    /// concrete record's buffs so item ids that differ between versions (e.g. act2 3_12 vs V3_1 3_11) share one table.
     pub fn has_item_handler(&self, id: IId) -> bool {
-        matches!(item_key(&self.d.it(id).id).as_str(), "chess_item_1_03_e" | "chess_item_1_04_e" | "chess_item_2_02_e" | "chess_item_2_05_e" | "chess_item_2_06_e" | "chess_item_2_07_e" | "chess_item_2_08_e" | "chess_item_3_11_e" | "chess_item_3_15_e" | "chess_item_4_01_e" | "chess_item_4_15_e" | "chess_item_5_02_e" | "chess_item_5_03_e" | "chess_item_5_04_e" | "chess_item_5_06_e" | "chess_item_5_09_e" | "chess_item_6_02_e")
+        const KEYS: &[&str] = &[
+            "equip_destory_gain_random_coin", "use_equip_bond_layer", "use_equip_reward_char_chess_bond_layer",
+            "use_equip_take_shop", "use_equip_reward_random_char_chess_in_shop", "gain_coin_when_round_start",
+            "equip_destory_first_bond_char", "use_equip_reward_char_chess_with_same_bond", "use_equip_next_gold",
+            "use_equip_gain_coin_when_next_round_start", "equip_destory_gain_coin", "use_equip_spe_goods_first_bond",
+            "use_equip_reward_special_goods_char_chess", "use_equip_spe_goods_equip", "equip_tier_recr_gift",
+            "use_equip_recruit_new_char_and_give_char_to_player_most_bond", "use_equip_reward_same_tier",
+            "use_equip_reward_char_chess", "equip_round_start_upgrade_char", "use_equip_upgrade_char",
+            "equip_destory_skill_pool", "equip_use_main_bond", "equip_use_deploy", "equip_destory_deployment_cnt_change",
+            "prep_end_act_bond", "sell_char_count_gain_equip_owner_bond", "char_chess_transformation_equip",
+            "equip_with_another_gain_coin_when_gain_char", "trap_disney_special",
+        ];
+        self.d.it(id).raw.get("buffs").and_then(|b| b.as_array()).map(|a| a.iter().any(|b| b.get("key").and_then(|k| k.as_str()).map(|k| KEYS.contains(&k)).unwrap_or(false))).unwrap_or(false)
+    }
+    /// the equipped-item hooks of EffectDispatcher.dispatch step 5 (onPrepEnd / onRoundStart / onGain / onSold / onBattleResult)
+    fn run_equipped_item_hook(&mut self, item: &Piece, holder: u32, hook: Hook, ev: &mut Ev) {
+        let has = |k: &str| self.d.it(item.id).raw.get("buffs").and_then(|b| b.as_array()).map(|a| a.iter().any(|b| b.get("key").and_then(|x| x.as_str()) == Some(k))).unwrap_or(false);
+        match hook {
+            Hook::PrepEnd => if has("prep_end_act_bond") { self.item_prep_end_act_bond(item, holder); },
+            Hook::RoundStart => if has("equip_round_start_upgrade_char") {
+                let iu = item.uid;
+                self.call_guard(|g| { g.destroy_piece(iu); g.promote(holder); });
+            },
+            Hook::Sold => if has("sell_char_count_gain_equip_owner_bond") { self.item_on_sold(item, holder); },
+            Hook::Gain => if has("equip_with_another_gain_coin_when_gain_char") { self.item_on_gain_cauldron(item, holder, ev); },
+            Hook::BattleResult => if has("char_chess_transformation_equip") { self.item_on_battle_result(item, holder); },
+            _ => {}
+        }
     }
 
     /// refreshPieces: board chess (reading order) then hand chess, with where each stood
@@ -997,21 +1027,23 @@ impl<'d> Game<'d> {
                     k += 1.0;
                 }
             }
-            "SERVER_FRONT_SAME_EFFECT_PREP_FIN" => {
+            "SERVER_FRONT_SAME_EFFECT_PREP_FIN" | "SERVER_FRONT_SAME_EFFECT_PREP_START" => {
+                // garrisons/meta.js copyFront: the front operator's same-event garrisons run as the copier's own
+                let (evt, self_key) = if key == "SERVER_FRONT_SAME_EFFECT_PREP_START" { ("SERVER_PREP_START", "SERVER_FRONT_SAME_EFFECT_PREP_START") } else { ("SERVER_PREP_FIN", "SERVER_FRONT_SAME_EFFECT_PREP_FIN") };
                 let (_, me) = self.self_view(&piece);
                 let me = match me { Some(m) => m, None => return };
                 let mut target = self.front_piece(&me, 1);
                 let mut i = 0;
                 while i < 8 {
                     let t = match target { Some(t) if t.kind == Kind::Chess => t, _ => break };
-                    let gs: Vec<String> = self.d.ch(t.id).garrisons.iter().filter_map(|x| self.d.garrison(x)).filter(|x| x.raw.get("eventType").and_then(|e| e.as_str()) == Some("SERVER_PREP_FIN")).map(|x| x.effect_key.clone()).collect();
+                    let gs: Vec<String> = self.d.ch(t.id).garrisons.iter().filter_map(|x| self.d.garrison(x)).filter(|x| x.raw.get("eventType").and_then(|e| e.as_str()) == Some(evt)).map(|x| x.effect_key.clone()).collect();
                     if gs.is_empty() { return; }
-                    if !gs.iter().all(|k| k == "SERVER_FRONT_SAME_EFFECT_PREP_FIN") { break; }
+                    if !gs.iter().all(|k| k == self_key) { break; }
                     target = self.front_piece(&t, 1);
                     i += 1;
                 }
                 let t = match target { Some(t) if t.kind == Kind::Chess && t.uid != me.uid => t, _ => return };
-                self.trigger_garrisons(t.uid, "SERVER_PREP_FIN", Some(me.uid));
+                self.trigger_garrisons(t.uid, evt, Some(me.uid));
             }
             "SERVER_SELF_SELL_PRICE_DELTA" => {
                 let (_, me) = self.self_view(&piece);
@@ -1186,11 +1218,13 @@ impl<'d> Game<'d> {
                     let r = self.rng_meta.int(hi - lo + 1.0);
                     self.add_funds(lo + r);
                 }
-                "use_equip_bond_layer" => {
+                // V3_1 data uses `use_equip_bond_layer`; the fork's act2 items.json (随身身份牌) uses the newer
+                // builtinMeta.js key `use_equip_reward_char_chess_bond_layer` with the same params/behaviour.
+                "use_equip_bond_layer" | "use_equip_reward_char_chess_bond_layer" => {
                     let n = bint(params.get("layer"), 3.0);
                     for b in self.meta_bonds_uid(target, None) { self.add_layers(b, n, false, "item"); }
                 }
-                "use_equip_take_shop" => {
+                "use_equip_take_shop" | "use_equip_reward_random_char_chess_in_shop" => {
                     // 0.4.1: grant first; a slot whose chess cannot be gained stays (tried) and does not use up a take
                     let n = 1f64.max(bint(params.get("count"), 1.0));
                     let mut k = 0.0;
@@ -1217,6 +1251,20 @@ impl<'d> Game<'d> {
                     r.insert("params".into(), json!({"count": n}));
                     self.add_effect(r);
                 }
+                // act2 简易通讯机: any bond shared with the carrier (not only the first), tier <= shop level
+                "use_equip_reward_char_chess_with_same_bond" => {
+                    let n = 1f64.max(bint(params.get("count"), 1.0));
+                    let bonds = self.meta_bonds_uid(target, None);
+                    let lvl = self.shop.level;
+                    let src = format!("item:{}", item_key(&self.d.it(item.id).id));
+                    let d = self.d;
+                    let f = move |c: CId| d.ch(c).bonds.iter().any(|b| bonds.contains(b));
+                    let mut k = 0.0;
+                    while k < n {
+                        if let Some(id) = self.roll_chess(lvl, None, None, Some(&f), false, &[]) { self.grant_chess(id, false, true, &src); }
+                        k += 1.0;
+                    }
+                }
                 "equip_destory_first_bond_char" => {
                     let n = 1f64.max(bint(params.get("count"), 1.0));
                     if let Some(&first) = self.meta_bonds_uid(target, None).first() {
@@ -1242,7 +1290,7 @@ impl<'d> Game<'d> {
                         }
                     }
                 }
-                "use_equip_next_gold" => { self.add_pending_funds(bint(params.get("count"), 2.0)); }
+                "use_equip_next_gold" | "use_equip_gain_coin_when_next_round_start" => { self.add_pending_funds(bint(params.get("count"), 2.0)); }
                 "equip_destory_gain_coin" => {
                     let grown = self.counter(&format!("passbook:{}", item.uid));
                     let pay = bint(params.get("value"), 0.0) + grown;
@@ -1261,6 +1309,23 @@ impl<'d> Game<'d> {
                         k += 1.0;
                     }
                     if !list.is_empty() { let p = (picks as i64).min(list.len() as i64); self.offer_chess(Some(list), "item", None, Some(p)); }
+                }
+                // act2 寻呼模块 (meta.js wrap): N different chess sharing ANY bond of the carrier, tier <= shop level
+                "use_equip_reward_special_goods_char_chess" => {
+                    let n = 1f64.max(bint(params.get("refresh_cnt"), 3.0));
+                    let bonds = self.meta_bonds_uid(target, None);
+                    let lvl = self.shop.level;
+                    let mut list: Vec<CId> = vec![];
+                    let mut k = 0.0;
+                    while k < n {
+                        let l2 = list.clone();
+                        let b2 = bonds.clone();
+                        let d = self.d;
+                        let f = move |c: CId| d.ch(c).bonds.iter().any(|b| b2.contains(b)) && !l2.contains(&c);
+                        if let Some(id) = self.roll_chess(lvl, None, None, Some(&f), false, &[]) { list.push(id); }
+                        k += 1.0;
+                    }
+                    if !list.is_empty() { self.offer_chess(Some(list), "item", None, None); }
                 }
                 "use_equip_spe_goods_equip" => {
                     let n = 1f64.max(bint(params.get("option_count"), 3.0));
@@ -1294,6 +1359,45 @@ impl<'d> Game<'d> {
                     }
                     if !list.is_empty() { let p = (picks as i64).min(list.len() as i64); self.offer_chess(Some(list), "item", Some(tier), Some(p)); }
                     // solo: no teammate → no gift
+                }
+                // act2 信标: destroy the carrier, offer N different same-tier chess (topped up from lower tiers); the
+                // co-op gift to the teammate with the most members of the carrier's bonds has no teammate in this solo env.
+                "use_equip_recruit_new_char_and_give_char_to_player_most_bond" => {
+                    let t = match self.piece(target) { Some(p) if p.kind == Kind::Chess => p.clone(), _ => continue };
+                    let tier = self.d.chess_tier(t.id);
+                    let n = 1f64.max(bint(params.get("refresh_cnt"), 2.0));
+                    self.destroy_piece(target);
+                    let mut list: Vec<CId> = vec![];
+                    let mut k = 0.0;
+                    while k < n {
+                        let mut id = None; let mut tt = tier;
+                        while tt >= 1 && id.is_none() {
+                            let l2 = list.clone();
+                            let f = move |c: CId| !l2.contains(&c);
+                            id = self.roll_chess(6, Some(tt), None, Some(&f), false, &[]);
+                            tt -= 1;
+                        }
+                        if let Some(id) = id { list.push(id); }
+                        k += 1.0;
+                    }
+                    if !list.is_empty() { self.offer_chess(Some(list), "item", Some(tier), None); }
+                }
+                // act2 拟态物质: with >= 2 non-elite copies owned gain the base again (pool ignored), else a same-bond chess
+                "use_equip_reward_char_chess" => {
+                    let tid = match self.piece(target) { Some(p) => p.id, None => continue };
+                    let base = self.d.base_chess(tid);
+                    let mut owned = 0;
+                    for v in self.board_views() { if v.kind == Kind::Chess && !self.d.ch(v.id).is_golden && self.d.base_chess(v.id) == base { owned += 1; } }
+                    for p in self.hand.iter().chain(self.temp.iter()).flatten() { if p.kind == Kind::Chess && !self.d.ch(p.id).is_golden && self.d.base_chess(p.id) == base { owned += 1; } }
+                    let src = format!("item:{}", item_key(&self.d.it(item.id).id));
+                    if owned >= 2 {
+                        self.grant_chess(base, false, false, &src);
+                        continue;
+                    }
+                    let bonds = self.meta_bonds_uid(target, None);
+                    let d = self.d;
+                    let f = move |c: CId| d.ch(c).bonds.iter().any(|b| bonds.contains(b));
+                    if let Some(id) = self.roll_chess(6, None, None, Some(&f), false, &[]) { self.grant_chess(id, false, false, &src); }
                 }
                 "use_equip_reward_same_tier" => {
                     let tid = match self.piece(target) { Some(p) => p.id, None => continue };
@@ -1342,7 +1446,7 @@ impl<'d> Game<'d> {
                         self.set_shop_slot(i, id.map(|x| (Kind::Chess, x, None, None)));
                     }
                 }
-                "equip_use_deploy" => {
+                "equip_use_deploy" | "equip_destory_deployment_cnt_change" => {
                     let v = bint(params.get("count"), 9.0);
                     if v > self.deploy_cap_min as f64 { self.deploy_cap_min = (v as i64).min(12); }
                 }
@@ -1354,6 +1458,90 @@ impl<'d> Game<'d> {
     fn item_prep_end_act_bond(&mut self, item: &Piece, holder: u32) {
         let n = 1f64.max(bint(self.d.it(item.id).raw.get("params").and_then(|p| p.get("count")), 1.0));
         for b in self.meta_bonds_uid(holder, None) { self.add_layers(b, n, true, "item"); }
+    }
+    /// item record's buff parameters `{ ...bb, ...bbStr }` for buff key (content/items/meta.js buffP)
+    fn item_buff_params(&self, id: IId, key: &str) -> Value {
+        let rec = &self.d.it(id).raw;
+        if let Some(a) = rec.get("buffs").and_then(|b| b.as_array()) {
+            for b in a {
+                if b.get("key").and_then(|x| x.as_str()) == Some(key) {
+                    let mut m = b.get("bb").and_then(|x| x.as_object()).cloned().unwrap_or_default();
+                    if let Some(s) = b.get("bbStr").and_then(|x| x.as_object()) { for (k, v) in s { m.insert(k.clone(), v.clone()); } }
+                    return Value::Object(m);
+                }
+            }
+        }
+        rec.get("params").cloned().unwrap_or(json!({}))
+    }
+    fn item_has_buff_key(&self, id: IId, key: &str) -> bool {
+        self.d.it(id).raw.get("buffs").and_then(|b| b.as_array()).map(|a| a.iter().any(|b| b.get("key").and_then(|x| x.as_str()) == Some(key))).unwrap_or(false)
+    }
+    /// content/items/meta.js 神秘顾客 onDestroy (reason player): +count funds (the co-op pass to the next player has no peer here)
+    fn item_on_destroy(&mut self, item: &Piece, ev: &Ev) {
+        if ev.reason != "player" || !self.item_has_buff_key(item.id, "trap_disney_special") { return; }
+        let p = self.item_buff_params(item.id, "trap_disney_special");
+        let n = bint(p.get("count"), 1.0);
+        if n > 0.0 { self.add_funds(n); }
+    }
+    /// 商业包装方案 sell_char_count_gain_equip_owner_bond: every `count` chess sales -> a same-bond chess (tier <= shop level)
+    fn item_on_sold(&mut self, item: &Piece, holder: u32) {
+        let need = 1f64.max(bint(self.d.it(item.id).raw.get("params").and_then(|p| p.get("count")), 8.0));
+        let src = format!("item:{}", item_key(&self.d.it(item.id).id));
+        let k = format!("pack:{}", item.uid);
+        let v = self.inc_counter(&k, 1.0);
+        if v < need { return; }
+        self.set_counter(&k, 0.0);
+        let bonds = self.meta_bonds_uid(holder, None);
+        let lvl = self.shop.level;
+        let d = self.d;
+        let f = move |c: CId| d.ch(c).bonds.iter().any(|b| bonds.contains(b));
+        if let Some(id) = self.roll_chess(lvl, None, None, Some(&f), false, &[]) { self.grant_chess(id, false, true, &src); }
+    }
+    /// 天师古鼎 equip_with_another_gain_coin_when_gain_char: a 【炎】 carrier also holding 炎国短刀 gains funds on each gain
+    fn item_on_gain_cauldron(&mut self, item: &Piece, holder: u32, ev: &Ev) {
+        if ev.kind != Some("chess") || ev.piece.is_none() { return; }
+        let fresh = match self.piece(holder) { Some(p) if p.kind == Kind::Chess => p.clone(), _ => return };
+        let p = self.item_buff_params(item.id, "equip_with_another_gain_coin_when_gain_char");
+        let bond = p.get("bond").and_then(|x| x.as_str()).filter(|s| !s.is_empty()).unwrap_or("yanShip");
+        let others: Vec<String> = p.get("other_equip").and_then(|x| x.as_str()).map(|s| s.split(',').map(|x| item_key(x.trim())).filter(|s| !s.is_empty()).collect()).unwrap_or_default();
+        let carries = fresh.items.iter().any(|it| it.uid != item.uid && others.iter().any(|o| o == &item_key(&self.d.it(it.id).id)));
+        if !carries { return; }
+        let bonds = crate::bonds::piece_bonds(self.d, &fresh);
+        let d = self.d;
+        let bi = d.bid(bond);
+        let direct = bi.map(|b| bonds.contains(&b)).unwrap_or(false);
+        let member = direct || match (d.bid("maniShip"), bi) {
+            (Some(m), Some(b)) => bonds.contains(&m) && d.bond(b).is_core && self.bond_active(m) && self.bond_active(b),
+            _ => false,
+        };
+        if !member { return; }
+        let k = format!("cauldron:{}:{}", item.uid, self.round);
+        if self.counter(&k) >= 0f64.max(bint(p.get("max"), 3.0)) { return; }
+        self.inc_counter(&k, 1.0);
+        let n = bint(p.get("count"), 2.0);
+        if n.is_finite() { self.add_funds(n); }
+    }
+    /// 突变细胞 char_chess_transformation_equip onBattleResult: random normal tier+1 operator replaces the carrier
+    fn item_on_battle_result(&mut self, _item: &Piece, holder: u32) {
+        let hid = match self.piece(holder) { Some(p) if p.kind == Kind::Chess => p.id, _ => return };
+        let tier = (self.d.chess_tier(hid) + 1).min(6);
+        let id = match self.roll_chess(6, Some(tier), None, None, false, &[]) { Some(id) => id, None => return };
+        let base = self.d.base_chess(id);
+        self.transform_chess(holder, base);
+    }
+    /// ctx.transform (PlayerState.transformChess): destroy the carrier, return its equipment (first), then gain newId
+    fn transform_chess(&mut self, uid: u32, new_id: CId) -> Option<u32> {
+        let loc = self.find(uid)?;
+        if self.at(loc).kind != Kind::Chess || new_id as usize >= self.d.chess.len() { return None; }
+        let mut piece = self.detach(loc);
+        self.remove_tokens_of(piece.uid);
+        let items = std::mem::take(&mut piece.items);
+        self.return_copies(&mut piece);
+        for it in items { self.stow(it, true, None); }
+        self.check_item_merges(false);
+        let out = self.acquire_chess(new_id, "transform", true, false);
+        self.recompute();
+        out
     }
     /// bandCommands.js isUnlocked(ps, s): the row's unlock condition (round / shop level / gold spent / bond count)
     pub(crate) fn command_unlocked(&self, s: &Value) -> bool {
@@ -1439,4 +1627,196 @@ fn text_cap(desc: &str) -> Option<f64> {
     let rest = &desc[i + "至多为".len()..];
     let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
     if digits.is_empty() { None } else { digits.parse().ok() }
+}
+
+#[cfg(test)]
+mod item_tests {
+    use super::*;
+    use crate::data::Data;
+
+    fn load(rel: &str, mode: &str) -> Option<&'static Data> {
+        let dir = format!("{}/../../{}", env!("CARGO_MANIFEST_DIR"), rel);
+        if !std::path::Path::new(&dir).exists() { return None; }
+        if !std::path::Path::new(&crate::econ::tables::tables_path()).exists() { return None; }
+        if !std::path::Path::new(&crate::econ::tables::loadout_path()).exists() { return None; }
+        Some(Box::leak(Box::new(Data::load(&dir, mode))))
+    }
+    fn prep_game(d: &'static Data) -> Game<'static> {
+        let mut g = Game::new(d, 7);
+        g.phase = Phase::Prep; g.round = 1; g.ready = false; g.alive = true; g.bond_choice = None; g.funds = 50.0;
+        g.shop.level = 6;
+        g
+    }
+    fn add_chess(g: &mut Game<'static>, d: &'static Data, pred: impl Fn(CId) -> bool) -> (u32, CId) {
+        let cid = (0..d.chess.len() as CId).find(|&c| { let r = d.ch(c); !r.is_golden && !r.is_diy && !r.is_hidden && pred(c) }).expect("chess candidate");
+        let p = g.new_piece(Kind::Chess, cid);
+        let uid = p.uid;
+        assert!(g.stow(p, true, None).is_some());
+        (uid, cid)
+    }
+    fn add_item(g: &mut Game<'static>, d: &'static Data, id: &str) -> u32 {
+        let iid = d.iid(id).unwrap_or_else(|| panic!("missing item {}", id));
+        let p = g.new_piece(Kind::Item, iid);
+        let uid = p.uid;
+        assert!(g.stow(p, true, None).is_some());
+        uid
+    }
+
+    #[test]
+    fn act2_item_handler_keys_cover_data_records() {
+        let Some(d) = load("data", "mode_single_abyss") else { return };
+        let g = prep_game(d);
+        for id in [
+            "chess_item_1_03_e_a", "chess_item_1_04_e_a", "chess_item_2_02_e_a", "chess_item_2_05_e_a",
+            "chess_item_2_06_e_a", "chess_item_2_07_e_a", "chess_item_3_12_e_a", "chess_item_4_01_e_a",
+            "chess_item_5_04_e_a", "chess_item_5_05_e_a", "chess_item_5_06_e_a", "chess_item_5_06_e_b",
+            "chess_item_5_07_e_a", "chess_item_5_08_e_a", "chess_item_6_01_m", "chess_item_6_03_e_a",
+            "chess_item_6_08_e_a",
+        ] {
+            let iid = d.iid(id).unwrap_or_else(|| panic!("act2 data missing {}", id));
+            assert!(g.has_item_handler(iid), "act2 item {} has no prep item handler", id);
+        }
+        let Some(v) = load("data/versions/act3autochess-v3_1_1", "mode_single_20") else { return };
+        let gv = prep_game(v);
+        for id in ["chess_item_2_02_e_a", "chess_item_2_06_e_a", "chess_item_4_01_e_a", "chess_item_5_04_e_a", "chess_item_5_06_e_a", "chess_item_2_08_e_a"] {
+            if let Some(iid) = v.iid(id) { assert!(gv.has_item_handler(iid), "V3_1_1 item {} lost its handler", id); }
+        }
+    }
+
+    #[test]
+    fn act2_equip_aliases_and_round_start_upgrade() {
+        let Some(d) = load("data", "mode_single_abyss") else { return };
+        let mut g = prep_game(d);
+        let (target, _) = add_chess(&mut g, d, |_| true);
+        let item = add_item(&mut g, d, "chess_item_2_07_e_a");
+        g.pending_funds = 0.0;
+        assert!(g.equip(item, target).is_ok());
+        assert_eq!(g.pending_funds, 2.0);
+        let mut g = prep_game(d);
+        let (target, _) = add_chess(&mut g, d, |_| true);
+        let item = add_item(&mut g, d, "chess_item_6_08_e_a");
+        assert!(g.equip(item, target).is_ok());
+        assert_eq!(g.deploy_cap_min, 9);
+        let mut g = prep_game(d);
+        let (target, _) = add_chess(&mut g, d, |_| true);
+        let item = add_item(&mut g, d, "chess_item_5_06_e_a");
+        assert!(g.equip(item, target).is_ok());
+        assert!(g.piece(target).unwrap().items.iter().any(|x| x.uid == item));
+        let mut ev = Ev::default();
+        g.dispatch(Hook::RoundStart, &mut ev);
+        assert!(g.find(item).is_none(), "round-start upgrade item consumed");
+        assert!(d.ch(g.piece(target).unwrap().id).is_golden, "carrier promoted to elite");
+    }
+
+    #[test]
+    fn act2_sell_transform_cauldron_and_destroy_items() {
+        let Some(d) = load("data", "mode_single_abyss") else { return };
+        let mut g = prep_game(d);
+        let (holder, hcid) = add_chess(&mut g, d, |c| !d.ch(c).bond_names.is_empty() && d.ch(c).garrisons.is_empty());
+        let item = add_item(&mut g, d, "chess_item_5_07_e_a");
+        assert!(g.equip(item, holder).is_ok());
+        g.set_counter(&format!("pack:{}", item), 7.0);
+        let (fodder, _fcid) = add_chess(&mut g, d, |c| c != hcid && d.ch(c).garrisons.is_empty());
+        let before: Vec<u32> = g.all_chess();
+        assert!(g.sell(fodder).is_ok());
+        assert_eq!(g.counter(&format!("pack:{}", item)), 0.0);
+        let after: Vec<u32> = g.all_chess();
+        assert!(after.iter().any(|u| !before.contains(u) && *u != fodder), "a same-bond chess was granted");
+        let mut g = prep_game(d);
+        let (holder, hcid) = add_chess(&mut g, d, |c| d.ch(c).garrisons.is_empty());
+        let old_tier = d.chess_tier(hcid);
+        let item = add_item(&mut g, d, "chess_item_5_08_e_a");
+        assert!(g.equip(item, holder).is_ok());
+        let mut ev = Ev::default();
+        g.dispatch(Hook::BattleResult, &mut ev);
+        assert!(g.find(holder).is_none(), "carrier transformed away");
+        assert!(g.find(item).is_some(), "mutation cell is not consumed");
+        let gained: Vec<(u32, i64)> = g.all_chess().into_iter().filter(|&u| u != holder)
+            .map(|u| { let p = g.piece(u).unwrap(); (u, d.chess_tier(p.id)) }).collect();
+        assert!(gained.iter().any(|&(_, t)| t == (old_tier + 1).min(6)), "gained tier+1 chess: {:?}", gained);
+        let Some(carrier_cid) = (0..d.chess.len() as CId).find(|&c| { let r = d.ch(c); !r.is_golden && !r.is_diy && r.bond_names.iter().any(|b| b == "yanShip") }) else { return };
+        let mut g = prep_game(d);
+        let p = g.new_piece(Kind::Chess, carrier_cid);
+        let holder = p.uid;
+        assert!(g.stow(p, true, None).is_some());
+        let cauldron = add_item(&mut g, d, "chess_item_6_03_e_a");
+        let knife = add_item(&mut g, d, "chess_item_3_04_e_a");
+        assert!(g.equip(cauldron, holder).is_ok());
+        assert!(g.equip(knife, holder).is_ok());
+        let dummy_cid = (0..d.chess.len() as CId).find(|&c| d.ch(c).garrisons.is_empty()).unwrap();
+        let dummy = g.new_piece(Kind::Chess, dummy_cid);
+        let funds0 = g.funds;
+        for i in 1..=4 {
+            let mut ev = Ev { kind: Some("chess"), piece: Some(dummy.clone()), ..Default::default() };
+            g.dispatch(Hook::Gain, &mut ev);
+            let want = 2.0 * (i.min(3)) as f64;
+            assert_eq!(g.funds - funds0, want, "cauldron gain {}", i);
+        }
+        assert_eq!(g.counter(&format!("cauldron:{}:{}", cauldron, g.round)), 3.0);
+        let mut g = prep_game(d);
+        let item = add_item(&mut g, d, "chess_item_6_01_m");
+        let funds0 = g.funds;
+        assert!(g.destroy_item(item));
+        assert_eq!(g.funds - funds0, 1.0);
+        assert!(g.find(item).is_none());
+    }
+
+    #[test]
+    fn act2_recruit_item_handlers() {
+        let Some(d) = load("data", "mode_single_abyss") else { return };
+        let mut g = prep_game(d);
+        let (target, _) = add_chess(&mut g, d, |c| d.ch(c).bond_names.len() >= 2 && d.ch(c).garrisons.is_empty());
+        let item = add_item(&mut g, d, "chess_item_2_06_e_a");
+        assert!(g.equip(item, target).is_ok());
+        assert!(g.all_chess().len() >= 2, "same-bond chess granted");
+        let mut g = prep_game(d);
+        let (target, _) = add_chess(&mut g, d, |c| d.ch(c).garrisons.is_empty());
+        let shop_cid = (0..d.chess.len() as CId).find(|&c| { let r = d.ch(c); !r.is_golden && !r.is_diy && !r.is_hidden && d.pool_copies(c) > 0 }).unwrap_or(0);
+        g.shop.slots = vec![Some(Slot { kind: Kind::Chess, id: shop_cid, base_price: 0.0, frozen: false, sold: false })];
+        let item = add_item(&mut g, d, "chess_item_2_02_e_a");
+        assert!(g.equip(item, target).is_ok());
+        assert!(g.shop.slots[0].is_none(), "taken shop slot emptied");
+        assert!(g.all_chess().len() >= 2);
+        let mut g = prep_game(d);
+        let (target, _) = add_chess(&mut g, d, |c| !d.ch(c).bond_names.is_empty() && d.ch(c).garrisons.is_empty());
+        let item = add_item(&mut g, d, "chess_item_5_05_e_a");
+        assert!(g.equip(item, target).is_ok());
+        assert!(g.all_chess().len() >= 2, "mimic item granted a chess");
+        let mut g = prep_game(d);
+        let (target, tcid) = add_chess(&mut g, d, |c| !d.ch(c).bond_names.is_empty() && d.ch(c).garrisons.is_empty());
+        let item = add_item(&mut g, d, "chess_item_4_01_e_a");
+        assert!(g.equip(item, target).is_ok());
+        let offer = g.offers.first().expect("special-goods offer");
+        assert!(!offer.slots.is_empty() && offer.slots.len() <= 3);
+        let bonds = d.ch(tcid).bond_names.clone();
+        let mut seen: Vec<CId> = vec![];
+        for s in &offer.slots {
+            let r = d.ch(s.id);
+            assert!(r.bond_names.iter().any(|b| bonds.contains(b)), "offer chess shares a bond");
+            assert!(!seen.contains(&s.id), "offer has no duplicate");
+            seen.push(s.id);
+        }
+        let mut g = prep_game(d);
+        let (target, tcid) = add_chess(&mut g, d, |c| d.chess_tier(c) >= 2 && d.ch(c).garrisons.is_empty());
+        let tier = d.chess_tier(tcid);
+        let item = add_item(&mut g, d, "chess_item_5_04_e_a");
+        assert!(g.equip(item, target).is_ok());
+        assert!(g.find(target).is_none(), "beacon destroys its carrier");
+        let offer = g.offers.first().expect("beacon offer");
+        assert_eq!(offer.tier, Some(tier));
+        assert_eq!(offer.slots.len(), 2);
+    }
+}
+
+#[cfg(test)]
+mod garrison_registry_tests {
+    use super::*;
+
+    #[test]
+    fn front_same_effect_prep_start_is_registered() {
+        // garrisons/meta.js H.SERVER_FRONT_SAME_EFFECT_PREP_START runs on SERVER_PREP_START (onRoundStart, before SP_DRAFT)
+        assert!(has_garrison_handler("SERVER_FRONT_SAME_EFFECT_PREP_START"));
+        assert_eq!(Hook::of_garrison_event("SERVER_PREP_START"), Some(Hook::RoundStart));
+        assert!(has_garrison_handler("SERVER_FRONT_SAME_EFFECT_PREP_FIN"));
+    }
 }

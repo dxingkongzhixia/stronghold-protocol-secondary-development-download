@@ -107,6 +107,14 @@ pub fn hash_y(s: &str) -> u8 { let mut h: u32 = 2166136261; for ch in s.encode_u
 
 pub struct EnumExtra<'a> { pub froze: bool, pub fielded: &'a [u32], pub benched: &'a [u32], pub linked: &'a [u32] }
 
+/// The board's chess pieces in reading order (board.js boardOrder / Board::order: row desc, then col asc), the same
+/// order the attention tokenizer's units use — never the board Map/Vec insertion order, which can differ between JS
+/// and Rust after layout moves / merges. Every candidate class that walks `fielded` (SELL, FIELD, BENCH, LINK, EQUIP
+/// targets, autoLinks) therefore keeps one deterministic order on both sides.
+pub(crate) fn fielded_chess(board: &Board) -> Vec<Piece> {
+    board.order().into_iter().filter_map(|k| board.get(k)).filter(|p| p.kind == Kind::Chess).cloned().collect()
+}
+
 impl<'d> Game<'d> {
     /// cands.mjs context(m, ps)
     pub fn cctx(&self, tabs: &Tabs) -> Ctx {
@@ -317,9 +325,13 @@ impl<'d> Game<'d> {
         let bench_chess: Vec<Piece> = self.hand.iter().flatten().filter(|p| p.kind == Kind::Chess).cloned().collect();
         // SH_ITEM_ROW: the overflow queue's items cannot be equipped (or destroyed); they wait for a row slot
         let overflow: Vec<u32> = self.temp.iter().skip(TEMP_SIZE).flatten().map(|p| p.uid).collect();
+        // itemCards(): equipHand=false → hand items only (no equipment row); equipHand=true → hand + temp row/overflow,
+        // SH_ITEM_ROW filtering the overflow past the 5-slot row
         let bench_items: Vec<Piece> = self.item_cards().into_iter().filter(|p| !crate::game::item_row_only() || !overflow.contains(&p.uid)).cloned().collect();
-        let temp_chess: Vec<Piece> = self.temp.iter().skip(TEMP_SIZE).flatten().filter(|p| p.kind == Kind::Chess).cloned().collect();
-        let fielded: Vec<Piece> = self.board.v.iter().filter(|x| x.1.kind == Kind::Chess).map(|x| x.1.clone()).collect();
+        // JS cands.mjs: ps.tempPieces() (equipHand=false: visible temp right→left, then hidden queue; equipHand=true:
+        // the hidden overflow queue as before)
+        let temp_chess: Vec<Piece> = self.temp_pieces().into_iter().filter_map(|u| self.piece(u)).filter(|p| p.kind == Kind::Chess).cloned().collect();
+        let fielded: Vec<Piece> = fielded_chess(&self.board);
         for (p, loc) in bench_chess.iter().map(|p| (p, "hand")).chain(fielded.iter().map(|p| (p, "board"))) {
             let mut c = cand(T_SELL, Act::Sell(p.uid));
             c.a = tabs.vocab.chess_idx[p.id as usize];
@@ -458,7 +470,7 @@ impl<'d> Game<'d> {
     /// autoLinks(m, ps)
     pub fn auto_links(&mut self, gn: &Gains) {
         let d = self.d;
-        let fielded: Vec<Piece> = self.board.v.iter().filter(|x| x.1.kind == Kind::Chess).map(|x| x.1.clone()).collect();
+        let fielded: Vec<Piece> = fielded_chess(&self.board);
         let uids: Vec<u32> = fielded.iter().map(|p| p.uid).collect();
         for src in &fielded {
             let lk = match &gn.traits[src.id as usize].link { Some(l) => l.clone(), None => continue };
@@ -517,6 +529,33 @@ impl<'d> Game<'d> {
     }
     pub fn extra_size(tabs: &Tabs) -> usize { 64 + tabs.vocab.items.len() + 16 + 12 }
     pub fn ban_size(tabs: &Tabs) -> usize { 2 * 26 + tabs.vocab.chess.len() }
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::*;
+
+    fn chess(uid: u32, id: u16) -> Piece {
+        Piece { uid, kind: Kind::Chess, id, items: vec![], count: None, owner_uid: None, pool_copies: 0, bought_round: 1,
+            meta: serde_json::Map::new(), dir: Some(Dir::Right), defer_merge: false, pending_fusion: false, merged_into: None }
+    }
+
+    #[test]
+    fn fielded_chess_follows_board_reading_order_not_insertion_order() {
+        // The same six operators inserted in two different orders (as layout moves / merges can produce): the
+        // enumerated order must be boardOrder (row desc, then col asc), identical to JS cands.mjs boardChess.
+        let mut a = Board::default();
+        for (uid, r, c) in [(27, 9, 2), (21, 12, 4), (70, 11, 3), (29, 10, 5), (15, 12, 2), (87, 9, 9)] { a.set((r, c), chess(uid, 1)); }
+        let mut b = Board::default();
+        for (uid, r, c) in [(87, 9, 9), (27, 9, 2), (21, 12, 4), (70, 11, 3), (29, 10, 5), (15, 12, 2)] { b.set((r, c), chess(uid, 1)); }
+        let ids = |board: &Board| -> Vec<u32> { fielded_chess(board).iter().map(|p| p.uid).collect() };
+        let expected = vec![15, 21, 70, 29, 27, 87];
+        assert_eq!(ids(&a), expected);
+        assert_eq!(ids(&b), expected);
+        // non-chess board pieces are skipped, just like JS boardChess's p.kind === 'chess' filter
+        b.set((10, 10), Piece { kind: Kind::Item, ..chess(999, 1) });
+        assert_eq!(ids(&b), expected);
+    }
 }
 
 #[cfg(test)]

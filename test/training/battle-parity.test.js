@@ -10,7 +10,10 @@ import {
   BOUNDARIES,
   CORPUS_PRESETS,
   SCHEMA,
+  SIM_CHECK_ENV_KEYS,
+  SIM_CHECK_ENV_MODES,
   buildScenarioPlan,
+  buildSimCheckEnv,
   countFields,
   diffFullState,
   formatBattleParityReport,
@@ -18,10 +21,12 @@ import {
   parseFullStateDump,
   parseSimCheckDetailLines,
   parseSimCheckOutput,
+  resolveBattleArtifacts,
   resolveVersionId,
   resolveVersionSpec,
   runBattleParity,
   stageForScenario,
+  summarizeSimCheckEnv,
   valuesEqual,
 } from '../../training/parity/battle-parity.mjs';
 
@@ -30,6 +35,7 @@ test('parseBattleParityArgs parses defaults, multi-version and options', () => {
   assert.deepEqual(d.versions, ['act2autochess']);
   assert.equal(d.max, 2);
   assert.equal(d.seed, 20261224);
+  assert.equal(d.envMode, 'both');
   assert.equal(d.keep, false);
   assert.equal(d.json, false);
   assert.equal(d.out, null);
@@ -37,12 +43,18 @@ test('parseBattleParityArgs parses defaults, multi-version and options', () => {
 
   const o = parseBattleParityArgs([
     '--version', 'act2autochess,act3autochess@V3_1_1', '--version', 'act3autochess@V3_1',
-    '--max', '3', '--seed', '7', '--keep', '--json', '--out', 'report.json', '--dry-run',
+    '--max', '3', '--seed', '7', '--env-mode', 'eval', '--keep', '--json', '--out', 'report.json', '--dry-run',
     '--repo', 'r', '--engine', 'e', '--runs', 'x', '--data', 'd',
   ]);
   assert.deepEqual(o.versions, ['act2autochess', 'act3autochess@V3_1_1', 'act3autochess@V3_1']);
   assert.equal(o.max, 3);
   assert.equal(o.seed, 7);
+  assert.equal(o.envMode, 'eval');
+  assert.deepEqual(SIM_CHECK_ENV_MODES, ['both', 'plain', 'eval']);
+  assert.equal(parseBattleParityArgs(['--env-mode', 'plain']).envMode, 'plain');
+  assert.equal(parseBattleParityArgs(['--env-mode', 'both']).envMode, 'both');
+  assert.throws(() => parseBattleParityArgs(['--env-mode', 'rust']), /--env-mode must be one of/);
+  assert.throws(() => parseBattleParityArgs(['--env-mode']), /missing value/);
   assert.equal(o.keep, true);
   assert.equal(o.json, true);
   assert.equal(o.out, 'report.json');
@@ -268,6 +280,8 @@ test('runBattleParity dry-run reports a plan and missing prerequisites as separa
   assert.equal(JSON.stringify(r1), JSON.stringify(r2));
   assert.equal(r1.schema, SCHEMA);
   assert.equal(r1.dryRun, true);
+  assert.equal(r1.envMode, 'both');
+  assert.equal(r1.summary.envMode, 'both');
   assert.equal(r1.summary.planned, 1);
   assert.equal(r1.summary.executed, 0);
   assert.equal(r1.summary.blockers > 0, true);
@@ -320,6 +334,32 @@ test('runBattleParity broad corpus dry-run plans all three versions deterministi
   assert.equal(narrowed.maxPerVersion, 1);
   assert.deepEqual(narrowed.versions.map((v) => v.version), ['act2autochess']);
   assert.equal(narrowed.summary.planned, 1);
+});
+
+test('sim_check env uses the fork eval env (evalMode: true) and disables Rust-only real fixes', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  for (const version of ALL_VERSIONS) {
+    const artifacts = resolveBattleArtifacts({ repoRoot: root, version });
+    const env = buildSimCheckEnv(artifacts, 'eval');
+    assert.equal(env.SH_REAL_FIXES, '', `${version}: Rust-only real fixes are off`);
+    assert.equal(env.SH_ENEMY_BUFFS, '', `${version}: fork enemyScale table instead of recorded buffs`);
+    assert.equal(env.ECON_MODE, 'mode_single_20');
+    assert.equal(env.SH_LITE, '1');
+    assert.equal(env.SH_CORE_CHOICE, 'model');
+    assert.equal(env.ECON_VERSION, artifacts.spec.econVersion);
+    assert.equal(env.SH_ITEM_ROW, version === 'act2autochess' ? '0' : '1');
+    const summary = summarizeSimCheckEnv(env);
+    assert.deepEqual(Object.keys(summary), [...SIM_CHECK_ENV_KEYS]);
+    assert.equal(summary.SH_REAL_FIXES, '');
+  }
+  const artifacts = resolveBattleArtifacts({ repoRoot: root, version: 'act3autochess@V3_1_1' });
+  const plain = buildSimCheckEnv(artifacts, 'plain');
+  assert.deepEqual(plain, { ...process.env });
+  assert.throws(() => buildSimCheckEnv(artifacts, 'bogus'), /unknown sim_check env mode/);
+  const src = fs.readFileSync(path.join(root, 'training', 'parity', 'battle-parity.mjs'), 'utf8');
+  assert.match(src, /alphaarkForkEnv\(P, \{ evalMode: true \}\)/);
+  assert.match(src, /buildSimCheckEnv\(artifacts, mode\)/);
+  assert.match(src, /'--env-mode'/);
 });
 
 test('Rust rule sources mirror the diagnosed fork JS semantics', () => {

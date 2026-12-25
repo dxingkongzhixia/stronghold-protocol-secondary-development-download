@@ -94,3 +94,10 @@ setup for the relocated tree.
 
 - `holdout-act2p-500` (seed 9600000, 500 greedy games, 0 errors): R 9.8994, dmg 30.9894, dead 3.4%, FA win 48.4%, hidden reach 24.0%, hidden clear 10.0%. Registered under `gate-act2p-500` alongside the two 500-game gate seeds (three seeds / 1500 games pooled: hcClear 7.47%, hiddenReach 22.73%, faWin 48.27%, dead 2.73%, R 9.78).
 - JS↔Rust battle parity broad corpus (`node training/parity/battle-parity.mjs --corpus broad`): 9/9 scenarios identical after porting cetsyr tie buff, qiubai `trait.after_hit` ordering, and funnel ranged projectile speed; opt1 `sh_env.exe` + `sim_check.exe` rebuilt 2026-12-25 19:23.
+
+## JS↔Rust 对齐收口（2026-12-25）
+
+- **引擎对齐**：Rust `equipHand=false` 数据驱动、`tuning.json` boost、`SH_REAL_FIXES=''`、`SH_DEV_FIXES=haruka,mirror,mephis,jieyun,ursus`、关闭 `SH_OFFER_LOCK/SH_COCOON_FIX/SH_LIVE_LAYERS`、`SH_ITEM_ROW` 按版本、候选阅读顺序/score/物品 effect key、领袖战（boss_1/3/6/7、garrison requireActiveOf、tier4 SP 光环、attack 结算、SERVER_PREP_START→RoundStart、refresh 保留 frozen）等。
+- **教师/评估对齐**：staging 刷新+哈希校验、SP draft 别名、网络教师默认 genrs 布局（`sh_gen`）、teacher real schema 与隐藏核心 `br` 分支对齐；`battle-parity.mjs --env-mode both` 同时跑 plain/eval 环境；`training/parity/diag-net-gap.mjs` 逐步对拍 JS teacher vs Rust。
+- **验证**：act2o 与 act2p 各自 seeds 9700000–9700004 均 token/候选/动作全流一致且 real 结果完全一致（act2p 212/212、173/173、188/188、200/200、153/153）；隐藏分支 smoke 27/27 一致；broad parity plain+eval 9/9；最终 opt1 二进制于 2026-12-25 22:56 重建。
+- **新对齐基线（2×100 局，旧模型在旧 env 训练）**：act2p dead 18% / FA 胜 28.5% / hidden 19% / hcClear 0.5% / R 6.27 / dmg 28.96；act2o dead 18% / FA 胜 19.5% / hidden 10% / hcClear 1% / R 5.64 / dmg 28.54；V3_1 hidden 40% / faWin 80% / hcClear 29.5% / R 11.95；V3_1_1 hidden 78.5% / faWin 91.5% / hcClear 65% / R 16.55。旧 registry 条目标记 `legacy-pre-alignment-*`，act2 模型需在新 env 重训；旧 env 下 placement 候选未安装。

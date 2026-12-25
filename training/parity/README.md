@@ -267,3 +267,12 @@ The smoke uses `training/.runs/fork-{act2,v3_1,v3_1_1}/generated` + their staged
 mismatch fields above are the actual reported differences, not inferred. `--dry-run` on the same
 tree reports `planned=6` for the three default versions (`--corpus broad` plans 9), `blockers=0`,
 `capabilityGaps=0`.
+
+## JS↔Rust 对齐收口（2026-12-25）
+
+- `battle-parity.mjs` 新增 `--env-mode both|plain|eval`（默认 both）：plain 是裸 `sim_check` 环境，eval 通过 `alphaarkForkEnv(..., evalMode:true)` 生成真实训练/评估环境；每一侧分别统计并报告。
+- 修复后 broad 3 版本 × 3 场景在 plain 与 eval 环境均 9/9 identical（`SH_REAL_FIXES=''`、act2 `SH_ITEM_ROW=0`、规程 `1`）。
+- `diag-net-gap.mjs`：JS 网络教师（genrs 布局，经 `sh_gen`）vs Rust `sh_env policy` 同种子逐步对拍；`--run --games 5 --seed 9700000 [--net PREFIX]` 检查 token/候选/动作流与完整 real 结果。
+  - 2026-12-25 act2o 与 act2p 各自 seeds 9700000–9700004：5/5 种子 token 流/候选/动作逐步一致、real 结果完全一致（act2o fa .7078/.2512/.8569/.4839/0；act2p 212/173/188/200/153 步全匹配）；隐藏核心分支 smoke（seed 9200006）两条额外分支 27/27 步一致。
+  - 对齐内容：staging 刷新与 11 关键文件哈希校验、SP draft `mode_single_20→mode_single_abyss` 别名、JS/Rust 候选阅读顺序、`scoreLineup` 公式验证（1500 随机局面 0 差）、Rust `equipHand=false`、tuning boost、Rust 独有 real/dev fixes 关闭、boss_3/boss_6/boss_1/boss_7/garrison/tier4 SP 光环/attack 结算/SERVER_PREP_START→RoundStart/refresh 保留 shop.frozen/act2 物品 effect key 等。
+- 尚未覆盖：onArt 两个不可达 item key、JS 缺失的 `turbo` item、`child` 召唤物计数/`punish`/`brass`/`thorns` V3_1 等个别 kit 细节；插件/Keel/脚本仍不支持。

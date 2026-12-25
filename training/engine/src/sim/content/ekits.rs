@@ -1,7 +1,7 @@
 //! The enemy kits by key (content/enemies/{times,reflection,special,regulation,archetypes,...}.js) and the archetype abilities
 //! they are built from (archetypes.js) with the helpers they need (helpers.js spawnChildren / remainingRoute /
 //! grantHitShield / setHits / hitCount / onTerrain).
-use super::enemies::{ab_of_opt, set_form, AbFn, AbTickFn, AbUnitFn, Ability, EnemyAb};
+use super::enemies::{ab_of, ab_of_opt, set_form, AbFn, AbTickFn, AbUnitFn, Ability, EnemyAb};
 use crate::sim::hooks::Ctx;
 use crate::sim::unit::*;
 use crate::sim::{Battle, Pending};
@@ -93,12 +93,13 @@ pub fn hit_count(b: &mut Battle, e: UId, on: bool, arts_only: bool) {
     let mut bs = BuffSpec::new("ab:hitCount"); bs.persist = true; bs.flags = Some(Flags::of(&[if arts_only { "hitCountArts" } else { "hitCount" }]));
     b.add_buff(e, bs);
 }
-/// grantHitShield(battle, enemy, count): blocks `count` phys / arts hits
+/// grantHitShield(battle, enemy, count): blocks `count` phys / arts hits (JS `abOf(b, o).hitShield = max(...)`, a numeric
+/// counter on the enemy's ab state; the hit is cancelled in the 'hit' hook before any damage / damaged event)
 pub fn grant_hit_shield(b: &mut Battle, e: UId, count: f64) {
     if !count.is_finite() || !(count > 0.0) { return; }
-    if let Some(h) = b.units[e].find_buff("ab:hitShield") { { let mut x = h.borrow_mut(); x.shield_hits = crate::jsmath::max(x.shield_hits, count); } b.units[e].mark_dirty(); return; }
-    let mut bs = BuffSpec::new("ab:hitShield"); bs.shield_hits = count; bs.shield_type = Some(json!(["phys", "arts"]));
-    b.add_buff(e, bs);
+    let ab = ab_of(b, e);
+    let mut x = ab.borrow_mut();
+    x.hit_shield = crate::jsmath::max(x.hit_shield, count);
 }
 /// onTerrain(b, u, terrain)
 fn on_terrain(b: &Battle, u: UId, t: &str) -> bool {

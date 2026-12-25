@@ -575,10 +575,14 @@ fn run_boss_round(c: &mut Coop, sim: &SimCtx, pairs: &[Vec<usize>], hidden: bool
     // the remake scales the shared pool by the seats still alive (poolHpN[n − 1]); SH_COOP_BOSS4=1 (training, 2026-12-16)
     // keeps the four-player pool whoever is left, so a seat that dies costs the team a harder fight
     let n_alive = if boss4_on() { 4 } else { c.alive().len().clamp(1, 4) };
-    let max_hp = br.get("poolHpN").and_then(|m| m.get(&bid)).and_then(|a| a.get(n_alive - 1)).and_then(|x| x.as_f64())
-        .unwrap_or_else(|| panic!("联合模拟: bossRules.poolHpN[{}] missing — run with SH_BOSSRULES=data/bossrules_{}.json", bid, d.mode_id));
+    // finalAssault.bossPoolHp(gd, bossId, aliveCount): the fork data (bloodPoint x bossHpScale x tuning boost.boss.hp)
+    let from_data = if d.rec("bosses", &bid).is_some() { Some(d.boss_pool_hp(&bid, Some(n_alive as f64))) } else { None };
+    let max_hp = from_data.unwrap_or_else(|| br.get("poolHpN").and_then(|m| m.get(&bid)).and_then(|a| a.get(n_alive - 1)).and_then(|x| x.as_f64())
+        .unwrap_or_else(|| panic!("联合模拟: bossRules.poolHpN[{}] missing — run with SH_BOSSRULES=data/bossrules_{}.json", bid, d.mode_id)));
     // SH_REAL_FIXES=poolextra: the real start pool, one single pool's 1 % above n × single (2026-12-18)
-    let max_hp = br["poolHp"].get(&bid).and_then(|x| x.as_f64()).and_then(|s| crate::realfix::pool_extra(s, n_alive)).unwrap_or(max_hp);
+    let single = if d.rec("bosses", &bid).is_some() { d.boss_pool_hp(&bid, Some(1.0)) }
+        else { br["poolHp"].get(&bid).and_then(|x| x.as_f64()).unwrap_or(max_hp) };
+    let max_hp = crate::realfix::pool_extra(single, n_alive).unwrap_or(max_hp);
     let max_hp = crate::jsmath::max(1.0, max_hp);
     let mut fields: Vec<(crate::sim::Battle, Vec<usize>)> = vec![];
     let team = Rc::new(std::cell::Cell::new(*team_lp));

@@ -140,7 +140,14 @@ export const diyHashY = (s) => { const y = hashY(s); return y === Y_DIY_STOP ? Y
 /** lg of a TAB row's single-operator DPS against a leader pair (0 when the table has no row) */
 export const tabLg = (key, pair = '300/30') => lg(TAB.ops[key]?.t?.[pair]?.[0] || 0);
 const tabKey = (ps, gd, id) => { if (!id.includes('_diy')) return id; const rec = gd.chess(id); return `diy:${rec?.tier}:${ps.diyPickOf?.(id)?.charId || rec?.charId}:${gd.isGolden(id) ? 1 : 0}`; };
-export function boardChess(ps) { return [...ps.board.entries()].filter(([, p]) => p && p.kind === 'chess'); }
+// Reading order (board.js boardOrder: top row first, row desc then col asc), the same order the attention tokenizer's
+// units use; never the board Map's insertion order (candidate order must not depend on move/merge history).
+export function boardChess(ps) {
+  const rc = (k) => String(k).split(',').map(Number);
+  return [...ps.board.entries()]
+    .filter(([, p]) => p && p.kind === 'chess')
+    .sort(([ka], [kb]) => { const [ar, ac] = rc(ka); const [br, bc] = rc(kb); return (br - ar) || (ac - bc); });
+}
 function bondTierAt(gd, b, count) { const th = gd.bond?.(b)?.thresholds || []; let t = 0; for (const x of th) if (count >= x) t++; return t; }
 function onBoardBases(ps, gd) { const s = new Map(); for (const [, p] of boardChess(ps)) { const b = gd.baseIdOf(p.id); s.set(b, (s.get(b) || 0) + 1); } return s; }
 

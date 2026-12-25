@@ -422,3 +422,45 @@ impl<'d> Game<'d> {
 }
 #[allow(dead_code)]
 fn _v(_: &Value) {}
+
+#[cfg(test)]
+mod score_tests {
+    use super::*;
+
+    #[test]
+    fn zone_rows_interpolates_and_clamps_like_score7() {
+        let row = |l: f64, atk_raw: f64, amp: f64, pen: f64, arts: f64| ZRow {
+            l, atk: 0.0, atk_raw, aspd: 1.0, amp, pen,
+            rider: Rider { arts, tru: 0.0, iberia: 0.0 },
+        };
+        let rows = vec![row(0.0, 0.0, 0.5, 0.1, 0.2), row(100.0, 2.0, 0.3, 0.4, -1.0)];
+        let mid = zone_rows(&rows, 50.0);
+        assert!((mid.atk_raw - 1.0).abs() < 1e-12);
+        assert!((mid.amp - 0.4).abs() < 1e-12);
+        assert!((mid.pen - 0.4).abs() < 1e-12);
+        assert_eq!(mid.rider.arts, 0.0);
+        // amp is clamped to >= 0.3 and rider values to >= 0; extrapolation past the last row is linear.
+        let past = zone_rows(&rows, 200.0);
+        assert!((past.atk_raw - 4.0).abs() < 1e-12);
+        assert!((past.amp - 0.3).abs() < 1e-12);
+        assert_eq!(past.rider.arts, 0.0);
+    }
+
+    #[test]
+    fn aspd_curve_matches_dps_and_aps_rules() {
+        use crate::econ::tabs::{AspdCurve, OpTab};
+        let curve = |levels: Vec<f64>, dps: Vec<f64>, aps: Vec<f64>| OpTab {
+            aps: 1.0, sps: 0.0, t: Default::default(), weak: Default::default(), has: true,
+            aspd: Some(AspdCurve { levels, dps: Some(dps), aps: Some(aps) }),
+        };
+        let op = curve(vec![0.0, 100.0, 250.0], vec![2.0, 3.0, 5.0], vec![1.0, 1.5, 2.5]);
+        assert_eq!(aspd_curve(Some(&op), 50.0, true), Some(1.25));
+        assert_eq!(aspd_curve(Some(&op), 50.0, false), Some(1.25));
+        assert_eq!(aspd_curve(Some(&op), 300.0, true), Some(1.5 + (2.5 - 1.5) * (300.0 - 100.0) / (250.0 - 100.0)));
+        // no curve: dps scales linearly with ASPD (floor 0.2), aps is null
+        let none = OpTab { aps: 1.0, sps: 0.0, t: Default::default(), weak: Default::default(), has: true, aspd: None };
+        assert_eq!(aspd_curve(Some(&none), 0.0, true), Some(1.0));
+        assert_eq!(aspd_curve(Some(&none), -90.0, true), Some(0.2));
+        assert_eq!(aspd_curve(Some(&none), 50.0, false), None);
+    }
+}

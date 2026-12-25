@@ -315,10 +315,13 @@ pub fn resolve_profile(b: &mut Battle, u: UId, kit_trait: Option<&super::content
             p.dmg_type = "arts".into(); p.projectile = "bolt".into(); p.heal = None;
             let ratio = num(tb.get("scale"), 0.5);
             p.install = Some(Rc::new(move |b: &mut Battle, u: UId| {
-                b.on("damageApplied", Rc::new(move |bt: &mut Battle, c: &mut super::hooks::Ctx| {
-                    if c.source != Some(u) || !bt.units[u].alive { return; }
+                // professions.js installIncantation: 'damaged' (not damageApplied), skips element gauge fills
+                b.on("damaged", Rc::new(move |bt: &mut Battle, c: &mut super::hooks::Ctx| {
+                    if c.source != Some(u) || !bt.units[u].alive || !(c.amount > 0.0) { return; }
                     let t = match c.target { Some(t) if bt.units[t].side == crate::sim::Side::Enemy => t, _ => return };
                     let _ = t;
+                    let ty = c.extra.get("type").and_then(|x| x.as_str()).unwrap_or("");
+                    if ty == "element" || ty == "elemental" { return; }
                     let keys = bt.units[u].range_keys.clone();
                     let ally = bt.injured_allies_in_keys(&keys, u, false).first().copied();
                     if let Some(a) = ally { bt.heal(u, a, c.amount * ratio, super::attack::HealOpts::default()); }

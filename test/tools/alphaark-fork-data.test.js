@@ -10,8 +10,9 @@ import {
   convertForkStage, convertForkStages, convertForkWave, convertForkWaves, convertVersionData,
 } from '../../training/tools/fork-data.mjs';
 import {
-  ACT2_CURRICULA, FORK_REWARD, FORK_REWARD_ACT2, TRAINING_PROFILE, assertTrainingProfile, normalizeSimdata,
-  alphaarkForkEnv, stageDiyPool, versionInfo,
+  ACT2_CURRICULA, FORK_REWARD, FORK_REWARD_ACT2, STAGING_KEY_FILES, TRAINING_PROFILE, assertStagingFresh,
+  assertTrainingProfile, normalizeSimdata, alphaarkForkEnv, stageAct2Data, stageDiyPool, stagingDataIssues,
+  stagingKeyFileDrift, versionInfo,
 } from '../../training/tools/fork-training.mjs';
 import { MODEL_MANIFEST, manifestSumsText, verifyModels } from '../../training/tools/models.mjs';
 import { PROFILES, PROFILE_LIST } from '../../training/tools/profiles.mjs';
@@ -264,12 +265,20 @@ test('alphaarkForkEnv points the Rust env and PPO at the staging data', () => {
   assert.equal(train.SH_MAP_FEAT, '1');
   assert.equal(train.ECON_SH_ENV, train.SH_BIN);
   assert.equal(train.SH_ENEMY_BUFFS, '', 'empty: the Rust env reads the fork config mode enemyScale');
-  assert.equal(train.SH_REAL_FIXES, 'all,-bossclock,-poolextra', 'fork uses the configured 2x boss clock and plain 500000 pool HP');
+  assert.equal(train.SH_REAL_FIXES, '', 'fork JS is the source of truth: no Rust-only real-game fixes are enabled');
+  assert.equal(train.SH_DEV_FIXES, 'haruka,mirror,mephis,jieyun,ursus', 'only dev fixes the fork JS natively implements are enabled');
+  assert.equal(train.SH_OFFER_LOCK, '', 'JS cands.mjs does not gate the shop bar while an offer waits');
+  assert.equal(train.SH_COCOON_FIX, '', 'JS refreshEvade keeps the 0.4.1 dodge refresh, not upstream #1094');
+  assert.equal(train.SH_NO_AUTOSELL, '1', 'fork bot teacher has autosell off: a full hand stays full');
+  assert.equal(train.ECON_OFFER_WAIT, '1', 'matches botAlphaArk OFFER_WAIT default');
+  assert.equal(train.ECON_NO_ITEM_SELL, '1', 'matches botAlphaArk NO_ITEM_SELL default');
+  assert.equal(train.ECON_ITEM_DESTROY, '0');
   assert.equal(train.SH_HC_BRANCH, 'random:2', 'training samples two hidden-core branches per game');
   assert.equal(train.SH_STAGE_W, 'm09:5,m12:5,m04:2');
   assert.equal(train.SH_ETYPE_W, 'REBORN:3,FLY:2,TIMES:2,INVISIBLE:1.5');
   assert.equal(train.SH_ITEM_W, 'chess_item_5_03_e_a:3');
   assert.equal(train.ECON_TRAIN_ONLY, 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W');
+  assert.equal(train.SH_ITEM_ROW, '1', 'regulation versions keep the 5-slot equipment row');
   assert.equal(train.ALPHAARK_PROFILE, TRAINING_PROFILE);
   for (const [k, v] of Object.entries(FORK_REWARD)) assert.equal(train[k], v, `fork reward profile ${k}`);
   assert.equal(train.ECON_REAL_TB_T0, undefined, 'regulation versions keep the linear time bonus');
@@ -280,9 +289,133 @@ test('alphaarkForkEnv points the Rust env and PPO at the staging data', () => {
   assert.equal(ev.SH_LITE, '1');
   assert.equal(ev.SH_CORE_CHOICE, 'model');
   assert.equal(ev.SH_ENEMY_BUFFS, '');
-  assert.equal(ev.SH_REAL_FIXES, 'all,-bossclock,-poolextra');
+  assert.equal(ev.SH_REAL_FIXES, '', 'eval also disables Rust-only SH_REAL_FIXES');
+  assert.equal(ev.SH_DEV_FIXES, 'haruka,mirror,mephis,jieyun,ursus');
+  assert.equal(ev.SH_OFFER_LOCK, '');
+  assert.equal(ev.SH_COCOON_FIX, '');
   for (const k of ['SH_STAGE_W', 'SH_ETYPE_W', 'SH_ITEM_W', 'ECON_TRAIN_ONLY']) assert.equal(ev[k], undefined, `eval clears ${k}`);
   assert.match(ev.SH_HC_BRANCH, /^boss_8:0\.1666667,/);
+});
+
+test('fork env disables Rust-only SH_REAL_FIXES across all versions, commands and inherited caller env', () => {
+  for (const raw of [undefined, 'act3autochess@V3_1', 'act2autochess']) {
+    const version = raw ? versionInfo({ version: raw }) : versionInfo({});
+    const P = {
+      repo: 'R', generated: path.join(os.tmpdir(), 'sp-alphaark-no-generated'), tables: 'T', diy: 'D', diyPool: 'POOL',
+      simdata: 'S', alphaarkRoot: 'A', runs: 'X', version,
+    };
+    for (const evalMode of [false, true]) {
+      const env = alphaarkForkEnv(P, { net: 'N', evalMode });
+      assert.equal(env.SH_REAL_FIXES, '', `${version.id} evalMode=${evalMode} disables every Rust-only real fix`);
+    }
+  }
+  const saved = process.env.SH_REAL_FIXES;
+  try {
+    process.env.SH_REAL_FIXES = 'all,-bossclock,-poolextra';
+    const env = alphaarkForkEnv({ repo: 'R', tables: 'T', diy: 'D', diyPool: 'POOL', simdata: 'S', alphaarkRoot: 'A', runs: 'X' }, { net: 'N' });
+    assert.equal(env.SH_REAL_FIXES, '', 'an inherited SH_REAL_FIXES value is overridden');
+  } finally {
+    if (saved === undefined) delete process.env.SH_REAL_FIXES; else process.env.SH_REAL_FIXES = saved;
+  }
+  const src = fs.readFileSync(path.join(REPO_ROOT, 'training', 'parity', 'battle-parity.mjs'), 'utf8');
+  assert.match(src, /import \{ alphaarkForkEnv, versionInfo \} from '\.\.\/tools\/fork-training\.mjs'/);
+  assert.match(src, /alphaarkForkEnv\(P, \{ evalMode: true \}\)/);
+  assert.match(src, /SH_REAL_FIXES/);
+});
+
+test('fork env keeps Rust-only dev fixes, offer lock and cocoon fix off across versions and inherited caller env', () => {
+  const DEV_FIXES = 'haruka,mirror,mephis,jieyun,ursus';
+  const RUST_ONLY = ['child', 'thorns', 'turbo', 'comm', 'brass', 'silence', 'kada', 'captain', 'matrix', 'precision',
+    'rampage', 'selfbind', 'punish', 'tumor', 'direct', 'spawner', 'bountyfoes', 'bossbounty', 'botr111', 'garrison',
+    'mostbond', 'frozen', 'undying'];
+  for (const raw of [undefined, 'act3autochess@V3_1', 'act2autochess']) {
+    const version = raw ? versionInfo({ version: raw }) : versionInfo({});
+    const P = {
+      repo: 'R', generated: path.join(os.tmpdir(), 'sp-alphaark-no-generated'), tables: 'T', diy: 'D', diyPool: 'POOL',
+      simdata: 'S', alphaarkRoot: 'A', runs: 'X', version,
+    };
+    for (const evalMode of [false, true]) {
+      const env = alphaarkForkEnv(P, { net: 'N', evalMode });
+      assert.equal(env.SH_DEV_FIXES, DEV_FIXES, `${version.id} evalMode=${evalMode}: only JS-native dev fixes`);
+      assert.equal(env.SH_OFFER_LOCK, '', `${version.id} evalMode=${evalMode}: no Rust-only offer shop lock`);
+      assert.equal(env.SH_COCOON_FIX, '', `${version.id} evalMode=${evalMode}: JS keeps the old cocoon dodge refresh`);
+      assert.equal(env.SH_NO_AUTOSELL, '1');
+      assert.equal(env.SH_REAL_FIXES, '');
+      assert.equal(env.SH_LIVE_LAYERS, '');
+      const active = env.SH_DEV_FIXES.split(',').filter(Boolean);
+      assert.ok(active.length > 0 && !active.includes('all'));
+      for (const flag of RUST_ONLY) assert.equal(active.includes(flag), false, `${flag} must stay off`);
+    }
+  }
+  const saved = Object.fromEntries(['SH_DEV_FIXES', 'SH_OFFER_LOCK', 'SH_COCOON_FIX'].map((k) => [k, process.env[k]]));
+  try {
+    process.env.SH_DEV_FIXES = 'all';
+    process.env.SH_OFFER_LOCK = '1';
+    process.env.SH_COCOON_FIX = '1';
+    const env = alphaarkForkEnv({ repo: 'R', tables: 'T', diy: 'D', diyPool: 'POOL', simdata: 'S', alphaarkRoot: 'A', runs: 'X' }, { net: 'N' });
+    assert.equal(env.SH_DEV_FIXES, DEV_FIXES, 'inherited SH_DEV_FIXES=all is overridden');
+    assert.equal(env.SH_OFFER_LOCK, '', 'inherited SH_OFFER_LOCK=1 is overridden');
+    assert.equal(env.SH_COCOON_FIX, '', 'inherited SH_COCOON_FIX=1 is overridden');
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+});
+
+test('SH_DEV_FIXES subset is backed by the fork JS implementations and excludes Rust-only patches', () => {
+  const src = fs.readFileSync(path.join(REPO_ROOT, 'training', 'tools', 'fork-training.mjs'), 'utf8');
+  const match = src.match(/SH_DEV_FIXES:\s*'([^']*)'/);
+  assert.ok(match, 'alphaarkForkEnv declares SH_DEV_FIXES');
+  const enabled = match[1].split(',').filter(Boolean);
+  assert.deepEqual(enabled, ['haruka', 'mirror', 'mephis', 'jieyun', 'ursus']);
+  // every enabled name exists in the Rust devfix table
+  const devfix = fs.readFileSync(path.join(REPO_ROOT, 'training', 'engine', 'src', 'devfix.rs'), 'utf8');
+  const names = devfix.match(/const NAMES: &\[&str\] = &\[([\s\S]*?)\];/);
+  assert.ok(names, 'devfix NAMES table');
+  const known = new Set([...names[1].matchAll(/"([a-z0-9]+)"/g)].map((m) => m[1]));
+  for (const flag of enabled) assert.ok(known.has(flag), `Rust knows dev fix ${flag}`);
+  // JS sources that implement the enabled fixes natively
+  const js = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+  const haruka = js('server/sim/content/kits/ops/op-haruka.js');
+  assert.match(haruka, /c\.opts\?\.lifesteal/, 'haruka: S2 skips only lifesteal');
+  assert.doesNotMatch(haruka, /c\.opts\?\.self\b/, 'haruka: ordinary self-heals splash');
+  const caledo = js('server/sim/content/kits/ops/ver-caledo.js');
+  assert.match(caledo, /caledo:mirror/);
+  assert.match(caledo, /injury:\s*mirrorCut/);
+  assert.match(caledo, /hpRegenRatio/);
+  const morphs = js('server/sim/content/kits/ops/ver-morphs.js');
+  assert.match(morphs, /const WAKE_RADIUS = 1\.0/);
+  assert.match(morphs, /const NIGHTMARE_DURATION = 6/);
+  const bdhkgt = js('server/sim/content/kits/ops/ver-bdhkgt.js');
+  assert.match(bdhkgt, /wheelTile/);
+  assert.match(bdhkgt, /bdhkgt:pierce/);
+  assert.match(bdhkgt, /c\.move \|\| unit\.mem\.bdhkgtFirst/);
+  const bonds = js('server/sim/content/bonds/regulation.js');
+  assert.match(bonds, /if \(!reached\(battle, pid, id, num\(bb\.power_bond_char_cnt, 6\)\)\) return;/);
+  // Rust-only switches that must not be enabled because the fork JS does not implement them
+  const rust = (rel) => fs.readFileSync(path.join(REPO_ROOT, 'training', 'engine', 'src', rel), 'utf8');
+  assert.match(js('server/sim/content/enemies/leaders.js'), /enemy_mdrock_s_1\[charge\]\.atk'\) \?\? 0\) \/ 6/);
+  assert.doesNotMatch(js('server/sim/content/bonds/addon/battle.js'), /isRangedOp|placeOnRanged/);
+  assert.match(rust('sim/content/bonds.rs'), /SH_DEV_FIXES=precision/);
+  assert.match(rust('sim/content/regbosses.rs'), /SH_COCOON_FIX/);
+  assert.doesNotMatch(js('server/sim/content/regulation-bosses.js'), /cocoonEvadeSteps/);
+  assert.match(js('server/sim/content/regulation-bosses.js'), /Math\.floor\(\(1 - e\.hpRatio\) \/ ratio \+ 1e-9\)/);
+});
+
+test('SH_OFFER_LOCK stays off because JS cands has no shop gate, while offer wait and no-autosell match JS', () => {
+  const candsJs = fs.readFileSync(path.join(REPO_ROOT, 'server', 'ai', 'alphaark', 'econ', 'full', 'cands.mjs'), 'utf8');
+  assert.doesNotMatch(candsJs, /OFFER_LOCK|offerLock|shopOpen|shop_open/);
+  const candsRs = fs.readFileSync(path.join(REPO_ROOT, 'training', 'engine', 'src', 'econ', 'cands.rs'), 'utf8');
+  assert.match(candsRs, /fn offer_lock\(\)/);
+  assert.match(candsRs, /let shop_open = !\(offer_lock\(\) && !self\.offers\.is_empty\(\)\)/);
+  const teacher = fs.readFileSync(path.join(REPO_ROOT, 'server', 'match', 'botAlphaArk.js'), 'utf8');
+  assert.match(teacher, /ECON_OFFER_WAIT:\s*'1'/);
+  assert.match(teacher, /ECON_NO_ITEM_SELL:\s*'1'/);
+  assert.match(teacher, /autosell:\s*!!opts\.autosell/);
+  const envSrc = fs.readFileSync(path.join(REPO_ROOT, 'training', 'tools', 'fork-training.mjs'), 'utf8');
+  assert.match(envSrc, /SH_OFFER_LOCK:\s*''/);
+  assert.match(envSrc, /SH_NO_AUTOSELL:\s*'1'/);
+  assert.match(envSrc, /ECON_OFFER_WAIT:\s*'1'/);
+  assert.match(envSrc, /ECON_NO_ITEM_SELL:\s*'1'/);
 });
 
 test('alphaarkForkEnv uses the fork-localized V3_1 tables and loadout', () => {
@@ -370,6 +503,7 @@ test('alphaarkForkEnv uses act2-localized tables, curricula, loadout and placeme
     }
     const itemId = env.SH_ITEM_W.split(':')[0];
     assert.match(items[itemId]?.name || '', /拟态物质/, 'act2 mimic item id');
+    assert.equal(env.SH_ITEM_ROW, '0', 'act2 equipHand=false: item row feature is off');
     assert.equal(env.ECON_GEN_RS, '', 'built-in layout until placement-act2.genrs is exported');
     assert.equal(env.GENRS, '');
     fs.mkdirSync(path.dirname(P.genrs), { recursive: true });
@@ -610,4 +744,79 @@ test('legacy tools/alphaark shims re-export the relocated training tools', () =>
   assert.equal(legacyForkTraining.versionInfo({ version: 'act2' }).id, 'act2autochess');
   assert.equal(typeof legacyAct2Teacher.act2TeacherPaths, 'function');
   assert.equal(typeof legacyAct2Teacher.runAct2TeacherCli, 'function');
+});
+
+test('staging key-file hash guard detects stale or missing files and accepts fresh copies', async () => {
+  const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'sp-alphaark-staging-fresh-'));
+  try {
+    const live = path.join(tmp, 'live');
+    const repo = path.join(tmp, 'repo');
+    const files = ['server/ai/alphaark/econ/full/attn/attn.mjs', 'shared/alphaarkStandardView.js'];
+    for (const root of [live, repo]) {
+      for (const rel of files) {
+        await fsp.mkdir(path.dirname(path.join(root, rel)), { recursive: true });
+        await fsp.writeFile(path.join(root, rel), `// ${rel} live\n`);
+      }
+    }
+    assert.deepEqual(stagingKeyFileDrift(repo, live, files), []);
+    assert.doesNotThrow(() => assertStagingFresh(repo, { liveRoot: live, files }));
+    await fsp.writeFile(path.join(repo, files[0]), '// old staged copy without STAGE_ALIASES\n');
+    const drift = stagingKeyFileDrift(repo, live, files);
+    assert.deepEqual(drift.map((d) => [d.file, d.live, d.staged, d.liveHash === d.stagedHash]), [[files[0], true, true, false]]);
+    assert.throws(() => assertStagingFresh(repo, { liveRoot: live, files }), /stale: .*attn\.mjs/);
+    await fsp.rm(path.join(repo, files[1]));
+    assert.throws(() => assertStagingFresh(repo, { liveRoot: live, files }), /missing/);
+    // the real key list names the tokenizer + standard view the teacher imports
+    assert.ok(STAGING_KEY_FILES.includes('server/ai/alphaark/econ/full/attn/attn.mjs'));
+    assert.ok(STAGING_KEY_FILES.includes('shared/alphaarkStandardView.js'));
+    // when the prepared staging repo exists it must be fresh with the live checkout
+    const stagedRepo = path.join(REPO_ROOT, 'training', '.runs', 'fork-act2', 'repo');
+    if (fs.existsSync(path.join(stagedRepo, 'server', 'match', 'Match.js'))) {
+      assert.deepEqual(stagingKeyFileDrift(stagedRepo), [], 'staging repo matches live key files (run prepare --version act2autochess after edits)');
+      assert.deepEqual(stagingDataIssues(stagedRepo, 'act2autochess'), []);
+    }
+  } finally {
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('stageAct2Data aliases mode_single_20 config + choices schedule and strips isDiy placeholders', async () => {
+  const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), 'sp-alphaark-act2-stage-'));
+  try {
+    const repo = path.join(tmp, 'repo');
+    const data = path.join(repo, 'data');
+    await fsp.mkdir(data, { recursive: true });
+    const abyss = { rounds: { 3: { families: [{ family: 'bounty', weight: 100 }], cards: 3 } }, spRounds: [3] };
+    const choices = { schedule: { mode_single_abyss: abyss }, cards: {} };
+    const cfg = { modes: { mode_single_abyss: { modeId: 'mode_single_abyss', difficulty: 'ABYSS' } } };
+    const chess = { a: { isDiy: true }, b: { charId: 'x' } };
+    await fsp.writeFile(path.join(data, 'config.json'), JSON.stringify(cfg));
+    await fsp.writeFile(path.join(data, 'choices.json'), JSON.stringify(choices));
+    await fsp.writeFile(path.join(data, 'chess.json'), JSON.stringify(chess));
+    assert.deepEqual(stagingDataIssues(repo, 'act2autochess').length, 2, 'unaliased snapshot has config + choices schedule issues');
+    const first = stageAct2Data(repo);
+    assert.deepEqual(first, { aliasedMode: true, aliasedSchedule: true, droppedDiy: 1 });
+    const outCfg = JSON.parse(await fsp.readFile(path.join(data, 'config.json'), 'utf8'));
+    const outChoices = JSON.parse(await fsp.readFile(path.join(data, 'choices.json'), 'utf8'));
+    const outChess = JSON.parse(await fsp.readFile(path.join(data, 'chess.json'), 'utf8'));
+    assert.deepEqual(outCfg.modes.mode_single_20, { modeId: 'mode_single_20', difficulty: 'ABYSS' });
+    assert.deepEqual(outChoices.schedule.mode_single_20, abyss);
+    assert.notEqual(outChoices.schedule.mode_single_20, outChoices.schedule.mode_single_abyss, 'aliased schedule is a deep copy');
+    assert.deepEqual(outChoices.schedule.mode_single_20, outChoices.schedule.mode_single_abyss);
+    assert.deepEqual(Object.keys(outChess), ['b']);
+    assert.deepEqual(stagingDataIssues(repo, 'act2autochess'), []);
+    assert.deepEqual(stageAct2Data(repo), { aliasedMode: false, aliasedSchedule: false, droppedDiy: 0 }, 'idempotent');
+  } finally {
+    await fsp.rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('Rust serve states derive the band strategy from ECON_BAND (act2 placement state supply)', () => {
+  const src = fs.readFileSync(path.join(REPO_ROOT, 'training', 'engine', 'src', 'serve.rs'), 'utf8');
+  const statesAt = src.indexOf('fn states(&mut self, req: &Value');
+  const coopAt = src.indexOf('fn coop_states(&mut self, req: &Value');
+  assert.ok(statesAt > 0 && coopAt > statesAt);
+  const block = src.slice(statesAt, coopAt);
+  assert.match(block, /std::env::var\("ECON_BAND"\)/, 'states must read ECON_BAND like policy/eval');
+  assert.doesNotMatch(block, /band:\s*crate::env::DEFAULT_BAND\.to_string\(\)/, 'states must not hardcode band_bonus');
 });

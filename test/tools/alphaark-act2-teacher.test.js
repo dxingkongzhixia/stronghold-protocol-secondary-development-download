@@ -5,8 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  ACT2_TEACHER_ENV, TI, TF, act2TeacherPaths, bumpStepStats, callPhaseOrder, classifyMove, concatPacked,
-  makeRng, offerBlocked, packTeacherSteps, phaseCode, phaseOf, pickCandidateIndex, resolveCallPhase,
+  ACT2_EVAL_HC_BRANCH, ACT2_TEACHER_ENV, TI, TF, act2TeacherPaths, buildTeacherReal, bumpStepStats, callPhaseOrder,
+  classifyMove, concatPacked, hiddenBranchPlan, lineupJson, makeRng, offerBlocked, packTeacherSteps, phaseCode, phaseOf,
+  pickCandidateIndex, resolveCallPhase, resolveTeacherLayout,
 } from '../../training/tools/act2-teacher.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -28,6 +29,7 @@ test('act2TeacherPaths matches fork-training --version act2autochess staging lay
   assert.equal(p.stagedEcon, path.join(p.repo, 'server', 'ai', 'alphaark', 'econ', 'versions', 'act2autochess'));
   assert.equal(p.tablesSrc, path.join(ROOT, 'training', 'tables', 'versions', 'act2autochess'));
   assert.equal(p.net, path.join(path.resolve(ar), 'models', 'econ-v0.3.1'));
+  assert.equal(p.genrs, path.join(p.outRoot, 'genrs', 'placement-act2.genrs'));
   assert.equal(p.teacherDir, path.join(p.outRoot, 'teacher'));
   const q = act2TeacherPaths({ alphaarkRoot: ar, outRoot: 'Y:/stage', out: 'Y:/teach', net: 'Y:/net' });
   assert.equal(q.repo, path.resolve('Y:/stage', 'repo'));
@@ -41,8 +43,88 @@ test('act2 teacher env selects act2 tables, band_amiya and the 92-column morph f
   assert.equal(ACT2_TEACHER_ENV.ECON_MORPHFEAT, '1');
   assert.equal(ACT2_TEACHER_ENV.SH_POOL_FEAT, '0');
   assert.equal(ACT2_TEACHER_ENV.ECON_NO_ITEM_SELL, '1');
-  assert.equal(ACT2_TEACHER_ENV.SH_ITEM_ROW, '1');
+  assert.equal(ACT2_TEACHER_ENV.SH_ITEM_ROW, '0', 'act2 equipHand=false: items share the hand, no item row');
   assert.equal(ACT2_TEACHER_ENV.SH_MAP_FEAT, '1');
+  // evalMode hidden-core / Rust rule switches mirrored
+  assert.equal(ACT2_TEACHER_ENV.SH_HC_BRANCH, ACT2_EVAL_HC_BRANCH);
+  assert.equal(ACT2_TEACHER_ENV.SH_HC_BRANCH, 'boss_8:0.3333333,boss_9:0.3333333,boss_10:0.3333334');
+  assert.equal(ACT2_TEACHER_ENV.SH_CORE_CHOICE, 'model');
+  assert.equal(ACT2_TEACHER_ENV.SH_REAL_FIXES, '');
+  assert.equal(ACT2_TEACHER_ENV.SH_LIVE_LAYERS, '');
+  assert.equal(ACT2_TEACHER_ENV.SH_OFFER_LOCK, '');
+  assert.equal(ACT2_TEACHER_ENV.SH_COCOON_FIX, '');
+  assert.equal(ACT2_TEACHER_ENV.SH_DEV_FIXES, 'haruka,mirror,mephis,jieyun,ursus');
+});
+
+test('hiddenBranchPlan mirrors Rust env.rs SH_HC_BRANCH listed and random plans', () => {
+  const all = ['boss_8', 'boss_9', 'boss_10'];
+  const spec = ACT2_EVAL_HC_BRANCH;
+  // listed all three: the game's own hidden core has its listed weight; the other two replay from the hidden start
+  assert.deepEqual(hiddenBranchPlan(spec, 9700000, 'boss_9', all), {
+    hc0: 'boss_9', w0: 0.3333333,
+    extra: [{ hc: 'boss_8', w: 0.3333333 }, { hc: 'boss_10', w: 0.3333334 }],
+  });
+  for (const h0 of all) {
+    const p = hiddenBranchPlan(spec, 9700000, h0, all);
+    assert.equal(p.hc0, h0);
+    assert.deepEqual(p.extra.map((x) => x.hc).sort(), all.filter((x) => x !== h0).sort());
+    assert.ok(Math.abs(p.w0 + p.extra.reduce((a, x) => a + x.w, 0) - 1) < 1e-6);
+  }
+  // random:N: h0 plus N-1 distinct others drawn by the seed hash, each 1/N (deterministic)
+  const r = hiddenBranchPlan('random:3', 9700002, 'boss_9', all);
+  assert.equal(r.hc0, 'boss_9');
+  assert.equal(r.w0, 1 / 3);
+  assert.equal(r.extra.length, 2);
+  assert.deepEqual([...new Set([r.hc0, ...r.extra.map((x) => x.hc)])].sort(), [...all].sort());
+  assert.ok(r.extra.every((x) => x.w === 1 / 3));
+  assert.deepEqual(hiddenBranchPlan('random:3', 9700002, 'boss_9', all), r, 'same seed same plan');
+  assert.deepEqual(hiddenBranchPlan('random:1', 9700002, 'boss_9', all), { hc0: 'boss_9', w0: 1, extra: [] });
+  // listed subset + '*' unlisted: h0 listed -> one unlisted core by seed hash with weight other
+  const m = hiddenBranchPlan('boss_8:0.5,*:0.5', 7, 'boss_8', all);
+  assert.equal(m.w0, 0.5);
+  assert.equal(m.extra.length, 1);
+  assert.ok(['boss_9', 'boss_10'].includes(m.extra[0].hc));
+  assert.equal(m.extra[0].w, 0.5);
+  // h0 unlisted with '*' -> only listed cores + h0
+  const u = hiddenBranchPlan('boss_8:0.5,*:0.5', 7, 'boss_10', all);
+  assert.deepEqual(u, { hc0: 'boss_10', w0: 0.5, extra: [{ hc: 'boss_8', w: 0.5 }] });
+  // off / invalid weights
+  for (const off of [null, '', '0', 'off', 'none']) assert.equal(hiddenBranchPlan(off, 1, 'boss_8', all), null);
+  assert.equal(hiddenBranchPlan(spec, 1, null, all), null);
+  assert.throws(() => hiddenBranchPlan('boss_8:0.5,boss_9:0.2', 1, 'boss_8', all), /sum to 0\.7/);
+});
+
+test('buildTeacherReal matches the Rust env.rs real record schema (keys and order)', () => {
+  const m = { round: 14, bossId: 'boss_1', hiddenBossId: 'boss_10', disabledBonds: ['z', 'a'], hiddenLayerSum: 271 };
+  const ps = { alive: true, shop: { level: 5 } };
+  const gd = { bossRound: 14 };
+  const summary = { victory: false, hiddenReached: false, hiddenCleared: false };
+  const l14 = { bonds: { skillfulShip: [3, 1, 24] }, board: [['chess_char_1_14_a', []]] };
+  const lend = { bonds: { skillfulShip: [3, 1, 27] }, board: [['chess_char_1_14_a', ['chess_item_3_06_e_a']]] };
+  const sh = { fa: 0.452, hc: 0, faLp: 1, faEndLp: 0, faSec: 121, faRem: 0, hcSec: null, hcRem: null };
+  const lpRows = [[14, 1, 5, 8, 8, 275]];
+  const picks = [[1, 1, 1, null, 'b', 'greedy', null]];
+  const real = buildTeacherReal({ summary, m, ps, gd, sh, lpRows, picks, pickMs: 268.7, l14, lend });
+  assert.deepEqual(Object.keys(real), [
+    'win', 'hid', 'hcl', 'fa', 'hc', 'faLp', 'faEndLp', 'hidSum', 'dead', 'round', 'lp', 'lvl',
+    'picks', 'pickMs', 'faBoss', 'hcBoss', 'bans', 'faSec', 'faRem', 'hcSec', 'hcRem', 'l14', 'lend',
+  ]);
+  assert.deepEqual(real, {
+    win: false, hid: false, hcl: false, fa: 0.452, hc: 0, faLp: 1, faEndLp: 0, hidSum: 271, dead: false, round: 14,
+    lp: lpRows, lvl: 5, picks, pickMs: 269, faBoss: 'boss_1', hcBoss: 'boss_10', bans: ['a', 'z'],
+    faSec: 121, faRem: 0, hcSec: null, hcRem: null, l14, lend,
+  });
+  // no generator picks: picks omitted like Rust env.rs; pickMs still present
+  const legacy = buildTeacherReal({ summary, m, ps, gd, sh, lpRows, picks: [], pickMs: 0, l14: null, lend: null });
+  assert.equal('picks' in legacy, false);
+  assert.equal(legacy.pickMs, 0);
+  assert.equal(buildTeacherReal({ summary: null, m, ps, gd }), null);
+  // lineupJson: active or layered bonds only, board chess with item ids
+  const lineup = lineupJson({
+    bonds: { a: { count: 2, tier: 1, layers: 0, active: false }, b: { count: 3, tier: 1, layers: 24, active: true }, c: { count: 0, tier: 0, layers: 0, active: false } },
+    board: new Map([['10,2', { kind: 'chess', id: 'chess_char_3_21_a', items: [{ id: 'chess_item_3_06_e_a' }] }], ['10,3', { kind: 'token', id: 't', items: [] }]]),
+  });
+  assert.deepEqual(lineup, { bonds: { b: [3, 1, 24] }, board: [['chess_char_3_21_a', ['chess_item_3_06_e_a']]] });
 });
 
 test('act2 stages map onto existing attention stage slots; act3 stage codes and Rust aliases stay in sync', async () => {
@@ -83,6 +165,15 @@ test('act2 stages map onto existing attention stage slots; act3 stage codes and 
   assert.ok(am, 'tokens.rs STAGE_ALIASES present');
   const pairs = [...am[1].matchAll(/\("([^"]+)",\s*"([^"]+)"\)/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(Object.fromEntries(pairs), STAGE_ALIASES);
+});
+
+test('resolveTeacherLayout defaults net to genrs, keeps legacy explicit and rejects genrs for rule teacher', () => {
+  const paths = { alphaarkRoot: ROOT, genrs: path.join(ROOT, 'no-such-placement.genrs') };
+  assert.deepEqual(resolveTeacherLayout({}, paths, 'rule'), { kind: 'legacy', genrs: null, shGen: null });
+  assert.deepEqual(resolveTeacherLayout({ layout: 'legacy' }, paths, 'net'), { kind: 'legacy', genrs: null, shGen: null });
+  assert.throws(() => resolveTeacherLayout({}, paths, 'net'), /placement generator not found/);
+  assert.throws(() => resolveTeacherLayout({ layout: 'genrs' }, paths, 'rule'), /only supported with --teacher net/);
+  assert.throws(() => resolveTeacherLayout({ layout: 'nope' }, paths, 'net'), /--layout must be genrs or legacy/);
 });
 
 test('phaseCode / bumpStepStats mirror the model prep counters', () => {

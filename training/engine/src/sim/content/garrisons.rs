@@ -55,12 +55,23 @@ fn fire_gain(b: &mut Battle, it: &It) -> f64 {
     if whole && added > 0.0 { it.whole_used.set(it.whole_used.get() + n); }
     added
 }
-/// stepsOf(battle, it): floor(Σ layers of the listed active bonds / divide_num)
+/// battle.js meta.js requireActiveOf(g): "（无需激活盟约）" → false; "使已激活的…" / "当前激活且…" → true.
+/// The attrByBond readers' texts ("每叠加N层…") carry no 已激活, so layers of bonds that are inactive / disabled
+/// still count (support/index.js stepsOf); only readers whose text asks for an activated bond gate on bondActive.
+pub fn require_active_of(desc: &str) -> bool {
+    if desc.contains("无需激活") { return false; }
+    desc.contains("已激活") || desc.contains("激活且")
+}
+/// stepsOf(battle, it): floor(Σ layers of the listed bonds / divide_num), gated on bondActive only when requireActiveOf
 fn steps_of(b: &Battle, it: &It) -> f64 {
     let div = crate::jsmath::max(1.0, num(it.bb.get("divide_num"), 1.0));
     let pid = b.units[it.unit].owner_id.clone().unwrap_or_default();
+    let need_active = require_active_of(&it.desc);
     let mut sum = 0.0;
-    for bd in ids(bs(it, "bond_id")) { if super::bonds::bond_active(b, &pid, &bd) { sum += super::bonds::bond_layers(b, &pid, &bd); } }
+    for bd in ids(bs(it, "bond_id")) {
+        if need_active && !super::bonds::bond_active(b, &pid, &bd) { continue; }
+        sum += super::bonds::bond_layers(b, &pid, &bd);
+    }
     (sum / div).floor()
 }
 fn apply_reader(b: &mut Battle, it: &It) {
@@ -1005,4 +1016,19 @@ pub fn weakness_type(b: &mut Battle, s: UId, t: UId, d: &crate::sim::attack::Dam
     if ar > ph + 1e-9 { return "arts".into(); }
     if ph > ar + 1e-9 { return "phys".into(); }
     d.typ.clone()
+}
+
+#[cfg(test)]
+mod reader_tests {
+    use super::require_active_of;
+
+    #[test]
+    fn require_active_matches_js_require_active_of() {
+        // server/sim/content/garrisons/meta.js requireActiveOf: 无需激活 -> false; 已激活 / 激活且 -> true
+        assert!(!require_active_of("攻击力和生命值+20%；核心盟约每叠加3层，本干员攻击力和生命值+1%"));
+        assert!(!require_active_of("【维多利亚】每叠加3层，本干员攻击速度+1"));
+        assert!(!require_active_of("（无需激活盟约）每叠加3层，攻击力+1%"));
+        assert!(require_active_of("使已激活的盟约每叠加3层，攻击力+1%"));
+        assert!(require_active_of("当前激活且层数最高的盟约"));
+    }
 }

@@ -39,7 +39,7 @@ impl Ability {
 }
 /// e.mem.ab: { key, t (talent bb), tS (talent bbStr), sk, list, times, atkType, immune, origMaxHp }
 pub struct EnemyAb { /// kit state the JS keeps on e.mem.ab (form, strikes, pulses, dash, shell …)
-    pub mem: crate::sim::mem::Mem, pub key: String, pub t: Map<String, Value>, pub t_s: Map<String, Value>, pub sk: Map<String, Value>, pub list: Vec<Rc<Ability>>, pub atk_type: Option<String>, pub immune: Option<Vec<String>>, pub orig_max_hp: f64, pub own_turn: bool }
+    pub mem: crate::sim::mem::Mem, pub key: String, pub t: Map<String, Value>, pub t_s: Map<String, Value>, pub sk: Map<String, Value>, pub list: Vec<Rc<Ability>>, pub atk_type: Option<String>, pub immune: Option<Vec<String>>, pub orig_max_hp: f64, pub own_turn: bool, pub hit_shield: f64 }
 impl EnemyAb {
     /// T(ab, ...keys): the first finite talent value
     pub fn t(&self, keys: &[&str]) -> Option<f64> { keys.iter().find_map(|k| self.t.get(*k).and_then(|x| x.as_f64()).filter(|x| x.is_finite())) }
@@ -75,7 +75,7 @@ pub fn ab_of(b: &mut Battle, e: UId) -> Rc<RefCell<EnemyAb>> {
                 "bb": s.get("bb").cloned().unwrap_or(serde_json::json!({})), "bs": s.get("bbStr").cloned().unwrap_or(serde_json::json!({})), "slot": at }));
         }
     }
-    let ab = Rc::new(RefCell::new(EnemyAb { mem: crate::sim::mem::Mem::new(), key, t, t_s, sk, list: vec![], atk_type: None, immune: None, orig_max_hp: b.units[e].base.max_hp, own_turn: false }));
+    let ab = Rc::new(RefCell::new(EnemyAb { mem: crate::sim::mem::Mem::new(), key, t, t_s, sk, list: vec![], atk_type: None, immune: None, orig_max_hp: b.units[e].base.max_hp, own_turn: false, hit_shield: 0.0 }));
     m.borrow_mut().insert(e, ab.clone());
     ab
 }
@@ -152,6 +152,14 @@ pub fn install(b: &mut Battle) {
         let t = match c.target { Some(t) => t, None => return };
         if bt.units[t].side != Side::Enemy || ab_of_opt(bt, t).is_none() || c.info.as_ref().map(|d| d.borrow().cancel).unwrap_or(false) { return; }
         dispatch(bt, t, "hitIn", c);
+        if c.info.as_ref().map(|d| d.borrow().cancel).unwrap_or(false) { return; }
+        // enemies.js onHitIn hitShield: `ab.hitShield` is a numeric counter on the enemy's ab state (not a buff);
+        // a phys / arts instance is cancelled whole and consumes one charge
+        let ty = c.info.as_ref().map(|d| d.borrow().typ.clone()).unwrap_or_default();
+        if ty != "phys" && ty != "arts" { return; }
+        let ab = match ab_of_opt(bt, t) { Some(a) => a, None => return };
+        let mut x = ab.borrow_mut();
+        if x.hit_shield > 0.0 { x.hit_shield -= 1.0; if let Some(d) = &c.info { d.borrow_mut().cancel = true; } }
     }), -500.0, Owner::None, false);
     b.on("damaged", h(|bt, c| {
         let dmg = match &c.info { Some(d) => d.clone(), None => return };

@@ -23,9 +23,11 @@ const R111_SINGLE20: [(f64, f64); 15] = [(1.2, 1.0), (1.44, 1.0), (1.44, 1.0), (
 /// so the bot's estimate takes r111's HP only and matches the battles it predicts.
 fn bot_scale(d: &Data, round: i64) -> (f64, f64) {
     let e = d.mode.get("enemyScale").and_then(|x| x.get(round.to_string())).filter(|x| x.is_object());
-    let hp = e.map(|e| crate::jsmath::max(0.01, jsv::num_or(e.get("hp"), 1.0))).unwrap_or(1.0);
+    let mut hp = e.map(|e| crate::jsmath::max(0.01, jsv::num_or(e.get("hp"), 1.0))).unwrap_or(1.0);
     let sp = e.map(|e| crate::jsmath::max(0.01, jsv::num_or(e.get("speed"), 1.0))).unwrap_or(1.0);
-    if crate::devfix::on(crate::devfix::BOTR111) && d.mode_id == "mode_single_20" && (1..=15).contains(&round) { return (R111_SINGLE20[(round - 1) as usize].0, sp); }
+    if crate::devfix::on(crate::devfix::BOTR111) && d.mode_id == "mode_single_20" && (1..=15).contains(&round) { hp = R111_SINGLE20[(round - 1) as usize].0; }
+    // gamedata.enemyScale(r): the tuning layer's HP bump from fromRound (the bot's model reads it too)
+    if let Some((bh, _)) = d.enemy_boost(round) { hp *= bh; }
     (hp, sp)
 }
 const SELF_BOUND: [&str; 7] = ["enemy_9013_acstmk", "enemy_9013_acstmk_2", "enemy_9021_acduml", "enemy_9021_acduml_2", "enemy_1521_dslily", "enemy_9032_aclionk", "enemy_9033_acdeer"];

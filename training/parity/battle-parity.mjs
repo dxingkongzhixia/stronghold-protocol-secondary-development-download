@@ -22,6 +22,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { VERSION_SPECS, defaultRepoRoot, resolveEnvironment, relPath } from './capability-manifest.mjs';
+import { alphaarkForkEnv, versionInfo } from '../tools/fork-training.mjs';
 
 export const SCHEMA = 'training-battle-parity/1';
 export const TOOL = 'training/parity/battle-parity.mjs';
@@ -34,6 +35,11 @@ export const CORPUS_PRESETS = Object.freeze({
   default: Object.freeze({ versions: Object.freeze([DEFAULT_VERSION]), max: DEFAULT_MAX }),
   broad: Object.freeze({ versions: ALL_VERSIONS, max: 3 }),
 });
+export const SIM_CHECK_ENV_MODES = Object.freeze(['both', 'plain', 'eval']);
+export const SIM_CHECK_ENV_KEYS = Object.freeze([
+  'SH_REAL_FIXES', 'SH_ENEMY_BUFFS', 'SH_ITEM_ROW', 'SH_DEV_FIXES', 'SH_OFFER_LOCK', 'SH_LIVE_LAYERS',
+  'ECON_MODE', 'ECON_VERSION', 'ECON_POTENTIAL', 'ECON_DIY', 'SH_BOSSES', 'SH_MAP_FEAT', 'ECON_NOHUNT',
+]);
 export const FULL_STATE_FIELDS = Object.freeze(['id', 'kind', 'defId', 'alive', 'deployed', 'x', 'y', 'hp', 'sp', 'buffs']);
 
 export const BOUNDARIES = Object.freeze([
@@ -114,6 +120,7 @@ export function parseBattleParityArgs(argv) {
     max: DEFAULT_MAX,
     seed: DEFAULT_SEED,
     corpus: null,
+    envMode: 'both',
     keep: false,
     json: false,
     out: null,
@@ -152,6 +159,10 @@ export function parseBattleParityArgs(argv) {
       if (!Object.prototype.hasOwnProperty.call(CORPUS_PRESETS, key)) throw new Error(`unknown corpus "${raw}" (use ${Object.keys(CORPUS_PRESETS).join(', ')})`);
       if (o.corpus && o.corpus !== key) throw new Error(`--corpus given more than once (${o.corpus}, ${key})`);
       o.corpus = key;
+    } else if (a === '--env-mode') {
+      const mode = String(need(a, i)).trim().toLowerCase(); i++;
+      if (!SIM_CHECK_ENV_MODES.includes(mode)) throw new Error(`--env-mode must be one of ${SIM_CHECK_ENV_MODES.join(', ')} (got ${mode})`);
+      o.envMode = mode;
     } else if (a === '--max') {
       o.max = positiveInt(a, need(a, i)); i++;
       maxGiven = true;
@@ -623,9 +634,168 @@ function buildVersionCommands(versionId, artifacts, rel) {
   return {
     emitSpecs: `${py} ${script} --internal-emit-specs --version ${versionId} --repo ${jsRepoRel} --tables ${rel(artifacts.tables)} --out <work>/specs.jsonl --plan-out <work>/plan.json --max <max> --seed <seed>`,
     synthRef: `SP_REPO=${jsRepoRel} ${py} ${rel(artifacts.synthRef)} <work>/specs.jsonl <work>/ref.jsonl --version ${versionId}`,
-    simCheck: `${rel(artifacts.simCheck)} ${rel(artifacts.simdata)} <work>/ref.jsonl --all`,
+    simCheck: `${rel(artifacts.simCheck)} ${rel(artifacts.simdata)} <work>/ref.jsonl --all (plain env)`,
+    simCheckEval: `${rel(artifacts.simCheck)} ${rel(artifacts.simdata)} <work>/ref.jsonl --all (alphaarkForkEnv evalMode env)`,
   };
 }
+
+/** The fork training/eval environment that sh_env and sh_check would actually run under (battle-parity validates it). */
+export function buildSimCheckEnv(artifacts, mode = 'eval') {
+  if (mode === 'plain') return { ...process.env };
+  if (mode !== 'eval') throw new Error(`unknown sim_check env mode: ${mode}`);
+  const spec = artifacts.spec;
+  const version = versionInfo({ version: spec.id });
+  const stagingRoot = path.resolve(artifacts.stagingDir);
+  const trainingRoot = path.resolve(artifacts.engineDir, '..');
+  const runsRoot = path.dirname(stagingRoot);
+  const P = {
+    repo: path.join(stagingRoot, 'repo'),
+    generated: artifacts.genDir,
+    tables: artifacts.tables,
+    diy: spec.diyFile ? path.join(artifacts.genDir, spec.diyFile) : '',
+    diyPool: path.join(artifacts.genDir, spec.diyPoolFile),
+    simdata: artifacts.simdata,
+    alphaarkRoot: trainingRoot,
+    runs: runsRoot,
+    genrs: spec.genrsFile ? path.join(runsRoot, 'genrs', spec.genrsFile) : '',
+    version,
+    profile: version.trainingProfile || `vanilla:${version.id}`,
+  };
+  return alphaarkForkEnv(P, { evalMode: true });
+}
+
+/** Small deterministic summary of the rule switches that affect sim_check output. */
+export function summarizeSimCheckEnv(env) {
+  const out = {};
+  for (const k of SIM_CHECK_ENV_KEYS) out[k] = env && Object.prototype.hasOwnProperty.call(env, k) ? (env[k] ?? null) : null;
+  return out;
+}
+
+function compareSimCheckOutput({ artifacts, actualPlan, refRecords, refOut, checked, env, mode, repoRoot }) {
+  const parsed = parseSimCheckOutput(checked.stdout);
+  const byLine = new Map(parsed.lines.map((l) => [l.line, l]));
+  const counts = makeEmptyCounts();
+  counts.planned = actualPlan.length;
+  counts.executed = refRecords.length;
+  const scenarios = [];
+  const mismatches = [];
+  const gaps = [];
+  const aggFields = {};
+  const tag = (g) => ({ ...g, envMode: mode });
+  for (let i = 0; i < actualPlan.length; i++) {
+    const meta = actualPlan[i];
+    const jsRec = refRecords[i] || null;
+    const line = byLine.get(i) || null;
+    const jsErrors = jsRec ? (Number(jsRec.errors) || 0) : 0;
+    const jsBuildError = jsRec && jsRec.buildError ? String(jsRec.buildError) : null;
+    const scenario = {
+      id: meta.id,
+      index: meta.index ?? i,
+      seed: meta.seed,
+      stageId: meta.stageId,
+      waveId: meta.waveId,
+      modeId: meta.modeId,
+      round: meta.round,
+      cap: meta.cap,
+      ticks: jsRec ? jsRec.ticks ?? null : null,
+      jsHashes: jsRec && Array.isArray(jsRec.hashes) ? jsRec.hashes.length : null,
+      jsErrors,
+      status: 'not-run',
+      firstDifferenceTick: null,
+      rustTicks: null,
+      fields: [],
+      detail: [],
+      note: null,
+    };
+    if (jsBuildError || jsErrors > 0) {
+      scenario.status = 'js-error';
+      scenario.note = jsBuildError || (jsRec.errs || []).slice(0, 3).join(' | ') || `${jsErrors} JS handler errors`;
+      counts.jsErrors++;
+      gaps.push(tag({ kind: 'js-battle-error', id: 'js-error', version: artifacts.spec.id, scenario: meta.id, message: truncateText(scenario.note, 240) }));
+    } else if (!line) {
+      scenario.status = 'not-run';
+      scenario.note = 'sim_check produced no result line for this scenario';
+      gaps.push(tag({ kind: 'missing-result', id: 'sim-check-line', version: artifacts.spec.id, scenario: meta.id, message: scenario.note }));
+    } else if (line.status === 'identical') {
+      scenario.status = 'identical';
+      scenario.rustTicks = line.ticks ?? null;
+      counts.identical++;
+    } else if (line.status === 'skipped') {
+      scenario.status = 'skipped';
+      scenario.note = `sim_check skipped: JS battle has ${line.handlerErrors ?? '?'} handler errors`;
+      counts.skipped++;
+      gaps.push(tag({ kind: 'js-battle-error', id: 'skipped', version: artifacts.spec.id, scenario: meta.id, message: scenario.note }));
+    } else if (line.status === 'panicked') {
+      scenario.status = 'panicked';
+      scenario.note = line.message || 'Rust panicked';
+      counts.panicked++;
+      gaps.push(tag({ kind: 'rust-panic', id: 'panic', version: artifacts.spec.id, scenario: meta.id, message: line.message || 'Rust panicked' }));
+    } else if (line.status === 'different') {
+      scenario.status = 'mismatch';
+      scenario.firstDifferenceTick = line.firstDifferenceTick ?? null;
+      scenario.rustTicks = line.rustTicks ?? null;
+      scenario.fields = (line.fields || []).slice();
+      scenario.detail = (line.detail || []).slice();
+      scenario.note = line.notes && line.notes.length ? line.notes.join(' | ') : null;
+      if (!scenario.fields.length && scenario.firstDifferenceTick != null) {
+        // enrich with a full-state dump at the first differing tick (simone JS / sim_check --dump Rust)
+        const tick = String(scenario.firstDifferenceTick);
+        const rsDump = runSync(artifacts.simCheck, [artifacts.simdata, refOut, '--line', String(i), '--dump', tick], { cwd: repoRoot, env, timeout: 180000 });
+        const jsDump = runSync(process.execPath, [artifacts.simone, refOut, '--line', String(i), '--dump', tick, '--version', artifacts.spec.id], {
+          cwd: repoRoot, env: { ...process.env, SP_REPO: artifacts.jsRepo }, timeout: 180000,
+        });
+        const jsState = parseFullStateDump(jsDump.stdout);
+        const rustState = parseFullStateDump(rsDump.stdout);
+        if (jsState && rustState) {
+          const diff = diffFullState(jsState, rustState);
+          scenario.fields = diff.details;
+          scenario.fieldDiffs = diff.fieldCounts;
+          scenario.fullStateEqualAtDiff = diff.equal;
+          if (diff.equal) scenario.note = `full_state identical at tick ${tick}; digest differs outside full_state (for example per-player DP, which sim_check full_state does not serialize)`;
+          else scenario.note = `full_state compared at tick ${tick}`;
+        } else {
+          scenario.note = `${scenario.note || 'first difference'} (full-state dump compare unavailable: js=${!!jsState} rust=${!!rustState})`;
+        }
+      }
+      counts.mismatched++;
+      mismatches.push({
+        id: meta.id, index: scenario.index, seed: meta.seed, firstDifferenceTick: scenario.firstDifferenceTick,
+        jsTicks: line.jsTicks ?? scenario.ticks, rustTicks: scenario.rustTicks,
+        fields: scenario.fields, detail: scenario.detail, note: scenario.note,
+      });
+      if (scenario.fieldDiffs) {
+        for (const [k, v] of Object.entries(scenario.fieldDiffs)) aggFields[k] = (aggFields[k] || 0) + v;
+      } else {
+        for (const f of scenario.fields) {
+          const k = String(f.field || 'unknown');
+          aggFields[k] = (aggFields[k] || 0) + 1;
+        }
+      }
+    } else {
+      scenario.status = 'other';
+      scenario.note = line.message || 'unrecognized sim_check result';
+      counts.jsErrors++;
+    }
+    scenarios.push(scenario);
+  }
+  const summaryMismatch = parsed.summary.different;
+  if (summaryMismatch != null && summaryMismatch !== counts.mismatched && summaryMismatch !== counts.panicked + counts.mismatched) {
+    gaps.push(tag({
+      kind: 'sim-check-summary-mismatch', id: 'summary',
+      version: artifacts.spec.id,
+      message: `sim_check said ${summaryMismatch} different but the parsed scenario results contain ${counts.mismatched} mismatched + ${counts.panicked} panicked`,
+    }));
+  }
+  const status = counts.mismatched > 0 || counts.panicked > 0
+    ? 'mismatch'
+    : (counts.jsErrors > 0 || counts.skipped > 0 || scenarios.some((s) => s.status === 'not-run') ? 'error' : 'ok');
+  if (parsed.panics.length && !gaps.some((g) => g.kind === 'rust-panic')) {
+    for (const p of parsed.panics) gaps.push(tag({ kind: 'rust-panic', id: 'panic-summary', version: artifacts.spec.id, message: `${p.count}x ${p.message}` }));
+  }
+  return { counts, scenarios, mismatches, fieldCounts: sortObject(aggFields), gaps, status };
+}
+
+
 
 function analyzeVersion({ version, opts, artifacts, workDir }) {
   const repoRoot = artifacts.repoRoot;
@@ -753,132 +923,62 @@ function analyzeVersion({ version, opts, artifacts, workDir }) {
   const refRecords = refRead.records;
   base.counts.executed = refRecords.length;
 
-  // 3) Rust sim_check compare
-  const checked = runSync(artifacts.simCheck, [artifacts.simdata, refOut, '--all'], { cwd: repoRoot, timeout: 180000 });
-  if (checked.error || checked.status === null) {
-    base.capabilityGaps.push({ kind: 'sim-check-failed', id: 'sim_check', version: artifacts.spec.id, message: truncateText(checked.error || 'sim_check did not start') });
-    base.status = 'error';
-    return base;
-  }
-  const parsed = parseSimCheckOutput(checked.stdout);
-  const byLine = new Map(parsed.lines.map((l) => [l.line, l]));
-
-  const scenarios = [];
-  const mismatches = [];
-  const aggFields = {};
-  for (let i = 0; i < actualPlan.length; i++) {
-    const meta = actualPlan[i];
-    const jsRec = refRecords[i] || null;
-    const line = byLine.get(i) || null;
-    const jsErrors = jsRec ? (Number(jsRec.errors) || 0) : 0;
-    const jsBuildError = jsRec && jsRec.buildError ? String(jsRec.buildError) : null;
-    const scenario = {
-      id: meta.id,
-      index: meta.index ?? i,
-      seed: meta.seed,
-      stageId: meta.stageId,
-      waveId: meta.waveId,
-      modeId: meta.modeId,
-      round: meta.round,
-      cap: meta.cap,
-      ticks: jsRec ? jsRec.ticks ?? null : null,
-      jsHashes: jsRec && Array.isArray(jsRec.hashes) ? jsRec.hashes.length : null,
-      jsErrors,
-      status: 'not-run',
-      firstDifferenceTick: null,
-      rustTicks: null,
-      fields: [],
-      detail: [],
-      note: null,
-    };
-    if (jsBuildError || jsErrors > 0) {
-      scenario.status = 'js-error';
-      scenario.note = jsBuildError || (jsRec.errs || []).slice(0, 3).join(' | ') || `${jsErrors} JS handler errors`;
-      base.counts.jsErrors++;
-      base.capabilityGaps.push({ kind: 'js-battle-error', id: 'js-error', version: artifacts.spec.id, scenario: meta.id, message: truncateText(scenario.note, 240) });
-    } else if (!line) {
-      scenario.status = 'not-run';
-      scenario.note = 'sim_check produced no result line for this scenario';
-      base.capabilityGaps.push({ kind: 'missing-result', id: 'sim-check-line', version: artifacts.spec.id, scenario: meta.id, message: scenario.note });
-      base.status = base.status === 'dry-run' ? 'error' : base.status;
-    } else if (line.status === 'identical') {
-      scenario.status = 'identical';
-      scenario.rustTicks = line.ticks ?? null;
-      base.counts.identical++;
-    } else if (line.status === 'skipped') {
-      scenario.status = 'skipped';
-      scenario.note = `sim_check skipped: JS battle has ${line.handlerErrors ?? '?'} handler errors`;
-      base.counts.skipped++;
-      base.capabilityGaps.push({ kind: 'js-battle-error', id: 'skipped', version: artifacts.spec.id, scenario: meta.id, message: scenario.note });
-    } else if (line.status === 'panicked') {
-      scenario.status = 'panicked';
-      scenario.note = line.message || 'Rust panicked';
-      base.counts.panicked++;
-      base.capabilityGaps.push({ kind: 'rust-panic', id: 'panic', version: artifacts.spec.id, scenario: meta.id, message: line.message || 'Rust panicked' });
-    } else if (line.status === 'different') {
-      scenario.status = 'mismatch';
-      scenario.firstDifferenceTick = line.firstDifferenceTick ?? null;
-      scenario.rustTicks = line.rustTicks ?? null;
-      scenario.fields = (line.fields || []).slice();
-      scenario.detail = (line.detail || []).slice();
-      scenario.note = line.notes && line.notes.length ? line.notes.join(' | ') : null;
-      if (!scenario.fields.length && scenario.firstDifferenceTick != null) {
-        // enrich with a full-state dump at the first differing tick (simone JS / sim_check --dump Rust)
-        const tick = String(scenario.firstDifferenceTick);
-        const rsDump = runSync(artifacts.simCheck, [artifacts.simdata, refOut, '--line', String(i), '--dump', tick], { cwd: repoRoot, timeout: 180000 });
-        const jsDump = runSync(process.execPath, [artifacts.simone, refOut, '--line', String(i), '--dump', tick, '--version', artifacts.spec.id], {
-          cwd: repoRoot, env: { ...process.env, SP_REPO: artifacts.jsRepo }, timeout: 180000,
-        });
-        const jsState = parseFullStateDump(jsDump.stdout);
-        const rustState = parseFullStateDump(rsDump.stdout);
-        if (jsState && rustState) {
-          const diff = diffFullState(jsState, rustState);
-          scenario.fields = diff.details;
-          scenario.fieldDiffs = diff.fieldCounts;
-          scenario.fullStateEqualAtDiff = diff.equal;
-          if (diff.equal) scenario.note = `full_state identical at tick ${tick}; digest differs outside full_state (for example per-player DP, which sim_check full_state does not serialize)`;
-          else scenario.note = `full_state compared at tick ${tick}`;
-        } else {
-          scenario.note = `${scenario.note || 'first difference'} (full-state dump compare unavailable: js=${!!jsState} rust=${!!rustState})`;
-        }
-      }
-      base.counts.mismatched++;
-      mismatches.push({
-        id: meta.id, index: scenario.index, seed: meta.seed, firstDifferenceTick: scenario.firstDifferenceTick,
-        jsTicks: line.jsTicks ?? scenario.ticks, rustTicks: scenario.rustTicks,
-        fields: scenario.fields, detail: scenario.detail, note: scenario.note,
-      });
-      if (scenario.fieldDiffs) {
-        for (const [k, v] of Object.entries(scenario.fieldDiffs)) aggFields[k] = (aggFields[k] || 0) + v;
-      } else {
-        for (const f of scenario.fields) {
-          const k = String(f.field || 'unknown');
-          aggFields[k] = (aggFields[k] || 0) + 1;
-        }
-      }
-    } else {
-      scenario.status = 'other';
-      scenario.note = line.message || 'unrecognized sim_check result';
-      base.counts.jsErrors++;
+  // 3) Rust sim_check compare: default runs both the plain process env and the actual fork eval env
+  // (alphaarkForkEnv(..., evalMode: true)); the eval env is the primary result when both are run.
+  const modeList = opts.envMode === 'plain' ? ['plain'] : opts.envMode === 'eval' ? ['eval'] : ['plain', 'eval'];
+  const envRuns = {};
+  const modeGaps = [];
+  const freshCounts = () => {
+    const c = makeEmptyCounts();
+    c.planned = actualPlan.length;
+    c.executed = refRecords.length;
+    return c;
+  };
+  for (const mode of modeList) {
+    let env;
+    try {
+      env = buildSimCheckEnv(artifacts, mode);
+    } catch (err) {
+      const gap = { kind: 'eval-env-failed', id: `sim-check-env-${mode}`, version: artifacts.spec.id, envMode: mode, message: truncateText(err && err.message ? err.message : err) };
+      envRuns[mode] = { env: null, counts: freshCounts(), scenarios: [], mismatches: [], fieldCounts: {}, gaps: [gap], status: 'error' };
+      modeGaps.push(gap);
+      continue;
     }
-    scenarios.push(scenario);
+    const checked = runSync(artifacts.simCheck, [artifacts.simdata, refOut, '--all'], { cwd: repoRoot, env, timeout: 180000 });
+    if (checked.error || checked.status === null) {
+      const gap = { kind: 'sim-check-failed', id: `sim_check-${mode}`, version: artifacts.spec.id, envMode: mode, message: truncateText(checked.error || 'sim_check did not start') };
+      envRuns[mode] = { env: summarizeSimCheckEnv(env), counts: freshCounts(), scenarios: [], mismatches: [], fieldCounts: {}, gaps: [gap], status: 'error' };
+      modeGaps.push(gap);
+      continue;
+    }
+    const cmp = compareSimCheckOutput({ artifacts, actualPlan, refRecords, refOut, checked, env, mode, repoRoot });
+    envRuns[mode] = { env: summarizeSimCheckEnv(env), ...cmp };
+    for (const g of cmp.gaps) modeGaps.push(g);
   }
-  base.scenarios = scenarios;
-  base.mismatches = mismatches;
-  base.fieldCounts = sortObject(aggFields);
-  const summaryMismatch = parsed.summary.different;
-  if (summaryMismatch != null && summaryMismatch !== base.counts.mismatched && summaryMismatch !== base.counts.panicked + base.counts.mismatched) {
-    base.capabilityGaps.push({
-      kind: 'sim-check-summary-mismatch', id: 'summary',
-      version: artifacts.spec.id,
-      message: `sim_check said ${summaryMismatch} different but the parsed scenario results contain ${base.counts.mismatched} mismatched + ${base.counts.panicked} panicked`,
-    });
+  const primaryMode = envRuns.eval ? 'eval' : 'plain';
+  const primary = envRuns[primaryMode];
+  base.primaryEnvMode = primaryMode;
+  base.envs = {};
+  for (const mode of modeList) {
+    const r = envRuns[mode];
+    base.envs[mode] = {
+      status: r.status, counts: r.counts, scenarios: r.scenarios, mismatches: r.mismatches, fieldCounts: r.fieldCounts,
+    };
   }
-  base.status = base.counts.mismatched > 0 || base.counts.panicked > 0
-    ? 'mismatch'
-    : (base.counts.jsErrors > 0 || base.counts.skipped > 0 || scenarios.some((s) => s.status === 'not-run') ? 'error' : 'ok');
-  if (parsed.panics.length && !base.capabilityGaps.some((g) => g.kind === 'rust-panic')) {
-    for (const p of parsed.panics) base.capabilityGaps.push({ kind: 'rust-panic', id: 'panic-summary', version: artifacts.spec.id, message: `${p.count}x ${p.message}` });
+  base.simCheckEnv = {
+    plain: envRuns.plain && envRuns.plain.env ? envRuns.plain.env : summarizeSimCheckEnv(process.env),
+    ...(envRuns.eval ? { eval: envRuns.eval.env || null } : {}),
+  };
+  base.counts = primary.counts;
+  base.scenarios = primary.scenarios;
+  base.mismatches = primary.mismatches;
+  base.fieldCounts = primary.fieldCounts;
+  base.capabilityGaps.push(...modeGaps);
+  const rank = { ok: 0, error: 1, mismatch: 2 };
+  base.status = 'ok';
+  for (const mode of modeList) {
+    const s = envRuns[mode].status;
+    if ((rank[s] ?? 1) > (rank[base.status] ?? 0)) base.status = s;
   }
   return base;
 }
@@ -898,6 +998,7 @@ export function runBattleParity(opts = {}) {
   }
   if (opts.max != null) cli.push('--max', String(opts.max));
   if (opts.seed != null) cli.push('--seed', String(opts.seed));
+  if (opts.envMode != null) cli.push('--env-mode', String(opts.envMode));
   if (opts.dryRun) cli.push('--dry-run');
   if (opts.keep) cli.push('--keep');
   if (opts.engineDir) cli.push('--engine', String(opts.engineDir));
@@ -928,6 +1029,7 @@ export function runBattleParity(opts = {}) {
       jsErrors: 0,
       blockers: 0,
       capabilityGaps: 0,
+      envMode: parsed.envMode,
       ok: true,
       dryRun: !!parsed.dryRun,
     };
@@ -945,6 +1047,7 @@ export function runBattleParity(opts = {}) {
       tool: TOOL,
       dryRun: !!parsed.dryRun,
       corpus: parsed.corpus,
+      envMode: parsed.envMode,
       seedBase: parsed.seed,
       maxPerVersion: parsed.max,
       versions: versionReports,
@@ -963,7 +1066,7 @@ export function runBattleParity(opts = {}) {
 export function formatBattleParityReport(report) {
   const lines = [];
   const s = report.summary;
-  lines.push(`Battle parity (${report.schema}) dryRun=${report.dryRun} corpus=${report.corpus || 'custom'} seeds=${report.seedBase}+i max=${report.maxPerVersion}`);
+  lines.push(`Battle parity (${report.schema}) dryRun=${report.dryRun} corpus=${report.corpus || 'custom'} envMode=${report.envMode || s.envMode || 'both'} seeds=${report.seedBase}+i max=${report.maxPerVersion}`);
   lines.push(`Summary: versions=${s.versions} planned=${s.planned} executed=${s.executed} identical=${s.identical} mismatched=${s.mismatched} panicked=${s.panicked} skipped=${s.skipped} jsErrors=${s.jsErrors} blockers=${s.blockers} capabilityGaps=${s.capabilityGaps} ok=${s.ok}`);
   for (const vr of report.versions) {
     const a = vr.artifacts;
@@ -971,6 +1074,16 @@ export function formatBattleParityReport(report) {
     lines.push(`[${vr.version}] status=${vr.status} counts: ${Object.entries(vr.counts).map(([k, v]) => `${k}=${v}`).join(' ')}`);
     lines.push(`  artifacts: staging=${a.stagingDir} simdata=${a.simdata}${a.simdataSha256 ? ` (sha256 ${a.simdataSha256.slice(0, 12)})` : ''} tables=${a.tables}${a.loadoutSha ? ` (loadoutSha ${String(a.loadoutSha).slice(0, 12)}, ${a.loadoutEntries} entries)` : ''}`);
     lines.push(`  jsRepo=${a.jsRepo} (${a.jsRepoKind}) simCheck=${a.simCheck} present=${a.simCheckPresent}`);
+    if (vr.simCheckEnv) {
+      const envText = (mode, e) => (e
+        ? `${mode}(SH_REAL_FIXES=${JSON.stringify(e.SH_REAL_FIXES)}, SH_DEV_FIXES=${JSON.stringify(e.SH_DEV_FIXES)}, SH_ENEMY_BUFFS=${JSON.stringify(e.SH_ENEMY_BUFFS)}, SH_ITEM_ROW=${JSON.stringify(e.SH_ITEM_ROW)}, ECON_MODE=${JSON.stringify(e.ECON_MODE)})`
+        : `${mode}(unavailable)`);
+      lines.push(`  simCheckEnv: ${Object.entries(vr.simCheckEnv).map(([m, e]) => envText(m, e)).join(' ')}`);
+    }
+    if (vr.envs) {
+      const envModes = Object.entries(vr.envs).map(([m, er]) => `${m}:status=${er.status},identical=${er.counts.identical},mismatched=${er.counts.mismatched},panicked=${er.counts.panicked},skipped=${er.counts.skipped},jsErrors=${er.counts.jsErrors}`);
+      lines.push(`  envModes (primary=${vr.primaryEnvMode || 'eval'}): ${envModes.join(' | ')}`);
+    }
     if (report.dryRun) {
       for (const p of vr.plan) {
         lines.push(`  plan ${p.id} seed=${p.seed} lineup=${p.lineup.map((u) => `${u.chessId}${u.skillIndex != null ? `/S${u.skillIndex}` : ''}`).join(',')}`);
@@ -991,6 +1104,20 @@ export function formatBattleParityReport(report) {
       for (const m of vr.mismatches) lines.push(`    - ${m.id}: firstDiffTick=${m.firstDifferenceTick ?? 'n/a'} jsTicks=${m.jsTicks ?? '?'} rustTicks=${m.rustTicks ?? '?'}${m.note ? ` (${m.note})` : ''}`);
       if (Object.keys(vr.fieldCounts).length) lines.push(`    field counts: ${Object.entries(vr.fieldCounts).map(([k, v]) => `${k}=${v}`).join(', ')}`);
     }
+    if (vr.envs) {
+      for (const [mode, er] of Object.entries(vr.envs)) {
+        if (mode === (vr.primaryEnvMode || 'eval')) continue;
+        if (er.status === 'ok' && er.counts.identical === er.counts.executed) continue;
+        lines.push(`  env ${mode} scenarios (status=${er.status}):`);
+        for (const sc of er.scenarios) {
+          if (sc.status === 'identical') continue;
+          const bits = [`${sc.id} ticks=${sc.ticks ?? '?'}/${sc.rustTicks ?? '?'}`];
+          if (sc.firstDifferenceTick != null) bits.push(`firstDiffTick=${sc.firstDifferenceTick}`);
+          if (sc.note) bits.push(`note=${sc.note}`);
+          lines.push(`    [${sc.status}] ${bits.join(' ')}`);
+        }
+      }
+    }
     if (vr.capabilityGaps.length) {
       lines.push(`  Capability gaps (unsupported/todo/missing, not field mismatches):`);
       for (const g of vr.capabilityGaps) lines.push(`    - [${g.kind}] ${g.id}${g.scenario ? ` (${g.scenario})` : ''}: ${g.message}`);
@@ -1005,10 +1132,12 @@ export function formatBattleParityReport(report) {
 
 export const USAGE = [
   'usage: node training/parity/battle-parity.mjs [--version <id>[,<id>...]] [--corpus default|broad] [--max N] [--seed N]',
-  '       [--dry-run] [--keep] [--json] [--out <path>] [--repo <dir>] [--engine <dir>] [--runs <dir>] [--data <dir>]',
+  '       [--env-mode both|plain|eval] [--dry-run] [--keep] [--json] [--out <path>] [--repo <dir>] [--engine <dir>] [--runs <dir>] [--data <dir>]',
   '  --version   act2autochess (default) | act3autochess@V3_1 | act3autochess@V3_1_1 | all; repeatable or comma-separated',
   '  --corpus    preset: default (act2autochess x2) | broad (all 3 versions x3 = 9 scenarios, 3 rotated normal stages each);',
   '              explicit --version / --max override the preset',
+  '  --env-mode  sim_check environment: both (default: plain process env + alphaarkForkEnv evalMode env, eval is primary),',
+  '              plain, or eval (unknown envMode values are rejected)',
   '  --max       scenarios per version (default 2; broad 3)',
   '  --seed      base seed (0 normalizes to 1); scenario i uses (base + i) >>> 0 || (i + 1) (default 20261224)',
   '  --dry-run   print the deterministic plan/prerequisites; never spawns node/sim_check or writes battles',
@@ -1040,7 +1169,7 @@ export function main(argv = process.argv.slice(2)) {
   let report;
   try {
     report = runBattleParity({
-      corpus: o.corpus, versions: o.versions, max: o.max, seed: o.seed, dryRun: o.dryRun, keep: o.keep,
+      corpus: o.corpus, versions: o.versions, max: o.max, seed: o.seed, envMode: o.envMode, dryRun: o.dryRun, keep: o.keep,
       repoRoot: o.repoRoot || defaultRepoRoot(), engineDir: o.engineDir, runsRoot: o.runsRoot, dataRoot: o.dataRoot,
     });
   } catch (err) {

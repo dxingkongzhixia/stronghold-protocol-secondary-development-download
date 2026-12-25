@@ -115,8 +115,77 @@ pub struct Garrison {
     pub bb: Value,
 }
 
+/// data/tuning.json `boost` (server/match/gamedata.js boostOf): OUR difficulty layer on top of the official tables.
+/// The eight formal modes (`mode.inScope !== false`) get enemy HP / ATK from `from_round` and leader HP / ATK / DEF / RES
+/// (shared pool HP plus the leader and its parts / mid-fight summons). Absent / malformed tuning or `enabled:false` or
+/// every factor 1 leaves the official numbers untouched.
+#[derive(Clone, Copy, Debug)]
+pub struct Boost {
+    pub from_round: i64,
+    pub enemy_hp: f64, pub enemy_atk: f64,
+    pub boss_hp: f64, pub boss_atk: f64, pub boss_def: f64, pub boss_res: f64,
+}
+impl Boost {
+    /// gamedata.enemyBoost(r) before the mode.inScope check
+    #[inline]
+    pub fn enemy_at(&self, r: i64) -> Option<(f64, f64)> {
+        if r >= self.from_round { Some((self.enemy_hp, self.enemy_atk)) } else { None }
+    }
+    /// gamedata.bossBoost() before the mode.inScope check
+    #[inline]
+    pub fn boss(&self) -> (f64, f64, f64, f64) { (self.boss_hp, self.boss_atk, self.boss_def, self.boss_res) }
+}
+
+/// gamedata.js boostOf(b): defaults from shared/constants.js (fromRound 5, enemy 1.3/1.3, boss 1.4 x4); a non-positive /
+/// non-finite factor falls back to its default, a non-integer / non-positive fromRound to 5; all factors 1 -> null.
+pub fn boost_of(b: Option<&Value>) -> Option<Boost> {
+    let b = b?.as_object()?;
+    if b.get("enabled").and_then(|v| v.as_bool()) == Some(false) { return None; }
+    let f = |v: Option<&Value>, d: f64| match v {
+        Some(Value::Number(n)) => { let x = n.as_f64().unwrap_or(f64::NAN); if x.is_finite() && x > 0.0 { x } else { d } }
+        _ => d,
+    };
+    let from_round = match b.get("fromRound") {
+        Some(Value::Number(n)) => match n.as_f64() { Some(x) if x.is_finite() && x.fract() == 0.0 && x > 0.0 && x <= 9007199254740991.0 => Some(x as i64), _ => None }.unwrap_or(5),
+        _ => 5,
+    };
+    let e = b.get("enemy").filter(|v| v.is_object());
+    let s = b.get("boss").filter(|v| v.is_object());
+    let out = Boost {
+        from_round,
+        enemy_hp: f(e.and_then(|o| o.get("hp")), 1.3), enemy_atk: f(e.and_then(|o| o.get("atk")), 1.3),
+        boss_hp: f(s.and_then(|o| o.get("hp")), 1.4), boss_atk: f(s.and_then(|o| o.get("atk")), 1.4),
+        boss_def: f(s.and_then(|o| o.get("def")), 1.4), boss_res: f(s.and_then(|o| o.get("res")), 1.4),
+    };
+    let flat = [out.enemy_hp, out.enemy_atk, out.boss_hp, out.boss_atk, out.boss_def, out.boss_res].iter().all(|v| *v == 1.0);
+    if flat { None } else { Some(out) }
+}
+
+/// gamedata.js bossPoolShareOf(modeScale, cfgScale, isSolo, aliveCount)
+pub fn boss_pool_share_of(mode_scale: Option<&Value>, cfg_scale: Option<&Value>, is_solo: bool, alive_count: Option<f64>) -> f64 {
+    let ms = mode_scale.filter(|v| v.is_object());
+    let cs = cfg_scale.filter(|v| v.is_object());
+    let pick = |k: &str, d: f64| -> f64 {
+        ms.and_then(|o| o.get(k)).and_then(|v| v.as_f64()).filter(|x| x.is_finite() && *x > 0.0)
+            .or_else(|| cs.and_then(|o| o.get(k)).and_then(|v| v.as_f64()).filter(|x| x.is_finite() && *x > 0.0))
+            .unwrap_or(d)
+    };
+    let flag = |k: &str, d: bool| -> bool {
+        ms.and_then(|o| o.get(k)).and_then(|v| v.as_bool())
+            .or_else(|| cs.and_then(|o| o.get(k)).and_then(|v| v.as_bool()))
+            .unwrap_or(d)
+    };
+    if is_solo { return pick("solo", 1.0); }
+    let full = crate::jsmath::max(1.0, pick("aliveFull", 4.0).floor());
+    let alive = match alive_count { Some(n) if n.is_finite() && n >= 1.0 => crate::jsmath::min(full, n.floor()), _ => full };
+    if flag("perPlayer", true) { return pick("coop", 1.0) * alive; }
+    pick("coop", 1.0) * if flag("aliveScaling", false) { alive / full } else { 1.0 }
+}
+
 pub struct Data {
     pub raw: HashMap<String, Value>,
+    /// data/tuning.json `boost` (None = official numbers)
+    pub boost: Option<Boost>,
     pub chess: Vec<Chess>,
     pub chess_ix: HashMap<String, CId>,
     pub items: Vec<Item>,
@@ -155,7 +224,18 @@ impl Data {
         let mut raw = HashMap::new();
         let mut names: Vec<String> = std::fs::read_dir(dir).unwrap().filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().to_string()).filter(|n| n.to_lowercase().ends_with(".json") && n.to_lowercase() != "local-fx.json").collect();
         names.sort();
-        for n in &names { raw.insert(n[..n.len() - 5].to_string(), read_json(&format!("{}/{}", dir, n))); }
+        for n in &names {
+            let key = n[..n.len() - 5].to_string();
+            if key == "tuning" {
+                // data/tuning.json is a hand-maintained override: missing or malformed = no boost (never panic)
+                if let Ok(s) = std::fs::read_to_string(format!("{}/{}", dir, n)) {
+                    if let Ok(v) = serde_json::from_str::<Value>(s.trim_start_matches('\u{feff}')) { raw.insert(key, v); }
+                }
+                continue;
+            }
+            raw.insert(key, read_json(&format!("{}/{}", dir, n)));
+        }
+        let boost = boost_of(raw.get("tuning").and_then(|t| t.get("boost")));
 
         // ---- bonds (needed by chess)
         let bonds_obj = raw.get("bonds").and_then(|v| v.as_object()).cloned().unwrap_or_default();
@@ -252,7 +332,40 @@ impl Data {
         let fixed_gift_items: Vec<IId> = garrisons.iter().filter(|g| g.effect_key == "SERVER_GAIN_EQUIP").filter_map(|g| g.raw.get("bbStr").and_then(|b| b.get("chess")).and_then(|x| x.as_str()).and_then(|s| item_ix.get(s).copied())).collect();
         let mut econ = crate::econ::tables::EconTables::load(&chess_ix, chess.len(), &token_ix, token_ids.len());
         econ.is_diy = chess.iter().map(|c| c.is_diy).collect();
-        Data { raw, chess, chess_ix, items, item_ix, bonds, bond_ix, garrisons, garrison_ix, token_ix, token_ids, mode_id: mode_id.to_string(), config, mode, economy, visible_chess, shop_items_by_tier, bond_ids, mode_inactive_bonds, inactive_enemies, fixed_gift_items, econ, base_index_cache: Default::default() }
+        Data { raw, boost, chess, chess_ix, items, item_ix, bonds, bond_ix, garrisons, garrison_ix, token_ix, token_ids, mode_id: mode_id.to_string(), config, mode, economy, visible_chess, shop_items_by_tier, bond_ids, mode_inactive_bonds, inactive_enemies, fixed_gift_items, econ, base_index_cache: Default::default() }
+    }
+
+    /// gamedata.js enemyBoost(r): the enemy bump of round r, None when off / out of scope / before fromRound
+    pub fn enemy_boost(&self, r: i64) -> Option<(f64, f64)> {
+        let b = self.boost.as_ref()?;
+        if self.mode.get("inScope").and_then(|v| v.as_bool()) == Some(false) { return None; }
+        b.enemy_at(r)
+    }
+    /// gamedata.js bossBoost(): the leader bump (HP, ATK, DEF, RES), None when off / mode out of scope
+    pub fn boss_boost(&self) -> Option<(f64, f64, f64, f64)> {
+        let b = self.boost.as_ref()?;
+        if self.mode.get("inScope").and_then(|v| v.as_bool()) == Some(false) { return None; }
+        Some(b.boss())
+    }
+    /// gamedata.js bossHpMul(bossId): the shared leader pool factor
+    pub fn boss_hp_mul(&self) -> f64 { self.boss_boost().map(|b| b.0).unwrap_or(1.0) }
+    /// gamedata.js bossPoolShare(aliveCount)
+    pub fn boss_pool_share(&self, alive_count: Option<f64>) -> f64 {
+        boss_pool_share_of(self.mode.get("bossHpScale"), self.config.get("bossHpScale"), self.is_solo(), alive_count)
+    }
+    /// finalAssault.js bossPoolHp(gd, bossId, aliveCount): official bloodPoint x share x tuning boost, rounded (>= 1)
+    pub fn boss_pool_hp(&self, boss_id: &str, alive_count: Option<f64>) -> f64 {
+        let boss = self.rec("bosses", boss_id);
+        let diff = self.difficulty();
+        let bp = boss.and_then(|b| b.get("bloodPoint"));
+        let mut base = bp.and_then(|b| b.get(&diff)).and_then(|v| v.as_f64()).filter(|v| v.is_finite());
+        if base.is_none() {
+            if let Some(o) = bp.and_then(|b| b.as_object()) {
+                for v in o.values() { if let Some(x) = v.as_f64() { if x.is_finite() { base = Some(x); break; } } }
+            }
+        }
+        let base = base.unwrap_or(500000.0);
+        crate::jsmath::max(1.0, crate::jsmath::round(base * self.boss_pool_share(alive_count) * self.boss_hp_mul()))
     }
 
     pub fn econ(&self) -> &crate::econ::tables::EconTables { &self.econ }
@@ -404,7 +517,15 @@ impl Data {
     /// finalAssault.js bossLayerGainsEnabled(gd): config.finalAssault.layerGainsEnabled === true (0.4.1: true in v3_1)
     pub fn boss_layer_gains_enabled(&self) -> bool { self.config.get("finalAssault").and_then(|f| f.get("layerGainsEnabled")).and_then(|x| x.as_bool()) == Some(true) }
     pub fn regulation_bond_draw(&self) -> bool { self.config.get("version").and_then(|v| v.get("rules")).and_then(|r| r.get("bondDraw")).and_then(|x| x.as_str()) == Some("regulation") }
-    pub fn equip_hand(&self) -> bool { self.config.get("version").and_then(|v| v.get("rules")).and_then(|r| r.get("equipHand")).map(|x| jsv::truthy(Some(x))).unwrap_or(false) }
+    /// `gd.equipHandSize > 0` (gamedata.js: `posIntOr(economy.equipHandSize, 0)` = the separate 5-slot equipment row),
+    /// with `version.rules.equipHand` (when present) overriding it. 规程 V3_1/V3_1_1: economy.equipHandSize 5 → true;
+    /// 盟约 act2: no economy.equipHandSize → 0 → false (items share the 10-slot hand).
+    pub fn equip_hand(&self) -> bool {
+        if let Some(v) = self.config.get("version").and_then(|v| v.get("rules")).and_then(|r| r.get("equipHand")) {
+            return jsv::truthy(Some(v));
+        }
+        jsv::pos_int_or(self.economy.get("equipHandSize"), 0) > 0
+    }
     /// regulation: core bonds decide when present; otherwise all add-ons must be off
     pub fn bonds_exclude(&self, c: CId, off: &[bool]) -> bool {
         let bonds = &self.ch(c).bonds;
@@ -455,6 +576,11 @@ impl Data {
         let k = jsv::num_or(self.config.get("combatTimeScale"), 2.0);
         real * if k > 0.0 { k } else { 2.0 }
     }
+    /// gamedata.js `combatTimeScale`: game seconds per real second of a battle (config.combatTimeScale, default 2)
+    pub fn combat_time_scale(&self) -> f64 {
+        let k = jsv::num_or(self.config.get("combatTimeScale"), 2.0);
+        if k > 0.0 { k } else { 2.0 }
+    }
 }
 
 /// JS default string order (UTF-16 code units); the ids here are ASCII, where it equals byte order.
@@ -474,5 +600,53 @@ fn merge_into(dst: &mut Value, src: &Value) {
     match (dst.as_object_mut(), src.as_object()) {
         (Some(d), Some(s)) => { for (k, v) in s { match d.get_mut(k) { Some(x) if x.is_object() && v.is_object() => merge_into(x, v), _ => { d.insert(k.clone(), v.clone()); } } } }
         _ => *dst = src.clone(),
+    }
+}
+
+#[cfg(test)]
+mod boost_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn boost_of_block_defaults_off_switch_and_all_ones() {
+        assert!(boost_of(None).is_none());
+        assert!(boost_of(Some(&json!({ "enabled": false }))).is_none());
+        assert!(boost_of(Some(&json!({ "enemy": { "hp": 1, "atk": 1 }, "boss": { "hp": 1, "atk": 1, "def": 1, "res": 1 } }))).is_none());
+        let b = boost_of(Some(&json!({}))).unwrap();
+        assert_eq!(b.from_round, 5);
+        assert_eq!((b.enemy_hp, b.enemy_atk, b.boss_hp, b.boss_atk, b.boss_def, b.boss_res), (1.3, 1.3, 1.4, 1.4, 1.4, 1.4));
+        let p = boost_of(Some(&json!({ "fromRound": 7, "enemy": { "hp": 2 }, "boss": { "def": 1.5 } }))).unwrap();
+        assert_eq!(p.from_round, 7);
+        assert_eq!((p.enemy_hp, p.enemy_atk), (2.0, 1.3));
+        assert_eq!((p.boss_hp, p.boss_atk, p.boss_def, p.boss_res), (1.4, 1.4, 1.5, 1.4));
+        // invalid values fall back to the defaults; a non-boolean enabled is not the off switch
+        let q = boost_of(Some(&json!({ "enabled": "no", "fromRound": 0, "enemy": { "hp": -1, "atk": "x" }, "boss": [] }))).unwrap();
+        assert_eq!(q.from_round, 5);
+        assert_eq!((q.enemy_hp, q.enemy_atk, q.boss_hp), (1.3, 1.3, 1.4));
+        assert!(boost_of(Some(&json!([]))).is_none());
+        assert!(boost_of(Some(&json!("boost"))).is_none());
+    }
+
+    #[test]
+    fn boost_round_gate() {
+        let b = boost_of(Some(&json!({}))).unwrap();
+        assert_eq!(b.enemy_at(4), None);
+        assert_eq!(b.enemy_at(5), Some((1.3, 1.3)));
+        assert_eq!(b.enemy_at(14), Some((1.3, 1.3)));
+    }
+
+    #[test]
+    fn pool_share_and_boost_multiplication_match_js() {
+        let mode = json!({ "perPlayer": true, "coop": 1, "solo": 1, "aliveFull": 4, "aliveScaling": false });
+        let cfg = json!({ "perPlayer": true, "coop": 1, "solo": 1, "aliveFull": 4, "aliveScaling": false });
+        assert_eq!(boss_pool_share_of(Some(&mode), Some(&cfg), true, None), 1.0);
+        assert_eq!(boss_pool_share_of(Some(&mode), Some(&cfg), false, Some(2.0)), 2.0);
+        assert_eq!(boss_pool_share_of(Some(&mode), Some(&cfg), false, None), 4.0);
+        // fallback to config, fixed pool and alive scaling
+        let mode2 = json!({ "perPlayer": false, "coop": 1, "solo": 0.25, "aliveFull": 4, "aliveScaling": true });
+        assert_eq!(boss_pool_share_of(Some(&mode2), None, true, None), 0.25);
+        assert_eq!(boss_pool_share_of(Some(&mode2), None, false, Some(2.0)), 0.5);
+        assert_eq!(boss_pool_share_of(None, Some(&json!({ "coop": 2, "solo": 1 })), false, Some(3.0)), 6.0);
     }
 }

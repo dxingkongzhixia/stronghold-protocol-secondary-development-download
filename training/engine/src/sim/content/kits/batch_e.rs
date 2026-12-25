@@ -50,18 +50,34 @@ pub fn kit_for(b: &mut Battle, u: UId, key: &str) -> Option<Kit> {
 }
 
 // ---------------------------------------------------------------- shared helpers
-fn sp_aura(b: &mut Battle, unit: UId, value: f64, select: Rc<dyn Fn(&Battle, UId) -> bool>) {
+/// tier4 spAura refreshes every 0.2 s with a 0.25 s lifetime (tier4.js AURA / AURA_DUR); tier5 spAura every
+/// 0.25 s with 0.5 s (tier5.js AURA_IV / AURA_DUR). Both write the shared `aura:spRecovery` key (highest value wins).
+fn sp_aura(b: &mut Battle, unit: UId, value: f64, select: Rc<dyn Fn(&Battle, UId) -> bool>, iv: f64, dur: f64, tier4: bool) {
     if !(value > 0.0) { return; }
-    b.every(0.25, Rc::new(move |bt: &mut Battle, _s: &SchedRef| {
+    b.every(iv, Rc::new(move |bt: &mut Battle, _s: &SchedRef| {
         if !up(bt, unit) { return; }
         for a in allies_for(bt, unit) {
             if !select(bt, a) { continue; }
             if let Some(cur) = bt.units[a].find_buff("aura:spRecovery") {
-                let v = cur.borrow().mods.as_ref().and_then(|m| m.iter().find(|x| x.0 == "spRecoveryFlat").map(|x| x.1)).unwrap_or(0.0);
-                if v > value + 1e-9 { continue; }
+                let skip = {
+                    let c = cur.borrow();
+                    if tier4 {
+                        // tier4.js spAura: a higher buff from another ALIVE source wins (data.v); a dead source's
+                        // buff no longer blocks a lower aura
+                        let src_alive = c.source.map(|s| bt.units[s].alive).unwrap_or(false);
+                        let cv = c.data.get("v").and_then(|x| x.as_f64()).unwrap_or(0.0);
+                        c.source != Some(unit) && src_alive && cv > value
+                    } else {
+                        // tier5.js spAura: highest spRecoveryFlat wins (1e-9 tolerance)
+                        let v = c.mods.as_ref().and_then(|m| m.iter().find(|x| x.0 == "spRecoveryFlat").map(|x| x.1)).unwrap_or(0.0);
+                        v > value + 1e-9
+                    }
+                };
+                if skip { continue; }
             }
-            let mut bs = BuffSpec::new("aura:spRecovery"); bs.duration = Some(0.5); bs.refresh = Some(Refresh::Replace);
+            let mut bs = BuffSpec::new("aura:spRecovery"); bs.duration = Some(dur); bs.refresh = Some(Refresh::Replace);
             bs.mods = Some(vec![("spRecoveryFlat".into(), value)]); bs.source = Some(unit); bs.tags = vec!["aura".into()];
+            if tier4 { bs.data.insert("v".into(), value.into()); }
             bt.add_buff(a, bs);
         }
     }), Owner::Unit(unit), false);
@@ -321,8 +337,25 @@ pub fn sunbr(b: &mut Battle, u: UId) -> Kit {
     let hr = tb.get("hp_ratio").filter(|x| !x.is_null()).map(|x| num(Some(x), 0.0));
     let hs = num(tb.get("heal_scale"), 1.0);
     let (prob, atk_scale, stun) = (num(t.get("prob"), 0.0), num(t.get("atk_scale"), 1.0), num(t.get("stun"), 0.0));
+    // kit install (GUA-X): a heal from sunbr while her skill is active, to a target strictly below hp_ratio HP,
+    // gets x heal_scale (never natural / self regeneration opt heals)
+    let install: Option<crate::sim::content::InstallFn> = if hr.is_some() && hs != 1.0 {
+        let hp_ratio = hr.unwrap_or(0.0);
+        Some(Rc::new(move |bt: &mut Battle, unit: UId| {
+            bt.on("heal", Rc::new(move |b2: &mut Battle, c: &mut Ctx| {
+                if c.source != Some(unit) { return; }
+                let active = b2.units[unit].skill.as_ref().map(|s| s.active).unwrap_or(false);
+                if !active || crate::jsv::truthy(c.extra.get("regen")) || crate::jsv::truthy(c.extra.get("self")) { return; }
+                let t = match c.target { Some(t) => t, None => return };
+                let max = b2.units[t].s().max_hp;
+                let hp = b2.units[t].hp;
+                if max > 0.0 && hp / max < hp_ratio { c.amount *= hs; }
+            }), 0.0, Owner::Unit(unit), false);
+        }))
+    } else { None };
     Kit {
         skill,
+        install,
         talents: vec![Rc::new(move |bt: &mut Battle, unit: UId| {
             let procs: Rc<RefCell<Vec<std::rc::Weak<RefCell<crate::sim::attack::DamageInfo>>>>> = Rc::new(RefCell::new(vec![]));
             let p1 = procs.clone(); let p2 = procs.clone();
@@ -814,7 +847,8 @@ pub fn plosis4(b: &mut Battle, u: UId) -> Kit {
     let skill = select_spec(b, u, Some(sk), vec![("skcom_heal_up[3]", s1)]);
     let sp = num(t0.get("sp_recovery_per_sec"), 0.3);
     Kit { skill, talents: vec![Rc::new(move |bt: &mut Battle, unit: UId| {
-        sp_aura(bt, unit, sp, Rc::new(|b2: &Battle, a: UId| b2.units[a].kind != Kind::Device));
+        // tier4 spAura: tier4.js AURA = 0.2 s, AURA_DUR = 0.25 s
+        sp_aura(bt, unit, sp, Rc::new(|b2: &Battle, a: UId| b2.units[a].kind != Kind::Device), 0.2, 0.25, true);
     })], ..Default::default() }
 }
 
@@ -830,6 +864,9 @@ pub fn plosis5(b: &mut Battle, u: UId) -> Kit {
     let skill = select_spec(b, u, Some(sk), vec![]);
     let sp = num(t0.get("sp_recovery_per_sec"), 0.0);
     let chess2 = chess.clone();
-    Kit { skill, talents: vec![Rc::new(move |bt: &mut Battle, unit: UId| { sp_aura(bt, unit, sp, Rc::new(|_, _| true)); })],
+    Kit { skill, talents: vec![Rc::new(move |bt: &mut Battle, unit: UId| {
+        // tier5 spAura: tier5.js AURA_IV = 0.25 s, AURA_DUR = 0.5 s
+        sp_aura(bt, unit, sp, Rc::new(|_, _| true), 0.25, 0.5, false);
+    })],
         install: Some(Rc::new(move |bt: &mut Battle, unit: UId| { super::t5x::module_range_up(bt, unit, &chess2); })), ..Default::default() }
 }

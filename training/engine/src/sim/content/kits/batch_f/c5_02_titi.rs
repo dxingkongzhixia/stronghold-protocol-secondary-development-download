@@ -273,14 +273,15 @@ pub fn titi(b: &mut Battle, u: UId) -> Kit {
 
     let install: crate::sim::content::InstallFn = Rc::new(move |bt: &mut Battle, unit: UId| {
         if !s3_sel { return; }
-        let asleep: Rc<RefCell<std::collections::HashMap<UId, f64>>> = Rc::new(RefCell::new(std::collections::HashMap::new()));
+        // JS `new Map()`: insertion-ordered, first sleep time kept (a Vec of (uid, t0) in first-insertion order)
+        let asleep: Rc<RefCell<Vec<(UId, f64)>>> = Rc::new(RefCell::new(Vec::new()));
         { // statusApplied: only sleeping enemies
             let map = asleep.clone();
             bt.on("statusApplied", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
                 let t = match c.target { Some(t) => t, None => return };
-                let is_new = !map.borrow().contains_key(&t);
+                let is_new = !map.borrow().iter().any(|x| x.0 == t);
                 if c.status.as_deref() == Some("sleep") && bt.units[t].side == Side::Enemy && is_new {
-                    map.borrow_mut().insert(t, bt.time);
+                    map.borrow_mut().push((t, bt.time));
                 }
             }), 0.0, Owner::Unit(unit), false);
         }
@@ -288,12 +289,12 @@ pub fn titi(b: &mut Battle, u: UId) -> Kit {
             let map = asleep.clone();
             bt.on("tick", Rc::new(move |bt: &mut Battle, _c: &mut Ctx| {
                 if map.borrow().is_empty() { return; }
-                let entries: Vec<(UId, f64)> = map.borrow().iter().map(|(&e, &t)| (e, t)).collect();
+                let entries: Vec<(UId, f64)> = map.borrow().clone();
                 for (e, t0) in entries {
-                    if !bt.units[e].alive { map.borrow_mut().remove(&e); continue; }
+                    if !bt.units[e].alive { map.borrow_mut().retain(|x| x.0 != e); continue; }
                     let sleeping = { let x = &mut bt.units[e]; x.s().flags.has("sleep") };
                     if sleeping { continue; }
-                    map.borrow_mut().remove(&e);
+                    map.borrow_mut().retain(|x| x.0 != e);
                     let active = bt.units[unit].skill.as_ref().map(|s| s.active).unwrap_or(false);
                     if !active || !on5(bt, unit) { continue; }
                     let scale = min_s + (max_s - min_s) * crate::jsmath::min(1.0, (bt.time - t0) / crate::jsmath::max(0.1, chain_sleep));
@@ -310,8 +311,8 @@ pub fn titi(b: &mut Battle, u: UId) -> Kit {
             let map = asleep.clone();
             bt.on("kill", Rc::new(move |bt: &mut Battle, c: &mut Ctx| {
                 let v = match c.victim { Some(v) => v, None => return };
-                if bt.units[v].side != Side::Enemy || !map.borrow().contains_key(&v) { return; }
-                map.borrow_mut().remove(&v);
+                if bt.units[v].side != Side::Enemy || !map.borrow().iter().any(|x| x.0 == v) { return; }
+                map.borrow_mut().retain(|x| x.0 != v);
                 let active = bt.units[unit].skill.as_ref().map(|s| s.active).unwrap_or(false);
                 if active && on5(bt, unit) { sleep_others(bt, unit, v, radius, chain_n, chain_sleep); }
             }), 0.0, Owner::Unit(unit), false);

@@ -221,13 +221,15 @@ impl<'d> Game<'d> {
         if !self.keeps_funds() { self.funds = 0.0; } // none of the ported bands keeps funds
         self.ready = true;
     }
-    /// bot.js resolveTemp (the hunt is off: ps._botFaHunt = round)
+    /// bot.js resolveTemp (the hunt is off: ps._botFaHunt = round). equipHand=false: temp is the regular overflow
+    /// window + hidden queue (JS tempPieces order right→left); an item moves into the free hand slot like a chess.
     pub(crate) fn bot_resolve_temp(&mut self) {
+        let equip_hand = self.d.equip_hand();
         for uid in self.temp_pieces() {
             if !self.temp_pieces().contains(&uid) { continue; }
             let kind = match self.piece(uid) { Some(p) => p.kind, None => continue };
             if let Some(idx) = self.hand_slot(kind) {
-                let ok = if kind == Kind::Item { self.move_item_to_temp(uid, idx) } else { self.move_to_hand(uid, idx).is_ok() };
+                let ok = if kind == Kind::Item && equip_hand { self.move_item_to_temp(uid, idx) } else { self.move_to_hand(uid, idx).is_ok() };
                 if ok { continue; }
             }
             if kind == Kind::Chess {
@@ -238,8 +240,14 @@ impl<'d> Game<'d> {
             }
         }
         // anything left (e.g. sells failed, or a hand sale made room the piece was not moved into): final sweep — chess
-        // sold, items destroyed; then the seat's own resolveTemp (equipHand: _resolveStash) when temp is still not empty
-        for uid in self.temp_pieces() {
+        // sold, items destroyed; then the seat's own resolveTemp (PlayerState.resolveTemp) when temp is still not empty
+        let sweep: Vec<u32> = if equip_hand {
+            self.temp_pieces()
+        } else {
+            // JS `[...ps.temp]`: index order over the whole temp array
+            self.temp.iter().filter_map(|p| p.as_ref().map(|q| q.uid)).collect()
+        };
+        for uid in sweep {
             if !self.temp_pieces().contains(&uid) { continue; }
             match self.piece(uid).map(|p| p.kind) {
                 Some(Kind::Chess) => { let _ = self.sell(uid); }
@@ -262,7 +270,7 @@ impl<'d> Game<'d> {
         self.recompute();
         true
     }
-    /// g.move item → equipment row slot (placement.js, equipHand)
+    /// g.move item → equipment row slot (placement.js, equipHand=true only; act2 moves items with move_to_hand)
     fn move_item_to_temp(&mut self, uid: u32, idx: usize) -> bool {
         if self.gate().is_err() { return false; }
         let loc = match self.find(uid) { Some(l) => l, None => return false };
@@ -645,7 +653,10 @@ pub fn run_game_cap<'d>(sh: &'d Shared, cfg: &Cfg, seed: u32, replay: Option<&Re
             if cfg.trace { tr.push(json!({"ev": "act", "r": r, "ok": ok, "kind": act.kind()}).to_string()); }
         }
         // layoutOnly
-        let chosen: Vec<Piece> = g.board.v.iter().filter(|x| x.1.kind == Kind::Chess).map(|x| x.1.clone()).collect();
+        // boardOrder reading order (cands.mjs boardChess / Board::order), not board.v insertion order: planLayoutSteps
+        // and the generator's state use this order, and identical copies (same chess id, different boughtRound) must
+        // be placed identically in JS and Rust
+        let chosen: Vec<Piece> = crate::econ::cands::fielded_chess(&g.board);
         if !chosen.is_empty() {
             let plan = match replay { Some(rp) if rp.use_layouts => rp.layouts.get(layout_n).cloned().unwrap_or_default(), _ => g.plan_layout(&chosen) };
             layout_n += 1;

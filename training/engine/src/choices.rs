@@ -145,7 +145,12 @@ fn structured_bounty(rng: &mut Rng, kind: &str, spec: &Value, by_id: &[(String, 
 /// generateDraft(gd, rngDraft, round, { stageId, bondAvailable, itemAvailable }) → (family, cards)
 pub fn generate_draft(g: &mut Game, round: i64) -> Option<(String, Vec<Value>)> {
     let d = g.d;
-    let sch = choices(d).get("schedule").and_then(|s| s.get(&d.mode_id)).and_then(|s| s.get("rounds")).and_then(|r| r.get(round.to_string())).cloned()?;
+    // mode_single_20 is the training env's alias of act2's mode_single_abyss (choices.js scheduleFor has the same
+    // fallback): staging normally aliases the schedule, this keeps an unaliased snapshot on the real SP schedule.
+    let schedule = choices(d).get("schedule");
+    let mode_sched = schedule.and_then(|s| s.get(&d.mode_id))
+        .or_else(|| if d.mode_id == "mode_single_20" { schedule.and_then(|s| s.get("mode_single_abyss")) } else { None });
+    let sch = mode_sched.and_then(|s| s.get("rounds")).and_then(|r| r.get(round.to_string())).cloned()?;
     let fams: Vec<(String, f64)> = jsv::arr(sch.get("families")).map(|a| a.iter().map(|f| (f["family"].as_str().unwrap_or("").to_string(), jsv::to_number(f.get("weight")))).collect()).unwrap_or_default();
     let mut family = weighted_pick(&mut g.rng_draft, &fams).unwrap_or_else(|| "supply".into());
     let n = match jsv::int_of(sch.get("cards")) { Some(c) if c > 0 => c.min(6), _ => 3 };

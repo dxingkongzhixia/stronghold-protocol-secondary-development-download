@@ -21,7 +21,9 @@ impl Hook {
     /// garrison eventType → hook (GARRISON_HOOK)
     pub fn of_garrison_event(t: &str) -> Option<Hook> {
         match t {
-            "SERVER_GAIN" => Some(Hook::Gain), "SERVER_PREP_START" => Some(Hook::PrepStart), "SERVER_PREP_FIN" => Some(Hook::PrepEnd),
+            // effectsMeta.js GARRISON_HOOK: SERVER_PREP_START fires onRoundStart (before the SP draft);
+            // the temp-layer converters only are moved to onPrepStart by `garrisonHooks()` (effects.rs override)
+            "SERVER_GAIN" => Some(Hook::Gain), "SERVER_PREP_START" => Some(Hook::RoundStart), "SERVER_PREP_FIN" => Some(Hook::PrepEnd),
             "SERVER_CHESS_SOLD" => Some(Hook::Sold), "SERVER_PRICE" => Some(Hook::Price), "SERVER_REFRESH_SHOP" => Some(Hook::Refresh),
             "SERVER_BATTLE_FIN" => Some(Hook::BattleResult), _ => None,
         }
@@ -80,4 +82,19 @@ pub struct Ev {
     pub card: Option<Value>,
     /// onBattleStart: spawns etc. are not modelled (the battle is empty); handlers that edit them have no economy effect
     pub battle_kind: Option<&'static str>,
+}
+
+#[cfg(test)]
+mod hook_tests {
+    use super::*;
+
+    #[test]
+    fn garrison_event_hooks_match_js_garrison_hook() {
+        // effectsMeta.js GARRISON_HOOK: SERVER_PREP_START is onRoundStart (the round-start dispatch runs before SP_DRAFT)
+        assert_eq!(Hook::of_garrison_event("SERVER_PREP_START"), Some(Hook::RoundStart));
+        assert_eq!(Hook::of_garrison_event("SERVER_PREP_FIN"), Some(Hook::PrepEnd));
+        assert_eq!(Hook::of_garrison_event("SERVER_GAIN"), Some(Hook::Gain));
+        assert_eq!(Hook::of_garrison_event("SERVER_REFRESH_SHOP"), Some(Hook::Refresh));
+        assert_eq!(Hook::of_garrison_event("SERVER_UNKNOWN"), None);
+    }
 }

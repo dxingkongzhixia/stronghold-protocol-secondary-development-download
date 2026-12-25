@@ -22,6 +22,7 @@ const ECHO_PULSE_RADIUS: f64 = 1.6;
 const ECHO_ENSEMBLE_GOLD: f64 = 0.8;
 const ECHO_ENSEMBLE_DARK: f64 = 1.6;
 const ECHO_BLOCK_WEIGHT: f64 = 2.0;
+const ECHO_SP_MAX: f64 = 12.0;
 const PIPE_STRIKE_GAP: f64 = 0.4;
 /// 铳: attack speed floor, charge hit radius (also 碎铳之簧's 追逐模式 trample); 盲信之誓 link half-width
 const ASPD_FLOOR: f64 = 20.0;
@@ -329,7 +330,7 @@ fn kit_helm(b: &Battle, e: UId, ab: &Rc<RefCell<EnemyAb>>, tpl: &Tpl) -> Vec<Abi
         ..Default::default()
     }];
     if let Some(s) = s1 {
-        out.push(skill_ab(b, e, &s, Some("1"), Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { // 【灭顶之灾】
+        out.push(skill_ab(b, e, &s, None, Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { // 【灭顶之灾】
             let l = shell_targets(bt);
             if let Some(t) = by_atk(bt, l, true) { fire_shell(bt, e2, t); }
         }), Some(Rc::new(move |bt: &mut Battle, _e: UId, _a: &Rc<Ability>| !shell_targets(bt).is_empty()))));
@@ -661,7 +662,7 @@ fn kit_lion(b: &Battle, e: UId, ab: &Rc<RefCell<EnemyAb>>) -> Vec<Ability> {
     let cost = match &eq { Some(s) => { let sp = sknum(Some(s), "sp"); if sp > 0.0 { sp } else { 25.0 } } None => f64::INFINITY };
     let equipment = |bt: &Battle| { let mut l: Vec<UId> = bt.enemies.iter().copied().filter(|&q| bt.units[q].alive && EQUIP_KEYS.contains(&bt.units[q].def_id.as_str())).collect(); l.sort_by_key(|&q| bt.units[q].spawn_seq); l };
     let atk_of = |s: &Option<Value>| s.as_ref().and_then(|x| x.get("bb")).and_then(|x| x.get("atk_scale")).and_then(|x| x.as_f64()).filter(|v| *v != 0.0 && !v.is_nan()).unwrap_or(0.0);
-    let decree = { let p = p.clone(); let (eq, eq_a) = (eq.clone(), eq_a.clone()); move |bt: &mut Battle, e2: UId| -> bool { // 【王权号令】
+    let decree = Rc::new({ let p = p.clone(); let (eq, eq_a) = (eq.clone(), eq_a.clone()); move |bt: &mut Battle, e2: UId| -> bool { // 【王权号令】
         let skv = if p.borrow().adv && eq_a.is_some() { eq_a.clone() } else { eq.clone() };
         let r = range(bt);
         let l = targets_near(bt, e2, r);
@@ -682,7 +683,7 @@ fn kit_lion(b: &Battle, e: UId, ab: &Rc<RefCell<EnemyAb>>) -> Vec<Ability> {
             bt.spawn_enemy(key, &pd, false);
         }
         true
-    } };
+    } });
     let animate = { let p = p.clone(); let (st, st_a) = (st.clone(), st_a.clone()); move |bt: &mut Battle, e2: UId| { // 【莫非王土】
         let adv = p.borrow().adv && st_a.is_some();
         let n = if adv { skb(st_a.as_ref(), "max_target", 2.0) } else { 1.0 };
@@ -710,7 +711,7 @@ fn kit_lion(b: &Battle, e: UId, ab: &Rc<RefCell<EnemyAb>>) -> Vec<Ability> {
             bt.kill(q, None);
         }
     } };
-    let (p1, p2, p3, p4, pc, pf) = (p.clone(), p.clone(), p.clone(), p.clone(), p.clone(), p.clone());
+    let (p1, p2, p3, d1) = (p.clone(), p.clone(), p.clone(), decree.clone());
     let adv = (a0.t(&["advance.hp_ratio"]).unwrap_or(0.0), a0.t(&["advance.def"]).unwrap_or(0.0), a0.t(&["advance.magic_resistance"]).unwrap_or(0.0));
     let mut out = vec![Ability {
         tick: tick_fn(move |bt, e2, _a, dt| {
@@ -720,6 +721,11 @@ fn kit_lion(b: &Battle, e: UId, ab: &Rc<RefCell<EnemyAb>>) -> Vec<Ability> {
             }
             if !can_cast(bt, e2, false) { return; }
             p1.borrow_mut().sp += dt * ENEMY_SP_PER_SEC;
+            // kitLion tick: 【王权号令】 fires from the tick itself as soon as sp >= cost (it is not a separate
+            // scheduled skill); a scheduled Ability below would shift the cast relative to the JS kit and let a stun
+            // land in between.
+            let ready = p1.borrow().sp >= cost;
+            if ready && d1(bt, e2) { p1.borrow_mut().sp = 0.0; }
             if equipment(bt).is_empty() { p1.borrow_mut().next_anim = None; return; }
             if p1.borrow().next_anim.is_none() { p1.borrow_mut().next_anim = Some(bt.time + ANIMATE_DELAY); }
             if bt.time >= p1.borrow().next_anim.unwrap() { animate(bt, e2); p1.borrow_mut().next_anim = Some(bt.time + if cost.is_finite() { cost } else { ANIMATE_DELAY }); }
@@ -739,15 +745,9 @@ fn kit_lion(b: &Battle, e: UId, ab: &Rc<RefCell<EnemyAb>>) -> Vec<Ability> {
         }),
         ..Default::default()
     }];
-    let _ = p4;
-    if let Some(s) = &eq {
-        out.push(Ability { cd: Some(0.0), icd: 0.0, pr: sknum(Some(s), "pr"), atk: true, clip: super::ids::boss_attack_skill_clip(b, &b.units[e].def_id, "equip"),
-            cond: Some(Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { if pc.borrow().sp < cost { return false; } let r = range(bt); !targets_near(bt, e2, r).is_empty() })),
-            fire: Some(Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { if decree(bt, e2) { pf.borrow_mut().sp = 0.0; } })), ..Default::default() });
-    }
     if let Some(s) = su {
         let s0 = s.clone();
-        out.push(skill_ab(b, e, &s0, Some("Suicide"), Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { // 【斥退】
+        out.push(skill_ab(b, e, &s0, None, Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { // 【斥退】
             let sc = skb(Some(&s), "atk_scale", 0.0);
             for u in super::ekits::field_allies(bt, e2) { let atk = bt.units[e2].s().atk; hurt(bt, e2, u, atk * sc, "arts"); }
             super::ekits::lp_loss(bt, skb(Some(&s), "value", 0.0).abs(), "repel", Some(e2));
@@ -829,7 +829,7 @@ fn kit_deer(b: &Battle, e: UId, ab: &Rc<RefCell<EnemyAb>>) -> Vec<Ability> {
     }];
     if let Some(s) = lasso {
         let s0 = s.clone();
-        out.push(skill_ab(b, e, &s0, Some("Lasso"), Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { // 【自然涌动】
+        out.push(skill_ab(b, e, &s0, None, Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { // 【自然涌动】
             let n = if p2.borrow().low { sk_n } else { skb(Some(&s), "max_target", 1.0) };
             let dur = skb(Some(&s), "projectile_life_time", 0.0);
             let sc = skb(Some(&s), "atk_scale", 0.0);
@@ -849,7 +849,7 @@ fn kit_deer(b: &Battle, e: UId, ab: &Rc<RefCell<EnemyAb>>) -> Vec<Ability> {
     }
     if let Some(s) = doom {
         let s0 = s.clone();
-        out.push(skill_ab(b, e, &s0, Some("Doom"), Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| {
+        out.push(skill_ab(b, e, &s0, None, Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { // kitDeer Doom: auto-cast, no atk
             let sc = skb(Some(&s), "atk_scale", 0.0);
             for u in super::ekits::field_allies(bt, e2) { let atk = bt.units[e2].s().atk; hurt(bt, e2, u, atk * sc, "arts"); }
             super::ekits::lp_loss(bt, skb(Some(&s), "value", 0.0).abs(), "samiDoom", Some(e2));
@@ -1017,27 +1017,61 @@ pub fn set_echo_form(b: &mut Battle, echo: UId, form: &str) {
         let mut a = ab.borrow_mut();
         a.mem.insert("form".into(), json!(form)); a.mem.insert("strikes".into(), json!(0));
         if form == "gold" { vec![("aspd".to_string(), a.t(&["1.attack_speed"]).unwrap_or(0.0))] }
-        else { vec![("atkPct".to_string(), a.t(&["2.atk"]).unwrap_or(0.0)), ("moveMul".to_string(), 1.0 - a.t(&["2.move_speed"]).unwrap_or(0.0))] }
+        // JS: dark form = ATK + 2.atk, move speed +20% -> moveMul = 1 + 2.move_speed
+        else { vec![("atkPct".to_string(), a.t(&["2.atk"]).unwrap_or(0.0)), ("moveMul".to_string(), 1.0 + a.t(&["2.move_speed"]).unwrap_or(0.0))] }
     };
     let mut bs = BuffSpec::new("boss:echoForm"); bs.persist = true; bs.visible = true; bs.mods = Some(mods);
     b.add_buff(echo, bs);
 }
 
-/// echoHit(b, echo): a pulse around the echo (FIFO for pulses earned while pulsing) + the strike count
+/// helpers.js elem(..., { ignoreSelect: true }): element damage that reaches airborne allies a ground enemy skips
+fn elem_ignore(b: &mut Battle, src: UId, t: UId, el: &str, amount: f64) -> f64 {
+    if !b.units[t].alive || !(amount > 0.0) { return 0.0; }
+    b.deal_damage(Some(src), t, crate::sim::attack::DmgOpts { amount, typ: "element".into(), element: Some(el.into()), ignore_select: true, tags: vec!["enemyAbility".into()], ..Default::default() })
+}
+
+/// echoEnsemble(b, echo): 100 % ATK arts + 30 % (gold) / 50 % (dark) apoptosis around this echo
+fn echo_ensemble(b: &mut Battle, echo: UId) {
+    let ab = match ab_of_opt(b, echo) { Some(a) => a, None => return };
+    let (gold, r, ratio) = {
+        let a = ab.borrow();
+        let gold = a.mem.get("form").and_then(|x| x.as_str()) == Some("gold");
+        let r = if gold { ECHO_ENSEMBLE_GOLD } else { ECHO_ENSEMBLE_DARK };
+        let ratio = if gold { a.t(&["4.ep_damage_ratio_passion"]).unwrap_or(0.0) } else { a.t(&["4.ep_damage_ratio_depassion"]).unwrap_or(0.0) };
+        (gold, r, ratio)
+    };
+    let _ = gold;
+    let (x, y) = (b.units[echo].x, b.units[echo].y);
+    for u in area_allies(b, echo, x, y, r) {
+        let atk = b.units[echo].s().atk;
+        hurt(b, echo, u, atk, "arts");
+        let atk = b.units[echo].s().atk;
+        elem(b, echo, u, "apoptosis", atk * ratio);
+    }
+}
+
+/// echoHit(b, echo): a pulse around the echo (FIFO for pulses earned while pulsing), the form-switch strike count
+/// and the on-hit SP (at ECHO_SP_MAX every 余音 on the field performs 合奏 = echoEnsemble and all bars reset)
 pub fn echo_hit(b: &mut Battle, echo: UId) {
     let ab = match ab_of_opt(b, echo) { Some(a) => a, None => return };
     if !b.units[echo].alive { return; }
-    let atk = b.units[echo].s().atk;
+    let atk0 = b.units[echo].s().atk;
     {
         let mut a = ab.borrow_mut();
         let p = a.mem.entry("pulses").or_insert(json!([]));
-        p.as_array_mut().unwrap().push(json!(atk));
+        p.as_array_mut().unwrap().push(json!(atk0));
         if a.mem.get("pulsing").and_then(|x| x.as_bool()).unwrap_or(false) { return; }
         a.mem.insert("pulsing".into(), json!(true));
     }
-    let mut i = 0;
+    let mut i = 0usize;
     loop {
-        let atk = match ab.borrow().mem.get("pulses").and_then(|x| x.get(i)).and_then(|x| x.as_f64()) { Some(v) => v, None => break };
+        let atk = {
+            let a = ab.borrow();
+            match a.mem.get("pulses").and_then(|x| x.as_array()).and_then(|arr| arr.get(i)).and_then(|x| x.as_f64()) {
+                Some(v) => v,
+                None => break,
+            }
+        };
         i += 1;
         let (ex, ey) = (b.units[echo].x, b.units[echo].y);
         let (sc, ep) = { let a = ab.borrow(); (a.t(&["3.atk_scale"]).unwrap_or(0.0), a.t(&["3.ep_damage_ratio"]).unwrap_or(0.0)) };
@@ -1045,46 +1079,61 @@ pub fn echo_hit(b: &mut Battle, echo: UId) {
             hurt(b, echo, u, atk * sc, "arts");
             elem(b, echo, u, "apoptosis", atk * ep);
         }
-        let (need, form) = { let a = ab.borrow(); let form = a.mem.get("form").and_then(|x| x.as_str()).unwrap_or("").to_string(); (if form == "gold" { a.t(&["1.hit_times_to_switch"]) } else { a.t(&["2.hit_times_to_switch"]) }, form) };
-        let strikes = { let mut a = ab.borrow_mut(); let s = a.mem.get("strikes").and_then(|x| x.as_f64()).unwrap_or(0.0) + 1.0; a.mem.insert("strikes".into(), json!(s)); s };
-        if b.units[echo].alive { if let Some(n) = need { if n > 0.0 && strikes >= n { set_echo_form(b, echo, if form == "gold" { "dark" } else { "gold" }); } } }
+        let (need, form) = {
+            let a = ab.borrow();
+            let form = a.mem.get("form").and_then(|x| x.as_str()).unwrap_or("").to_string();
+            (if form == "gold" { a.t(&["1.hit_times_to_switch"]) } else { a.t(&["2.hit_times_to_switch"]) }, form)
+        };
+        let strikes = {
+            let mut a = ab.borrow_mut();
+            let s = a.mem.get("strikes").and_then(|x| x.as_f64()).unwrap_or(0.0) + 1.0;
+            a.mem.insert("strikes".into(), json!(s));
+            s
+        };
+        if b.units[echo].alive {
+            if let Some(n) = need { if n > 0.0 && strikes >= n { set_echo_form(b, echo, if form == "gold" { "dark" } else { "gold" }); } }
+        }
+        let sp = {
+            let mut a = ab.borrow_mut();
+            let v = a.mem.get("sp").and_then(|x| x.as_f64()).unwrap_or(0.0) + 1.0;
+            a.mem.insert("sp".into(), json!(v));
+            v
+        };
+        if sp >= ECHO_SP_MAX {
+            let all: Vec<UId> = b.enemies.iter().copied().filter(|&o| b.units[o].alive && b.units[o].def_id == ECHO_KEY && ab_of_opt(b, o).is_some()).collect();
+            for o in all {
+                echo_ensemble(b, o);
+                if let Some(a2) = ab_of_opt(b, o) { a2.borrow_mut().mem.insert("sp".into(), json!(0)); }
+            }
+        }
     }
     let mut a = ab.borrow_mut();
     a.mem.insert("pulses".into(), json!([])); a.mem.insert("pulsing".into(), json!(false));
 }
 
 fn kit_echo(ab: &Rc<RefCell<EnemyAb>>) -> Vec<Ability> {
-    let a0 = ab.borrow();
-    let mut out = vec![Ability {
+    let _ = ab;
+    vec![Ability {
         spawn: spawn_fn(|bt, e, _a| {
-            let h = token_hits(bt, e); set_hits(bt, e, h); hit_count(bt, e, true, false);
+            let h = bt.units[e].base.max_hp; set_hits(bt, e, h); hit_count(bt, e, true, false);
             bt.units[e].block_weight = ECHO_BLOCK_WEIGHT;
+            if let Some(a) = ab_of_opt(bt, e) { a.borrow_mut().mem.insert("sp".into(), json!(0)); }
             set_echo_form(bt, e, "dark");
         }),
         // 受到伤害时以自身为中心造成一次范围伤害
         taken: ab_fn(|c, bt, e, _a| { if let Some(s) = c.source.or(c.credit) { if bt.units[s].side == Side::Ally { echo_hit(bt, e); } } false }),
         ..Default::default()
-    }];
-    if let Some(s) = sk(&a0, "Skill") {
-        let (pg, pd) = (a0.t(&["4.ep_damage_ratio_passion"]).unwrap_or(0.0), a0.t(&["4.ep_damage_ratio_depassion"]).unwrap_or(0.0));
-        out.push(Ability { cd: Some(sknum(Some(&s), "cd")), icd: sknum(Some(&s), "icd"), pr: sknum(Some(&s), "pr"),
-            fire: Some(Rc::new(move |bt: &mut Battle, e: UId, _a: &Rc<Ability>| { // 合奏
-                let gold = ab_str(bt, e, "form").as_deref() == Some("gold");
-                let (r, ratio) = if gold { (ECHO_ENSEMBLE_GOLD, pg) } else { (ECHO_ENSEMBLE_DARK, pd) };
-                let (x, y) = (bt.units[e].x, bt.units[e].y);
-                for u in area_allies(bt, e, x, y, r) { let atk = bt.units[e].s().atk; hurt(bt, e, u, atk, "arts"); let atk = bt.units[e].s().atk; elem(bt, e, u, "apoptosis", atk * ratio); }
-            })), ..Default::default() });
-    }
-    out
+    }]
 }
 
-/// pipeCore(ab, e, b, tpl, { form, prefix }): the summon loop and the strikes on its own form of 余音
-fn pipe_core(ab: &EnemyAb, tpl: &Tpl, form: &'static str, prefix: &str) -> Ability {
+/// pipeCore(ab, e, b, tpl, { form, prefix, atk }): summon loop, dodge talent, whole-field strike around the targeted 余音
+fn pipe_core(ab: &EnemyAb, tpl: &Tpl, form: &'static str, prefix: &str, atk_radius: f64, atk_hits: usize) -> Ability {
     let hi = ab.t(&[&format!("1.{}_t_1[high_hp].interval", prefix)]).unwrap_or(40.0);
     let lo = ab.t(&[&format!("1.{}_t_1[low_hp].interval", prefix)]).unwrap_or(hi);
     let thr = ab.t(&["1.hp_ratio"]).unwrap_or(0.0);
+    let prob = ab.t(&["1.prob"]).unwrap_or(0.0);
     let key = ab.t_s.get("1.enemy_key").and_then(|x| x.as_str()).map(|s| s.to_string()).unwrap_or(ECHO_KEY.to_string());
-    let p = Rc::new(RefCell::new((0.0f64, f64::INFINITY, 0.0f64))); // acc, atk, heldUntil
+    let p = Rc::new(RefCell::new((0.0f64, f64::INFINITY, false))); // acc, atk (first strike immediately), dodge added
     let tpl = tpl.clone();
     let summon = move |bt: &mut Battle, e: UId| {
         let mods = summon_mods(bt, None, &key);
@@ -1098,19 +1147,41 @@ fn pipe_core(ab: &EnemyAb, tpl: &Tpl, form: &'static str, prefix: &str) -> Abili
         spawn: spawn_fn(|bt, e, _a| { bt.units[e].eprofile.no_attack = true; aspd_floor(bt, e, 0.0); }),
         tick: tick_fn(move |bt, e, _a, dt| {
             p.borrow_mut().0 += dt;
-            let lim = if bt.units[e].hp_ratio() < thr { lo } else { hi };
-            if p.borrow().0 >= lim { p.borrow_mut().0 = 0.0; summon(bt, e); }
+            let send = p.borrow().0 >= if bt.units[e].hp_ratio() < thr { lo } else { hi };
+            if send { p.borrow_mut().0 = 0.0; summon(bt, e); }
+            // < hp_ratio: one persistent dodge buff (JS key reg:pipeDodge)
+            {
+                let mut s = p.borrow_mut();
+                if !s.2 && prob > 0.0 && bt.units[e].hp_ratio() < thr {
+                    s.2 = true;
+                    let mut bs = BuffSpec::new("reg:pipeDodge"); bs.persist = true;
+                    bs.mods = Some(vec![("dodgePhys".into(), prob), ("dodgeArts".into(), prob)]);
+                    bt.add_buff(e, bs);
+                }
+            }
             if !can_cast(bt, e, false) { return; }
             p.borrow_mut().1 += dt;
             let iv = bt.units[e].s().interval;
-            if p.borrow().1 < iv || bt.time < p.borrow().2 { return; }
+            if p.borrow().1 < iv { return; }
+            // 优先攻击同形态余音; none on the field -> any operator (allTargets)
             let l = echoes_of(bt, form);
-            let t = match bt.rng.pick_idx(l.len()) { Some(i) => l[i], None => return };
+            let t = if !l.is_empty() {
+                let i = bt.rng.pick_idx(l.len()).unwrap();
+                Some(l[i])
+            } else {
+                let a = all_targets(bt, e);
+                if a.is_empty() { None } else { Some(a[bt.rng.pick_idx(a.len()).unwrap()]) }
+            };
+            let t = match t { Some(t) => t, None => return };
             p.borrow_mut().1 = 0.0;
-            if let Some(cast) = attack_turn_skill(bt, e, false) { p.borrow_mut().2 = bt.time + if cast.clip > 0.0 { cast.clip } else { 0.0 }; return; }
             bt.units[e].last_attack_at = bt.time;
             bt.units[e].ustats.attacks += 1.0;
-            echo_hit(bt, t);
+            let (tx, ty) = (bt.units[t].x, bt.units[t].y);
+            // atk.hits hits, each 100 % ATK arts on everything within atk.radius of the target anchor
+            for _ in 0..atk_hits {
+                let list = area_allies(bt, e, tx, ty, atk_radius);
+                for u in list { let a = bt.units[e].s().atk; hurt(bt, e, u, a, "arts"); }
+            }
         }),
         ..Default::default()
     }
@@ -1118,33 +1189,34 @@ fn pipe_core(ab: &EnemyAb, tpl: &Tpl, form: &'static str, prefix: &str) -> Abili
 
 fn kit_pipe(b: &Battle, e: UId, ab: &Rc<RefCell<EnemyAb>>, tpl: &Tpl) -> Vec<Ability> {
     let a0 = ab.borrow();
-    // acduml_t_1 ON_TAKE_DAMAGE: HP ratio < 0.5, then Evade PHYSICAL_AND_MAGICAL with the blackboard's `prob` (talent 1.prob)
-    const EVADE_BELOW: f64 = 0.5;
-    let evade_prob = a0.t(&["1.prob"]).unwrap_or(0.0);
-    let mut out = vec![pipe_core(&a0, tpl, "dark", "acduml")];
-    if evade_prob > 0.0 {
-        out.push(Ability { tick: tick_fn(move |bt, e2, _a, _dt| {
-            if bt.units[e2].hp_ratio() < EVADE_BELOW {
-                if bt.units[e2].find_buff("boss:pipeEvade").is_none() {
-                    let mut bs = BuffSpec::new("boss:pipeEvade"); bs.persist = true; bs.mods = Some(vec![("dodgePhys".into(), evade_prob), ("dodgeArts".into(), evade_prob)]);
-                    bt.add_buff(e2, bs);
-                }
-            } else { bt.remove_buff_key(e2, "boss:pipeEvade"); }
-        }), ..Default::default() });
-    }
-    // 弦 leaves with 管
+    let mut out = vec![pipe_core(&a0, tpl, "dark", "acduml", 1.8, 3)];
+    // 管 leaves with 弦 (kill every living 弦)
     out.push(Ability { death: ab_fn(|_c, bt, _e, _a| { for o in bt.enemies.clone() { if bt.units[o].alive && bt.units[o].def_id == STRING_KEY { bt.kill(o, None); } } false }), ..Default::default() });
     if let Some(s) = sk(&a0, "1") {
-        let (r, ep) = (skb(Some(&s), "range_radius", 0.0), skb(Some(&s), "ep_damage_ratio", 0.0));
-        out.push(skill_ab(b, e, &s, Some("1"), Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { // 【裂管之奏】 three strikes on every dark echo
-            for echo in echoes_of(bt, "dark") { for k in 0..3 {
-                bt.after(k as f64 * PIPE_STRIKE_GAP, Rc::new(move |b3: &mut Battle, _s| {
-                    if !b3.units[e2].alive || !b3.units[echo].alive { return; }
-                    let (x, y) = (b3.units[echo].x, b3.units[echo].y);
-                    for u in area_allies(b3, e2, x, y, r) { let atk = b3.units[e2].s().atk; hurt(b3, e2, u, atk, "arts"); let atk = b3.units[e2].s().atk; elem(b3, e2, u, "apoptosis", atk * ep); }
-                    echo_hit(b3, echo);
-                }), Owner::Unit(e2), false);
-            } }
+        let ep = skb(Some(&s), "ep_damage_ratio", 0.0);
+        out.push(skill_ab(b, e, &s, None, Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { // 裂管之奏: three strikes on every dark echo
+            let echoes = echoes_of(bt, "dark");
+            for echo in echoes {
+                for k in 0..3 {
+                    bt.after(k as f64 * PIPE_STRIKE_GAP, Rc::new(move |b3: &mut Battle, _s| {
+                        if !b3.units[e2].alive || !b3.units[echo].alive { return; }
+                        let (x, y) = (b3.units[echo].x, b3.units[echo].y);
+                        let hit = area_allies(b3, e2, x, y, 1.8);
+                        for u in hit {
+                            let atk = b3.units[e2].s().atk; hurt(b3, e2, u, atk, "arts");
+                            let atk = b3.units[e2].s().atk; elem(b3, e2, u, "apoptosis", atk * ep);
+                            // each affected unit splashes apoptosis on allies within 0.8 (ignoreSelect)
+                            if b3.units[u].alive {
+                                let (ux, uy) = (b3.units[u].x, b3.units[u].y);
+                                for o in area_allies(b3, e2, ux, uy, 0.8) {
+                                    let atk = b3.units[e2].s().atk;
+                                    elem_ignore(b3, e2, o, "apoptosis", atk * ep);
+                                }
+                            }
+                        }
+                    }), Owner::Unit(e2), false);
+                }
+            }
         }), Some(Rc::new(|bt: &mut Battle, _e: UId, _a: &Rc<Ability>| !echoes_of(bt, "dark").is_empty()))));
     }
     out
@@ -1153,15 +1225,18 @@ fn kit_pipe(b: &Battle, e: UId, ab: &Rc<RefCell<EnemyAb>>, tpl: &Tpl) -> Vec<Abi
 fn kit_string(b: &Battle, e: UId, ab: &Rc<RefCell<EnemyAb>>, tpl: &Tpl) -> Vec<Ability> {
     let a0 = ab.borrow();
     let mut out = vec![
-        pipe_core(&a0, tpl, "gold", "acdumm"),
+        pipe_core(&a0, tpl, "gold", "acdumm", 3.0, 1),
         Ability { spawn: spawn_fn(|bt, e2, _a| { let mut bs = BuffSpec::new("boss:eternal"); bs.persist = true; bs.flags = Some(Flags::of(&["invulnerable", "untargetable"])); bt.add_buff(e2, bs); }), ..Default::default() },
     ];
     if let Some(s) = sk(&a0, "1") {
-        let (r, ep) = (skb(Some(&s), "range_radius", 0.0), skb(Some(&s), "ep_damage_ratio", 0.0));
-        out.push(skill_ab(b, e, &s, Some("1"), Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { // 【断弦之奏】
+        let ep = skb(Some(&s), "ep_damage_ratio", 0.0);
+        out.push(skill_ab(b, e, &s, None, Rc::new(move |bt: &mut Battle, e2: UId, _a: &Rc<Ability>| { // 断弦之奏
             for echo in echoes_of(bt, "gold") {
                 let (x, y) = (bt.units[echo].x, bt.units[echo].y);
-                for u in area_allies(bt, e2, x, y, r) { let atk = bt.units[e2].s().atk; hurt(bt, e2, u, atk, "arts"); let atk = bt.units[e2].s().atk; elem(bt, e2, u, "apoptosis", atk * ep); }
+                for u in area_allies(bt, e2, x, y, 3.0) {
+                    let atk = bt.units[e2].s().atk; hurt(bt, e2, u, atk, "arts");
+                    let atk = bt.units[e2].s().atk; elem(bt, e2, u, "apoptosis", atk * ep);
+                }
                 set_echo_form(bt, echo, "dark");
             }
         }), Some(Rc::new(|bt: &mut Battle, _e: UId, _a: &Rc<Ability>| !echoes_of(bt, "gold").is_empty()))));
@@ -1169,6 +1244,7 @@ fn kit_string(b: &Battle, e: UId, ab: &Rc<RefCell<EnemyAb>>, tpl: &Tpl) -> Vec<A
     let _ = allies_all;
     out
 }
+
 
 // ---------------------------------------------------------------------------------------------------------------
 // 假想敌：铳 (boss_2 / boss_9) + 碎铳之簧

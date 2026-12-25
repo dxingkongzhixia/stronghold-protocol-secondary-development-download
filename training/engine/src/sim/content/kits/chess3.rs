@@ -244,7 +244,13 @@ pub fn malist(b: &mut Battle, u: UId) -> Kit {
     Kit {
         skill,
         trait_: Some(ProfileOv { funnel_mul_fn: Some(Rc::new(funnel_map)), dmg_mul_fn: Some(insight), ..Default::default() }),
-        install: Some(Rc::new(install_funnel_prune)),
+        // kit install: installFunnelPrune + keepBuff('malist:s2ready', skill skchr_malist_2 and a stored charge)
+        install: Some(Rc::new(move |bt: &mut Battle, unit: UId| {
+            install_funnel_prune(bt, unit);
+            super::toggle_buff(bt, unit, "malist:s2ready", Rc::new(move |b2: &mut Battle, x: UId| {
+                b2.units[x].skill.as_ref().map(|s| s.id == "skchr_malist_2" && s.charges >= 1.0).unwrap_or(false)
+            }), vec![]);
+        })),
         ..Default::default()
     }
 }

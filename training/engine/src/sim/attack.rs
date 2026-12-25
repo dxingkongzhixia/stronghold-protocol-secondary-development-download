@@ -367,9 +367,17 @@ impl Battle {
                 d.res_ignore_flat + ss.map(|s| s.res_ignore_flat).unwrap_or(0.0), d.res_ignore_pct + ss.map(|s| s.res_ignore_pct).unwrap_or(0.0),
                 if typ == "elemental" { ep_dmg_res(self, target) } else { 0.0 })
         };
-        let mut mul = d.mul;
-        if let (Some(s), false) = (ss, d.calculation.as_deref() == Some("resolved")) { mul *= s.dmg_dealt_mul * if typ == "phys" { s.phys_dealt_mul } else if typ == "arts" { s.arts_dealt_mul } else { 1.0 }; }
-        fin *= mul;
+        // damage.js landedPreShield: final = mitigate(...); mul = dmg.mul * ts.dmgTakenMul; mul *= source dealt
+        // factors; mul *= ts.<type>TakenMul; final *= mul (the target's aggregate stats, in this exact grouping)
+        if d.calculation.as_deref() == Some("resolved") {
+            fin *= d.mul;
+        } else {
+            let elemental = typ == "elemental";
+            let mut mul = d.mul * if elemental { 1.0 } else { ts.dmg_taken_mul };
+            if let Some(s) = ss { mul *= s.dmg_dealt_mul * if typ == "phys" { s.phys_dealt_mul } else if typ == "arts" { s.arts_dealt_mul } else { 1.0 }; }
+            mul *= match typ { "phys" => ts.phys_taken_mul, "arts" => ts.arts_taken_mul, "elemental" => ts.elemental_taken_mul, _ => ts.true_taken_mul };
+            fin *= mul;
+        }
         if fin > 0.0 && fin.is_finite() { fin } else { 0.0 }
     }
     /// injuryEffects(battle, target, amount, type, { dodgeMode }) → (rest, cancelled, notifyZero)
@@ -396,8 +404,9 @@ impl Battle {
             if !self.units[target].buffs.iter().any(|x| Rc::ptr_eq(x, buff)) { continue; }
             if rest > 0.0 && !cancelled {
                 let mut consumed = false;
-                let (mult, stacks) = { let b = buff.borrow(); let m = |k: &str| modv(&b, k).filter(|x| x.is_finite()).unwrap_or(1.0); ((if typ == "elemental" { 1.0 } else { m("dmgTakenMul") }) * m(taken_key), b.stacks) };
-                let mut i = 0.0; while i < stacks { rest *= mult; i += 1.0; }
+                // dmgTakenMul / <type>TakenMul were already applied as the target's aggregate stats in landedPreShield
+                // (JS: one ts.dmgTakenMul * ts.<type>TakenMul factor before shields / injury handlers, not per buff)
+                let stacks = buff.borrow().stacks;
                 if !rest.is_finite() || rest < 0.0 { rest = 0.0; }
                 if let Some(h) = strongest.iter().find(|x| Rc::ptr_eq(&x.1, buff)) { rest = crate::jsmath::max(0.0, rest - h.2); }
                 let before_shield = rest;
@@ -478,7 +487,7 @@ impl Battle {
             if self.units[target].hp <= 0.0 {
                 self.units[target].hp = 0.0;
                 if self.has_hook("fatal") {
-                    let mut c = Ctx { unit: Some(target), source, credit, info: Some(dmg.clone()), amount, ..Default::default() };
+                    let mut c = Ctx { unit: Some(target), source, credit, info: Some(dmg.clone()), amount: hp_amount, ..Default::default() };
                     self.emit("fatal", &mut c);
                     if c.extra.get("prevented").and_then(|x| x.as_bool()) == Some(true) && self.units[target].alive { if self.units[target].hp < 1.0 { let mh = self.units[target].s().max_hp; self.units[target].hp = mh.min(1.0); } }
                 }
@@ -493,9 +502,11 @@ impl Battle {
         self.units[target].last_hit_at = self.time;
         let typ = dmg.borrow().typ.clone();
         if dealt > 0.0 && self.has_hook("hpChanged") { let mut c = Ctx { source, credit, target: Some(target), amount, info: Some(dmg.clone()), ..Default::default() }; c.extra.insert("delta".into(), (-dealt).into()); self.emit("hpChanged", &mut c); }
-        if is_damage && amount > 0.0 && self.has_hook("modifierApplied") { let mut c = Ctx { source, credit, target: Some(target), amount, info: Some(dmg.clone()), ..Default::default() }; self.emit("modifierApplied", &mut c); }
-        if is_damage && amount > 0.0 && self.has_hook("damageApplied") { let mut c = Ctx { source, credit, target: Some(target), amount, info: Some(dmg.clone()), ..Default::default() }; self.emit("damageApplied", &mut c); }
-        if self.has_hook("damaged") { let mut c = Ctx { source, credit, target: Some(target), amount, info: Some(dmg.clone()), ..Default::default() }; c.extra.insert("type".into(), typ.clone().into()); self.emit("damaged", &mut c); }
+        // damage.js applyHpLoss passes the settled amount (hitCount units: 1 or 0, not the pre-hit raw damage) to
+        // `damaged`; JS trait handlers (incantationmedic: healRatio x c.amount) read that amount
+        if is_damage && hp_amount > 0.0 && self.has_hook("modifierApplied") { let mut c = Ctx { source, credit, target: Some(target), amount: hp_amount, info: Some(dmg.clone()), ..Default::default() }; self.emit("modifierApplied", &mut c); }
+        if is_damage && hp_amount > 0.0 && self.has_hook("damageApplied") { let mut c = Ctx { source, credit, target: Some(target), amount: hp_amount, info: Some(dmg.clone()), ..Default::default() }; self.emit("damageApplied", &mut c); }
+        if self.has_hook("damaged") { let mut c = Ctx { source, credit, target: Some(target), amount: hp_amount, info: Some(dmg.clone()), ..Default::default() }; c.extra.insert("type".into(), typ.clone().into()); self.emit("damaged", &mut c); }
         if self.units[target].side == Side::Ally && self.units[target].skill.is_some() && !dmg.borrow().no_sp && typ != "element" { self.skill_on_damaged(target); }
         let dead = self.hp_gone(target);
         if dead && self.units[target].alive { self.kill(target, credit); }

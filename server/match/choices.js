@@ -99,7 +99,10 @@ export function bountyText(text, c) {
 }
 
 function scheduleFor(gd, round) {
-  const sch = gd.choices.schedule && gd.choices.schedule[gd.modeId];
+  const schedule = gd.choices.schedule || {};
+  // mode_single_20 is the training env's alias of act2's mode_single_abyss (staging choices.json normally carries the
+  // alias; falling back here keeps an unaliased snapshot on the real schedule instead of the generic supply draft)
+  const sch = schedule[gd.modeId] || (gd.modeId === 'mode_single_20' ? schedule.mode_single_abyss : null);
   const r = sch && sch.rounds && sch.rounds[String(round)];
   if (r && typeof r === 'object') return r;
   // fallback: a supply draft

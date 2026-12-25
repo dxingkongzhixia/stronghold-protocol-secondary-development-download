@@ -1,5 +1,8 @@
-//! PlayerState methods (server/match/player/*.js) for 规程 (config.version.rules.equipHand = true: the hand holds chess
-//! and summons, temp[0..4] is the permanent equipment row, temp[5..] the hidden overflow queue).
+//! PlayerState methods (server/match/player/*.js).
+//! 规程 (equipHand=true): the hand holds chess and summons, temp[0..TEMP_SIZE) is the permanent equipment row (items,
+//! temp_due = ∞) and temp[TEMP_SIZE..] the hidden overflow queue.
+//! 盟约 act2 (equipHand=false): items and chess share the 10-slot hand; temp[0..TEMP_SIZE) is the regular visible
+//! overflow window and temp[TEMP_SIZE..] the hidden queue, every write recording a deadline (temp_due / tempDue).
 use crate::data::{BId, CId, IId};
 use crate::ev::{Ev, Hook};
 use crate::game::*;
@@ -24,35 +27,74 @@ impl<'d> Game<'d> {
     // ================================================================ basics.js
     pub fn deploy_cap(&self) -> i64 { 1.max(self.d.deploy_cap() + self.deploy_cap_bonus).max(self.deploy_cap_min) }
     pub fn deploy_count(&self) -> i64 { self.board.v.iter().filter(|x| x.1.kind == Kind::Chess).count() as i64 }
-    pub fn temp_empty(&self) -> bool { self.temp.iter().enumerate().all(|(i, x)| i < TEMP_SIZE || x.is_none()) }
+    pub fn temp_empty(&self) -> bool {
+        if self.d.equip_hand() {
+            self.temp.iter().enumerate().all(|(i, x)| i < TEMP_SIZE || x.is_none())
+        } else {
+            self.temp.iter().all(|x| x.is_none())
+        }
+    }
     fn temp_due_of(&self, uid: u32) -> Option<i64> { self.temp_due.iter().find(|x| x.0 == uid).map(|x| x.1) }
     fn temp_due_set(&mut self, uid: u32, v: i64) { if let Some(x) = self.temp_due.iter_mut().find(|x| x.0 == uid) { x.1 = v; } else { self.temp_due.push((uid, v)); } }
     pub fn temp_due_delete(&mut self, uid: u32) { self.temp_due.retain(|x| x.0 != uid); }
-    /// tempDue(piece): Infinity for the equipment row, else the recorded prep
+    /// tempDue(piece): equipHand=true: Infinity for the equipment row, else the recorded prep.
+    /// equipHand=false: the recorded prep (or prepsEnded when absent) for every temp slot.
     pub fn temp_due(&self, uid: u32) -> f64 {
-        if self.temp.iter().take(TEMP_SIZE).any(|p| p.as_ref().map(|q| q.uid) == Some(uid)) { return f64::INFINITY; }
+        if self.d.equip_hand() && self.temp.iter().take(TEMP_SIZE).any(|p| p.as_ref().map(|q| q.uid) == Some(uid)) { return f64::INFINITY; }
         match self.temp_due_of(uid) { Some(d) => d as f64, None => self.preps_ended as f64 }
     }
     fn temp_due_now(&self) -> i64 { self.preps_ended + if self.phase == Phase::Prep && self.ready { 1 } else { 0 } }
-    /// _putTemp
+    /// _putTemp: equipHand=true skips the equipment row (no deadline); equipHand=false records the deadline for every slot
     pub fn put_temp(&mut self, i: usize, p: Piece) {
         let uid = p.uid;
+        let equip_hand = self.d.equip_hand();
         while self.temp.len() <= i { self.temp.push(None); }
         self.temp[i] = Some(p);
-        if i < TEMP_SIZE { self.temp_due_delete(uid); return; }
+        if equip_hand && i < TEMP_SIZE { self.temp_due_delete(uid); return; }
         let now = self.temp_due_now();
         self.temp_due_set(uid, now);
     }
 
     // ================================================================ pieces.js
-    /// handSlot(kind): free slot in the card's own row (equipment row for items)
+    /// handSlot(kind): free slot in the card's own row (equipment row for items when equipHand=true, else the hand)
     pub fn hand_slot(&self, kind: Kind) -> Option<usize> {
-        if kind == Kind::Item { free_slot(&self.temp[..TEMP_SIZE.min(self.temp.len())]) } else { free_slot(&self.hand) }
+        if self.d.equip_hand() && kind == Kind::Item { free_slot(&self.temp[..TEMP_SIZE.min(self.temp.len())]) } else { free_slot(&self.hand) }
     }
-    /// itemCards(): unequipped item cards, hand then temp
-    pub fn item_cards(&self) -> Vec<&Piece> { self.hand.iter().chain(self.temp.iter()).filter_map(|p| p.as_ref()).filter(|p| p.kind == Kind::Item).collect() }
+    /// itemCards(): equipHand=true: unequipped item cards in the hand + the equipment row (temp[0..TEMP_SIZE)); the
+    /// overflow queue only under the legacy `!item_row_only` semantics; equipHand=false: the regular hand only
+    /// (JS `[...hand, ...equipHand]` with an empty equipHand)
+    pub fn item_cards(&self) -> Vec<&Piece> {
+        if self.d.equip_hand() {
+            let overflow = !crate::game::item_row_only();
+            self.hand.iter()
+                .chain(self.temp.iter().enumerate().filter(|(i, _)| *i < TEMP_SIZE || overflow).map(|(_, p)| p))
+                .filter_map(|p| p.as_ref()).filter(|p| p.kind == Kind::Item).collect()
+        } else {
+            self.hand.iter().filter_map(|p| p.as_ref()).filter(|p| p.kind == Kind::Item).collect()
+        }
+    }
     /// _stowSplit
     pub fn stow(&mut self, p: Piece, allow_temp: bool, prefer_idx: Option<usize>) -> Option<&'static str> {
+        if !self.d.equip_hand() {
+            // items share the hand; overflow goes to the visible temp window (right→left) while length <= TEMP_SIZE,
+            // then appends to the hidden queue (JS stow's `j = temp.length > TEMP_SIZE ? -1 : freeSlot(temp)`)
+            let i = match prefer_idx {
+                Some(pi) if pi < HAND_SIZE && self.hand[pi].is_none() => Some(pi),
+                _ => free_slot(&self.hand),
+            };
+            if let Some(i) = i {
+                let uid = p.uid;
+                self.hand[i] = Some(p);
+                self.temp_due_delete(uid);
+                return Some("hand");
+            }
+            if !allow_temp { return None; }
+            let j = if self.temp.len() > TEMP_SIZE { None } else { free_slot(&self.temp) };
+            let at = j.unwrap_or(self.temp.len());
+            self.put_temp(at, p);
+            return Some("temp");
+        }
+        // equipHand=true (规程): items go to the separate equipment row, else the overflow queue
         let item = p.kind == Kind::Item;
         let size = if item { TEMP_SIZE } else { HAND_SIZE };
         let row_free = |g: &Game, i: usize| if item { g.temp.get(i).map(|x| x.is_none()).unwrap_or(true) } else { g.hand[i].is_none() };
@@ -66,8 +108,39 @@ impl<'d> Game<'d> {
         self.put_temp(at, p);
         Some("temp")
     }
-    /// _fillSplitHand
+    /// _fillSplitHand / _fillHandFromTemp
     pub fn fill_split_hand(&mut self) -> i64 {
+        if !self.d.equip_hand() {
+            // JS _fillHandFromTemp with no equipment row: visible temp window right→left, then the hidden queue in
+            // arrival order; each piece takes the hand's next free slot right→left; moving into the hand clears its
+            // deadline, moving within temp preserves it.
+            let mut moved = 0;
+            let mut indices: Vec<usize> = (0..TEMP_SIZE).rev().collect();
+            if self.temp.len() > TEMP_SIZE { indices.extend(TEMP_SIZE..self.temp.len()); }
+            for j in indices {
+                if self.temp.get(j).map(|x| x.is_none()).unwrap_or(true) { continue; }
+                let i = match free_slot(&self.hand) { Some(i) => i, None => break };
+                let p = self.temp[j].take().unwrap();
+                self.temp_due_delete(p.uid);
+                self.hand[i] = Some(p);
+                moved += 1;
+            }
+            if self.temp.len() > TEMP_SIZE {
+                let pending: Vec<Piece> = (0..TEMP_SIZE).rev()
+                    .filter_map(|i| self.temp.get(i).and_then(|x| x.as_ref().cloned()))
+                    .chain(self.temp.iter().skip(TEMP_SIZE).filter_map(|x| x.as_ref().cloned()))
+                    .collect();
+                let mut nt: Vec<Option<Piece>> = vec![None; TEMP_SIZE.max(pending.len())];
+                for (k, p) in pending.into_iter().enumerate() {
+                    let at = if k < TEMP_SIZE { TEMP_SIZE - 1 - k } else { k };
+                    if at >= nt.len() { nt.resize(at + 1, None); }
+                    nt[at] = Some(p);
+                }
+                self.temp = nt;
+            }
+            return moved;
+        }
+        // equipHand=true (规程): hidden overflow items fill the equipment row first, then the hand (operators)
         let mut moved = 0;
         let mut j = TEMP_SIZE;
         while j < self.temp.len() {
@@ -90,11 +163,28 @@ impl<'d> Game<'d> {
         self.temp.extend(rest);
         moved
     }
-    /// tempPieces(): the hidden overflow queue
-    pub fn temp_pieces(&self) -> Vec<u32> { self.temp.iter().skip(TEMP_SIZE).filter_map(|p| p.as_ref().map(|q| q.uid)).collect() }
-    /// _resolveStash
+    /// tempPieces(): equipHand=true: the hidden overflow queue; equipHand=false: JS tempPieces order (visible temp
+    /// right→left, then the hidden queue in arrival order)
+    pub fn temp_pieces(&self) -> Vec<u32> {
+        if self.d.equip_hand() {
+            self.temp.iter().skip(TEMP_SIZE).filter_map(|p| p.as_ref().map(|q| q.uid)).collect()
+        } else {
+            let mut out: Vec<u32> = (0..TEMP_SIZE).rev()
+                .filter_map(|i| self.temp.get(i).and_then(|p| p.as_ref().map(|q| q.uid)))
+                .collect();
+            out.extend(self.temp.iter().skip(TEMP_SIZE).filter_map(|p| p.as_ref().map(|q| q.uid)));
+            out
+        }
+    }
+    /// resolveTemp (prep.js): every temp piece due at this prep (tempDue <= prepsEnded) is resolved. equipHand=true:
+    /// hidden overflow queue only; equipHand=false: every temp slot (visible window + hidden queue).
     pub fn resolve_stash(&mut self) {
-        let due: Vec<u32> = self.temp_pieces().into_iter().filter(|&u| self.temp_due(u) <= self.preps_ended as f64).collect();
+        let uids: Vec<u32> = if self.d.equip_hand() {
+            self.temp_pieces()
+        } else {
+            self.temp.iter().filter_map(|p| p.as_ref().map(|q| q.uid)).collect()
+        };
+        let due: Vec<u32> = uids.into_iter().filter(|&u| self.temp_due(u) <= self.preps_ended as f64).collect();
         for uid in &due {
             let loc = match self.find(*uid) { Some(l) => l, None => continue };
             if !matches!(loc, Loc::Temp(_)) { continue; }
@@ -843,7 +933,7 @@ impl<'d> Game<'d> {
         let price = if free { 0.0 } else { self.d.refresh_price() };
         if !free && self.funds < price { return Err(ERR_NO_FUNDS); }
         if free { self.shop.free_refreshes -= 1; } else { self.spend(price); }
-        self.shop.frozen = false;
+        // economy.js refresh(): rollShop({ keepFrozen: false }) keeps shop.frozen; rollShop re-applies it to the new slots
         self.roll_shop(false);
         self.stats.refreshes += 1;
         self.rc.refreshes += 1;
@@ -959,7 +1049,11 @@ impl<'d> Game<'d> {
             let out = self.summon_excluded(p, at);
             if range.map(|r| !r.contains(k)).unwrap_or(false) || out.map(|o| o.contains(k)).unwrap_or(false) { if !need.contains(&p.id) { need.push(p.id); } }
         }
-        need.len() <= self.hand.iter().filter(|p| p.is_none()).count()
+        // JS `[...this.hand, ...this.temp].filter((p) => p == null).length`: equipHand=false counts the regular hand
+        // and the temp queue; equipHand=true keeps the legacy hand-only count
+        let free_hand = self.hand.iter().filter(|p| p.is_none()).count();
+        let free = if self.d.equip_hand() { free_hand } else { free_hand + self.temp.iter().filter(|p| p.is_none()).count() };
+        need.len() <= free
     }
     /// g.move(uid, to, dir)
     pub fn move_to_board(&mut self, uid: u32, r: i32, c: i32, dir: Dir) -> R {
@@ -972,7 +1066,8 @@ impl<'d> Game<'d> {
     pub fn move_to_hand(&mut self, uid: u32, idx: usize) -> R {
         self.gate()?;
         let loc = match self.find(uid) { Some(l) if !matches!(l, Loc::Equipped { .. }) => l, _ => return Err(ERR_BAD_TARGET) };
-        if self.at(loc).kind == Kind::Item { return Err(ERR_BAD_TILE); }
+        // equipHand=false: items share the hand (JS move → _moveToHand → _swapContainers), so temp/hand items move too
+        if self.d.equip_hand() && self.at(loc).kind == Kind::Item { return Err(ERR_BAD_TILE); }
         if idx >= HAND_SIZE { return Err(ERR_BAD_TARGET); }
         self.move_to_hand_inner(loc, idx)
     }
@@ -1022,6 +1117,15 @@ impl<'d> Game<'d> {
         Ok(())
     }
     fn put_back(&mut self, loc: Loc, p: Piece) -> bool {
+        if !self.d.equip_hand() {
+            // JS _putBack: an empty template slot takes the piece back; otherwise stow (hand first, overflow temp)
+            match loc {
+                Loc::Hand(i) if self.hand[i].is_none() => { self.hand[i] = Some(p); return true; }
+                Loc::Temp(i) if self.temp.get(i).map(|x| x.is_none()).unwrap_or(false) => { self.put_temp(i, p); return true; }
+                _ => {}
+            }
+            return self.stow(p, true, None).is_some();
+        }
         let prefer = if let Loc::Hand(i) = loc { Some(i) } else { None };
         self.stow(p, true, prefer).is_some()
     }
@@ -1128,7 +1232,9 @@ impl<'d> Game<'d> {
     pub fn equip(&mut self, item_uid: u32, target_uid: u32) -> R {
         self.gate()?;
         let iloc = match self.find(item_uid) { Some(l) if self.at(l).kind == Kind::Item && matches!(l, Loc::Hand(_) | Loc::Temp(_)) => l, _ => return Err(ERR_BAD_TARGET) };
-        if crate::game::item_row_only() && matches!(iloc, Loc::Temp(i) if i >= TEMP_SIZE) { return Err(ERR_BAD_TARGET); }
+        // SH_ITEM_ROW=1 only restricts the 规程 equipment-row layout; with equipHand=false the temp queue is not an
+        // equipment row, so any hand/temp item can be equipped (JS items.js g.equip: hand, temp or equip).
+        if self.d.equip_hand() && crate::game::item_row_only() && matches!(iloc, Loc::Temp(i) if i >= TEMP_SIZE) { return Err(ERR_BAD_TARGET); }
         let iid = self.at(iloc).id;
         let rec = self.d.it(iid);
         if rec.item_type != "EQUIP" { return Err(ERR_BAD_TARGET); }
@@ -1235,8 +1341,10 @@ impl<'d> Game<'d> {
         if !self.alive { return Err(ERR_ELIMINATED); }
         if self.phase != Phase::Prep { return Err(ERR_WRONG_PHASE); }
         if on && !self.command_drafts.is_empty() { return Err(ERR_BAD_TARGET); }
-        // 0.4.1 basics.js tempBlocksReady: 规程 (version family) may ready with a non-empty temp
-        if on && !self.temp_empty() && !self.d.regulation_layers() { return Err(ERR_TEMP_NOT_EMPTY); }
+        // 0.4.1 basics.js tempBlocksReady: 规程 (version family) may ready with a non-empty temp; equipHand=false
+        // (act2) refuses Ready while any temp slot holds a piece (tempEmpty checks every slot)
+        let temp_blocks = if self.d.equip_hand() { !self.d.regulation_layers() } else { true };
+        if on && !self.temp_empty() && temp_blocks { return Err(ERR_TEMP_NOT_EMPTY); }
         if self.ready == on { return Ok(()); }
         self.ready = on;
         if !on {
@@ -1339,4 +1447,124 @@ fn carry_sell_price<'a>(elite: &mut Piece, copies: impl Iterator<Item = &'a Piec
     elite.meta.insert("sellPrice".into(), json!(sp.trunc()));
     if let Some(sb) = b.meta.get("sellBonus").and_then(|x| x.as_f64()) { if sb.is_finite() { elite.meta.insert("sellBonus".into(), json!(sb)); } }
     if crate::jsv::truthy(b.meta.get("sellFixed")) { elite.meta.insert("sellFixed".into(), Value::Bool(true)); }
+}
+
+#[cfg(test)]
+mod equip_hand_tests {
+    use super::*;
+    use crate::data::Data;
+
+    fn load(rel: &str, mode: &str) -> Option<&'static Data> {
+        let dir = format!("{}/../../{}", env!("CARGO_MANIFEST_DIR"), rel);
+        if !std::path::Path::new(&dir).exists() { return None; }
+        if !std::path::Path::new(&crate::econ::tables::tables_path()).exists() { return None; }
+        if !std::path::Path::new(&crate::econ::tables::loadout_path()).exists() { return None; }
+        Some(Box::leak(Box::new(Data::load(&dir, mode))))
+    }
+    fn prep_game(d: &'static Data) -> Game<'static> {
+        let mut g = Game::new(d, 7);
+        g.phase = Phase::Prep; g.round = 1; g.ready = false; g.alive = true; g.bond_choice = None; g.funds = 50.0;
+        g
+    }
+    fn equip_item(d: &Data) -> u16 {
+        (0..d.items.len() as u16).find(|&i| {
+            let r = &d.it(i).raw;
+            d.it(i).item_type == "EQUIP" && !r.get("kind").and_then(|x| x.as_str()).map(|k| k.starts_with("consume_on_equip")).unwrap_or(false)
+        }).unwrap_or(0)
+    }
+
+    #[test]
+    fn act2_equip_hand_false_shares_hand_and_temp_has_deadlines() {
+        let Some(d) = load("data", "mode_single_abyss") else { return };
+        assert!(!d.equip_hand(), "act2 has no economy.equipHandSize → gd.equipHandSize 0");
+        let mut g = prep_game(d);
+        let iid = equip_item(d);
+        let it = g.new_piece(Kind::Item, iid);
+        let it_uid = it.uid;
+        assert_eq!(g.stow(it, true, None), Some("hand"));
+        assert!(g.hand[HAND_SIZE - 1].as_ref().map(|p| p.uid) == Some(it_uid), "item fills the hand right→left");
+        assert_eq!(g.item_cards().len(), 1);
+        assert_eq!(g.hand_slot(Kind::Item), g.hand_slot(Kind::Chess));
+        // fill the remaining hand slots with chess
+        for _ in 0..HAND_SIZE - 1 {
+            let p = g.new_piece(Kind::Chess, 0);
+            assert_eq!(g.stow(p, true, None), Some("hand"));
+        }
+        assert!(g.hand_slot(Kind::Item).is_none() && g.hand_slot(Kind::Chess).is_none());
+        // overflow item goes to the visible temp window (right→left) and records a deadline
+        let it2 = g.new_piece(Kind::Item, iid);
+        let u2 = it2.uid;
+        assert_eq!(g.stow(it2, true, None), Some("temp"));
+        assert!(g.temp[4].as_ref().map(|p| p.uid) == Some(u2));
+        assert_eq!(g.temp_due(u2), g.preps_ended as f64);
+        assert!(!g.temp_empty());
+        assert_eq!(g.item_cards().len(), 1, "itemCards() excludes temp overflow with equipHand=false");
+        assert_eq!(g.set_ready(true), Err("TEMP_NOT_EMPTY"), "any temp slot blocks Ready");
+        // freeing a hand slot pulls the temp item back in and clears its deadline
+        g.hand[0] = None;
+        g.recompute();
+        assert!(g.temp.iter().all(|x| x.is_none()));
+        assert!(matches!(g.find(u2), Some(Loc::Hand(_))));
+        assert!(g.temp_due_of(u2).is_none());
+        // visible temp fills right→left, then the hidden queue; fill pulls visible right→left and compacts
+        let mut temp_uids = vec![];
+        for _ in 0..6 {
+            let p = g.new_piece(Kind::Item, iid);
+            let u = p.uid;
+            assert_eq!(g.stow(p, true, None), Some("temp"));
+            temp_uids.push(u);
+        }
+        assert_eq!(g.temp.len(), 6);
+        let expected_order = vec![temp_uids[0], temp_uids[1], temp_uids[2], temp_uids[3], temp_uids[4], temp_uids[5]];
+        assert_eq!(g.temp_pieces(), expected_order, "JS tempPieces: visible right→left then hidden");
+        g.hand[0] = None;
+        g.recompute();
+        assert!(matches!(g.find(temp_uids[0]), Some(Loc::Hand(_))), "rightmost visible temp piece enters the hand first");
+        assert_eq!(g.temp.len(), 5);
+        assert_eq!(g.temp[0].as_ref().map(|p| p.uid), Some(temp_uids[5]), "compaction keeps the oldest five visible");
+        // equip from the hand works
+        let target = g.hand.iter().flatten().find(|p| p.kind == Kind::Chess && !d.ch(p.id).is_golden && !d.ch(p.id).is_diy)
+            .or_else(|| g.hand.iter().flatten().find(|p| p.kind == Kind::Chess)).map(|p| p.uid).unwrap();
+        assert!(g.equip(temp_uids[0], target).is_ok());
+        // due temp pieces resolve from every temp slot
+        g.preps_ended = 0;
+        g.resolve_stash();
+        assert!(g.temp_empty());
+    }
+
+    #[test]
+    fn regulation_equip_hand_true_keeps_equipment_row() {
+        let Some(d) = load("data/versions/act3autochess-v3_1_1", "mode_single_20") else { return };
+        assert!(d.equip_hand(), "V3_1_1 economy.equipHandSize 5 → equipHand true");
+        let mut g = prep_game(d);
+        let iid = equip_item(d);
+        let it = g.new_piece(Kind::Item, iid);
+        let uid = it.uid;
+        assert_eq!(g.stow(it, true, None), Some("temp"));
+        assert!(g.temp[4].as_ref().map(|p| p.uid) == Some(uid), "item fills the equipment row right→left");
+        assert!(g.hand.iter().all(|x| x.is_none()), "the item is not in the hand");
+        assert_eq!(g.temp_due(uid), f64::INFINITY);
+        assert!(g.temp_empty(), "the equipment row does not block Ready");
+        assert_eq!(g.item_cards().len(), 1);
+        assert_eq!(g.hand_slot(Kind::Item), Some(3));
+        assert_eq!(g.set_ready(true), Ok(()));
+    }
+
+    #[test]
+    fn refresh_keeps_shop_frozen_and_reapplies_to_new_slots() {
+        let Some(d) = load("data", "mode_single_abyss") else { return };
+        let mut g = prep_game(d);
+        // freeze() toggles player.shop.frozen and marks the unsold slots; refresh() keeps the flag (economy.js
+        // refresh -> rollShop({ keepFrozen: false }), whose tail sets every slot's frozen = shop.frozen)
+        assert_eq!(g.freeze(), Ok(()));
+        assert!(g.shop.frozen);
+        let r = g.refresh();
+        assert!(r.is_ok(), "refresh failed: {:?}", r);
+        assert!(g.shop.frozen, "refresh must not clear shop.frozen");
+        assert!(g.shop.slots.iter().flatten().all(|s| s.frozen), "rolled slots inherit shop.frozen");
+        // the flag still round-trips through a second freeze
+        assert_eq!(g.freeze(), Ok(()));
+        assert!(!g.shop.frozen);
+        assert!(g.shop.slots.iter().flatten().all(|s| !s.frozen));
+    }
 }

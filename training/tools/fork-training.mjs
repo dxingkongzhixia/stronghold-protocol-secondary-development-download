@@ -22,6 +22,7 @@
 // Environment: ALPHAARK_ROOT (default training/), ALPHAARK_PYTHON (default "python"; use the interpreter with
 // numpy + torch). Extra options: --net <prefix> --games <n> --seed <n> --jobs <n> --iters <n> --run <name>
 // --init <.pt> --potential <1-6>.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -184,6 +185,111 @@ function forkLoadoutPath(alphaarkRoot, version, P) {
 
 function copyTree(src, dst) {
   fs.cpSync(src, dst, { recursive: true, force: true });
+}
+
+/**
+ * Source files of the staging snapshot that decide the JS teacher / bot semantics and the tokenizer. `prepare` copies
+ * the live checkout over the staging repo (after deleting it) and verifies these files byte-for-byte; the teacher also
+ * checks them before running so a stale staging repo (e.g. one prepared before a tokenizer fix) cannot silently train
+ * on old behaviour.
+ */
+export const STAGING_KEY_FILES = Object.freeze([
+  'server/ai/alphaark/econ/full/attn/attn.mjs',
+  'shared/alphaarkStandardView.js',
+  'server/ai/alphaark/econ/full/cands.mjs',
+  'server/ai/alphaark/econ/version.mjs',
+  'server/match/botAlphaArk.js',
+  'server/match/PlayerState.js',
+  'server/match/choices.js',
+  'server/match/Match.js',
+  'server/match/gamedata.js',
+  'server/data.js',
+  'tools/ai/run-match.mjs',
+]);
+
+const sha256File = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+
+/**
+ * Compare the staging repo's key files with the live checkout. Returns one row per file that is missing or differs
+ * ({ file, live, staged, liveHash, stagedHash }); an empty list means the staging snapshot is fresh.
+ */
+export function stagingKeyFileDrift(repo, liveRoot = REPO_ROOT, files = STAGING_KEY_FILES) {
+  const drift = [];
+  for (const rel of files) {
+    const live = path.join(liveRoot, rel);
+    const staged = path.join(repo, rel);
+    const liveHash = fs.existsSync(live) ? sha256File(live) : null;
+    const stagedHash = fs.existsSync(staged) ? sha256File(staged) : null;
+    if (liveHash !== null && liveHash === stagedHash) continue;
+    drift.push({ file: rel, live: liveHash !== null, staged: stagedHash !== null, liveHash, stagedHash });
+  }
+  return drift;
+}
+
+/** Throw when the staging repo is stale; the message names every mismatching key file and the refresh command. */
+export function assertStagingFresh(repo, { liveRoot = REPO_ROOT, files = STAGING_KEY_FILES, version = 'act2autochess' } = {}) {
+  const drift = stagingKeyFileDrift(repo, liveRoot, files);
+  if (!drift.length) return;
+  const why = drift.map((d) => `${d.file} (${d.stagedHash === null ? 'missing' : 'stale'})`).join(', ');
+  throw new Error(`staging repo ${fmt(repo)} is stale: ${why}; run "node training/tools/fork-training.mjs prepare --version ${version}" first`);
+}
+
+/** Data-level checks for the act2 staging aliases (mode_single_20 config mode + choices schedule). */
+export function stagingDataIssues(repo, version = 'act2autochess') {
+  const issues = [];
+  if (version !== 'act2autochess') return issues;
+  const cfgPath = path.join(repo, 'data', 'config.json');
+  const choicesPath = path.join(repo, 'data', 'choices.json');
+  let cfg = null, choices = null;
+  try { cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')); } catch (e) { issues.push(`data/config.json unreadable: ${e.message}`); }
+  try { choices = JSON.parse(fs.readFileSync(choicesPath, 'utf8')); } catch (e) { issues.push(`data/choices.json unreadable: ${e.message}`); }
+  if (cfg && !cfg.modes?.mode_single_20) issues.push('data/config.json lacks modes.mode_single_20 (mode_single_abyss alias)');
+  const sched = choices?.schedule;
+  if (choices) {
+    if (!sched?.mode_single_20) issues.push('data/choices.json lacks schedule.mode_single_20 (mode_single_abyss alias)');
+    else if (JSON.stringify(sched.mode_single_20) !== JSON.stringify(sched.mode_single_abyss)) {
+      issues.push('data/choices.json schedule.mode_single_20 differs from schedule.mode_single_abyss');
+    }
+  }
+  return issues;
+}
+
+/** Act2 staging data rewrite: alias mode_single_20 (config + choices schedule) and strip isDiy slot placeholders. */
+export function stageAct2Data(repo) {
+  const cfgPath = path.join(repo, 'data', 'config.json');
+  const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  let aliasedMode = false;
+  if (!cfg.modes.mode_single_20) {
+    const src = cfg.modes.mode_single_abyss || cfg.modes.mode_single_hard;
+    if (!src) throw new Error('act2autochess config has no single-player mode to alias as mode_single_20');
+    cfg.modes.mode_single_20 = { ...structuredClone(src), modeId: 'mode_single_20' };
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg));
+    aliasedMode = true;
+  }
+  const choicesPath = path.join(repo, 'data', 'choices.json');
+  let aliasedSchedule = false;
+  if (fs.existsSync(choicesPath)) {
+    const choices = JSON.parse(fs.readFileSync(choicesPath, 'utf8'));
+    choices.schedule ||= {};
+    if (!choices.schedule.mode_single_20) {
+      const src = choices.schedule.mode_single_abyss;
+      if (!src) throw new Error('act2autochess choices.json has no schedule.mode_single_abyss to alias as mode_single_20');
+      choices.schedule.mode_single_20 = structuredClone(src);
+      fs.writeFileSync(choicesPath, JSON.stringify(choices));
+      aliasedSchedule = true;
+    }
+  }
+  // act2 (covenant) training runs without DIY (ECON_DIY=0): its raw chess.json carries 8 isDiy slot placeholders
+  // (4 bases x normal/elite) with charId=null and no kitKey. gen_simdata would stage them as 16 null-kitKey
+  // defs/loadouts, so remove the placeholder records from the staging copy first.
+  const chessPath = path.join(repo, 'data', 'chess.json');
+  const stagedChess = JSON.parse(fs.readFileSync(chessPath, 'utf8'));
+  let droppedDiy = 0;
+  for (const [id, rec] of Object.entries(stagedChess)) {
+    if (rec && rec.isDiy) { delete stagedChess[id]; droppedDiy++; }
+  }
+  if (droppedDiy) fs.writeFileSync(chessPath, JSON.stringify(stagedChess));
+  return { aliasedMode, aliasedSchedule, droppedDiy };
 }
 
 function linkNodeModules(fromRepoRoot, stagingRepo) {
@@ -362,27 +468,16 @@ async function prepare(P, opts = {}) {
     fs.rmSync(stagedVersion, { recursive: true, force: true });
     convertVersionData(sourceDir, stagedVersion);
   } else {
-    // act2 (盟约) has standard 19x21 stages/waves but no mode_single_20: expose mode_single_abyss under that id for the env
-    const cfgPath = path.join(P.repo, 'data', 'config.json');
-    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-    if (!cfg.modes.mode_single_20) {
-      const src = cfg.modes.mode_single_abyss || cfg.modes.mode_single_hard;
-      if (!src) throw new Error('act2autochess config has no single-player mode to alias as mode_single_20');
-      cfg.modes.mode_single_20 = { ...structuredClone(src), modeId: 'mode_single_20' };
-      fs.writeFileSync(cfgPath, JSON.stringify(cfg));
-    }
-    // act2 (covenant) training runs without DIY (ECON_DIY=0): its raw chess.json carries 8 isDiy slot
-    // placeholders (4 bases x normal/elite) with charId=null and no kitKey. gen_simdata would stage them
-    // as 16 null-kitKey defs/loadouts, so remove the placeholder records from the staging copy first.
-    const chessPath = path.join(P.repo, 'data', 'chess.json');
-    const stagedChess = JSON.parse(fs.readFileSync(chessPath, 'utf8'));
-    let droppedDiy = 0;
-    for (const [id, rec] of Object.entries(stagedChess)) {
-      if (rec && rec.isDiy) { delete stagedChess[id]; droppedDiy++; }
-    }
-    if (droppedDiy) fs.writeFileSync(chessPath, JSON.stringify(stagedChess));
-    console.log(`[alphaark] act2 staged data: dropped ${droppedDiy} isDiy placeholder chess records (DIY disabled in act2 training)`);
+    // act2 (盟约) has standard 19x21 stages/waves but no mode_single_20: expose mode_single_abyss under that id for the
+    // env (config mode + choices SP-draft schedule) and strip isDiy slot placeholders.
+    const staged = stageAct2Data(P.repo);
+    console.log(`[alphaark] act2 staged data: mode_single_20 alias (config ${staged.aliasedMode ? 'added' : 'present'}, choices schedule ${staged.aliasedSchedule ? 'added' : 'present'}); dropped ${staged.droppedDiy} isDiy placeholder chess records (DIY disabled in act2 training)`);
   }
+  const drift = stagingKeyFileDrift(P.repo);
+  if (drift.length) {
+    throw new Error(`staging repo ${fmt(P.repo)} failed freshness check after refresh: ${drift.map((d) => d.file).join(', ')}`);
+  }
+  console.log(`[alphaark] staged repo key files verified (${STAGING_KEY_FILES.length} files match ${fmt(REPO_ROOT)})`);
   const pluginIds = trainingPlugins(opts);
   P.profile = `vanilla:${v.id}`;
   if (pluginIds.length) {
@@ -517,18 +612,37 @@ export function alphaarkForkEnv(P, extra = {}) {
     NET: net,
     // rules of the formal test / AlphaArk training runs
     ECON_OFFER_WAIT: '1',
-    SH_ITEM_ROW: '1',
+    // act2 (盟约) config.economy.equipHand is false: items share the normal hand (gd.equipHandSize = 0), so the item
+    // row feature is off; regulation versions keep the separate 5-slot equipment row (SH_ITEM_ROW=1).
+    SH_ITEM_ROW: withDiy ? '1' : '0',
     ECON_ITEM_DESTROY: '0',
     ECON_OFFER_FEAT: '1',
     ECON_MERGE_FEAT: '1',
-    SH_COCOON_FIX: '1',
+    // SH_COCOON_FIX=1 is upstream's #1094 fix (假想敌·茧's dodge only the first time below each HP threshold); the fork
+    // JS regulation-bosses.js refreshEvade still refreshes it on every tick below 75 % (no threshold bookkeeping), so
+    // keep this Rust-only fix off. SH_NO_AUTOSELL=1 does match the fork's bot teacher (botAlphaArk cfg.autosell is off:
+    // a full hand stays full instead of selling its weakest piece at the prep end).
+    SH_COCOON_FIX: '',
     SH_NO_AUTOSELL: '1',
-    SH_DEV_FIXES: 'all',
-    SH_OFFER_LOCK: '1',
-    SH_LIVE_LAYERS: 'all',
-    // fork V3_1_1 plays the configured 2× boss clock (bossRules.timeScale) and its 500000 boss pool HP; the
-    // real-fix bossclock (1.5×) and poolextra (+1%) would diverge from the fork server
-    SH_REAL_FIXES: 'all,-bossclock,-poolextra',
+    // The fork's JS sim/teacher is the source of truth. SH_DEV_FIXES gates AlphaArk's upstream-dev patch layer; only the
+    // fixes the fork JS natively implements are enabled: haruka (op-haruka S2 skips only lifesteal), mirror (ver-caledo
+    // injury buff + craft regen), mephis (ver-morphs dev kit), jieyun (ver-bdhkgt wheel/pierce/first-deploy) and ursus
+    // (bonds/regulation.js gates the bleed + blocking arts at the 6-member tier). Every other flag changes behaviour away
+    // from JS (or has no JS counterpart): child, thorns, turbo, comm, brass, silence, kada, captain, matrix, precision,
+    // rampage, selfbind, punish, tumor, direct, spawner, bountyfoes, bossbounty, botr111, garrison, mostbond, frozen, undying.
+    // matrix is inert on fork staging data (waves.json already carries h07_11's stats.blockCnt 2). Never use `all`.
+    SH_DEV_FIXES: 'haruka,mirror,mephis,jieyun,ursus',
+    // Rust cands.rs gates the shop bar (buy/refresh/level/freeze) while a reward offer waits for room; JS cands.mjs has
+    // no such gate and botAlphaArk only switches to the econ phase while the offer is blocked. Keep the Rust-only lock off.
+    SH_OFFER_LOCK: '',
+    // The fork's JS prep-end garrison order (board.js boardOrder top row first, then hand; tie by data bond order) is the
+    // source of truth; SH_LIVE_LAYERS=all is AlphaArk's Rust-only real-game order (toplayer/difflv) and shifts layers
+    // between bonds on the same seed. Keep it off so training/eval match the JS teacher/token stream.
+    SH_LIVE_LAYERS: '',
+    // The fork's JS server/sim + server/match is the source of truth. SH_REAL_FIXES opts into AlphaArk's
+    // Rust-only real-game corrections (fixedstep/fpdamage/fpmove rounding, boss clock/pool tweaks, etc.) that
+    // deliberately depart from the fork JS sim; keep every one off so train/eval/placement match JS.
+    SH_REAL_FIXES: '',
     ECON_NO_ITEM_SELL: '1',
     SH_MAP_FEAT: '1',
     SH_BOSSES: '1',
@@ -661,12 +775,22 @@ async function placement(P, opts, { maxIts, maxHours, B, K, threads, holdEvery, 
   console.log(`[alphaark] placement evaluator generator: ${env.ECON_GEN_RS ? fmt(env.ECON_GEN_RS) : 'built-in layout'}`);
   const script = path.join(genDir, 'rl_gen.py');
   const diyArgs = v.id === 'act2autochess' ? [] : ['--diy', '1'];
+  // State supply / objective overrides forwarded to rl_gen.py (kept off unless explicitly requested so defaults stay stable).
+  const pn = opts.pn !== undefined ? String(opts.pn) : '0.4';
+  const hardban = opts.hardban !== undefined ? String(opts.hardban) : '0.3';
+  const extraOpts = [['--seed0', 'seed0'], ['--lowlp', 'lowlp'], ['--greedy-states', 'greedy-states'],
+    ['--leader-obj', 'leader-obj'], ['--leader-w', 'leader-w'], ['--leader-t0', 'leader-t0'], ['--leader-lam', 'leader-lam'],
+    ['--leader-frac', 'leader-frac'], ['--leader-K', 'leader-K'], ['--leader-seeds', 'leader-seeds'],
+    ['--hold-mix', 'hold-mix'], ['--hold-boss', 'hold-boss'], ['--hold-seeds', 'hold-seeds'],
+    ['--bc-coef', 'bc-coef'], ['--bc-kind', 'bc-kind'], ['--kl-target', 'kl-target']];
+  const extraArgs = extraOpts.flatMap(([flag, key]) => (opts[key] !== undefined && opts[key] !== true ? [flag, String(opts[key])] : []));
   run(python, ['-X', 'utf8', script, '--sh-env', env.SH_BIN, '--net', env.NET, '--init', init, '--out', outDir,
     '--tmp', tmpDir, '--resume', '1', '--obj', 'norm', '--mu', path.join(genDir, 'mu_v0.3.0.json'),
-    '--real', '1', '--gen', '1', ...diyArgs, '--prep-end', '1', '--pn', '0.4', '--hardban', '0.3',
+    '--real', '1', '--gen', '1', ...diyArgs, '--prep-end', '1', '--pn', pn, '--hardban', hardban,
     '--B', String(B), '--K', String(K), '--seeds', String(seeds), '--threads', String(threads), '--cap', '3000', '--refill', '512',
     '--lr', String(lr), '--beta', String(beta),
-    '--max-its', String(maxIts), '--max-hours', String(maxHours), '--hold-every', String(holdEvery), '--save-every', '25', '--export-final', '1'],
+    '--max-its', String(maxIts), '--max-hours', String(maxHours), '--hold-every', String(holdEvery), '--save-every', '25', '--export-final', '1',
+    ...extraArgs],
   { cwd: P.alphaarkRoot, env, label: 'rl_gen' });
   const exported = path.join(outDir, 'final.genrs');
   if (!fs.existsSync(exported) || !P.genrs) return;

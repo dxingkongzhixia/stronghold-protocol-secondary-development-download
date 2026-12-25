@@ -185,8 +185,7 @@ fn armor(g: &mut Game, sim: &SimCtx, bid: &str) -> Option<(f64, f64, i64)> {
     let spawns = boss_field_spawns(g.d, g.round, &wave, &[], "ai_0");
     let ri = spawns.iter().find(|s| s.get("tag").and_then(|x| x.as_str()) == Some("boss")).and_then(|s| s.get("routeIndex")).and_then(|x| x.as_i64()).unwrap_or(0);
     let spec = field_spec(g, sim, Some(bid), &wave, crate::teach::sanitize_spawns(g.d, spawns, None), wave.overrides.clone(), 1);
-    let br = &sim.data.raw["game"]["bossRules"];
-    let max_hp = crate::jsmath::max(1.0, br["poolHp"][bid].as_f64().unwrap_or(1e6));
+    let max_hp = crate::jsmath::max(1.0, g.d.boss_pool_hp(bid, Some(1.0)));
     let mut b = crate::sim::Battle::with_pool(sim.data.clone(), &spec, 1, "b1", Some(crate::sim::boss::BossPool::credit(max_hp, max_hp)));
     for _ in 0..(120.0 / b.dt).ceil() as usize {
         b.step();
@@ -228,7 +227,7 @@ pub fn run_stake(g: &mut Game, sim: &SimCtx) -> StakeOut {
         o.insert("checkpoints".into(), json!([])); o.remove("steps");
     }
     let br = sim.data.raw["game"]["bossRules"].clone();
-    let max_hp = crate::jsmath::max(1.0, br["poolHp"][&bid].as_f64().unwrap_or(1e6));
+    let max_hp = crate::jsmath::max(1.0, d.boss_pool_hp(&bid, Some(1.0)));
     let k = key();
     let spawns = vec![json!({ "time": 0.0, "enemyKey": k, "count": 1, "pos": [row, col], "route": route, "tag": "boss", "ownerPlayerId": "ai_0", "countInTotal": false })];
     let overrides = json!({ k: { "stats": { "maxHp": max_hp, "atk": 0.0, "def": def, "res": res, "moveSpeed": 0.0, "rangeRadius": 0.0 } } });
