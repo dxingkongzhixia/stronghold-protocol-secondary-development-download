@@ -85,3 +85,7 @@ setup for the relocated tree.
 
 - 自博弈教师采集 `teacher-net-300`（act2o，300 局，0 errors）与 BC v2 独立/PPO warm-start 结果详见 `docs/BOT-STRATEGIES.md` 盟约训练记录；目前 BC 初始化整体低于 act2o，未设为默认。
 - fast opt1 `training/engine/target/release/sh_env.exe` 已重建并包含新增 token/bearer 规则。
+
+## act2p 500-game gate (2026-12-25)
+
+- `gate-act2p-500` (2 seeds x 500 games, pooled 1000) vs `gate-act2o-500`: dead 2.7% -> 2.4%, FA win 42.0% -> 48.2% (McNemar p=0.0008), FA progress 79.6% -> 82.65%, hidden reach 20.5% -> 22.1%, hidden clear 5.6% -> 6.2%, HC progress 12.9% -> 14.6%, dmg 27.94 -> 29.70, R 9.254 -> 9.722. Gate passed; registered in `training/eval/registry.json` (key `ad7ead049952...`).
