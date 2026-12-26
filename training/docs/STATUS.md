@@ -25,7 +25,8 @@ _Last updated: 2026-12-25._
 | V3_1_1 | `training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur` | 65.0% | 78.5% | 91.5% | .9431 | 0.5% | 163.65 | 16.551 |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1-align1/cur` | **52.0%** | **65.0%** | **85.5%** | **.9071** | **4.5%** | **61.78** | **14.981** |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur` | 29.5% | 40.0% | 80.0% | .8616 | 7.0% | 44.95 | 11.953 |
-| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align6/cur` | **8.4%** | **48.8%** | **57.8%** | **.7817** | **9.8%** | **50.37** | **10.408** |
+| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align7/cur` | **9.2%** | **52.3%** | **57.7%** | **.8004** | **8.0%** | **53.86** | **10.779** |
+| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align6/cur` | 8.4% | 48.8% | 57.8% | .7817 | 9.8% | 50.37 | 10.408 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align5/cur` | 7.6% | 46.2% | 53.3% | .7709 | 10.8% | 47.86 | 10.022 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align4/cur` | 6.8% | 42.6% | 50.6% | .7528 | 10.9% | 45.12 | 9.656 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align3/cur` | 7.0% | 42.5% | 48.5% | .7179 | 13.5% | 40.80 | 9.262 |
@@ -127,3 +128,10 @@ aligned environment.
 - `gate-aligned-act2-align6-500` (2 seeds ×500, 1000 games, 0 errors): hcClear 8.4%, hiddenReach 48.8%, FA win 57.8%, FA progress .7817, HC progress .2591, dead 9.8%, dmg 50.37, R 10.408, median 10.000.
 - Paired vs align5 500-game gate (1000 games): hcClear +0.8pp CI [-1.4,2.9]; hiddenReach +2.6pp CI [-1.0,6.1] p=.1725; FA win +4.5pp CI [1.0,7.9]pp p=.0122; HC progress +2.78pp CI [0.42,5.05]; dmg +2.51 CI [0.70,4.40]; R +.386 CI [-.01,.77]; dead -1.0pp (ns). Reward rebalance validated (FA win, HC progress, dmg significant); `act2-align7` continues 400→440 with same override.
 - `act2-align7` continues 400→440 (jobs16 GPU inference, same reward override).
+
+### act2-align7 500-game gate (2026-12-27)
+
+- `gate-aligned-act2-align7-500` (2 seeds ×500, 1000 games, 0 errors): hcClear 9.2%, hiddenReach 52.3%, FA win 57.7%, FA progress .8004, HC progress .2775, dead 8.0%, dmg 53.86, R 10.779, median 11.283.
+- Paired vs align6 500g (1000 games): hcClear +0.8pp CI [-1.6,3.1]; hiddenReach +3.5pp CI [0.0,7.2] p=.0694; FA win -0.1pp; FA progress +.0187 CI [-.004,.041]; HC progress +.0184 CI [-.005,.043]; dead -1.8pp CI [-3.9,0.2]; dmg +3.49 CI [1.59,5.48]; R +.37 CI [-.03,.77]; hidSum +12.09 CI [2.87,21.98].
+- Gains are smaller now but still positive (dmg and hidSum significant; hiddenReach borderline). `act2-align8` continues 440→480 with same reward override and jobs16 GPU inference.
+- `act2-align8` continues 440→480 (jobs16 GPU inference, same reward override).
