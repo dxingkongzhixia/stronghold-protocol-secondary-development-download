@@ -227,17 +227,19 @@ const RAISED_Z = 0.12;
  */
 export const FLY_HOVER = 1.3;
 /**
- * The standard battle-prefab scale of the client's character space (research 12): a `height_offset` read from the
- * official skill / trait blackboard becomes `height_offset / 0.27` tiles.
+ * The standard battle-prefab scale of the client's character space (research 12): flyer art/CharacterAnimator's flat
+ * 0.35 local offset becomes `0.35 / 0.27 ≈ 1.3` tiles (FLY_HOVER). The 起飞 `height_offset` is NOT in this local
+ * space: the client's HeightController takes it as a world/tile height (0.8 tiles for every 巡空者 / 守望者 — see
+ * research 12 §4), so it is added directly, without dividing by the prefab scale.
  */
 export const STANDARD_PREFAB_SCALE = 0.27;
 /**
  * 起飞 (巡空者 / 守望者) lifts the model by the official `height_offset` from the unit's skill / trait blackboard
- * (0.8 for 云迹 / 蒂比 / 予愿安洁莉娜; character space, so 0.8 / 0.27 ≈ 2.96 tiles). This is taller than an enemy
- * flyer's flat CharacterAnimator constant (0.35 → FLY_HOVER) and is display-only: the unit's tile, blocking and
- * targeting stay on the ground (PRTS 行动方式 "起飞后单位的行动方式依旧是地面").
+ * (0.8 tiles for 云迹 / 蒂比 / 予愿安洁莉娜; the prefab HeightController's world height, 0.8333 s tween). This is
+ * lower than an enemy flyer's flat CharacterAnimator constant (0.35 / 0.27 → FLY_HOVER) and is display-only: the
+ * unit's tile, blocking and targeting stay on the ground (PRTS 行动方式 "起飞后单位的行动方式依旧是地面").
  */
-export const LIFTOFF_HOVER = 0.8 / STANDARD_PREFAB_SCALE;
+export const LIFTOFF_HOVER = 0.8;
 /**
  * A push / pull slide (推拉, PR #380 by @xcdoge). The sim displaces at once — server/sim/battle/displacement.js walks its
  * 0.1-tile steps inside one call — and then holds the enemy in its 失衡 (UNBALANCE) state (PR #392's idea): a push for the
@@ -566,9 +568,9 @@ export class UnitView {
     this.shadowZTarget = null;
     this.flying = info.motion === 'FLY';
     // 起飞 (巡空者 / 守望者): the snapshot's UF.LIFTOFF decides when; UnitInfo.liftoffHeight is the official
-    // character-space offset (0.8 → LIFTOFF_HOVER tiles), a def without a height stays grounded (never guess another model)
+    // HeightController world height (0.8 tiles → LIFTOFF_HOVER), a def without a height stays grounded (never guess another model)
     this.liftoff = false;
-    this.liftoffHover = Number(info.liftoffHeight) > 0 ? Number(info.liftoffHeight) / STANDARD_PREFAB_SCALE : 0;
+    this.liftoffHover = Number(info.liftoffHeight) > 0 ? Number(info.liftoffHeight) : 0;
     // a pre-cast chant (予愿 S2): the skill bar runs grey for `chantTime` s, then the normal skill bar starts full
     this.chant = false;
     this.chantTime = Number(info.chantTime) > 0 ? Number(info.chantTime) : 0;

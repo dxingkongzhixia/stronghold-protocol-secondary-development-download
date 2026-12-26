@@ -347,20 +347,37 @@ explains every other per-model difference (§3.1): **the code never repositions 
   the same lift.
 - The sim is untouched (fly height is drawing only), so no golden result moves. A hard refresh applies the client change.
 
-## 4. 起飞 (巡空者 / 守望者): the official `height_offset` is 0.8 [DATA]
+## 4. 起飞 (巡空者 / 守望者): the official `height_offset` is 0.8 tiles [DATA + client prefab audit 2026-12-27]
 
-The client's 起飞 is a different state from `motion: FLY`, and its height comes from the skill / trait blackboard rather
-than the `CharacterAnimator` fly constant:
+The client's 起飞 is a different state from `motion: FLY`, and its height comes from the skill / trait blackboard's
+`height_offset` through the unit prefab's `height_ctrl[tween]` buff and the client's `HeightController`:
 
 - **`[DATA]`** `character_table.json` gives 予愿安洁莉娜 (`char_1015_aglna2`) a trait candidate blackboard
   `{ "key": "height_offset", "value": 0.8 }`; `skill_table.json` gives 云迹 (`skchr_ctrail_1` / `_2`) and 蒂比
   (`skchr_tippi_1` / `_2`) the key `attack@height_offset` = **0.8**. All three skywalkers therefore use one value.
-- **Conversion**: 0.8 is in the same character space as the flyer constant, so the tile lift is `0.8 / 0.27 ≈ 2.96`
-  tiles — deliberately higher than a flyer's `0.35 / 0.27 ≈ 1.3`. This matches the on-screen impression that a
-  skywalker flies above the lane, not just above its tile.
-- **Implementation** (2026-12-13): `server/sim/snapshot.js` sends `UnitInfo.liftoffHeight` from `def.traitBb` /
+- **Unit = world tiles, not character space**: `HeightController` (`il2cpp` methods `SetEnemyHeight` /
+  `SetEnemyHeightOffset` / `OnTick` / `_UpdateSpineHeightControl`) moves the unit's spine height control in the world
+  height plane; `height_offset` is used directly as **0.8 tiles** (the prefab `height_ctrl[tween]` moves with
+  `height_duration` 0.8333 s and `height_ctrl[finish]` ends at `height_offset` 0). The earlier ×`1 / 0.27` conversion
+  (≈2.96 tiles) wrongly treated it like `CharacterAnimator`'s local fly constant (0.35 local → 1.3 tiles) and made
+  skywalkers float ~3 tiles above their tile; `render/units.js` now uses `height_offset` directly (0.8 tiles).
+- **Implementation**: `server/sim/snapshot.js` sends `UnitInfo.liftoffHeight` from `def.traitBb` /
   `def.raw.trait.bb` / the selected skill's `attack@height_offset`, and sets `UF.LIFTOFF` while the sim's `liftoff`
-  flag is on. `render/units.js` turns it into `height_offset / STANDARD_PREFAB_SCALE` and eases the model up while the
-  bit is set, down when it clears. The tile, block mode (0.8944 air radius only while airborne), targeting and the
-  golden battle state stay on the ground; only the drawing moves. Tests: `test/content/aglna2.test.js` (snapshot) and
+  flag is on. `render/units.js` adds it directly (`LIFTOFF_HOVER` 0.8 tiles) and eases the model up while the bit is
+  set, down when it clears. The tile, block mode (0.8944 air radius only while airborne), targeting and the golden
+  battle state stay on the ground; only the drawing moves. Tests: `test/content/aglna2.test.js` (snapshot) and
   `test/render/unitview.test.js` (`describe('a 起飞 operator lifts by the official height_offset and lands')`).
+- **Animation audit (all three skywalkers, from each charpack prefab's `AnimatorHooker._replaceAnimPairs` +
+  chararts `DefaultSkin` animation-key map + parsed `.skel` clips)**: a skywalker's airborne attack is its skill's own
+  loop, never the grounded `Attack`:
+  - 云迹 `char_4165_ctrail`: S1 Idle→`Skill_Idle`, Attack→`Skill_Loop`, Attack_Down→`Skill_Down_Loop`,
+    TakeOff/Landing→`Skill_Begin`/`Skill_End`; S2 Idle→`Skill_2_Idle`, Attack→`Skill_2_Loop`,
+    Attack_Down→`Skill_Down_2_Loop`, TakeOff/Landing→`Skill_2_Begin`/`Skill_2_End`.
+  - 蒂比 `char_4191_tippi`: S1 Attack→`Skill_Loop` / Idle→`Skill_Idle`; S2 Attack→`Skill_2_Loop` /
+    Idle→`Skill_2_Idle`.
+  - 予愿安洁莉娜 `char_1015_aglna2`: S1 Attack→`Skill_1_Loop` (down `Skill_Down_1_Loop`); S2 Attack→`Skill_2_Loop`
+    (down `Skill_Down_2_Loop`, takeoff trio `Skill_2_Takeoff_Begin/Loop/End`); S3 Attack→`Skill_3_Loop`, blocked↔
+    `Skill_3_Combat`, travel `Skill_3_Move` / return `Skill_3_Restart_Begin`.
+  `render/skillAttack.js` carries the verified skywalker attack/down clips (including 云迹's local version-only
+  Spine, whose prefab raw key `Attack` is replaced by the hooker); `render/spine.js` selects `downAnimKey` while
+  attacking a target below; `test/render/skill-attack-mode.test.js` covers the whole table and the actor clips.

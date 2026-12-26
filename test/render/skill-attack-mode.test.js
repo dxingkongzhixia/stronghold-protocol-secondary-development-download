@@ -219,3 +219,62 @@ test('予愿 S3 uses the combat clip while she blocks, else keeps its skill role
   assert.deepEqual(skillAttackMode(index, { info, skillIndex: 2, blocked: true }), { animKey: 'Skill_3_Combat' });
   assert.deepEqual(skillAttackMode(index, { info, skillIndex: 2, blocked: false }), { preserve: true });
 });
+
+// 巡空者 audit (2026-12-27): official prefab evidence for all three skywalkers.
+// 云迹 char_4165_ctrail (local version-only Spine; charpack AnimatorHooker + chararts animation-key map):
+//   S1 Idle→Skill_Idle, Attack→Skill_Attack→Skill_Loop, Attack_Down→Skill_Down_Attack→Skill_Down_Loop;
+//   S2 Idle→Skill_2_Idle, Attack→Skill_2_Attack→Skill_2_Loop, Attack_Down→Skill_Down_2_Attack→Skill_Down_2_Loop.
+// 蒂比 char_4191_tippi: S1 Attack→Skill_Loop / Idle→Skill_Idle; S2 Attack→Skill_2_Loop / Idle→Skill_2_Idle.
+// 予愿安洁莉娜 char_1015_aglna2: S1 Attack→Skill_1_Loop, S2 Attack→Skill_2_Loop (down Skill_Down_2_Loop),
+//   S3 Attack→Skill_3_Loop, blocked→Skill_3_Combat.
+test('all skywalkers play their official airborne attack clips (云迹 S1/S2, 蒂比, 予愿 S1/S2/S3)', () => {
+  const index = JSON.parse(readFileSync(new URL('../../public/assets/local/fx/index.json', import.meta.url), 'utf8'));
+  const chess = JSON.parse(readFileSync(new URL('../../data/chess.json', import.meta.url), 'utf8'));
+  const rec = (id) => chess[id];
+  assert.deepEqual(skillAttackMode(index, { info: { spine: 'char_4165_ctrail' }, skillIndex: 0, localModel: true }), { animKey: 'Skill_Loop', downAnimKey: 'Skill_Down_Loop' });
+  assert.deepEqual(skillAttackMode(index, { info: { spine: 'char_4165_ctrail' }, skillIndex: 1, localModel: true }), { animKey: 'Skill_2_Loop', downAnimKey: 'Skill_Down_2_Loop' });
+  assert.deepEqual(skillAttackMode(index, { info: { spine: 'char_4191_tippi' }, rec: rec('chess_char_2_13_a'), skillIndex: 0 }), { preserve: true });
+  assert.deepEqual(skillAttackMode(index, { info: { spine: 'char_4191_tippi' }, rec: rec('chess_char_2_13_a'), skillIndex: 1 }), { preserve: true });
+  assert.deepEqual(skillAttackMode(index, { info: { spine: 'char_1015_aglna2' }, rec: rec('chess_char_1015_aglna2_a'), skillIndex: 0 }), { preserve: true, downAnimKey: 'Skill_Down_1_Loop' });
+  assert.deepEqual(skillAttackMode(index, { info: { spine: 'char_1015_aglna2' }, rec: rec('chess_char_1015_aglna2_a'), skillIndex: 1 }), { preserve: true, downAnimKey: 'Skill_Down_2_Loop' });
+  assert.deepEqual(skillAttackMode(index, { info: { spine: 'char_1015_aglna2' }, rec: rec('chess_char_1015_aglna2_a'), skillIndex: 2 }), { preserve: true });
+  assert.deepEqual(skillAttackMode(index, { info: { spine: 'char_1015_aglna2' }, rec: rec('chess_char_1015_aglna2_a'), skillIndex: 2, blocked: true }), { animKey: 'Skill_3_Combat' });
+});
+
+test('云迹 S1/S2 airborne attacks play Skill_Loop / Skill_2_Loop (and their down clips), never the grounded Attack', () => {
+  const index = JSON.parse(readFileSync(new URL('../../public/assets/local/fx/index.json', import.meta.url), 'utf8'));
+  const names = ['Attack', 'Attack_Down', 'Idle', 'Start', 'Die', 'Skill_Begin', 'Skill_Loop', 'Skill_Idle', 'Skill_End', 'Skill_Down_Loop', 'Skill_2_Begin', 'Skill_2_Loop', 'Skill_2_Idle', 'Skill_2_End', 'Skill_Down_2_Loop'];
+  const durations = Object.fromEntries(names.map((n) => [n, 1.3]));
+  const entry = {
+    anims: { idle: 'Idle', deploy: 'Start', die: 'Die', attack: { begin: null, loop: 'Attack', end: null }, attackDown: { begin: null, loop: 'Attack_Down', end: null },
+      skill: { begin: 'Skill_Begin', loop: 'Skill_Loop', end: 'Skill_End', idle: 'Skill_Idle', index: 0 },
+      skills: { 0: { begin: 'Skill_Begin', loop: 'Skill_Loop', end: 'Skill_End', idle: 'Skill_Idle', index: 0 }, 1: { begin: 'Skill_2_Begin', loop: 'Skill_2_Loop', end: 'Skill_2_End', idle: 'Skill_2_Idle', index: 1 } } },
+    animations: durations,
+    hits: { Attack: [0.533], Attack_Down: [0.533], Skill_Loop: [0.533], Skill_Down_Loop: [0.533], Skill_2_Loop: [0.533], Skill_Down_2_Loop: [0.533] },
+  };
+  const a = new SpineActor({ animations: names.map((name) => ({ name })) }, entry);
+  a.skillAttackMode = () => {
+    const mode = skillAttackMode(index, { info: { spine: 'char_4165_ctrail' }, skillIndex: a.skillIndex, localModel: true });
+    return mode ? { ...mode, down: a.attackDown } : null;
+  };
+  a.setSkillIndex(1);
+  a.setSkill(true);
+  a.attack(1.3);
+  assert.equal(a.current, 'Skill_2_Loop');
+  assert.equal(a._idleName(), 'Skill_2_Idle');
+  a.attackDown = true;
+  a.attack(1.3);
+  assert.equal(a.current, 'Skill_Down_2_Loop');
+  a.attackDown = false;
+  a.setSkillIndex(0);
+  a.attack(1.3);
+  assert.equal(a.current, 'Skill_Loop');
+  assert.equal(a._idleName(), 'Skill_Idle');
+  a.attackDown = true;
+  a.attack(1.3);
+  assert.equal(a.current, 'Skill_Down_Loop');
+  a.attackDown = false;
+  a.setSkill(false);
+  a.attack(1.3);
+  assert.equal(a.current, 'Attack', 'grounded attack remains Attack');
+});

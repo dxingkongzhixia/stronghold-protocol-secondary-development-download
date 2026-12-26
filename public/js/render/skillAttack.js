@@ -23,6 +23,24 @@ const NORMAL_ATTACK_SKILLS = {
   char_1014_nearl2: { 1: 'skchr_nearl2_2' },
 };
 
+// 巡空者 airborne attack clips verified from the client's charpack prefab AnimatorHooker `_replaceAnimPairs` +
+// chararts DefaultSkin animation-key map (the prefab's raw `_animKey: Attack` is replaced by the skill's own clip):
+//   云迹 (char_4165_ctrail): S1 Attack → Skill_Attack (Skill_Loop), Attack_Down → Skill_Down_Loop;
+//                            S2 Attack → Skill_2_Attack (Skill_2_Loop), Attack_Down → Skill_Down_2_Loop.
+// Her local version-only Spine has no assets.json role table, so the generic localModel branch would read the raw
+// `Attack` key and play the grounded attack — this table keeps her airborne attacks on the skill loop.
+const SKYWALKER_ATTACK_OVERRIDES = {
+  char_4165_ctrail: {
+    0: { animKey: 'Skill_Loop', downAnimKey: 'Skill_Down_Loop' },
+    1: { animKey: 'Skill_2_Loop', downAnimKey: 'Skill_Down_2_Loop' },
+  },
+};
+// Official downward attack clips of the other skywalkers (prefab ability `_downAnimKey`; no hooker pair needed):
+//   予愿安洁莉娜 (char_1015_aglna2): S1 Skill_Down_1_Loop, S2 Skill_Down_2_Loop.
+const SKYWALKER_DOWN_CLIPS = {
+  char_1015_aglna2: { 0: 'Skill_Down_1_Loop', 1: 'Skill_Down_2_Loop' },
+};
+
 /**
  * The legacy effects index omits mode AnimatorHooker._replaceAnimPairs and skin _animations.
  * Do not generalize its raw animKey to other units: e.g. Humus S2 remaps Attack to Skill_2_Loop,
@@ -37,6 +55,9 @@ export function skillAttackMode(index, { info = null, rec = null, skillIndex, lo
   const slot = Number.isInteger(skillIndex) ? skillIndex
     : Number.isInteger(info?.diy?.skillIndex) ? info.diy.skillIndex
       : Number.isInteger(info?.skillIndex) ? info.skillIndex : skillRecordOf(rec)?.index;
+  const sky = SKYWALKER_ATTACK_OVERRIDES[charId]?.[slot];
+  if (sky) return { ...sky };
+  const downAnimKey = SKYWALKER_DOWN_CLIPS[charId]?.[slot];
   const verified = NORMAL_ATTACK_SKILLS[charId]?.[slot];
   if (verified) {
     const srec = skillRecordOf(rec, slot);
@@ -67,7 +88,7 @@ export function skillAttackMode(index, { info = null, rec = null, skillIndex, lo
   }
   // A known skill with unverified animation mappings keeps the pre-§34.31 roles. There is no generic
   // no-OnAttack heuristic: cast/strike semantics must be verified even without a unit/skill index entry.
-  if (charId !== 'char_423_blemsh') return resolved?.skill ? { preserve: true } : null;
+  if (charId !== 'char_423_blemsh') return resolved?.skill ? { preserve: true, ...(downAnimKey ? { downAnimKey } : {}) } : null;
   // S1 is a replacement attack (Skill_1), not an attack while a lasting mode is running.
   if (slot !== 1 && slot !== 2) return null;
   if (resolved?.skill) {

@@ -161,5 +161,5 @@ test('the snapshot names the 起飞 height (0.8 character space) and sets UF.LIF
   assert.equal(unitInfo(u).liftoffHeight, 0.8);
   assert.equal(flagsOf(u) & UF.LIFTOFF, 0, 'grounded: no lift');
   assert.ok(u.skill.activate('test', { free: true }), 'S3 opens'); h.step();
-  assert.ok(flagsOf(u) & UF.LIFTOFF, 'airborne: the renderer lifts by 0.8 / 0.27 tiles');
+  assert.ok(flagsOf(u) & UF.LIFTOFF, 'airborne: the renderer lifts by the 0.8 tile height_offset');
 });

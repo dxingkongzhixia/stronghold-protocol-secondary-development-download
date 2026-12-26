@@ -449,17 +449,18 @@ describe('flying units hover FLY_HOVER above the ground, whatever their model', 
 // it before its FLY_HOVER. The official lift is one constant over the route (docs/research/12: Vector3(0, 0.35, 0) added
 // while flying), so an enemy flyer hovers from the road (z 0) whatever tile it crosses; its shadow lies on the tile top
 // under it. Ground enemies keep to the road as before, and an operator on high ground keeps standing on the block.
-// 巡空者 / 守望者 起飞: the official `height_offset` is 0.8 in the client's character space (character_table trait
-// blackboard for 予愿安洁莉娜; `attack@height_offset` on 云迹 / 蒂比's skills), so the model rides 0.8 / 0.27 ≈ 2.96
-// tiles up while UF.LIFTOFF is on — taller than an enemy flyer's flat 0.35 → FLY_HOVER. It is display-only: the tile,
-// block mode and targeting stay on the ground (PRTS 行动方式 "起飞后单位的行动方式依旧是地面").
+// 巡空者 / 守望者 起飞: the official `height_offset` is 0.8 (character_table trait blackboard for 予愿安洁莉娜;
+// `attack@height_offset` on 云迹 / 蒂比's skills). The client's HeightController reads it as world/tile height (0.8
+// tiles, prefab `height_ctrl[tween]` 0.8333 s), NOT the CharacterAnimator local fly 0.35 that divides by the 0.27
+// prefab scale; it is display-only: the tile, block mode and targeting stay on the ground (PRTS 行动方式
+// "起飞后单位的行动方式依旧是地面").
 describe('a 起飞 operator lifts by the official height_offset and lands', () => {
   const sample = (flags) => ({ x: 5, y: 12, hp: 100, maxHp: 1000, sp: 0, spMax: 0, flags, anim: 1, vx: 0 });
 
-  test('UF.LIFTOFF lifts by height_offset / 0.27 (0.8 → ~2.96 tiles), higher than FLY_HOVER; clearing it lands', async () => {
-    const { LIFTOFF_HOVER, FLY_HOVER, STANDARD_PREFAB_SCALE } = await import('../../public/js/render/units.js');
-    assert.ok(Math.abs(LIFTOFF_HOVER - 0.8 / STANDARD_PREFAB_SCALE) < 1e-9);
-    assert.ok(LIFTOFF_HOVER > FLY_HOVER + 1, `${LIFTOFF_HOVER.toFixed(2)} vs FLY_HOVER ${FLY_HOVER}`);
+  test('UF.LIFTOFF lifts by the world height_offset (0.8 tiles); clearing it lands', async () => {
+    const { LIFTOFF_HOVER, FLY_HOVER } = await import('../../public/js/render/units.js');
+    assert.ok(Math.abs(LIFTOFF_HOVER - 0.8) < 1e-9);
+    assert.ok(LIFTOFF_HOVER < FLY_HOVER, `${LIFTOFF_HOVER} vs FLY_HOVER ${FLY_HOVER}`);
     const v = view({ defId: 'char_1015_aglna2', liftoffHeight: 0.8 });
     let t = 0;
     for (let i = 0; i < 180; i++) { v.sync(sample(UF.LIFTOFF), t); v.update(1 / 60, cam(), t); t += 1 / 60; }

@@ -11,7 +11,7 @@
 //   after the change, a field opened mid-battle, draws it: render/units.js FORMS)
 //   dir = 'UP'|'RIGHT'|'DOWN'|'LEFT' (allies: the deploy direction, sim/dir.js); facing = its horizontal sign (±1).
 //   items = an ally operator's equipped item ids (absent without any).
-//   liftoffHeight = the official 起飞 height_offset in character space (0.8 for 巡空者; render/units.js turns it into tiles).
+//   liftoffHeight = the official 起飞 height_offset in world/tile units (0.8 tiles for 巡空者; render/units.js adds it directly).
 //   chantTime = the selected skill's pre-cast chant (予愿 S2 2.5 s; the HUD draws a grey bar before the skill bar).
 // flags bits & anim codes come from shared/constants.js (UF / ANIM); an enemy's stealth bit = its 隐匿 is on (not while it
 // is blocked or revealed, nor in the seconds after a block before it hides again — targeting.js enemyStealthed), an
@@ -28,9 +28,10 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const r1 = (v) => Math.round(v * 10) / 10;
 
 /**
- * The official `height_offset` of a 起飞 unit, in the client's character space (0.8 for 巡空者; a flyer's
- * CharacterAnimator constant is 0.35 instead, already render/units.js FLY_HOVER). Sources: character_table trait
- * blackboard (予愿安洁莉娜) or the selected skill's `attack@height_offset` (云迹 / 蒂比). `undefined` without one.
+ * The official `height_offset` of a 起飞 unit, read by the client's prefab HeightController as a world/tile height
+ * (0.8 tiles for 巡空者; not the CharacterAnimator local fly 0.35 that becomes FLY_HOVER after /0.27). Sources:
+ * character_table trait blackboard (予愿安洁莉娜) or the selected skill's `attack@height_offset` (云迹 / 蒂比).
+ * `undefined` without one.
  */
 function liftoffHeightOf(u) {
   if (u.side !== 'ally') return undefined;
@@ -77,8 +78,8 @@ export function unitInfo(u) {
     // Display only; the first change after this spawn arrives as a ['rate', …] event.
     atkInterval: Number(u.s.interval) > 0 ? Math.round(Number(u.s.interval) * 1000) / 1000 : undefined,
     motion: u.motion === 'FLY' ? 'FLY' : undefined,
-    // 巡空者 / any 起飞 unit: the official `height_offset` (character space, normally 0.8 for 起飞; an enemy FLY
-    // uses CharacterAnimator's flat 0.35 instead). The renderer turns it into tiles (0.8 / 0.27). Display only.
+    // 巡空者 / any 起飞 unit: the official `height_offset` (HeightController world height, 0.8 tiles for 起飞; an
+    // enemy FLY uses CharacterAnimator's flat 0.35 local offset → FLY_HOVER instead). Display only.
     liftoffHeight: liftoffHeightOf(u),
     // a pre-cast chant of the selected skill (予愿安洁莉娜 S2: 2.5 s); the HUD draws it as a grey bar before the skill bar
     chantTime: chantTimeOf(u),

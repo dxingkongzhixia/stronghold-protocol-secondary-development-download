@@ -1190,6 +1190,11 @@ export class SpineActor {
     const sk = this.roles.skill;
     const mode = this.skillOn ? this.skillAttackMode?.() : null;
     if (this.skillOn && !this._skillLoopHeld()) {
+      // The official downward attack clip of a skill mode (prefab _downAnimKey, e.g. 云迹 Skill_Down_2_Loop,
+      // 予愿安杰莉娜 Skill_Down_2_Loop; the AnimatorHooker's Attack_Down replacement).
+      if ((mode?.down || this.attackDown) && mode?.downAnimKey && this.has(mode.downAnimKey)) {
+        return mode.downAnimKey === sk?.loop ? sk : { begin: null, loop: mode.downAnimKey, end: null };
+      }
       if (mode?.animKey === 'Attack') {
         const a = (mode.down || this.attackDown) && this.has(this.roles.attackDown?.loop) ? this.roles.attackDown : this.roles.attack;
         if (this.has(a?.loop)) return a;
