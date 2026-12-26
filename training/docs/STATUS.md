@@ -25,7 +25,8 @@ _Last updated: 2026-12-25._
 | V3_1_1 | `training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur` | 65.0% | 78.5% | 91.5% | .9431 | 0.5% | 163.65 | 16.551 |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1-align1/cur` | **52.0%** | **65.0%** | **85.5%** | **.9071** | **4.5%** | **61.78** | **14.981** |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur` | 29.5% | 40.0% | 80.0% | .8616 | 7.0% | 44.95 | 11.953 |
-| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align8/cur` | **12.7%** | **52.8%** | **58.4%** | **.8005** | **10.3%** | **53.76** | **11.134** |
+| act2 | `ppo-fork-act2-align8/cur` + new aligned placement-genrs | **15.6%** | **55.4%** | **61.5%** | **.8162** | **8.1%** | **55.24** | **11.519** |
+| act2 | `ppo-fork-act2-align8/cur` + old NB229 genrs | 12.7% | 52.8% | 58.4% | .8005 | 10.3% | 53.76 | 11.134 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align7/cur` | 9.2% | 52.3% | 57.7% | .8004 | 8.0% | 53.86 | 10.779 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align6/cur` | 8.4% | 48.8% | 57.8% | .7817 | 9.8% | 50.37 | 10.408 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align5/cur` | 7.6% | 46.2% | 53.3% | .7709 | 10.8% | 47.86 | 10.022 |
@@ -143,3 +144,10 @@ aligned environment.
 - Paired vs align7 500g (1000 games): hcClear +3.5pp CI [0.9,6.0] p=.0087; HC progress +3.54pp CI [0.89,6.32]; hiddenReach +0.5pp (ns); FA win +0.7pp (ns); dead +2.3pp CI [0.2,4.5] (worse, significant); dmg -0.10 (ns); R +.355 CI [-.06,.77]. Trade-off: hidden core clear improves significantly while survival slightly worsens; align8 is new best by primary hcClear ranking.
 - Aligned placement generator RL (`placement-act2-align8-rl`) started with align8 net: 60 its × B24 K8 seeds6, leader-frac .4, leader-K 10, leader-seeds 10, lowlp 0, leader objective inverse w.5 t0 120 lam .5, hold-mix 384/boss192/seeds16; candidate only, must pass placement-gate before install.
 - `placement-act2-align8-rl` retrains act2 placement generator under aligned rules; candidate only (installed NB229 unchanged until 500-game gate passes).
+
+### Aligned placement generator installed (2026-12-26)
+
+- `placement-act2-align8-rl` candidate (60 iters, 1440 states, 107,152 battles) passed 2×500 placement-gate vs installed NB229 on align8 net: hcClear 12.7%→15.6% (+2.9pp), hiddenReach 52.8%→55.4% (+2.6pp), FA progress .8005→.8161 (+.0156), dead 10.3%→8.1% (-2.2pp), FA win 58.4%→61.5%, HC progress .3129→.3358; errors/fallback 0, no warnings.
+- Installed to `training/.runs/fork-act2/genrs/placement-act2.genrs` with backup `placement-act2.backup-20261226-155433.genrs` (old NB229 hash EA5AAB3B…). New registry baseline `aligned-act2-align8-placement2-500` (key `c6f01627a4ba`): hcClear 15.6%, hiddenReach 55.4%, FA win 61.5%, FA progress .8162, dead 8.1%, dmg 55.24, R 11.519, median 11.650.
+- `act2-align9` continues 480→520 with align8 state, new installed genrs, same reward override, jobs16 GPU inference.
+- `act2-align9` continues 480→520 with the new aligned placement generator.

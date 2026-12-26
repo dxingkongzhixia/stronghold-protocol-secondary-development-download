@@ -2901,6 +2901,94 @@
         "genrsHash": "ea5aab3b40a287666a44f7fefc66c565c0d19c045e1166bc5974a7ce0d0e518a"
       },
       "updatedAt": "2026-12-26T07:18:48.570Z"
+    },
+    "c6f01627a4baa322791ae79c4d58b1a5b34f61572ead190a1c4cf0c70f8ed679": {
+      "key": "c6f01627a4baa322791ae79c4d58b1a5b34f61572ead190a1c4cf0c70f8ed679",
+      "createdAt": "2026-12-26T07:54:46.302Z",
+      "seeds": {
+        "9200000": {
+          "seed": 9200000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 11.7082,
+            "median": 11.8382,
+            "dmg": 56.8742,
+            "surv": 5.2774,
+            "dead": 0.084,
+            "faWin": 0.636,
+            "hidden": 0.578,
+            "hcClear": 0.152,
+            "hiddenReach": 0.578,
+            "fa": 0.8267,
+            "hc": 0.3441,
+            "faProgress": 0.8267,
+            "hcProgress": 0.3441,
+            "hidSum": {
+              "mean": 384.51,
+              "median": 418,
+              "p90": 496.3,
+              "max": 654
+            }
+          },
+          "runDir": "training/.runs/placement-gate/evals/placement-act2-placement-act2-align8-rl-20261226073833-vs-placement-act2-20261226074124-candidate-9200000",
+          "gamesPath": "training/.runs/placement-gate/evals/placement-act2-placement-act2-align8-rl-20261226073833-vs-placement-act2-20261226074124-candidate-9200000/games.json",
+          "source": "existing-run"
+        },
+        "9700000": {
+          "seed": 9700000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 11.3298,
+            "median": 11.4624,
+            "dmg": 53.597,
+            "surv": 5.3496,
+            "dead": 0.078,
+            "faWin": 0.594,
+            "hidden": 0.53,
+            "hcClear": 0.16,
+            "hiddenReach": 0.53,
+            "fa": 0.8056,
+            "hc": 0.3274,
+            "faProgress": 0.8056,
+            "hcProgress": 0.3274,
+            "hidSum": {
+              "mean": 385.8,
+              "median": 409,
+              "p90": 505,
+              "max": 723
+            }
+          },
+          "runDir": "training/.runs/placement-gate/evals/placement-act2-placement-act2-align8-rl-20261226073833-vs-placement-act2-20261226074124-candidate-9700000",
+          "gamesPath": "training/.runs/placement-gate/evals/placement-act2-placement-act2-align8-rl-20261226073833-vs-placement-act2-20261226074124-candidate-9700000/games.json",
+          "source": "existing-run"
+        }
+      },
+      "name": "aligned-act2-align8-placement2-500",
+      "tag": "aligned-act2-align8-placement2-500",
+      "kind": "candidate",
+      "version": "act2autochess",
+      "versionShort": "act2",
+      "netPrefix": "training/.runs/fork-act2/runs/ppo-fork-act2-align8/cur",
+      "netBinary": "training/.runs/fork-act2/runs/ppo-fork-act2-align8/cur",
+      "netJson": "training/.runs/fork-act2/runs/ppo-fork-act2-align8/cur.json",
+      "netHash": "bee60fc496b872f6f2f42e697ff045f89295c5b0878fe89af6776365994744e2",
+      "statePt": "training/.runs/fork-act2/runs/ppo-fork-act2-align8/state.pt",
+      "iteration": null,
+      "parent": null,
+      "notes": "new best: align8 net + aligned-retrained placement genrs (placement-act2-align8-rl, 60 iters, 500-game gate passed; installed 2026-12-26 with backup); 2 seeds x500 games",
+      "fingerprint": {
+        "version": "act2autochess",
+        "versionShort": "act2",
+        "netHash": "bee60fc496b872f6f2f42e697ff045f89295c5b0878fe89af6776365994744e2",
+        "envHash": "bfaecaea6a01c20470cf615d65e220d6059c77bd8188ce3edbd1c83779778333",
+        "tablesHash": "b0dcca5d2597e9e4714fa52848914ba71fcf12d988cdfc908ef681f7b45e8564",
+        "genrsHash": "bdd4a46f82e3d3781b909670f8f1e0f240bc220f4f25e173240c05491ad241d3"
+      },
+      "updatedAt": "2026-12-26T07:54:46.302Z"
     }
   }
 }
