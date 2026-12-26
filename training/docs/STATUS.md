@@ -167,3 +167,10 @@ aligned environment.
 - Paired vs align9 500g (1000 games): hcClear +1.1pp CI [-1.8,4.0]; hiddenReach +1.5pp CI [-2.0,5.0]; FA win -0.1pp; FA progress -0.75pp CI [-2.89,1.37]; HC progress +1.69pp CI [-1.04,4.52]; dead +1.6pp CI [-0.4,3.6] (worse trend); dmg +1.26 CI [-0.85,3.36]; R +.094 CI [-.33,.51]. Gains plateau again with a survival trade-off; align10 is best by hcClear ranking but align9 is more balanced on dead/FA progress.
 - Next controlled experiment `act2-align11` (560→600): raise FA credit to 30 and FA time cap to 45 (`ECON_REAL_FA=30`, `ECON_REAL_TB_FA_MAX=45`) while keeping SURV3/HC50/TB_HC_MAX70 and new placement genrs; target alive-but-FA-fail (~26%) and late deaths.
 - `act2-align11` continues 560→600 with FA reward rebalance FA=30/TB_FA_MAX=45 (SURV3/HC50/TB_HC_MAX70 unchanged).
+
+### act2-align11 FA-reward experiment rejected (2026-12-27)
+
+- Reward override FA=30 / TB_FA_MAX=45 (SURV3/HC50/TB_HC_MAX70, new placement genrs) trained 560→600; 2×500 gate: hcClear 15.4%, hiddenReach 57.2%, FA win 62.8%, FA progress .8279, dead 7.2%, dmg 57.13, R 11.753.
+- Regression vs align10 500g (hcClear 19.1%, hidden 60.5%, FA win 65.1%, R 12.201) despite slight dead improvement; experiment rejected, revert to align10 reward (SURV3/FA20/HC50/TB_HC_MAX70) and keep align10 as current best.
+- Next lever: refine aligned placement generator with align10 net (continue from placement-act2-align8-rl `cur.pt`) and gate again, plus hidden-core teacher/RL preparation.
+- `act2-align12` plan: keep align10 net/reward, refine placement generator from previous aligned RL checkpoint using align10 net; no auto-install without gate.
