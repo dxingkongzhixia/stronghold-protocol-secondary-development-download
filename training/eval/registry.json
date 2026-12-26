@@ -3575,6 +3575,172 @@
         "genrsHash": "4f88886e721c8ce7995c70a46da2d008dad9e43de03d2a4cc2465532d3ff75e6"
       },
       "updatedAt": "2026-12-26T11:00:12.208Z"
+    },
+    "42fd36ca877206f3135d76d0b25b5cf3b8e30817cd87aa7ba8d4442d13fb66df": {
+      "key": "42fd36ca877206f3135d76d0b25b5cf3b8e30817cd87aa7ba8d4442d13fb66df",
+      "createdAt": "2026-12-26T11:48:03.991Z",
+      "seeds": {
+        "9200000": {
+          "seed": 9200000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 12.3385,
+            "median": 12.4173,
+            "dmg": 62.536,
+            "surv": 5.1923,
+            "dead": 0.07,
+            "faWin": 0.642,
+            "hidden": 0.604,
+            "hcClear": 0.204,
+            "hiddenReach": 0.604,
+            "fa": 0.8351,
+            "hc": 0.3987,
+            "faProgress": 0.8351,
+            "hcProgress": 0.3987,
+            "hidSum": {
+              "mean": 401.18,
+              "median": 423,
+              "p90": 521.2,
+              "max": 651
+            },
+            "gen": {
+              "picks": 7205,
+              "changed": 7172,
+              "applied": 7172,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 12.3385,
+              "median": 12.4173,
+              "dmg": 62.536,
+              "surv": 5.1923,
+              "dead": 0.07,
+              "faWin": 0.642,
+              "hidden": 0.604,
+              "hcClear": 0.204,
+              "hiddenReach": 0.604,
+              "fa": 0.8351,
+              "hc": 0.3987,
+              "faProgress": 0.8351,
+              "hcProgress": 0.3987,
+              "hidSum": {
+                "mean": 401.18,
+                "median": 423,
+                "p90": 521.2,
+                "max": 651
+              },
+              "gen": {
+                "picks": 7205,
+                "changed": 7172,
+                "applied": 7172,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate-aligned-act2-align12-500/act2/seed-9200000-g500",
+          "gamesPath": "training/.runs/eval-suite/gate-aligned-act2-align12-500/act2/seed-9200000-g500/games.json",
+          "source": "eval-suite"
+        },
+        "9700000": {
+          "seed": 9700000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 12.3094,
+            "median": 12.5729,
+            "dmg": 59.9757,
+            "surv": 5.2404,
+            "dead": 0.084,
+            "faWin": 0.656,
+            "hidden": 0.596,
+            "hcClear": 0.214,
+            "hiddenReach": 0.596,
+            "fa": 0.8328,
+            "hc": 0.3981,
+            "faProgress": 0.8328,
+            "hcProgress": 0.3981,
+            "hidSum": {
+              "mean": 397.88,
+              "median": 425,
+              "p90": 515.3,
+              "max": 646
+            },
+            "gen": {
+              "picks": 7181,
+              "changed": 7147,
+              "applied": 7147,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 12.3094,
+              "median": 12.5729,
+              "dmg": 59.9757,
+              "surv": 5.2404,
+              "dead": 0.084,
+              "faWin": 0.656,
+              "hidden": 0.596,
+              "hcClear": 0.214,
+              "hiddenReach": 0.596,
+              "fa": 0.8328,
+              "hc": 0.3981,
+              "faProgress": 0.8328,
+              "hcProgress": 0.3981,
+              "hidSum": {
+                "mean": 397.88,
+                "median": 425,
+                "p90": 515.3,
+                "max": 646
+              },
+              "gen": {
+                "picks": 7181,
+                "changed": 7147,
+                "applied": 7147,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate-aligned-act2-align12-500/act2/seed-9700000-g500",
+          "gamesPath": "training/.runs/eval-suite/gate-aligned-act2-align12-500/act2/seed-9700000-g500/games.json",
+          "source": "eval-suite"
+        }
+      },
+      "name": "gate-aligned-act2-align12-500",
+      "tag": "gate-aligned-act2-align12-500",
+      "kind": "candidate",
+      "version": "act2autochess",
+      "versionShort": "act2",
+      "netPrefix": "training/.runs/fork-act2/runs/ppo-fork-act2-align12/cur",
+      "netBinary": "training/.runs/fork-act2/runs/ppo-fork-act2-align12/cur",
+      "netJson": "training/.runs/fork-act2/runs/ppo-fork-act2-align12/cur.json",
+      "netHash": "c8be9a4449df829a7ab57ca230412764473afa8f47baed9ba7513ef8125244af",
+      "statePt": "training/.runs/fork-act2/runs/ppo-fork-act2-align12/state.pt",
+      "iteration": null,
+      "parent": null,
+      "notes": "aligned-env act2 align12 500-game gate (2 seeds x500, 0 errors, 1000 games); refined placement genrs; hcClear 20.9%, hiddenReach 60.0%, faWin 64.9%, faProgress .8340, dead 7.7%, dmg 61.26, R 12.324; vs align10-placement3: hcClear +1.4pp (ns), hiddenReach/FAwin lower (ns), R flat — plateau/tie with hcClear tradeoff",
+      "fingerprint": {
+        "version": "act2autochess",
+        "versionShort": "act2",
+        "netHash": "c8be9a4449df829a7ab57ca230412764473afa8f47baed9ba7513ef8125244af",
+        "envHash": "bfaecaea6a01c20470cf615d65e220d6059c77bd8188ce3edbd1c83779778333",
+        "tablesHash": "b0dcca5d2597e9e4714fa52848914ba71fcf12d988cdfc908ef681f7b45e8564",
+        "genrsHash": "4f88886e721c8ce7995c70a46da2d008dad9e43de03d2a4cc2465532d3ff75e6"
+      },
+      "updatedAt": "2026-12-26T11:54:47.928Z"
     }
   }
 }
