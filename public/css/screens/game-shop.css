@@ -518,9 +518,10 @@
 /* Official disable_matte: the client's disable_color sprite (155x187, RGBA 91/91/91/153 = one .6-alpha grey sheet)
    is the only veil while a card cannot be bought; no extra background colour or darkening filter underneath, or the
    two layers stack to an ~84% grey that is far darker than the client. The 无法购买 strip (z7), frozen lock (z6) and
-   ice stay above it. */
+   ice stay above it. `height: auto` is required: the frozen rule below sets a fixed .66rem height, which would
+   otherwise leak onto a frozen unaffordable card and leave only a top strip grey. */
 .shopbar .scard.is-disabled:not(.scard--sold)::after {
-  content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; border: 0;
+  content: ''; position: absolute; inset: 0; height: auto; z-index: 5; pointer-events: none; border: 0;
   background: url('/assets/local/themes/ac_n_initial/sprites/disable_color.webp') center / 100% 100% no-repeat;
 }
 .shopbar .scard:hover { transform: translateY(-.035rem); border-color: rgba(136, 222, 202, .62); box-shadow: 0 .10rem .24rem rgba(0, 0, 0, .64); filter: brightness(1.05); }
@@ -641,7 +642,7 @@
   border: 0;
   background: url('/assets/ui/shopCard/bg_empty.png') center / 100% 100% no-repeat;
 }
-.shopbar .scard.is-frozen::after {
+.shopbar .scard.is-frozen:not(.is-disabled)::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: 0; top: auto; height: .66rem; z-index: 5; pointer-events: none;
   background: url('/assets/ui/shopCard/ice_matte.png') center bottom / 100% 100% no-repeat; box-shadow: none;
 }

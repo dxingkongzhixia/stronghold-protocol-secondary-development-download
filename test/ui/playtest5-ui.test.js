@@ -232,7 +232,10 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     // official disable_matte: unaffordable cards wear only the client's grey disable_color sprite (one .6-alpha grey
     // sheet) over the whole card — no stacked background colour or darkening filter (the 无法购买 strip z7 and frozen
     // lock z6 stay above it); the LEVEL plate counts in Roman numerals (I…VI)
-    assert.match(shop, /\.shopbar \.scard\.is-disabled:not\(\.scard--sold\)::after \{\n[^}]*inset: 0; z-index: 5; pointer-events: none; border: 0;\n  background: url\('\/assets\/local\/themes\/ac_n_initial\/sprites\/disable_color\.webp'\) center \/ 100% 100% no-repeat;/);
+    assert.match(shop, /\.shopbar \.scard\.is-disabled:not\(\.scard--sold\)::after \{\n[^}]*inset: 0; height: auto; z-index: 5; pointer-events: none; border: 0;\n  background: url\('\/assets\/local\/themes\/ac_n_initial\/sprites\/disable_color\.webp'\) center \/ 100% 100% no-repeat;/);
+    // frozen shops add a .66rem ice matte on the same ::after; it must not hit disabled cards (height/top would leak
+    // and shrink the grey disable veil to a top strip — the "half grey" unaffordable frozen card)
+    assert.match(shop, /\.shopbar \.scard\.is-frozen:not\(\.is-disabled\)::after \{\n[^}]*top: auto; height: \.66rem;/);
     assert.doesNotMatch(shop, /background: rgba\(91, 91, 91, \.6\) url\('\/assets\/local\/themes\/ac_n_initial\/sprites\/disable_color\.webp'\)/);
     read('public/assets/local/themes/ac_n_initial/sprites/disable_color.webp');
     assert.match(shopSrc, /<b class="lvcard__num num">\$\{romanLevel\(lv\)\}<\/b>/);
