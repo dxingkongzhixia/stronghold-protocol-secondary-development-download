@@ -272,6 +272,17 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
       sendJson(req, res, 200, clientAssetIndex.get());
       return;
     }
+    // The served manifests: every art URL with its content hash (assetViews.js), once the index is ready.
+    // Checked before the raw local-art routes so /data/local-assets.json carries hashed scene / lightmap / UI / fx
+    // URLs too (the browser's cache-first Service Worker drops stale files when their bytes change); the raw routes
+    // below remain the fallback while the index is not ready or disabled.
+    if (views && (decoded === '/data/assets.json' || decoded === '/data/local-assets.json' || decoded === '/data/local-fx.json')) {
+      const view = await views.get(decoded.slice('/data/'.length));
+      if (view) {
+        await serveBuffer(req, res, { body: view.body, hash: view.hash, type: MIME['.json'], cacheControl: 'no-cache', key: `view:${decoded}`, cache: gzipCache });
+        return;
+      }
+    }
     // the optional local-art manifest: the committed ∪ per-machine union (see the header), never a 404
     if (decoded === '/data/local-assets.json') {
       await serveLocalArt(req, res, query);

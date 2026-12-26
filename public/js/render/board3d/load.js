@@ -145,11 +145,24 @@ async function fetchScene(url, kind, keyUrl = url) {
 async function fetchText(url) { return fetchScene(url, 'text'); }
 async function fetchJson(url) { return fetchScene(url, 'json'); }
 
+/** Content hash segment of a manifest URL (`/assets/~<16hex>/...`), or null. */
+export function urlHashOf(url) {
+  const m = typeof url === 'string' ? /\/~([0-9a-f]{16})\//i.exec(url) : null;
+  return m ? m[1].toLowerCase() : null;
+}
+
+/** The IndexedDB key of a scene route: the canonical route plus the manifest URL's content hash when present. */
+export function sceneCacheKey(routeUrl, directUrl) {
+  const h = urlHashOf(directUrl);
+  return h ? `${routeUrl || directUrl}?h=${h}` : (routeUrl || directUrl);
+}
+
 /** The relay's route first, then GitHub and its mirrors (their plain file), then this server's route, then the plain
- *  /assets file (a static host has no route). The IndexedDB entry is keyed by the canonical route so a relay going away
- *  never strands the cache. */
+ *  /assets file (a static host has no route). The IndexedDB entry is keyed by the canonical route plus the manifest
+ *  URL's content hash, so a relay going away still hits the cache while changed scene bytes (a new hash) never reuse
+ *  the old cached bundle. */
 async function fetchSceneViaRoute(routeUrl, directUrl, kind) {
-  const key = routeUrl || directUrl;
+  const key = sceneCacheKey(routeUrl, directUrl);
   const fileTiers = directUrl ? mirrorCandidates(directUrl).slice(1, -1) : [];
   const chain = [...new Set([mirrorRouteUrl(routeUrl), ...fileTiers, routeUrl, directUrl])].filter(Boolean);
   for (const u of chain) {

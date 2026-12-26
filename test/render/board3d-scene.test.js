@@ -20,7 +20,7 @@ import { presetCamera } from '../../public/js/render/projection.js';
 import { sceneMaterial, sceneWaterMaterial, waterMaterial, applyWaterParams, sceneBlend, sceneEnvTexture, focusUniforms, SCENE_LIGHT } from '../../public/js/render/board3d/materials.js';
 import { SCENE_THEMES, sceneTheme } from '../../public/js/render/board3d/theme.js';
 import {
-  parseSceneChunks, sceneGroupRects, loadScenePack, sceneListed, resetBoardPack, sceneGroup, sceneMaterialKey, mergeSceneChunks, splitSceneProps, isSceneWater,
+  sceneCacheKey, urlHashOf, parseSceneChunks, sceneGroupRects, loadScenePack, sceneListed, resetBoardPack, sceneGroup, sceneMaterialKey, mergeSceneChunks, splitSceneProps, isSceneWater,
   SCENE_TEX_GROUP, SCENE_VERSION, SCENE_VERTEX_BYTES,
 } from '../../public/js/render/board3d/load.js';
 
@@ -516,7 +516,15 @@ describe('scene chunks (load.js)', () => {
     assert.equal(sceneGroupVisible(null, AREAS.normal), true, 'a part without bounds is shown');
   });
 
-  test('loadScenePack: scene.json + scene.bin + lightmap pages + textures through the store; null when not listed or malformed', async () => {
+  test('scene IDB cache keys follow the manifest content hash (a re-extracted scene never reuses old bytes)', () => {
+  const h = '0123456789abcdef';
+  assert.equal(urlHashOf(`/assets/~${h}/local/scene/act2autochess_m04/scene.json`), h);
+  assert.equal(urlHashOf('/assets/local/scene/act2autochess_m04/scene.json'), null);
+  assert.equal(sceneCacheKey('/scene/act2autochess_m04/meta', `/assets/~${h}/local/scene/act2autochess_m04/scene.json`), `/scene/act2autochess_m04/meta?h=${h}`);
+  assert.equal(sceneCacheKey('/scene/act2autochess_m04/meta', '/assets/local/scene/act2autochess_m04/scene.json'), '/scene/act2autochess_m04/meta');
+});
+
+test('loadScenePack: scene.json + scene.bin + lightmap pages + textures through the store; null when not listed or malformed', async () => {
     resetBoardPack();
     const { doc, bin } = fakeScene(PARTS);
     const group = sceneGroup('act2autochess_m02');

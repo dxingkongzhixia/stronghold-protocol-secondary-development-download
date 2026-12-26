@@ -121,6 +121,22 @@ export function rewriteManifest(doc, name, index) {
 }
 
 /**
+ * The union of the committed local-art manifest (authoritative for the art that ships) and the per-machine one
+ * (extras): every committed group+name is kept and points at its committed path, and a per-machine group/entry the
+ * committed manifest does not list is added. `count` is the number of listed files. Used by the hashed views, so
+ * /data/local-assets.json carries content hashes for scene bundles, lightmaps, UI and fx art too (the browser's
+ * cache-first Service Worker then drops stale files when their bytes change).
+ */
+export function mergeLocalArtDocs(committed, local) {
+  const groups = {};
+  for (const [g, entries] of Object.entries(local && local.groups || {})) groups[g] = { ...entries };
+  for (const [g, entries] of Object.entries(committed && committed.groups || {})) groups[g] = { ...(groups[g] || {}), ...entries };
+  let count = 0;
+  for (const g of Object.keys(groups)) count += Object.keys(groups[g]).length;
+  return { version: 1, source: 'local-client+committed', count, groups };
+}
+
+/**
  * The views of one server.
  * @param {{ dataDir: string, index?: ReturnType<typeof import('./assetIndex.js').createAssetIndex> | null, log?: object }} opts
  */
@@ -139,26 +155,46 @@ export function createManifestViews({ dataDir, index, log = noopLog }) {
   async function build(name) {
     // Local operator art also works with SP_ASSET_INDEX=0 and during the initial hash scan.
     const localFile = path.join(dir, 'local-assets.json');
+    const committedFile = path.join(dir, 'local-assets.committed.json');
     const localStat = name === 'assets.json' ? await fsp.stat(localFile).catch(() => null) : null;
     const indexed = index?.ready && index.size > 0;
     if (!indexed && !localStat) return null;
+    const isLocalArt = name === 'local-assets.json';
     const file = path.join(dir, name);
-    const st = await fsp.stat(file).catch(() => null);
-    if (!st || !st.isFile()) {
+    const [ownStat, committedStat] = await Promise.all([
+      fsp.stat(file).catch(() => null),
+      isLocalArt ? fsp.stat(committedFile).catch(() => null) : Promise.resolve(null),
+    ]);
+    const ownOk = !!ownStat && ownStat.isFile();
+    const committedOk = !!committedStat && committedStat.isFile();
+    if (isLocalArt) {
+      if (!ownOk && !committedOk) { if (cache.delete(name)) pushModels(); return null; }
+    } else if (!ownOk) {
       if (cache.delete(name)) pushModels();
       return null;
     }
-    const key = `${index?.generation || 0}|${st.size}|${st.mtimeMs}|${localStat?.size || 0}|${localStat?.mtimeMs || 0}`;
+    const sourceFile = isLocalArt && !ownOk ? committedFile : file;
+    const sourceStat = sourceFile === file ? ownStat : committedStat;
+    const key = `${index?.generation || 0}|${sourceStat.size}|${sourceStat.mtimeMs}|${isLocalArt
+      ? `${committedStat?.size || 0}:${committedStat?.mtimeMs || 0}:${ownStat?.size || 0}:${ownStat?.mtimeMs || 0}` : ''}|${localStat?.size || 0}|${localStat?.mtimeMs || 0}`;
     const hit = cache.get(name);
     if (hit && hit.key === key) return hit.view;
     let doc;
     try {
-      doc = JSON.parse(await fsp.readFile(file, 'utf8'));
+      doc = JSON.parse(await fsp.readFile(sourceFile, 'utf8'));
     } catch (e) {
       if (!warned.has(name)) { warned.add(name); log.warn?.(`[assets] data/${name} unreadable (${e?.message || e}); served as it is`); }
       cache.set(name, { key, view: null, models: [] });
       pushModels();
       return null;
+    }
+    if (isLocalArt && ownOk && committedOk) {
+      let localDoc = null, committedDoc = null;
+      try { localDoc = JSON.parse(await fsp.readFile(file, 'utf8')); } catch { /* optional per-machine art */ }
+      try { committedDoc = JSON.parse(await fsp.readFile(committedFile, 'utf8')); } catch { /* committed manifest */ }
+      if (localDoc && committedDoc) doc = mergeLocalArtDocs(committedDoc, localDoc);
+      else if (localDoc) doc = localDoc;
+      else if (committedDoc) doc = committedDoc;
     }
     if (localStat) {
       let local;

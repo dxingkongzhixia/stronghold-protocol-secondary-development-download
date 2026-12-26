@@ -5,7 +5,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -52,6 +52,29 @@ describe('the extension-less scene route (shared/scene.js + server/http/scene.js
         const r = await fetch(`${base}${bad}`);
         assert.ok(r.status === 404 || r.status === 403, `${bad} is refused (got ${r.status})`);
       }
+    } finally { await srv.close(); }
+  });
+
+  test('the served local-art manifest carries hashed scene URLs (cache busts stale scene lightmaps/textures)', async (t) => {
+    const metaPath = path.join(ROOT, 'public', 'assets', 'local', 'scene', STAGE, SCENE_PARTS.meta);
+    if (!existsSync(metaPath)) { t.skip('scene bundles not extracted here'); return; }
+    const { startServer } = await import('../../server/index.js');
+    const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true });
+    const base = `http://127.0.0.1:${srv.port}`;
+    try {
+      await srv.assetIndex?.whenReady?.();
+      await srv.views?.rebuildAll?.();
+      const r = await fetch(`${base}/data/local-assets.json`);
+      assert.equal(r.status, 200);
+      const doc = await r.json();
+      const group = doc.groups?.[`scene/${STAGE}`];
+      assert.ok(group, 'the scene group is in the merged local manifest');
+      assert.match(group.scene.path, /^\/assets\/~[0-9a-f]{16}\/local\/scene\/act2autochess_m04\/scene\.json$/, 'the scene JSON URL carries its content hash');
+      assert.match(group.bin.path, /^\/assets\/~[0-9a-f]{16}\/local\/scene\/act2autochess_m04\/scene\.bin$/, 'the scene bundle URL carries its content hash');
+      const hashed = await fetch(base + group.scene.path);
+      assert.equal(hashed.status, 200);
+      assert.equal(hashed.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+      assert.deepEqual(await hashed.json(), JSON.parse(readFileSync(metaPath, 'utf8')));
     } finally { await srv.close(); }
   });
 
