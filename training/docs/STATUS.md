@@ -25,7 +25,8 @@ _Last updated: 2026-12-25._
 | V3_1_1 | `training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur` | 65.0% | 78.5% | 91.5% | .9431 | 0.5% | 163.65 | 16.551 |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1-align1/cur` | **52.0%** | **65.0%** | **85.5%** | **.9071** | **4.5%** | **61.78** | **14.981** |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur` | 29.5% | 40.0% | 80.0% | .8616 | 7.0% | 44.95 | 11.953 |
-| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align7/cur` | **9.2%** | **52.3%** | **57.7%** | **.8004** | **8.0%** | **53.86** | **10.779** |
+| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align8/cur` | **12.7%** | **52.8%** | **58.4%** | **.8005** | **10.3%** | **53.76** | **11.134** |
+| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align7/cur` | 9.2% | 52.3% | 57.7% | .8004 | 8.0% | 53.86 | 10.779 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align6/cur` | 8.4% | 48.8% | 57.8% | .7817 | 9.8% | 50.37 | 10.408 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align5/cur` | 7.6% | 46.2% | 53.3% | .7709 | 10.8% | 47.86 | 10.022 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align4/cur` | 6.8% | 42.6% | 50.6% | .7528 | 10.9% | 45.12 | 9.656 |
@@ -135,3 +136,10 @@ aligned environment.
 - Paired vs align6 500g (1000 games): hcClear +0.8pp CI [-1.6,3.1]; hiddenReach +3.5pp CI [0.0,7.2] p=.0694; FA win -0.1pp; FA progress +.0187 CI [-.004,.041]; HC progress +.0184 CI [-.005,.043]; dead -1.8pp CI [-3.9,0.2]; dmg +3.49 CI [1.59,5.48]; R +.37 CI [-.03,.77]; hidSum +12.09 CI [2.87,21.98].
 - Gains are smaller now but still positive (dmg and hidSum significant; hiddenReach borderline). `act2-align8` continues 440→480 with same reward override and jobs16 GPU inference.
 - `act2-align8` continues 440→480 (jobs16 GPU inference, same reward override).
+
+### act2-align8 500-game gate (2026-12-27)
+
+- `gate-aligned-act2-align8-500` (2 seeds ×500, 1000 games, 0 errors): hcClear 12.7%, hiddenReach 52.8%, FA win 58.4%, FA progress .8005, dead 10.3%, dmg 53.76, R 11.134, median 11.069.
+- Paired vs align7 500g (1000 games): hcClear +3.5pp CI [0.9,6.0] p=.0087; HC progress +3.54pp CI [0.89,6.32]; hiddenReach +0.5pp (ns); FA win +0.7pp (ns); dead +2.3pp CI [0.2,4.5] (worse, significant); dmg -0.10 (ns); R +.355 CI [-.06,.77]. Trade-off: hidden core clear improves significantly while survival slightly worsens; align8 is new best by primary hcClear ranking.
+- Aligned placement generator RL (`placement-act2-align8-rl`) started with align8 net: 60 its × B24 K8 seeds6, leader-frac .4, leader-K 10, leader-seeds 10, lowlp 0, leader objective inverse w.5 t0 120 lam .5, hold-mix 384/boss192/seeds16; candidate only, must pass placement-gate before install.
+- `placement-act2-align8-rl` retrains act2 placement generator under aligned rules; candidate only (installed NB229 unchanged until 500-game gate passes).
