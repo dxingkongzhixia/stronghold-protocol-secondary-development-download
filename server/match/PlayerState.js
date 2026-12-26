@@ -255,6 +255,8 @@ export class PlayerState {
     this._tempDue = new Map();
     /** @type {Map<string, any>} 'r,c' → piece */
     this.board = new Map();
+    /** m.result lineup snapshot before eliminate() clears the board (null until then) */
+    this.finalLineup = null;
     /** persistent bond layers */
     this.layers = {};
     /** computed bond states */

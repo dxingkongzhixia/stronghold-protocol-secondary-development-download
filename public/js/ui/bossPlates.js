@@ -91,20 +91,14 @@ export function bossRoundOver(pub) {
 }
 
 /**
- * Which end plate the moment calls for, or null:
- *   'allClear' — the hidden round is over and its leader fell (击败了全部领袖！);
- *   'coreFail' — the hidden round is over, its leader standing (未能击破隐秘核心: the run is still won);
- *   'abort'    — 模拟中断: the 最终攻势 is over with the leader standing, or the round's settlement left nobody alive.
- * A 最终攻势 won goes on to the hidden round or to the settlement as in 0.3.0 [ASSUMED: the footage has no plate for it].
+ * Which end plate the moment calls for, or null: only the hidden round's two endings ('allClear' / 'coreFail').
+ * A fallen run (Final Assault lost, or a settlement that eliminates everybody) shows no hand-drawn abort plate:
+ * the official round result dialog plays, then the official settlement flow shows the 模拟中断 page.
  * @param {string} phase @param {any} pub m.public
- * @returns {'allClear'|'coreFail'|'abort'|null}
+ * @returns {'allClear'|'coreFail'|null}
  */
 export function endPlateOf(phase, pub) {
   if (phase === PHASE.HIDDEN_CORE && bossRoundOver(pub)) return Number(pub.bossHp.hp) <= 0 ? 'allClear' : 'coreFail';
-  if (phase === PHASE.FINAL_ASSAULT && bossRoundOver(pub) && Number(pub.bossHp.hp) > 0) return 'abort';
-  // [ASSUMED] the settlement that eliminates the last player shows 模拟中断 in place of the round's result box
-  const players = Array.isArray(pub?.players) ? pub.players : [];
-  if (phase === PHASE.SETTLE && players.length > 0 && players.every((p) => p.alive === false)) return 'abort';
   return null;
 }
 

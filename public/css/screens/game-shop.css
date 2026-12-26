@@ -642,15 +642,20 @@
   border: 0;
   background: url('/assets/ui/shopCard/bg_empty.png') center / 100% 100% no-repeat;
 }
-.shopbar .scard.is-frozen:not(.is-disabled)::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: 0; top: auto; height: .66rem; z-index: 5; pointer-events: none;
+/* Frozen card (official shop/autochess_shop_card_item state_fx_frozen at rest): the ice_matte strip at the foot of
+   the card (155x66) with the icon_ice snowflake (31x34) above it. Both live in .scard__ice, a layer of its own above
+   the disabled veil (z5), so an unaffordable frozen card shows the grey disable matte AND the blue frost strip +
+   snowflake together (the prefab's disable_matte and state_fx_frozen are separate siblings). */
+.shopbar .scard.is-frozen::after { display: none; }
+.shopbar .scard__ice {
+  position: absolute; left: 0; right: 0; top: auto; bottom: 0; width: auto; height: .66rem; z-index: 6;
+  display: block; pointer-events: none; border: 0; transform: none;
   background: url('/assets/ui/shopCard/ice_matte.png') center bottom / 100% 100% no-repeat; box-shadow: none;
 }
-.shopbar .scard__ice {
-  position: absolute; left: 50%; bottom: -.02rem; transform: translateX(-50%); width: .31rem; height: .34rem; z-index: 6;
-  display: block; border: 0; background: none; box-shadow: none;
+.shopbar .scard__ice img, .shopbar .scard__ice svg {
+  position: absolute; left: 50%; bottom: -.02rem; transform: translateX(-50%);
+  width: .31rem; height: .34rem; object-fit: contain;
 }
-.shopbar .scard__ice img, .shopbar .scard__ice svg { width: 100%; height: 100%; object-fit: contain; }
 .shopbar .scard__confirm {
   left: 0; right: 0; bottom: 0; z-index: 7; padding: .11rem 0 .10rem;
   font-family: 'SourceHanSansCN-Heavy', var(--font-cjk);

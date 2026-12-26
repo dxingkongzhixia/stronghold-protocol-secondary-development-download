@@ -76,7 +76,26 @@ export class PlayerRound {
 
   // `effects` are kept: a 信标 gift still pending is delivered to the teammate at the next round start (builtin_gift is
   // flagged afterElimination — GitHub #86); nothing else of an eliminated player is dispatched.
+  /**
+   * The final lineup as m.result reports it, frozen before eliminate() returns the pieces to the pool and clears the
+   * board: a wiped team's result page still draws each player's last board (without this the settlement cards were all
+   * NO INFO and the team page fell back to the name initials).
+   */
+  snapshotLineup() {
+    const gd = this.m?.gd || this.gd;
+    if (!gd) return [];
+    return boardOrder(this.board).filter((x) => x.piece.kind === 'chess').map(({ r, c, piece }) => {
+      const e = { id: piece.id, golden: gd.isGolden(piece.id), tier: gd.tierOf(piece.id), row: r, col: c, items: (piece.items || []).map((i) => i.id) };
+      const pick = typeof this.diyPickOf === 'function' ? this.diyPickOf(piece.id) : null;
+      if (pick) e.diy = { charId: pick.charId, skillIndex: pick.skillIndex, uniEquipId: pick.uniEquipId };
+      const si = typeof this.fieldsStandIn === 'function' && this.fieldsStandIn(piece.id) ? gd.standIn(piece.id) : null;
+      if (si && si.standInFor) e.standInFor = si.standInFor;
+      return e;
+    });
+  }
+
   eliminate(round) {
+    if (!Array.isArray(this.finalLineup)) this.finalLineup = this.snapshotLineup();
     this.downed = false;
     this.revivePool = 0;
     this.reviveNeed = 0;

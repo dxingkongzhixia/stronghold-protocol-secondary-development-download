@@ -98,7 +98,7 @@ export function buildResult(m, outcome) {
     // lineup below is the one he had) — REVIVE
     const outRound = ps.downed ? ps.downedRound : ps.eliminatedRound;
     const roundsPassed = !ps.alive && outRound != null ? Math.max(0, outRound - 1) : teamRounds;
-    const lineup = boardOrder(ps.board).filter((x) => x.piece.kind === 'chess').map(({ r, c, piece }) => {
+    const lineup = Array.isArray(ps.finalLineup) ? ps.finalLineup.map((e) => ({ ...e, items: Array.isArray(e.items) ? e.items.slice() : [] })) : boardOrder(ps.board).filter((x) => x.piece.kind === 'chess').map(({ r, c, piece }) => {
       const e = { id: piece.id, golden: gd.isGolden(piece.id), tier: gd.tierOf(piece.id), row: r, col: c, items: (piece.items || []).map((i) => i.id) };
       // 0.2.0 自选编队: a DIY slot's pick — the result screen names and draws the operator (shared/diy.js diyRecord)
       const pick = typeof ps.diyPickOf === 'function' ? ps.diyPickOf(piece.id) : null;

@@ -108,10 +108,10 @@ describe('leader plates and endings (headless Chrome)', { skip: !ENABLED && 'set
     assert.ok(s.crest, 'the leader crest');
     assert.equal(s.clicks, 'none');
     await page.waitForFunction(() => !document.querySelector('[data-testid="final-plate"]'), { timeout: 4000 });
-    // the leader still standing when the round is over: 模拟中断
+    // the leader still standing when the round is over: no hand-drawn plate; the official flow takes over
     await mutate(page, roundOver);
-    await page.waitForSelector('[data-testid="end-plate"].end--abort', { timeout: 20000 });
-    assert.equal(await page.$eval('.end__title', (e) => e.textContent), '模拟中断');
+    await sleep(600);
+    assert.equal(await page.$('[data-testid="end-plate"]'), null, 'no abort plate for a lost final assault');
     assert.deepEqual(problems, []);
     await context.close();
   });
@@ -132,12 +132,13 @@ describe('leader plates and endings (headless Chrome)', { skip: !ENABLED && 'set
     await context.close();
   });
 
-  test('a settlement that leaves nobody alive: 模拟中断 in place of the result box', async () => {
+  test('a settlement that leaves nobody alive: no hand-drawn abort plate, the official flow takes over', async () => {
     const { page, problems, context } = await open();
     await setPhase(page, 'SETTLE');
     await mutate(page, 's.pub.players.forEach((p) => { p.alive = false; p.lp = 0; });');
-    await page.waitForSelector('[data-testid="end-plate"].end--abort', { timeout: 20000 });
-    assert.equal(await page.$('.rdialog'), null);
+    await sleep(700);
+    assert.equal(await page.$('.bpl'), null, 'no hand-drawn abort plate');
+    assert.equal(await page.$('[data-testid="end-plate"]'), null);
     assert.deepEqual(problems, []);
     await context.close();
   });

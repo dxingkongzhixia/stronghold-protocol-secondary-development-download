@@ -126,3 +126,23 @@ test('co-op trophies / victory follow each player\'s OWN rounds passed: a teamma
   assert.equal(res.victory, true, 'the team result is still a win');
   m.dispose();
 });
+
+test('eliminated players keep their last board lineup in m.result (settlement cards not NO INFO)', async () => {
+  const { buildResult } = await import('../../server/match/results.js');
+  const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 1, bots: 1, seed: 9, fake: true }).start();
+  h.toPrep(1);
+  const m = h.m;
+  const ps = h.ps('p_0');
+  const id = Object.keys(DATA.chess)[0];
+  ps.board.set('10,4', { kind: 'chess', id, uid: 9001, items: [], dir: 'RIGHT' });
+  ps.lp = 0;
+  ps.eliminate(2);
+  assert.equal(ps.board.size, 0, 'eliminate clears the board');
+  const res = buildResult(m, { victory: false, hiddenReached: false, hiddenCleared: false, reason: 'eliminated' });
+  const row = res.players.find((x) => x.playerId === 'p_0');
+  assert.equal(row.lineup.length, 1, 'the result keeps the board the player fell with');
+  assert.equal(row.lineup[0].id, id);
+  assert.deepEqual([row.lineup[0].row, row.lineup[0].col], [10, 4]);
+  assert.ok(Array.isArray(row.lineup[0].items));
+  m.dispose();
+});

@@ -30,10 +30,10 @@ test('endPlateOf: the hidden round over → all cleared / core held; the 最终�
   assert.equal(B.endPlateOf(PHASE.HIDDEN_CORE, boss()), null, 'still fighting');
   assert.equal(B.endPlateOf(PHASE.HIDDEN_CORE, boss({ bossHp: { hp: 0, max: 9 } })), 'allClear');
   assert.equal(B.endPlateOf(PHASE.HIDDEN_CORE, boss(over)), 'coreFail');
-  assert.equal(B.endPlateOf(PHASE.FINAL_ASSAULT, boss(over)), 'abort');
+  assert.equal(B.endPlateOf(PHASE.FINAL_ASSAULT, boss(over)), null, 'no hand-drawn abort plate');
   assert.equal(B.endPlateOf(PHASE.FINAL_ASSAULT, boss({ bossHp: { hp: 0, max: 9 } })), null, 'won: the hidden round or the settlement follows');
   assert.equal(B.endPlateOf(PHASE.SETTLE, boss()), null, 'a settlement with survivors');
-  assert.equal(B.endPlateOf(PHASE.SETTLE, boss({ players: [{ alive: false }, { alive: false }] })), 'abort');
+  assert.equal(B.endPlateOf(PHASE.SETTLE, boss({ players: [{ alive: false }, { alive: false }] })), null, 'all-dead settlement uses the official result dialog + settlement flow');
   for (const ph of [PHASE.PREP, PHASE.COMBAT, PHASE.RESULT]) assert.equal(B.endPlateOf(ph, boss({ players: [{ alive: false }] })), null, ph);
 });
 
