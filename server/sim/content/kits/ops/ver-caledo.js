@@ -19,6 +19,12 @@ const S2 = 'skchr_caledo_2';
 const MIRROR = 'caledo:mirror';
 const CRAFT = 'caledo:craft';
 
+/** Apply a necrosis gauge fill through the engine's element pipeline (never HP damage). */
+function dealNecrosis(battle, unit, target, amount) {
+  if (!(amount > 0) || !target?.alive || !target.deployed) return 0;
+  return battle.dealDamage(unit, target, { type: 'element', element: 'necrosis', amount, tags: ['skill'] });
+}
+
 function mirrorCut(unit, resist, ep) {
   return (ev) => {
     if (ev.type !== 'phys' && ev.type !== 'arts') return;
@@ -28,18 +34,14 @@ function mirrorCut(unit, resist, ep) {
     if (!(ep > 0) || !(before > 0) || !src || src === unit || !src.alive) return;
     ev.defer(() => {
       if (!src.alive) return;
-      ev.battle.dealElementDamage({
-        source: unit, target: src, element: 'necrosis', amount: before * ep, tags: ['skill'],
-      });
+      dealNecrosis(ev.battle, unit, src, before * ep);
     });
   };
 }
 
 function necrosisOnMain(battle, unit, target, kind, ratio) {
   if (kind !== 'main' || !target?.alive || !(ratio > 0)) return;
-  battle.dealElementDamage({
-    source: unit, target, element: 'necrosis', amount: unit.s.atk * ratio, tags: ['skill'],
-  });
+  dealNecrosis(battle, unit, target, unit.s.atk * ratio);
 }
 
 function burstElement(unit) {

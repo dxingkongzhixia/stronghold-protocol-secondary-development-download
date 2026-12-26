@@ -82,6 +82,27 @@ test('the version charId kits author every skill of their act3 operator, and its
   }
 });
 
+test('caledo S1/S2 applies necrosis through the engine element pipeline without handler errors', (t) => {
+  setGameData(ACT3B);
+  t.after(() => setGameData(null));
+  const ds = new DataSource(ACT3B, quiet);
+  const id = chessId(ACT3B, 'char_4169_caledo', false);
+  assert.ok(id, 'caledo normal chess record exists in V3_1_1');
+  for (const skillIndex of [0, 1]) {
+    const h = makeBattle({
+      data: ds, seed: 7, timeLimit: 20, autoFinish: false,
+      units: [{ uid: 1, chessId: id, row: 10, col: 4, skillIndex, carryState: { sp: 999 } }],
+      enemies: [{ key: 'enemy_1000_gopro_2', time: 0, pos: [10, 5], count: 1 }],
+    });
+    const e = h.enemies()[0];
+    h.run(8);
+    const u = h.unit(1);
+    assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors.map((x) => x.message)));
+    assert.ok(u && u.skill && u.skill.activations >= 1, `skill ${skillIndex} cast`);
+    assert.ok((u.stats.elem || 0) > 0 || (e && e.elem.necrosis > 0), `skill ${skillIndex} filled the necrosis gauge`);
+  }
+});
+
 test('a version kit is not offered as a default-version DIY pick, except an explicit version DIY pick', async () => {
   const { KITTED_CHARS } = await import('../../server/sim/content/kits/index.js');
   for (const charId of Object.keys(VERSION_KITS)) {
