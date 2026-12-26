@@ -1766,6 +1766,12 @@ export const FX_BINDINGS = Object.freeze({
   skchr_podego_2: Object.freeze({ zone: binding({ owner: 'id', projectile: 'projectile_chr_podego_s2', at: 'point', hold: 'fx', holdS: 5, during: true, cover: ['zone'] }) }),
   // 歌蕾蒂娅 S3 ('tornado', id = her, duration): projectile_chr_glady_s3_2's reached glady_skill_03_range / _02
   skchr_glady_3: Object.freeze({ tornado: binding({ owner: 'id', projectile: 'projectile_chr_glady_s3_2', at: 'point', hold: 'fx', holdS: 10, during: true, cover: ['tornado'] }) }),
+  // 霍尔海雅 S3 (chess_char_4027_heyak-heyak.js: 'tornado' every 0.5 s at each wind's tile, 'tornadoPulse' on each hit):
+  // projectile_chr_heyak_s3's main heyak_skill_03_trail_01 loops at the wind and its hit heyak_skill_03_hit_01 plays on a hit
+  skchr_heyak_3: Object.freeze({
+    tornado: binding({ owner: 'id', keys: ['heyak_skill_03_trail_01'], at: 'point', hold: 'fx', holdS: 10, during: true, cover: ['tornado'] }),
+    tornadoPulse: binding({ owner: 'id', keys: ['heyak_skill_03_hit_01'], at: 'point', oneshot: true, during: true }),
+  }),
   // 异客 S3 ('storm', id = him, duration): projectile_chr_pasngr_s3's reached pasngr_skill_03_range; the storm's strikes
   // ('lightning': id = the enemy, src = him) — its _specialHitEffect pasngr_skill_03_hit on that enemy
   skchr_pasngr_3: Object.freeze({

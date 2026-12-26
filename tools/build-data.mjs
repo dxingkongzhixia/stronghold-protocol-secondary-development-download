@@ -893,7 +893,7 @@ const CUSTOM_CHESS = [
     tier: 4,
     identifier: 1080,
     shopLevelSortId: 82,
-    defaultSkillIndex: 2,
+    defaultSkillIndex: 1,
     defaultUniEquipId: null,
     bonds: ['arcaneShip', 'preciShip'],
     normal: { evolvePhase: 'PHASE_2', charLevel: 1, skillLevel: 4, equipLevel: 0 },

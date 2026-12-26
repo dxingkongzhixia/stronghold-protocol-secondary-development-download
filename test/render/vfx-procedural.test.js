@@ -10,9 +10,9 @@ import { FxWiring } from '../../public/js/render/vfx/wiring.js';
 import { COVER_AFTER_S } from '../../public/js/render/vfx/skillfx.js';
 import { FX_BINDINGS, FX_COVER, BOUND_BY_SKILL, coverOf, bindingEffects, bindingKeys } from '../../public/js/render/vfx/skills.js';
 
-const LOOPING = new Set(['tinman_skill_01_range_01', 'tinman_skill_01_token_01', 'mostma_skill_02_buff']);
+const LOOPING = new Set(['tinman_skill_01_range_01', 'tinman_skill_01_token_01', 'mostma_skill_02_buff', 'heyak_skill_03_trail_01']);
 const KEYS = ['quiet_hit', 'silent_attack_01_trail', 'tinman_attack_hit_01', 'tinman_skill_01_start_03', 'tinman_skill_01_range_01', 'tinman_skill_01_token_01',
-  'tinman_skill_01_start_01', 'mostma_skill_02_buff', 'reed2_attack_hit', 'reed2_skill_02_hit', 'g_birth', 'tok_birth', 'g_hit'];
+  'tinman_skill_01_start_01', 'mostma_skill_02_buff', 'reed2_attack_hit', 'reed2_skill_02_hit', 'heyak_skill_03_trail_01', 'heyak_skill_03_hit_01', 'g_birth', 'tok_birth', 'g_hit'];
 
 function makeIndex({ installed = KEYS } = {}) {
   const prefabs = Object.fromEntries(installed.map((k) => [k, { file: `prefabs/${k}.json`, looping: LOOPING.has(k) }]));
@@ -33,6 +33,7 @@ function makeIndex({ installed = KEYS } = {}) {
         { role: 'loop', keys: ['mostma_skill_02_buff'], from: 'BuffDuringSkill._buffs', node: 'sk', on: 'owner' },
       ] } }),
       char_1020_reed2: unit(mode('reed2_attack_hit'), { skchr_reed2_2: { mode: null, projectiles: ['projectile_chr_reed2_fire'], uses: [] } }),
+      char_4027_heyak: unit(mode('g_hit'), { skchr_heyak_3: { mode: null, projectiles: [], uses: [] } }),
       char_900_carrier: unit(mode('g_hit'), {}),
       token_1_own: unit(mode('g_hit'), {}, { kind: 'token', startEffect: 'tok_birth' }),
       token_2_plain: unit(mode('g_hit'), {}, { kind: 'token' }),
@@ -57,6 +58,7 @@ const RECS = {
   char_4151_tinman: rec('skchr_tinman_1'),
   char_213_mostma: rec('skchr_mostma_2', { duration: 20 }),
   char_1020_reed2: rec('skchr_reed2_2', { duration: 20 }),
+  char_4027_heyak: rec('skchr_heyak_3', { duration: 20 }),
 };
 
 async function setup({ active = true, installed } = {}) {
@@ -233,6 +235,32 @@ describe('R11: FX_BINDINGS — the official prefab the client plays at the kit f
     assert.equal(w.simFx('strike', 7, 10, { id: 3, src: 2 }), true);
     assert.ok(handles.some((x) => x.key === 'reed2_skill_02_hit'), 'the official hit');
     e.alive = false;
+  });
+
+  test('霍尔海雅 S3: each wind plays the official looping trail and a hit its official hit; outside the skill it stays procedural', async () => {
+    const { w, ofx, view, frame, handles, spawned } = await setup();
+    const h = view(1, 'char_4027_heyak', 4);
+    frame();
+    w.skill(h, true);
+    assert.equal(w.simFx('tornado', 5, 10, { id: 1, dur: 0.6, r: 1 }), true);
+    assert.equal(w.simFx('tornadoPulse', 6, 10, { id: 1, r: 1 }), true);
+    const trails = handles.filter((x) => x.key === 'heyak_skill_03_trail_01');
+    assert.equal(trails.length, 1, 'the wind spawns the official trail');
+    assert.equal(trails[0].opts.loop, true, 'the trail loops while it lasts');
+    assert.equal(handles.filter((x) => x.key === 'heyak_skill_03_hit_01').length, 1, 'the pulse plays the official hit once');
+    for (let i = 0; i < 21; i++) frame();
+    assert.equal(live(handles, 'heyak_skill_03_trail_01').length, 0, 'the held wind ends after its 0.6 s');
+    w.skill(h, false);
+    ofx.time += 5;
+    frame();
+    const n = spawned.length;
+    assert.equal(w.simFx('tornado', 6, 11, { id: 1, dur: 0.6 }), false, 'a wind outside the skill is not bound');
+    assert.equal(spawned.length, n);
+    const lite = await setup({ installed: KEYS.filter((k) => !k.startsWith('heyak_skill_03_')) });
+    const lh = lite.view(1, 'char_4027_heyak', 4);
+    lite.frame();
+    lite.w.skill(lh, true);
+    assert.equal(lite.w.simFx('tornado', 5, 10, { id: 1, dur: 0.6 }), false, 'not installed: the procedural tornado stays');
   });
 
   test('the table: owner fields, keys, the owner-less kinds, preloading', () => {

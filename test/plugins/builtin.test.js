@@ -169,6 +169,8 @@ test('every operator restored by a built-in faction has its 特质 records on bo
   assert.equal(gs('chess_char_1027_greyy2_b')[0].bb.count, 2);
 
   const [heyak] = gs('chess_char_4027_heyak_a');
+  assert.equal(set.data.chess.chess_char_4027_heyak_a.skill.skillId, 'skchr_heyak_2', '默认技能为二技能');
+  assert.equal(set.data.chess.chess_char_4027_heyak_b.skill.skillId, 'skchr_heyak_2', '精英形态同样默认二技能');
   assert.equal(heyak.effectKey, 'act1autochess_gar_event_useskill');
   assert.equal(heyak.bb.bond_add_count, 4);
   assert.equal(heyak.bb.max_add_count_per_battle, 8);
