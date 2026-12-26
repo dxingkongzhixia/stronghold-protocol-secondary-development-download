@@ -201,7 +201,7 @@ test('a bot clears the temp contents it finds at the start of its prep and readi
       for (let i = 0; i < 12; i++) ctx.grantItem(PLAIN[i % PLAIN.length]);
     },
   });
-  // two humans: the prep stays timed (a single human is untimed, Match.soloUntimed — user playtest #4 item 3)
+  // the prep is timed in every co-op room (lone human included; only solo is untimed)
   const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', humans: 2, bots: 1, seed: 1507, fake: true, registry: reg }).start();
   const audit = attachAudit(h.m);
   const m = h.m;

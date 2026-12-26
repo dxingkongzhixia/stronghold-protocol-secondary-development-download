@@ -125,6 +125,10 @@ test('SERVER_ADD_BOND 获得时: 烛煌 35 炎/维多利亚 +5 / +10; 录武官 
         const m = GR(gid.replace('157', '156'));
         const [yan, mira] = ids(m.bbStr.count).map(Number);
         onlyGains(s, { yanShip: yan, miraShip: mira }, `${gid}: the shared text grants 奇迹 once`);
+      } else if (owner === 'chess_char_4133_logos_a' || owner === 'chess_char_4133_logos_b') {
+        // 逻各斯 carries two <获得时> SERVER_ADD_BOND traits at once (远见 +5/+10 and 奥术 +10/+20).
+        const elite = owner.endsWith('_b');
+        onlyGains(s, { visiShip: elite ? 10 : 5, arcaneShip: elite ? 20 : 10 }, `${gid} ${owner}: both gain traits`);
       } else {
         onlyGains(s, Object.fromEntries(ids(g.bbStr.bond).map((b) => [b, g.bb.count])), `${gid} ${owner}`);
       }

@@ -14,6 +14,30 @@
 // Kept out of render/app.js so the orchestration is unit-testable with fake timers (test/render/prep-warm.test.js).
 
 /**
+ * The operator Spine ids of the shop offers currently shown (the 5 shop chess slots and any free reward offer):
+ * the keys `assets.spineEntry` resolves. `chessOf(id)` looks up a chess record (`data.chess`).
+ * @param {any} shop m.private.shop
+ * @param {(id: string) => any} chessOf
+ * @returns {string[]}
+ */
+export function shopSpineKeys(shop, chessOf) {
+  const out = [];
+  const seen = new Set();
+  const add = (slots) => {
+    for (const s of Array.isArray(slots) ? slots : []) {
+      if (!s || s.kind !== 'chess' || typeof s.id !== 'string' || !s.id || s.sold) continue;
+      let c;
+      try { c = typeof chessOf === 'function' ? chessOf(s.id) : null; } catch { c = null; }
+      const id = c?.assets?.spine || c?.charId || '';
+      if (id && !seen.has(id)) { seen.add(id); out.push(id); }
+    }
+  };
+  add(shop?.slots);
+  add(shop?.rewardOffer?.slots);
+  return out;
+}
+
+/**
  * Warm `list` (an m.private.nextEnemies preview list) through the asset layer.
  *
  * @param {Array<object>|null} list

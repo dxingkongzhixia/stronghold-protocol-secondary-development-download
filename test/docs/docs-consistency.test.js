@@ -315,7 +315,7 @@ test('user playtest #4 (DESIGN §18): picking by tile, timers, 机变 two taps, 
     assert.ok(!/画面上实际画出的干员/.test(text), `${name}: no body picking`);
     assert.ok(!/模型抬高到手指上方|模型在手指上方/.test(text), `${name}: no touch lift`);
   }
-  // #3 a single human keeps the official INFO_CHECK countdown (unified 50 s; timeout enters BAND_DRAFT) while other non-combat phases are untimed (code + docs)
+  // #3 a single human keeps the official INFO_CHECK countdown (unified 50 s; timeout enters BAND_DRAFT) while 机变 / fixed delays stay untimed (code + docs)
   const lone = makeMatch({ mode: 'coop', difficulty: 'FUNNY', humans: 1, bots: 1, seed: 8, fake: true }).start();
   assert.equal(lone.m.soloUntimed, true);
   assert.equal(lone.m.publicView().deadline - lone.m.sched.now(), 50000, 'official briefing countdown');

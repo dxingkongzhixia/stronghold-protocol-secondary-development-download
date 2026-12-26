@@ -298,6 +298,22 @@ describe('8: 特质 right under the detail card\'s header', () => {
     assert.deepEqual(CHESS_SECTIONS, ['head', 'garrison', 'trait', 'stats', 'skill', 'module', 'equip', 'talents', 'actions']);
   });
 
+  test('a plugin operator card (霍尔海雅) shows her 特质 above the class trait', async () => {
+    await data.loadAll('chess', 'garrisons', 'assets', 'bonds', 'items');
+    const c = data.lookup('chess', 'chess_char_4027_heyak_a');
+    assert.ok(c && c.garrisonIds?.length);
+    const g = data.lookup('garrisons', c.garrisonIds[0]);
+    const blocks = ChessDetail({ chess: c, piece: { uid: 11, kind: 'chess', id: c.chessId, golden: false, items: [] }, editable: false, bonds: [], loadout: null });
+    const keys = blocks.map((b) => b.key);
+    assert.deepEqual(keys.slice(0, 3), ['head', 'garrison', 'trait']);
+    assert.equal(blocks[1].props.garrison, g);
+    const gb = blocks[1].type(blocks[1].props);
+    assert.ok(hasClass(gb, 'dgarrison'));
+    assert.ok(textOf(gb).includes('持续叠加'));
+    const rich = [...walk(gb)].find((n) => n.props?.text != null);
+    assert.match(rich.props.text, /每次开启技能时使自身已激活的盟约层数\+4/);
+  });
+
   test('a rendered operator card: header, then 特质 (trigger + description), then the rest in CHESS_SECTIONS order', async () => {
     await data.loadAll('chess', 'garrisons', 'assets', 'bonds', 'items');
     const c = data.lookup('chess', 'chess_char_3_04_b'); // 琳琅诗怀雅 (elite): <休整期结束时> garrison, modules, talents

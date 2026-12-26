@@ -708,7 +708,8 @@ const CUSTOM_CHESS = [
   },
   {
     // 承曦格雷伊 keeps the act3 version's shop form (tier 2, E1 Lv60 / E2 Lv55 + her module); the custom kit below
-    // (chess_char_1027_greyy2-greyy2.js) stays the source of her traits.
+    // (chess_char_1027_greyy2-greyy2.js) supplies her in-battle talents/skills, and her 整备能力 特质 comes from the
+    // act3 v3.1.1 shop record (garrison_119 → garrison_custom_char_1027_greyy2).
     charId: 'char_1027_greyy2',
     baseId: 'chess_char_1027_greyy2_a',
     goldenId: 'chess_char_1027_greyy2_b',
@@ -720,10 +721,38 @@ const CUSTOM_CHESS = [
     bonds: ['preciShip', 'skillfulShip'],
     normal: { evolvePhase: 'PHASE_1', charLevel: 60, skillLevel: 4, equipLevel: 0 },
     golden: { evolvePhase: 'PHASE_2', charLevel: 55, skillLevel: 7, equipLevel: 1 },
+    garrison: {
+      eventType: 'SERVER_GAIN',
+      effectType: 'SERVER_POOL_EQUIP',
+      eventTypeDesc: '整备能力',
+      eventTypeIcon: 'icon_gold',
+      eventTypeSmallIcon: 's_icon_gold',
+      desc: '<获得时>获得一件精准狙击镜或随身身份牌',
+      blackboard: [
+        { key: 'key', valueStr: 'SERVER_POOL_EQUIP' },
+        { key: 'count', value: 1 },
+        { key: 'pool', valueStr: 'pool_equip_greyy' },
+      ],
+    },
+    eliteGarrison: {
+      eventType: 'SERVER_GAIN',
+      effectType: 'SERVER_POOL_EQUIP',
+      eventTypeDesc: '整备能力',
+      eventTypeIcon: 'icon_gold',
+      eventTypeSmallIcon: 's_icon_gold',
+      desc: '<获得时>获得一件精准狙击镜或随身身份牌，重复一次',
+      blackboard: [
+        { key: 'key', valueStr: 'SERVER_POOL_EQUIP' },
+        { key: 'count', value: 2 },
+        { key: 'pool', valueStr: 'pool_equip_greyy' },
+      ],
+    },
   },
   // ---- 其他助力干员 (2026-12-06, owner): the act3 operators that join the renamed Rhodes boost ----------------
-  // Their traits stay the act3 kits: op-logos / op-heyak (verbatim) and ver-ctrail; the chess-id kit files beside
-  // this roster only register those functions under the custom chess ids.
+  // Their class kits stay the act3 kits: op-logos / op-heyak (verbatim) and ver-ctrail; the chess-id kit files beside
+  // this roster only register those functions under the custom chess ids. Their 特质 (盟约 layering / 整备能力) come from
+  // the act3 v3.1.1 shop records (garrison_104 / 92+213+217 / 101) under custom ids so the detail card shows them and
+  // the battle/settlement handlers apply them.
   {
     // 云迹 — 4★ 特种·巡空者, tier 2, 灵巧 / 奇迹 (act3 chess_char_2_11)
     charId: 'char_4165_ctrail',
@@ -737,6 +766,32 @@ const CUSTOM_CHESS = [
     bonds: ['skillfulShip', 'miraShip'],
     normal: { evolvePhase: 'PHASE_1', charLevel: 60, skillLevel: 4, equipLevel: 0 },
     golden: { evolvePhase: 'PHASE_2', charLevel: 55, skillLevel: 7, equipLevel: 0 },
+    garrison: {
+      eventTypeDesc: '持续叠加',
+      desc: '<战斗中>每次开启技能时使自身已激活的盟约层数+3（每回合至多叠加6层）',
+      blackboard: [
+        { key: 'key', valueStr: 'act1autochess_gar_event_useskill' },
+        { key: 'garrison_event_key', valueStr: 'gar_event_useskill' },
+        { key: 'garrison_type', valueStr: 'garrison_add_bond' },
+        { key: 'bond_type', valueStr: 'bond_self' },
+        { key: 'bond_add_type', valueStr: 'by_count' },
+        { key: 'bond_add_count', value: 3 },
+        { key: 'max_add_count_per_battle', value: 6 },
+      ],
+    },
+    eliteGarrison: {
+      eventTypeDesc: '持续叠加',
+      desc: '<战斗中>每次开启技能时使自身已激活的盟约层数+6（每回合至多叠加12层）',
+      blackboard: [
+        { key: 'key', valueStr: 'act1autochess_gar_event_useskill' },
+        { key: 'garrison_event_key', valueStr: 'gar_event_useskill' },
+        { key: 'garrison_type', valueStr: 'garrison_add_bond' },
+        { key: 'bond_type', valueStr: 'bond_self' },
+        { key: 'bond_add_type', valueStr: 'by_count' },
+        { key: 'bond_add_count', value: 6 },
+        { key: 'max_add_count_per_battle', value: 12 },
+      ],
+    },
   },
   {
     // 逻各斯 — 6★ 术师·中坚, tier 6, 奥秘 / 远见 (act3 chess_char_6_08)
@@ -751,6 +806,84 @@ const CUSTOM_CHESS = [
     bonds: ['arcaneShip', 'visiShip'],
     normal: { evolvePhase: 'PHASE_2', charLevel: 1, skillLevel: 4, equipLevel: 0 },
     golden: { evolvePhase: 'PHASE_2', charLevel: 60, skillLevel: 7, equipLevel: 0 },
+    garrisons: [
+      {
+        id: 'garrison_custom_char_4133_logos',
+        eventTypeDesc: '持续叠加',
+        desc: '<获得时>【奥术】层数+10，【远见】层数+5\n<战斗中>【奥术】【远见】每叠加3层，本干员攻击速度+1',
+        blackboard: [
+          { key: 'key', valueStr: 'act1autochess_gar_eff_attrByBond' },
+          { key: 'divide_num', value: 3 },
+          { key: 'bond_id', valueStr: 'arcaneShip,visiShip' },
+          { key: 'attack_speed', value: 1 },
+        ],
+      },
+      {
+        id: 'garrison_custom_char_4133_logos_2',
+        eventType: 'SERVER_GAIN',
+        effectType: 'SERVER_ADD_BOND',
+        eventTypeDesc: '单次叠加',
+        eventTypeIcon: 'icon_bond',
+        desc: '<获得时>【远见】层数+5',
+        blackboard: [
+          { key: 'key', valueStr: 'SERVER_ADD_BOND' },
+          { key: 'bond', valueStr: 'visiShip' },
+          { key: 'count', value: 5 },
+        ],
+      },
+      {
+        id: 'garrison_custom_char_4133_logos_3',
+        eventType: 'SERVER_GAIN',
+        effectType: 'SERVER_ADD_BOND',
+        eventTypeDesc: '单次叠加',
+        eventTypeIcon: 'icon_bond',
+        desc: '<获得时>【奥术】层数+10',
+        blackboard: [
+          { key: 'key', valueStr: 'SERVER_ADD_BOND' },
+          { key: 'bond', valueStr: 'arcaneShip' },
+          { key: 'count', value: 10 },
+        ],
+      },
+    ],
+    eliteGarrisons: [
+      {
+        id: 'garrison_custom_char_4133_logos',
+        eventTypeDesc: '持续叠加',
+        desc: '<获得时>【奥术】层数+20，【远见】层数+10\n<战斗中>【奥术】【远见】每叠加3层，本干员攻击速度+2',
+        blackboard: [
+          { key: 'key', valueStr: 'act1autochess_gar_eff_attrByBond' },
+          { key: 'divide_num', value: 3 },
+          { key: 'bond_id', valueStr: 'arcaneShip,visiShip' },
+          { key: 'attack_speed', value: 2 },
+        ],
+      },
+      {
+        id: 'garrison_custom_char_4133_logos_2',
+        eventType: 'SERVER_GAIN',
+        effectType: 'SERVER_ADD_BOND',
+        eventTypeDesc: '单次叠加',
+        eventTypeIcon: 'icon_bond',
+        desc: '<获得时>【远见】层数+10',
+        blackboard: [
+          { key: 'key', valueStr: 'SERVER_ADD_BOND' },
+          { key: 'bond', valueStr: 'visiShip' },
+          { key: 'count', value: 10 },
+        ],
+      },
+      {
+        id: 'garrison_custom_char_4133_logos_3',
+        eventType: 'SERVER_GAIN',
+        effectType: 'SERVER_ADD_BOND',
+        eventTypeDesc: '单次叠加',
+        eventTypeIcon: 'icon_bond',
+        desc: '<获得时>【奥术】层数+20',
+        blackboard: [
+          { key: 'key', valueStr: 'SERVER_ADD_BOND' },
+          { key: 'bond', valueStr: 'arcaneShip' },
+          { key: 'count', value: 20 },
+        ],
+      },
+    ],
   },
   {
     // 霍尔海雅 — 6★ 术师·中坚, tier 4, 奥秘 / 精准 (act3 chess_char_4_18)
@@ -765,6 +898,32 @@ const CUSTOM_CHESS = [
     bonds: ['arcaneShip', 'preciShip'],
     normal: { evolvePhase: 'PHASE_2', charLevel: 1, skillLevel: 4, equipLevel: 0 },
     golden: { evolvePhase: 'PHASE_2', charLevel: 60, skillLevel: 7, equipLevel: 0 },
+    garrison: {
+      eventTypeDesc: '持续叠加',
+      desc: '<战斗中>每次开启技能时使自身已激活的盟约层数+4（每场战斗至多叠加8层）',
+      blackboard: [
+        { key: 'key', valueStr: 'act1autochess_gar_event_useskill' },
+        { key: 'garrison_event_key', valueStr: 'gar_event_useskill' },
+        { key: 'garrison_type', valueStr: 'garrison_add_bond' },
+        { key: 'bond_type', valueStr: 'bond_self' },
+        { key: 'bond_add_type', valueStr: 'by_count' },
+        { key: 'bond_add_count', value: 4 },
+        { key: 'max_add_count_per_battle', value: 8 },
+      ],
+    },
+    eliteGarrison: {
+      eventTypeDesc: '持续叠加',
+      desc: '<战斗中>每次开启技能时使自身已激活的盟约层数+8（每场战斗至多叠加16层）',
+      blackboard: [
+        { key: 'key', valueStr: 'act1autochess_gar_event_useskill' },
+        { key: 'garrison_event_key', valueStr: 'gar_event_useskill' },
+        { key: 'garrison_type', valueStr: 'garrison_add_bond' },
+        { key: 'bond_type', valueStr: 'bond_self' },
+        { key: 'bond_add_type', valueStr: 'by_count' },
+        { key: 'bond_add_count', value: 8 },
+        { key: 'max_add_count_per_battle', value: 16 },
+      ],
+    },
   },
   {
     charId: 'char_421_crow',
@@ -835,7 +994,8 @@ const CUSTOM_CHESS = [
   // 莫菲丝 (char_4152_morphs): a 规程-only custom unit (VERSION_DIY_CHARS), imported into the default season as the
   // Victoria boost's tier-4 shop chess. Her forms come from data/versions/act3autochess-v3_1_1/backups.json
   // (applyCustomUnits) — the character_table has no row for her. The original kit, skills and talents stay; the new
-  // on-kill trait lives in the chess-id kit (chess_char_4152_morphs-morphs.js).
+  // on-kill trait lives in the chess-id kit (chess_char_4152_morphs-morphs.js). The IN_BATTLE `NONE` garrison is the
+  // detail card's 特质 description only: the kit owns the on-kill layering, and the no-op installer must not apply it twice.
   {
     charId: 'char_4152_morphs',
     baseId: 'chess_char_4152_morphs_a',
@@ -849,6 +1009,28 @@ const CUSTOM_CHESS = [
     normalForm: '2/1/4/0',
     goldenForm: '2/60/7/1',
     fromVersion: 'act3autochess@V3_1_1',
+    garrison: {
+      eventType: 'IN_BATTLE',
+      effectType: 'NONE',
+      eventTypeDesc: '作战能力',
+      desc: '每击杀一个敌人，使已激活的【维多利亚】【奥术】层数+3（每回合每个盟约至多叠加12层）',
+      blackboard: [
+        { key: 'key', valueStr: 'NONE' },
+        { key: 'kill_layers', value: 3 },
+        { key: 'kill_cap', value: 12 },
+      ],
+    },
+    eliteGarrison: {
+      eventType: 'IN_BATTLE',
+      effectType: 'NONE',
+      eventTypeDesc: '作战能力',
+      desc: '每击杀一个敌人，使已激活的【维多利亚】【奥术】层数+3（每回合每个盟约至多叠加12层）',
+      blackboard: [
+        { key: 'key', valueStr: 'NONE' },
+        { key: 'kill_layers', value: 3 },
+        { key: 'kill_cap', value: 12 },
+      ],
+    },
   },
 ];
 
@@ -991,6 +1173,27 @@ function splitCustomShop(files) {
   return out;
 }
 
+/** Final data/garrisons.json shape of a CUSTOM_CHESS garrison definition (used by units imported from a version). */
+function customGarrisonFinal(gid, g, owner) {
+  const etDesc = g.eventTypeDesc ?? '作战能力';
+  const eventType = g.eventType ?? 'IN_BATTLE';
+  const bondTrait = etDesc === '持续叠加';
+  const bb = {}, bbStr = {};
+  for (const b of g.blackboard) {
+    if (b.valueStr != null) bbStr[b.key] = b.valueStr;
+    else bb[b.key] = b.value ?? 0;
+  }
+  const effectType = g.effectType ?? (bondTrait ? 'ADD_BOND' : 'GAIN_BUFF');
+  const dp = textPair(g.desc);
+  return {
+    garrisonId: gid, desc: dp.desc, descRaw: dp.descRaw,
+    eventType, eventTypeDesc: etDesc, eventTypeIcon: g.eventTypeIcon ?? (bondTrait ? 'icon_bond' : 'icon_battle'),
+    effectType, effectKey: bbStr.key || effectType,
+    battleRuneKey: eventType === 'IN_BATTLE' ? 'env_gbuff_new_with_verify' : null,
+    charLevel: 0, bb, bbStr, owners: [owner],
+  };
+}
+
 /**
  * Import the custom units a CUSTOM_CHESS entry names with `fromVersion` into the default season: the chess records
  * are composed from that version's `backups.json` forms (the character_table has no row for them) and their summons
@@ -1012,9 +1215,15 @@ function applyCustomUnits(files) {
     if (!unit) { warn(`custom unit ${c.charId}: not in ${c.fromVersion} backups`); continue; }
     // the unit itself (its forms carry the summon variants the token's owners name); it stays out of the DIY pools
     files.backups.units[c.charId] ??= unit;
+    const normalDefs = Array.isArray(c.garrisons) ? c.garrisons
+      : (c.garrison ? [{ id: `garrison_custom_${c.charId}`, ...c.garrison }] : []);
+    const eliteDefs = Array.isArray(c.eliteGarrisons) ? c.eliteGarrisons
+      : (c.eliteGarrison ? [{ id: normalDefs[0]?.id ?? `garrison_custom_${c.charId}`, ...c.eliteGarrison }] : normalDefs);
     for (const [id, golden, key] of [[c.baseId, false, c.normalForm], [c.goldenId, true, c.goldenForm]]) {
       const f = unit.forms?.[key];
       if (!f) { warn(`custom unit ${c.charId}: no form ${key}`); continue; }
+      const defs = golden ? eliteDefs : normalDefs;
+      const gids = defs.map((g) => `${g.id}_${golden ? 'b' : 'a'}`);
       // The request's effect is the operator's 特质 (trait), not a talent: append it to the class trait and carry its
       // numbers in the trait blackboard (the chess kit reads traitBb(chess)).
       const baseTrait = f.trait ?? { desc: '', descRaw: '', bb: {}, bbStr: {}, rangeGrid: null };
@@ -1041,7 +1250,7 @@ function applyCustomUnits(files) {
         shopSortId: c.shopLevelSortId, charId: c.charId, name: unit.name, appellation: unit.appellation,
         rarity: unit.rarity, profession: unit.profession, subProfessionId: unit.subProfessionId,
         subProfessionName: unit.subProfessionName, position: unit.position, nationId: 'victoria',
-        bonds: [...c.bonds], garrisonIds: [], price: c.tier >= 6 ? 4 : 3, sellPrice: 1, upgradeNum: 3,
+        bonds: [...c.bonds], garrisonIds: gids, price: c.tier >= 6 ? 4 : 3, sellPrice: 1, upgradeNum: 3,
         upgradeChessId: golden ? null : c.goldenId, status: f.status, stats: f.stats, immunities: f.immunities,
         rangeId: f.rangeId, rangeGrid: f.rangeGrid, dmgType: f.dmgType, attackKind: f.attackKind,
         projectile: f.projectile, canHitFly: f.canHitFly, targetPriority: f.targetPriority, trait,
@@ -1056,6 +1265,8 @@ function applyCustomUnits(files) {
         },
         potDown: {},
       };
+      files.garrisons ||= {};
+      defs.forEach((g, i) => { files.garrisons[gids[i]] = customGarrisonFinal(gids[i], g, id); });
     }
     // its bond membership, restored by the faction patch when splitCustomShop hides the record below.
     for (const b of c.bonds) {
@@ -4546,6 +4757,9 @@ function buildChoices(ctx, effects, items, chess) {
       // item whatever its tier (no `maxTier`/`tiers`, so rollItemId draws tiers I–VI). Mirrors pool_equip_kathe's no-cap
       // shape; the official `<获得时>` 整备能力 precedent is garrison_91 (SERVER_GAIN + SERVER_POOL_EQUIP). [ASSUMED]
       pool_equip_all: { kind: 'equip', rule: 'shopEligible', assumed: true },
+      // 承曦格雷伊 整备能力 (act3 garrison_119): the act3 pool names 灵巧涡轮手套 as well, but the default season's
+      // item table has no such item, so the pool carries the two act2 items of the same trait (精准狙击镜 / 随身身份牌).
+      pool_equip_greyy: { kind: 'equip', items: ['精准狙击镜', '随身身份牌'].map(itemByName), assumed: true },
       pool_equip_shop_1: { kind: 'equip', rule: 'shopEligible', tiers: [1], assumed: true },
       // 凯瑟琳 定向投放 (up_shop_add_special_goods): every shop-eligible item, whatever the shop level — players' first-hand
       // report (community, 2026-10-06): 「原版凯瑟琳1升2都能有6本装备」; the pool itself is server-side, uniform [ASSUMED].

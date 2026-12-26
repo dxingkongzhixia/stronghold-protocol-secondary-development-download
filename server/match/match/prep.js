@@ -26,8 +26,8 @@ export class MatchPrep {
       ps.applyPendingDeployLocks();
     }
     this.applyBossDeployLocks(alive);
-    // solo / single-human matches: untimed (soloUntimed); co-op: the round's prepTime
-    const secs = this.soloUntimed ? null : this.gd.prepTime(this.round);
+    // 独立模拟: untimed; every 同盟 room (even with only one human): the round's prepTime
+    const secs = this.isSolo ? null : this.gd.prepTime(this.round);
     this.setDeadline(secs, () => this.prepDeadline());
     let i = 0;
     for (const ps of alive) if (ps.botControlled) this.scheduleBotPrep(ps, i++);

@@ -14,7 +14,7 @@ LOBBY → INFO_CHECK (INFO_CHECK keeps the official countdown in solo / single-h
                         shop reroll (frozen slots kept in place, then unfrozen), the round's wave generated (preview),
                         onRoundStart dispatch
      [SP_DRAFT]         r ∈ modes[m].spRounds (机变)
-     PREP               onPrepStart; co-op timer rounds[r].prepTime, solo / single human untimed; ends when every alive seat is ready
+     PREP               onPrepStart; co-op timer rounds[r].prepTime, solo untimed; ends when every alive seat is ready
      (prep end)         onPrepEnd, the temp pieces due at this prep resolved (tempDue; what arrived after Ready or
                         during onPrepEnd waits for the next prep), reward offers due at this prep lapsed (only offers
                         due at a later prep stay), unfrozen shop cleared, funds lost
@@ -53,7 +53,7 @@ legal from R14 into R15. The client mirrors it
 | band draft turn | `Match.BAND_TURN_SECONDS` 50 (owner official-play report, 2026-10-10) (= `timers.bandTurn`), the step's only countdown: `m.public.deadline` = the current turn's end, no step cap (`timers.bandDraft` 50 = the official whole step, informational) (every 同盟 room, single human included; solo untimed) |
 | BATTLE_CHECK | `battleCheck` 3 |
 | 机变 first / other pickers | `spFirst` 30 / `spTurn` 16 (co-op; solo / single human untimed) |
-| PREP | `modes[m].rounds[r].prepTime` (co-op; solo / single human untimed) |
+| PREP | `modes[m].rounds[r].prepTime` (co-op, single human included; solo untimed) |
 | COMBAT / 联防 | `modes[m].rounds[r].combatTimeLimit` (= the level's `maxPlayTime`) real seconds = 2× that in game seconds |
 | 最终攻势 / 隐秘核心 | no hard stop: countdown `rounds[r].levelMaxPlayTime` 120 real s; overtime drain at 120 real s for all-human teams, configured 150 real s with a non-departed AI teammate; 1 team LP per real s (§3) |
 | ROUND_START / after combat / SETTLE | 2 / 1.5 / 3 (presentation delays, `Match.DELAYS`) |
@@ -61,8 +61,9 @@ legal from R14 into R15. The client mirrors it
 
 A match with a single human seat at the start (独立模拟, or a 同盟 room started alone / with AI teammates only:
 `Match.loneHuman` → `Match.soloUntimed`, user playtest #4 item 3) keeps the official INFO_CHECK countdown, and a 同盟
-room's strategy draft is always timed (BAND_TURN_SECONDS per turn, single human included); 机变 / PREP have no deadline
-and BATTLE_CHECK / ROUND_START / SETTLE run silently (deadline 0), while only 独立模拟 also leaves BAND_DRAFT untimed.
+room's strategy draft and PREP are always timed (BAND_TURN_SECONDS per turn and rounds[r].prepTime, single human
+included); 机变 has no deadline and BATTLE_CHECK / ROUND_START / SETTLE run silently (deadline 0), while only 独立模拟
+also leaves BAND_DRAFT and PREP untimed.
 The co-op rules (draft order and skip, 6 机变 cards, 联防) stay. The step header numbers at most 3 pre-game steps
 (1/3 确认本局信息, 2/3 选择策略, 3/3 确定自选编队; BATTLE_CHECK is not numbered) via `preGameSteps` = `min(3, enterSteps.length)`.
 `m.public.deadline` is the absolute end of the current timer (ms epoch, 0 = untimed; combat: estimated end at 2×;

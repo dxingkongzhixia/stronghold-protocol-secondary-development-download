@@ -140,3 +140,61 @@ test('the built-in patch is a plain data patch the content set hashes (cs change
   assert.notEqual(yan.cs, plain.cs);
   assert.deepEqual(yan.plugins.map((p) => p.id), ['faction-yan']);
 });
+
+test('every operator restored by a built-in faction has its 特质 records on both forms', { skip }, () => {
+  for (const faction of BUILTIN_FACTIONS) {
+    const id = `faction-${faction.id}`;
+    const set = buildContentSet({ registry: registry(), ids: [id] });
+    assert.deepEqual(set.problems, [], `${id}: content set problems`);
+    const visible = Object.values(set.data.chess).filter((c) => c.visible && c.chessType === 'NORMAL');
+    assert.ok(visible.length >= 2, `${id}: shop operators restored`);
+    for (const c of visible) {
+      assert.ok(Array.isArray(c.garrisonIds) && c.garrisonIds.length > 0, `${c.chessId}: 特质 present`);
+      for (const gid of c.garrisonIds) {
+        const g = set.data.garrisons[gid];
+        assert.ok(g && g.desc, `${c.chessId}: garrison ${gid} linked`);
+        assert.ok(g.owners.includes(c.chessId), `${c.chessId}: garrison ${gid} owner`);
+      }
+    }
+  }
+  // The five operators that used to be restored without a 特质: assert their act3 v3.1.1 numbers and effect keys.
+  const set = buildContentSet({ registry: registry(), ids: ['faction-rhodes', 'faction-victoria'] });
+  const gs = (chessId) => set.data.chess[chessId].garrisonIds.map((gid) => set.data.garrisons[gid]);
+  const [greyy] = gs('chess_char_1027_greyy2_a');
+  assert.equal(greyy.effectKey, 'SERVER_POOL_EQUIP');
+  assert.equal(greyy.bb.count, 1);
+  assert.equal(greyy.bbStr.pool, 'pool_equip_greyy');
+  assert.match(greyy.desc, /精准狙击镜或随身身份牌/);
+  assert.equal(set.data.choices.pools.pool_equip_greyy.items.length, 2);
+  assert.equal(gs('chess_char_1027_greyy2_b')[0].bb.count, 2);
+
+  const [heyak] = gs('chess_char_4027_heyak_a');
+  assert.equal(heyak.effectKey, 'act1autochess_gar_event_useskill');
+  assert.equal(heyak.bb.bond_add_count, 4);
+  assert.equal(heyak.bb.max_add_count_per_battle, 8);
+  assert.equal(heyak.bbStr.bond_type, 'bond_self');
+  assert.match(heyak.desc, /每场战斗至多叠加8层/);
+  assert.equal(gs('chess_char_4027_heyak_b')[0].bb.bond_add_count, 8);
+
+  const [ctrail] = gs('chess_char_4165_ctrail_a');
+  assert.equal(ctrail.bb.bond_add_count, 3);
+  assert.equal(ctrail.bb.max_add_count_per_battle, 6);
+  assert.equal(ctrail.bbStr.bond_type, 'bond_self');
+  assert.equal(gs('chess_char_4165_ctrail_b')[0].bb.bond_add_count, 6);
+
+  const logos = gs('chess_char_4133_logos_a');
+  assert.deepEqual(logos.map((g) => g.effectKey), [
+    'act1autochess_gar_eff_attrByBond', 'SERVER_ADD_BOND', 'SERVER_ADD_BOND',
+  ]);
+  assert.deepEqual(logos.map((g) => [g.bbStr.bond_id ?? g.bbStr.bond ?? null, g.bb.count ?? null]), [['arcaneShip,visiShip', null], ['visiShip', 5], ['arcaneShip', 10]]);
+  assert.deepEqual(logos.map((g) => g.eventTypeDesc), ['持续叠加', '单次叠加', '单次叠加']);
+  const logosElite = gs('chess_char_4133_logos_b');
+  assert.equal(logosElite[0].bb.attack_speed, 2);
+  assert.deepEqual(logosElite.slice(1).map((g) => g.bb.count), [10, 20]);
+
+  const [morphs] = gs('chess_char_4152_morphs_a');
+  assert.equal(morphs.effectType, 'NONE');
+  assert.equal(morphs.eventType, 'IN_BATTLE');
+  assert.match(morphs.desc, /每击杀一个敌人.*层数\+3/);
+  assert.equal(gs('chess_char_4152_morphs_b')[0].desc, morphs.desc);
+});

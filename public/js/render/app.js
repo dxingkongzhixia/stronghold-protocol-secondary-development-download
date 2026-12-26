@@ -160,7 +160,7 @@ import { stepClipBounds } from './spine.js';
 import { loadThree, loadBoardPack, loadScenePack, webgl2Available, boardArtListed } from './board3d/load.js';
 import { BoardScene } from './board3d/scene.js';
 import { layoutPen, penSignature, penZones, nativePenRect, penStage } from './pen.js';
-import { warmPreviewSpines } from './prepWarm.js';
+import { warmPreviewSpines, shopSpineKeys } from './prepWarm.js';
 import { IDENTITY, bossPrepField, tilesToDisp, leaderStand } from './prepfield.js';
 import { pickOnTile, pickBattle, hitTiles } from './pick.js';
 import { promotionsOf } from './promote.js';
@@ -1054,6 +1054,7 @@ export async function createFieldView(host, options = {}) {
     ownPen = Array.isArray(src.nextEnemies) ? src.nextEnemies : null;
     setPenList(ownPen);
     warmEnemySpines(ownPen);
+    warmShopSpines(src.shop);
     addList(src.hand, 'hand');
     // 规程 keeps equipment in its own 5-slot area (m.private.equipHand) and the official equipment tiles are row 8's
     // five tile_acbag pads (cols 4–8), the same pads 盟约 uses for its temp row; so the equipment is drawn by the board
@@ -1750,6 +1751,33 @@ export async function createFieldView(host, options = {}) {
         alive: () => !destroyed,
       });
     }, 500);
+  }
+
+  /**
+   * Pre-parse the current shop offers' operator models while the player is still deciding: buying builds the new
+   * operator's UnitView at once, and a first-seen skeleton used to parse in that frame (a visible hitch on the click
+   * that bought it). One model per turn like warmEnemySpines, scheduled after the state settles and re-run only when
+   * the offers change. Display-only: nothing is drawn and nothing touches the simulation.
+   */
+  let warmShopSig = '';
+  let warmShopTimer = null;
+  function warmShopSpines(shop) {
+    const keys = shopSpineKeys(shop, (id) => data.chess(id));
+    const sig = keys.join('|');
+    if (sig === warmShopSig) return;
+    warmShopSig = sig;
+    if (warmShopTimer) { clearTimeout(warmShopTimer); warmShopTimer = null; }
+    if (!keys.length) return;
+    warmShopTimer = setTimeout(() => {
+      warmShopTimer = null;
+      if (destroyed) return;
+      warmPreviewSpines(keys.map((enemyKey) => ({ enemyKey })), {
+        spineEntry: (id) => assets.spineEntry?.(id),
+        acquire: (entry) => assets.spine.acquire(entry),
+        release: (entry) => assets.spine.release(entry),
+        alive: () => !destroyed,
+      });
+    }, 350);
   }
 
   function enterBattle(meta) {

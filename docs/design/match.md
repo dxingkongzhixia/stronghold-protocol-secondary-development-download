@@ -13,7 +13,7 @@ LOBBY(room) → INFO_CHECK (official countdown 50 s for every match; a single hu
                     prep (§6.2 temp overflow), unfrozen shop slots rerolled, frozen kept, <进入休整期时> effects)
      [SP_DRAFT]    (if r ∈ spRounds: 机变 draft; co-op: random order (「AI 队友最后选择」, on by default for co-op rooms: humans first, the same partition as the strategy draft), 30 s first picker / 16 s others; solo 3 cards; solo / single human untimed;
                     a card is picked with two taps, §18.2)
-     PREP          (co-op: timer from config, ends when all alive humans+bots ready; solo / single human: untimed, ends on ready)
+     PREP          (co-op: timer from config, even with a single human; ends when all alive humans+bots ready; solo: untimed, ends on ready)
      PREP_END      (<休整期结束时> effects; unfrozen shop cleared; Ready is blocked while a personal choice or temp overflow is pending;
                     at the deadline personal choices are auto-picked first, then
                     the temp pieces due at this prep are resolved (chess sold back, items destroyed, summon stacks removed — they come back at the next round start, §20.1) — pieces that arrived
@@ -69,7 +69,7 @@ Economy/shop/pool/merge/hand rules: exactly as research 00-INDEX §3–§4 (inco
 Pointing Stick creates at most one pending offer per alive, non-Ready player in PREP. The owner confirms it with
 `g.choice { idx, choiceId }`; confirmation validates its ID, round and index, adds one bounty and clears the offer.
 Ready requires no pending offer as well as an empty temp area. The co-op prep deadline resolves the offer randomly
-before resolving temp and setting Ready; untimed solo / single-human prep does not schedule a separate choice timer.
+before resolving temp and setting Ready; untimed solo prep does not schedule a separate choice timer.
 The offer is recipient-private, including after reconnect, and never enters `m.public.sp` or a teammate's scout view.
 
 ### 6.3 Bonds & layers (bondsMeta.js)

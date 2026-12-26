@@ -132,8 +132,8 @@
 // uncapped, live: the authority's b.progress `left`, the server-run timeline or battle; exact once the field has its
 // result — _uniteLeft) and pendingLp = min(lpCapPerRound, uniteLeft): the counter falls as the helpers kill them (and
 // rises when one of them splits or summons — the children are billed to the same leaker).
-// User playtest #4: solo times no phase outside its battles (soloUntimed), and a single human in a 同盟 room keeps only
-// INFO_CHECK and the strategy draft timed; every 同盟 strategy draft has ONE countdown — BAND_TURN_SECONDS per turn,
+// User playtest #4: solo times no phase outside its battles (soloUntimed); a single human in a 同盟 room keeps
+// INFO_CHECK, the strategy draft and PREP timed; every 同盟 strategy draft has ONE countdown — BAND_TURN_SECONDS per turn,
 // published as m.public.deadline — AI seats pick at once and a turn that runs out takes the highlighted strategy
 // (g.bandFocus → timeoutBand); g.unitStats answers m.unitStats: the stats the board's units start their next battle with.
 //   opts.clientCombat  default true (env SP_COMBAT=server → false: the legacy server-run + snapshot streaming mode)
@@ -564,8 +564,9 @@ export class Match {
     for (const id of Array.isArray(opts.spectators) ? opts.spectators : []) this._spectator(id);
     /**
      * Exactly one human seat at the start (独立模拟, or a 同盟 room started alone / with AI teammates only): soloUntimed
-     * (user playtest #4 item 3) times nothing outside a battle; a lone human in 同盟 still keeps INFO_CHECK and the
-     * strategy draft countdown. The mode's own rules (draft order and skip, 6 机变 cards, 联防 …) stay.
+     * (user playtest #4 item 3) times nothing outside a battle for 独立模拟; a lone human in 同盟 still keeps
+     * INFO_CHECK, the strategy draft and PREP countdowns. The mode's own rules (draft order and skip, 6 机变 cards,
+     * 联防 …) stay.
      */
     this.loneHuman = this.order.filter((p) => !p.isBot).length === 1;
   }

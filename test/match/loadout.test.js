@@ -256,7 +256,7 @@ test('solo: INFO_CHECK keeps the official countdown; strategy draft, 机变, pre
 });
 
 test('co-op keeps its guards: INFO_CHECK 50 s, prep timer, transition deadlines', () => {
-  // two humans: a single human is untimed like solo (Match.soloUntimed, user playtest #4 item 3)
+  // two humans: all co-op timers stay (a lone human in 同盟 is also timed from PREP; 机变 stays untimed)
   const h = makeMatch({ mode: 'coop', humans: 2, bots: 1, seed: 12 }).start();
   const m = h.m;
   const pub = h.lastBc('m.public');

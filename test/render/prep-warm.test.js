@@ -3,7 +3,7 @@
 // docs/PERFORMANCE.md §5.4.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { warmPreviewSpines } from '../../public/js/render/prepWarm.js';
+import { warmPreviewSpines, shopSpineKeys } from '../../public/js/render/prepWarm.js';
 
 const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
 
@@ -40,6 +40,26 @@ test('skips keys with no entry, a throwing resolver and a model without a skelet
   });
   assert.equal(n, 1);
   assert.deepEqual(acquired, ['ok']);
+});
+
+test('shopSpineKeys: live chess offer operator models, deduped, skipping sold slots and items', () => {
+  const recs = {
+    a: { charId: 'char_a', assets: { spine: 'char_a' } },
+    b: { charId: 'char_b', assets: { spine: 'char_b' } },
+    c: { charId: 'char_c', assets: { spine: 'char_c_skin' } },
+    d: { charId: 'char_a', assets: {} },
+  };
+  const keys = shopSpineKeys({
+    slots: [
+      { kind: 'chess', id: 'a' }, { kind: 'item', id: 'i1' }, null,
+      { kind: 'chess', id: 'b', sold: true }, { kind: 'chess', id: 'c' }, { kind: 'chess', id: 'd' },
+      { kind: 'chess', id: 'missing' },
+    ],
+    rewardOffer: { slots: [{ kind: 'chess', id: 'b' }, { kind: 'item', id: 'i2' }] },
+  }, (id) => recs[id]);
+  assert.deepEqual(keys, ['char_a', 'char_c_skin', 'char_b']);
+  assert.deepEqual(shopSpineKeys(null, () => null), []);
+  assert.deepEqual(shopSpineKeys({ slots: [{ kind: 'chess', id: 'boom' }] }, () => { throw new Error('bad'); }), []);
 });
 
 test('stops once the view is gone and when the list is empty', () => {
