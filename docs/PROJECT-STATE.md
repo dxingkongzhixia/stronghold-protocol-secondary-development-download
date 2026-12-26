@@ -41,7 +41,7 @@
 | 2026-12-27 修复 V3_1_1 干员 caledo 元素伤害报错 | `ver-caledo.js` 的 S1/S2 与镜影反伤回调调用了不存在的 `battle.dealElementDamage`，现统一走引擎 `battle.dealDamage(source, target, { type: 'element', element: 'necrosis', ... })`，并在 `test/content/kits_ver_act3.test.js` 增加 S1/S2 坏死槽填充与 0 错误回归测试；V3_1_1 单局 `botbench --bot alpha-ark` 复测 0 错误。 |\n| HEAD | 部署提交 `a2aa03458`（2026-12-20，文档随其后；以 store 的 `git log -1` 为准；工作树应干净） |
 | 版本 | `0.4.0`（`package.json` / README 徽章 / `APP_VERSION` 一致；`test/docs/docs-facts.test.js` 把关） |
 | 生产 | build **`f4cfda77d8ab`**（2026-12-20 20:33 重启，pid 745257，`a2aa03458`；`/healthz` == 磁盘 `computeBuildTag()`） |
-| 中继 / GitHub / Gitee | 中继与 GitHub `master` 同源（本次发布 `a2aa03458` 及后续文档提交）；Gitee 是 code-only 快照 `98e34123c2` |
+| 中继 / GitHub / Gitee | 中继与 GitHub `master` 同源（本次上线 `cc9d43aa9` 及后续文档提交）；Gitee 是 code-only 快照 `8be3b5763d` |
 | 测试 | `npm test` 全量绿（数量见输出，不写死）；`npm run test:fast` ≤2 分钟；`npm run test:browser:smoke` 无需素材常开；CI 会跑**完整** golden |
 | 本轮主题 | 商店不可购买卡片置灰减淡到官方单层 `disable_color.webp`（移除叠加 rgba 底色与额外压暗）；此前批次：协议页难度卡选中态照抄上游 Hub（StampRing 手绘圈 + 白底勾选 + 「已选定」）、插件房对局内改皮肤实时生效修复、mod 房间重进复用已校验内容与同页 ready 状态、插件持久缓存/全量后台预下载/中继优先下载/设置页管理、选策略提示官方 prefab + 特效层、商店置灰/罗马数字、首次进房载入提速均已上线 |
 | 交接 | 待办与延后项见 [`HANDOFF-2026-11-19.md`](archive/HANDOFF-2026-11-19.md)（§0、§7.6）；部署日志见 [`DEPLOYS.md`](DEPLOYS.md) |
