@@ -188,3 +188,11 @@ aligned environment.
 
 - `gate-aligned-act2-align12-500` (2 seeds ×500, 1000 games, 0 errors): hcClear 20.9%, hiddenReach 60.0%, FA win 64.9%, FA progress .8340, HC progress .3984, dead 7.7%, dmg 61.26, R 12.324, median 12.495.
 - Paired vs align10+refined placement (1000 games): hcClear +1.4pp CI [-1.5,4.3]; hiddenReach -1.6pp CI [-5.1,1.7]; FA win -2.4pp CI [-5.6,0.8]; FA progress -0.54pp CI [-2.67,1.52]; HC progress +0.45pp; dead -0.4pp; dmg +0.72; R -0.01. Align12 is #1 only by hcClear ordering; align10-placement3 is more balanced (higher FA win/median, lower hidden/FA tradeoff differences not significant). Plateau/tie: PPO-only gains exhausted; next levers are hidden-core teacher/BC, FA team-composition/curriculum, or further reward/placement innovation.
+
+### Teacher/BC v2 aligned experiment (2026-12-27)
+
+- Collected `teacher-align12-240` with align12 net in aligned env + refined placement genrs + hidden branch replay: 240 games, 0 errors, 53,772 steps, 168万 candidates, lateSteps 31,027, winSteps 35,778, 139 win games, 258 hidden branch segments, 961 s.
+- Fixed `act2_bc.py::TeacherData` to understand teacher hidden-branch layouts (row.n = primary steps; br.x segments carry absolute start/n/real and own value targets/win mask); added unit test (8/8 Python tests pass).
+- BC v2 (`bc-align12-240`: init align12 net_599, 8 epochs, min-round10, oversample-late 2.0, label-smoothing .05, value-coef .5, scale .1): train/val/test acc 92.2/82.5/81.3%, val value loss 7.68 (train .084, overfit); standalone 2×100 eval hcClear 18.5%, hidden 54.0%, FA win 57.5%, dead 10.5%, dmg 57.66, R 11.268 — below align10-placement3 (19.5%/61.6%/67.3%) and align12 (20.9%/60.0%/64.9%). Rejected as PPO init/default; keep PPO checkpoints.
+- Next: `act2-align13` lower-LR fine-tune (ECON_LR=1e-5, 600→640) from align12 state with refined placement genrs and validated reward config to test whether plateau is LR/exploration-limited.
+- `act2-align13` lower-LR experiment running 600→640 from align12 state.

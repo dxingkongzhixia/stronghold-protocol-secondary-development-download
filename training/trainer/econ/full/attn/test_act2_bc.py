@@ -58,6 +58,51 @@ class Act2ValueTargetTest(unittest.TestCase):
         self.assertAlmostEqual(r2, 1.0, places=9)
         self.assertEqual(B.game_value_target({'real': None}), (0.0, False))
 
+    def test_teacher_data_accepts_hidden_branch_segments(self):
+        import json
+        import tempfile
+        import shutil
+        np = B.np
+        d = tempfile.mkdtemp(prefix='act2-bc-branch-')
+        try:
+            N, K, T, DYN = 5, 6, 6, 92
+            tok = {'TI': B.TI, 'TF': B.TF}
+            with open(os.path.join(d, 'tok.json'), 'w', encoding='utf-8') as f:
+                json.dump(tok, f)
+            primary = {'win': False, 'hid': False, 'hcl': False, 'dead': True, 'round': 8, 'fa': 0.0, 'hc': 0.0}
+            branch = {'win': True, 'hid': True, 'hcl': False, 'dead': False, 'round': 15, 'fa': 1.0,
+                      'hc': 0.5, 'hidSum': 400, 'faSec': 60.0}
+            meta = {'N': N, 'K': K, 'T': T, 'DYN': DYN, 'games': [
+                {'seed': 7, 'start': 0, 'n': 3, 'k': 3, 't': 4, 'real': primary,
+                 'br': {'nT': 2, 'x': [{'hc': 'boss_8', 'start': 3, 'n': 2, 'k': 3, 't': 2, 'real': branch}]}},
+            ]}
+            with open(os.path.join(d, 'games.json'), 'w', encoding='utf-8') as f:
+                json.dump(meta, f)
+            arrays = {
+                'tn.u8': np.array([1, 1, 1, 1, 2], np.uint8),
+                'ti.i16': np.zeros((T, B.TI), np.int16),
+                'tf.f16': np.zeros((T, B.TF), np.float16),
+                'cp.i16': np.zeros((K, 2), np.int16),
+                'kc.i32': np.array([1, 1, 1, 1, 2], np.int32),
+                'ct.u8': np.zeros(K, np.uint8), 'cA.u16': np.zeros(K, np.uint16), 'cB.u16': np.zeros(K, np.uint16),
+                'cI.u16': np.zeros(K, np.uint16), 'cY.u8': np.zeros(K, np.uint8),
+                'cd.f16': np.zeros((K, DYN), np.float16),
+                'a.i16': np.zeros(N, np.int16), 'round.i16': np.array([7, 7, 8, 15, 15], np.int16),
+                'phase.u8': np.zeros(N, np.uint8), 'lg.f32': np.zeros(K, np.float32),
+                'value.f32': np.zeros(N, np.float32), 'eval.u8': np.zeros(N, np.uint8),
+            }
+            for name, arr in arrays.items():
+                arr.tofile(os.path.join(d, name))
+            data = B.TeacherData(d)
+            self.assertEqual(data.N, 5)
+            self.assertEqual([s['kind'] for s in data.segments], ['primary', 'branch'])
+            self.assertEqual(int(data.win_mask.sum()), 2)  # branch steps inherit the branch outcome, not primary
+            self.assertTrue(np.allclose(data.value_target[:3], B.act2_real_reward(primary)))
+            self.assertTrue(np.allclose(data.value_target[3:], B.act2_real_reward(branch)))
+            self.assertEqual(data.seed_of_step().tolist(), [7] * 5)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
     def test_value_loss_masks_invalid_steps(self):
         import torch
         v = torch.tensor([1.0, 5.0, 3.0])

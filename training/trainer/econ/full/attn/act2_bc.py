@@ -176,42 +176,61 @@ class TeacherData:
         if self.N and (self.a >= self.kc).any():
             raise ValueError('teacher action label >= candidate count at a step')
         self.games = [g for g in self.meta.get('games', []) if int(g.get('n', 0)) > 0]
-        # every step belongs to exactly one game row in order
+        # Each game row owns its primary steps plus the hidden-core branch steps appended after them
+        # (games.json row.n is the primary count for Rust; row.br.x[k] carries the absolute start/n/real of
+        # each appended branch). Build the ordered segments covering all N steps so branch steps keep their own
+        # outcome/value targets instead of failing the old n-only contiguous check.
+        self.segments = []
         pos = 0
         for g in self.games:
-            if int(g['start']) != pos:
-                raise ValueError(f'game seed {g.get("seed")} starts at {g["start"]}, expected {pos}')
-            pos += int(g['n'])
+            start, n = int(g['start']), int(g['n'])
+            if start != pos:
+                raise ValueError(f'game seed {g.get("seed")} starts at {start}, expected {pos}')
+            self.segments.append({'start': start, 'n': n, 'seed': int(g['seed']), 'real': g.get('real') or {},
+                                  'game': g, 'kind': 'primary'})
+            end = start + n
+            for x in (g.get('br') or {}).get('x', []):
+                xs, xn = int(x['start']), int(x['n'])
+                if xn <= 0:
+                    continue
+                if xs != end:
+                    raise ValueError(f'game seed {g.get("seed")} branch starts at {xs}, expected {end}')
+                self.segments.append({'start': xs, 'n': xn, 'seed': int(g['seed']), 'real': x.get('real') or {},
+                                      'game': g, 'kind': 'branch'})
+                end = xs + xn
+            pos = end
         if pos != self.N:
-            raise ValueError(f'games cover {pos} steps, N is {self.N}')
+            raise ValueError(f'games/branches cover {pos} steps, N is {self.N}')
         self.value_target, self.value_valid = self._value_targets()
-        self.win_mask = self._game_mask(lambda g: bool((g.get('real') or {}).get('win')))
+        self.win_mask = self._segment_mask(lambda r: bool(r.get('win')))
         self.late_mask = self.round >= LATE_ROUND
 
-    def _game_mask(self, fn):
+    def _segment_mask(self, fn):
         out = np.zeros(self.N, bool)
-        for g in self.games:
-            if fn(g):
-                s, n = int(g['start']), int(g['n'])
+        for seg in self.segments:
+            if fn(seg['real']):
+                s, n = seg['start'], seg['n']
                 out[s:s + n] = True
         return out
 
     def _value_targets(self):
         tgt = np.zeros(self.N, np.float32)
         valid = np.zeros(self.N, np.float32)
-        for g in self.games:
-            v, ok = game_value_target(g)
+        for seg in self.segments:
+            r = seg['real']
+            v, ok = game_value_target({'real': r, 'dead': r.get('dead', seg['game'].get('dead')),
+                                       'round': r.get('round', seg['game'].get('round'))})
             if ok:
-                s, n = int(g['start']), int(g['n'])
+                s, n = seg['start'], seg['n']
                 tgt[s:s + n] = v
                 valid[s:s + n] = 1.0
         return tgt, valid
 
     def seed_of_step(self):
         out = np.zeros(self.N, np.int64)
-        for g in self.games:
-            s, n = int(g['start']), int(g['n'])
-            out[s:s + n] = int(g['seed'])
+        for seg in self.segments:
+            s, n = seg['start'], seg['n']
+            out[s:s + n] = seg['seed']
         return out
 
     def filter_mask(self, min_round=0, wins_only=False):
