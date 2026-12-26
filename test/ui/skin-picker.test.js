@@ -83,7 +83,7 @@ describe('皮肤 picker: what one operator offers', () => {
     const rows = availableSkins(OPERATOR);
     assert.deepEqual(rows.map((r) => r.id), ['', SKIN, SKIN2, ART_ONLY]);
     assert.equal(rows[0].own, true);
-    assert.equal(rows[0].portrait, '/i/inside.png', 'the 默认 tile draws the 立绘 the plugin gives the operator');
+    assert.equal(rows[0].portrait, '/p/inside_1.png', 'the 默认 tile draws the standardized 1:2 portrait so every operator aligns');
     assert.equal(rows[0].illust, '/i/inside.png');
     assert.equal(rows[0].avatar, '/a/inside.png');
   });
@@ -92,11 +92,11 @@ describe('皮肤 picker: what one operator offers', () => {
     const rows = availableSkins(OTHER);
     assert.deepEqual(rows.map((r) => r.id), ['']);
     assert.equal(rows[0].own, true);
-    assert.equal(rows[0].portrait, '/p/kalts_1.png', 'no 立绘 of its own: the portrait is the tile art');
+    assert.equal(rows[0].portrait, '/p/kalts_1.png', 'the standardized portrait is the tile art');
     assert.equal(rows[0].illust, '/p/kalts_1.png');
   });
 
-  test('a 立绘 with no skin at all is drawn (the 默认 tile falls back 立绘 → portrait → avatar, never to an empty box)', () => {
+  test('a 立绘 with no portrait at all is drawn (the 默认 tile falls back portrait → illust → avatar, never to an empty box)', () => {
     const rows = availableSkins(ILLUSTR_ONLY);
     assert.deepEqual(rows.map((r) => r.id), ['']);
     assert.equal(rows[0].portrait, '/i/pepe.png', 'the picture the plugin wrote is the tile art');

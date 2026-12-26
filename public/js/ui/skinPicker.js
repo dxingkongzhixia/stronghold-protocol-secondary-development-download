@@ -33,7 +33,8 @@ const cx = (...p) => p.flat().filter(Boolean).join(' ');
  * One tile of the grid: the 默认 appearance of the operator (which has real art of its own) or one of its skins.
  *
  * The art is a FIXED 1:2 box (the shape of the client's 180×360 portrait, the "big icon" an appearance is chosen by),
- * and `availableSkins` has already resolved which URL fills it — the skin's own portrait, else the operator's. A tile
+ * and `availableSkins` has already resolved which URL fills it — the appearance's own portrait, else the operator's
+ * standardized 1:2 portrait (the 默认 tile uses it too, not the differently-framed full-body illustration). A tile
  * whose art is the operator's own is marked with `is-fallback`, purely for the style of a mixed row.
  *
  * The SAME appearance's 1:1 `avatar` rides along in the same box (`row.face`): CSS keeps it undrawn while the 1:2 box

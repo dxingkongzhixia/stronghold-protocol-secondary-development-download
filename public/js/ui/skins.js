@@ -162,15 +162,16 @@ export function availableSkins(charId) {
   // The operator's OWN appearance, always the first row — even for a record the plugins wrote no `skins` under, because
   // the picker shows the section for every operator as soon as one of them has a skin (hasAnySkinChoices).
   //
-  // The art is what a plugin wrote for the operator: its 立绘 `chars[<charId>].illust` when there is one — the picture a
-  // plugin replaces for the operator itself (docs/PLUGINS.md §9), which the 默认 tile is the only place to see — else its
-  // portrait, else its avatar. Preferring the 立绘 is deliberate: a plugin may give an operator a picture and no skin at
-  // all, and that picture must be visible rather than staying in the manifest unread. The tile box is 1:2 and crops to
-  // the top, exactly as it already does for a skin that ships only an illust. Never null while the record has any of
-  // the three: an empty art box is the one thing this row must not draw.
+  // The tile art is the operator's own standardized 1:2 portrait first (`chars[<charId>].portrait`, a 180x360
+  // head/shoulder crop shared by every operator), so the 默认 tile aligns with the skins and every operator the same
+  // way. A full-body illustration (`chars[<charId>].illust`) has each artist's own canvas/framing and looked shifted or
+  // cut in the 1:2 `object-fit: cover` tile (忍冬 / 予愿安洁莉娜 etc.); only a record with no portrait at all (e.g. a
+  // plugin that replaces the operator's illustration only) falls back to `illust`. `illust` itself still prefers the
+  // illustration for the enlarged view. Never null while the record has any of portrait / illust: an empty art box is
+  // the one thing this row must not draw.
   rows.unshift({
     id: '', name: '', group: '', playable: true,
-    portrait: ownIllust || ownPortrait, avatar: ownAvatar,
+    portrait: ownPortrait || ownIllust, avatar: ownAvatar,
     illust: ownIllust || ownPortrait, fallbackArt: false, own: true,
   });
   return rows;
