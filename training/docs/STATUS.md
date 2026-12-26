@@ -25,7 +25,8 @@ _Last updated: 2026-12-25._
 | V3_1_1 | `training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur` | 65.0% | 78.5% | 91.5% | .9431 | 0.5% | 163.65 | 16.551 |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1-align1/cur` | **52.0%** | **65.0%** | **85.5%** | **.9071** | **4.5%** | **61.78** | **14.981** |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur` | 29.5% | 40.0% | 80.0% | .8616 | 7.0% | 44.95 | 11.953 |
-| act2 | `ppo-fork-act2-align8/cur` + new aligned placement-genrs | **15.6%** | **55.4%** | **61.5%** | **.8162** | **8.1%** | **55.24** | **11.519** |
+| act2 | `ppo-fork-act2-align9/cur` + new aligned placement-genrs | **18.0%** | **59.0%** | **65.2%** | **.8397** | **7.2%** | **57.65** | **12.107** |
+| act2 | `ppo-fork-act2-align8/cur` + new aligned placement-genrs | 15.6% | 55.4% | 61.5% | .8162 | 8.1% | 55.24 | 11.519 |
 | act2 | `ppo-fork-act2-align8/cur` + old NB229 genrs | 12.7% | 52.8% | 58.4% | .8005 | 10.3% | 53.76 | 11.134 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align7/cur` | 9.2% | 52.3% | 57.7% | .8004 | 8.0% | 53.86 | 10.779 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align6/cur` | 8.4% | 48.8% | 57.8% | .7817 | 9.8% | 50.37 | 10.408 |
@@ -151,3 +152,10 @@ aligned environment.
 - Installed to `training/.runs/fork-act2/genrs/placement-act2.genrs` with backup `placement-act2.backup-20261226-155433.genrs` (old NB229 hash EA5AAB3B…). New registry baseline `aligned-act2-align8-placement2-500` (key `c6f01627a4ba`): hcClear 15.6%, hiddenReach 55.4%, FA win 61.5%, FA progress .8162, dead 8.1%, dmg 55.24, R 11.519, median 11.650.
 - `act2-align9` continues 480→520 with align8 state, new installed genrs, same reward override, jobs16 GPU inference.
 - `act2-align9` continues 480→520 with the new aligned placement generator.
+
+### act2-align9 500-game gate (2026-12-27, new placement genrs)
+
+- `gate-aligned-act2-align9-500` (2 seeds ×500, 1000 games, 0 errors): hcClear 18.0%, hiddenReach 59.0%, FA win 65.2%, FA progress .8397, HC progress .3710, dead 7.2%, dmg 57.65, R 12.107, median 12.252.
+- Paired vs align8+newgenrs 500g (1000 games): hcClear +2.4pp CI [-0.5,5.2]; hiddenReach +3.6pp CI [0.0,7.3] p=.0664; FA win +3.7pp CI [0.2,7.2] p=.0450; FA progress +.0235 CI [.002,.045]; HC progress +3.52pp CI [0.78,6.35]; dead -0.9pp; dmg +2.42 CI [0.31,4.48]; R +.588 CI [.18,1.01]. Strong aligned gains.
+- `act2-align10` continues 520→560 with new placement genrs, reward override, jobs16 GPU inference.
+- `act2-align10` continues 520→560 (new placement genrs, same reward override, jobs16 GPU inference).
