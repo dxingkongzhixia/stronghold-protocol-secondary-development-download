@@ -225,10 +225,13 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shop, /\.shopbar \.scard__water img \{ filter: grayscale\(1\) brightness\(0\) invert\(\.45\); opacity: \.30; \}/);
     assert.match(shopSrc, /bonds\[0\] \? html`<\$\{BondGlyph\} bondId=\$\{bonds\[0\]\}/);
     assert.match(shop, /\.shopbar \.scard__bond \{[\s\S]*?background: none;/);
-    // card portrait restored to the initial small head/shoulder display: 180x360 portrait cropped to the head and
-    // feathered on every edge (elliptical mask), instead of the oversized masked fill; mask_char was removed
-    assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*right: -\.03rem; top: \.03rem; z-index: 1; width: 1\.06rem; height: 1\.46rem; max-width: none;/);
+    // card artwork uses the client's uniform 180x180 square avatar (head framing standardized across operators) sized
+    // to match 角峰's old head size, feathered on every edge (elliptical mask); mask_char was removed
+    assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*right: -\.01rem; top: \.05rem; z-index: 1; width: 1\.10rem; height: 1\.10rem; max-width: none;/);
     assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*mask-image: radial-gradient\(ellipse 58% 55% at 50% 42%, #000 58%, transparent 100%\);/);
+    assert.match(shop, /\.shopbar \.scard__art--portrait \{\n[^}]*width: 1\.06rem; height: 1\.46rem; object-fit: cover; object-position: top center;/);
+    assert.match(shopSrc, /chessAvatarUrl\(m, c\)/);
+    assert.match(shopSrc, /class=\$\{cx\('scard__art', !avatar && 'scard__art--portrait'\)\}/);
     assert.doesNotMatch(shop, /mask_char\.png/);
     assert.match(shop, /\.shopbar \.scard\.is-disabled \.scard__art \{ filter: saturate\(\.95\) brightness\(\.96\) contrast\(1\.03\); \}/);
     assert.match(shop, /\.shopbar \.scard\.is-disabled \.scard__itemart \{ filter: none; \}/);

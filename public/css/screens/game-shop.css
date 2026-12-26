@@ -504,14 +504,18 @@
 .shopbar .scard__water img, .shopbar .scard__water svg { width: 100%; height: 100%; object-fit: contain; }
 .shopbar .scard__water img { filter: grayscale(1) brightness(0) invert(.45); opacity: .30; }
 .shopbar .scard__water .bglyph__txt { color: #98a39f; opacity: .30; font-size: .58rem; font-weight: 900; }
-/* Portrait display restored to the initial shop look the user asked for: the 180x360 half-body portrait is shown
-   smaller (0.80x0.66 card ratio) in the upper-right, cropped to the head/shoulders and feathered on every edge with
-   an elliptical mask so it dissolves into the dark card instead of filling the right half. */
+/* Shop cards use the client's 180x180 standard avatar (same head framing for every operator) at 1.10rem square,
+   sized so the head matches the old 角峰 half-body card (the 180x360 portraits themselves have different head scales:
+   角峰 large, 野鬃/刺玫 smaller). Feathered on every edge with an elliptical mask so it dissolves into the dark card. */
 .shopbar .scard__art {
-  position: absolute; right: -.03rem; top: .03rem; z-index: 1; width: 1.06rem; height: 1.46rem; max-width: none;
-  object-fit: cover; object-position: top center; opacity: 1; filter: saturate(.95) brightness(.96) contrast(1.03); pointer-events: none;
+  position: absolute; right: -.01rem; top: .05rem; z-index: 1; width: 1.10rem; height: 1.10rem; max-width: none;
+  object-fit: cover; object-position: center; opacity: 1; filter: saturate(.95) brightness(.96) contrast(1.03); pointer-events: none;
   -webkit-mask-image: radial-gradient(ellipse 58% 55% at 50% 42%, #000 58%, transparent 100%);
   mask-image: radial-gradient(ellipse 58% 55% at 50% 42%, #000 58%, transparent 100%);
+}
+/* Fallback when a record has no avatar art: keep the old 180x360 half-body crop in the upper-right. */
+.shopbar .scard__art--portrait {
+  right: -.03rem; top: .03rem; width: 1.06rem; height: 1.46rem; object-fit: cover; object-position: top center;
 }
 .shopbar .scard.is-disabled .scard__art { filter: saturate(.95) brightness(.96) contrast(1.03); }
 .shopbar .scard.is-disabled .scard__itemart { filter: none; }

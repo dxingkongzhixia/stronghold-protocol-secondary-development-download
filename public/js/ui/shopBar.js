@@ -31,7 +31,7 @@ import { html, Icon, HexBadge, TierChip, Tooltip } from './components.js';
 import { mountShopChibi } from './shopChibi.js';
 import { Img, BondGlyph, CoinGlyph, GIcon, RichText } from './gameComponents.js';
 import { priceTone, mergeProgress, mergeTarget, shopBlockReason, chessLoadout, offerHeader, briefingBondTip, ownStandIn, standInLoadout, standInLabel, standInTip, standInForText, ownDiyRecord, diyGetter } from './gameLogic.js';
-import { chessPortraitUrl, itemIconUrl, profIconUrl, uiUrl, skillIconUrl, skillRecordIconUrl, moduleTypeIconUrl } from './assetUrls.js';
+import { chessAvatarUrl, chessPortraitUrl, itemIconUrl, profIconUrl, uiUrl, skillIconUrl, skillRecordIconUrl, moduleTypeIconUrl } from './assetUrls.js';
 import { data } from '../data.js';
 import { hotkeyLabelOf } from './settings.js';
 import { t } from '../../../shared/i18n.js';
@@ -125,6 +125,10 @@ export function ChessCard({ slot, idx, priv, frozen = false, reason = null, free
   const lo = si ? standInLoadout(si, LOOKUPS.getChess, data.get('backups')) : c ? chessLoadout(c, priv?.loadout, dr ? diyGetter(LOOKUPS.getChess, priv, diyData) : LOOKUPS.getChess, { ops: priv?.ops ?? null, effects: data.get('effects') }) : null;
   const tap = () => { if (onTap) onTap(idx); else if (!disabled) onBuy(idx); else onDetail(slot.id, 'chess', hint); };
   const name = `${c?.name || t('干员')}${si ? t('（{note}）', { note: standInForText(c0.name) }) : ''}`;
+  // Shop cards show the client's standard square operator avatar (uniform head framing per operator), not the
+  // 180x360 half-body portrait whose head proportions differ by artwork (yak large, wildmn/vendla small).
+  const avatar = chessAvatarUrl(m, c);
+  const art = avatar || chessPortraitUrl(m, c);
   const card = html`<button type="button" class=${cx('scard', `scard--t${tier}`, frozen && 'is-frozen', disabled && 'is-disabled', willMerge && 'is-merge', armed && 'is-armed', si && 'is-standin')}
       data-shop-slot=${free ? undefined : idx} aria-keyshortcuts=${free ? undefined : hotkeyLabelOf('buy')}
       title=${free || reason ? undefined : t('购买鼠标指向的商品 · {key}', { key: hotkeyLabelOf('buy') })}
@@ -133,7 +137,7 @@ export function ChessCard({ slot, idx, priv, frozen = false, reason = null, free
     <span class="scard__clip">
       <span class="scard__bg" aria-hidden="true"></span>
       <span class="scard__water" aria-hidden="true">${bonds[0] ? html`<${BondGlyph} bondId=${bonds[0]} />` : eliteUrl ? html`<img src=${eliteUrl} alt="" />` : null}</span>
-      <${Img} src=${chessPortraitUrl(m, c)} class="scard__art" />
+      <${Img} src=${art} class=${cx('scard__art', !avatar && 'scard__art--portrait')} />
       <span class="scard__body">
         ${lo?.skill ? html`<${SkillBadge} chess=${c} lo=${lo} standIn=${!!si} />` : null}
         <span class="scard__bonds">
