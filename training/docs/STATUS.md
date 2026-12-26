@@ -25,7 +25,8 @@ _Last updated: 2026-12-25._
 | V3_1_1 | `training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur` | 65.0% | 78.5% | 91.5% | .9431 | 0.5% | 163.65 | 16.551 |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1-align1/cur` | **52.0%** | **65.0%** | **85.5%** | **.9071** | **4.5%** | **61.78** | **14.981** |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur` | 29.5% | 40.0% | 80.0% | .8616 | 7.0% | 44.95 | 11.953 |
-| act2 | `ppo-fork-act2-align9/cur` + new aligned placement-genrs | **18.0%** | **59.0%** | **65.2%** | **.8397** | **7.2%** | **57.65** | **12.107** |
+| act2 | `ppo-fork-act2-align10/cur` + new aligned placement-genrs | **19.1%** | **60.5%** | **65.1%** | **.8322** | **8.8%** | **58.91** | **12.201** |
+| act2 | `ppo-fork-act2-align9/cur` + new aligned placement-genrs | 18.0% | 59.0% | 65.2% | .8397 | 7.2% | 57.65 | 12.107 |
 | act2 | `ppo-fork-act2-align8/cur` + new aligned placement-genrs | 15.6% | 55.4% | 61.5% | .8162 | 8.1% | 55.24 | 11.519 |
 | act2 | `ppo-fork-act2-align8/cur` + old NB229 genrs | 12.7% | 52.8% | 58.4% | .8005 | 10.3% | 53.76 | 11.134 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align7/cur` | 9.2% | 52.3% | 57.7% | .8004 | 8.0% | 53.86 | 10.779 |
@@ -159,3 +160,10 @@ aligned environment.
 - Paired vs align8+newgenrs 500g (1000 games): hcClear +2.4pp CI [-0.5,5.2]; hiddenReach +3.6pp CI [0.0,7.3] p=.0664; FA win +3.7pp CI [0.2,7.2] p=.0450; FA progress +.0235 CI [.002,.045]; HC progress +3.52pp CI [0.78,6.35]; dead -0.9pp; dmg +2.42 CI [0.31,4.48]; R +.588 CI [.18,1.01]. Strong aligned gains.
 - `act2-align10` continues 520→560 with new placement genrs, reward override, jobs16 GPU inference.
 - `act2-align10` continues 520→560 (new placement genrs, same reward override, jobs16 GPU inference).
+
+### act2-align10 500-game gate + FA reward experiment (2026-12-27)
+
+- `gate-aligned-act2-align10-500` (2 seeds ×500, 1000 games, 0 errors): hcClear 19.1%, hiddenReach 60.5%, FA win 65.1%, FA progress .8322, HC progress .3879, dead 8.8%, dmg 58.91, R 12.201, median 12.569.
+- Paired vs align9 500g (1000 games): hcClear +1.1pp CI [-1.8,4.0]; hiddenReach +1.5pp CI [-2.0,5.0]; FA win -0.1pp; FA progress -0.75pp CI [-2.89,1.37]; HC progress +1.69pp CI [-1.04,4.52]; dead +1.6pp CI [-0.4,3.6] (worse trend); dmg +1.26 CI [-0.85,3.36]; R +.094 CI [-.33,.51]. Gains plateau again with a survival trade-off; align10 is best by hcClear ranking but align9 is more balanced on dead/FA progress.
+- Next controlled experiment `act2-align11` (560→600): raise FA credit to 30 and FA time cap to 45 (`ECON_REAL_FA=30`, `ECON_REAL_TB_FA_MAX=45`) while keeping SURV3/HC50/TB_HC_MAX70 and new placement genrs; target alive-but-FA-fail (~26%) and late deaths.
+- `act2-align11` continues 560→600 with FA reward rebalance FA=30/TB_FA_MAX=45 (SURV3/HC50/TB_HC_MAX70 unchanged).
