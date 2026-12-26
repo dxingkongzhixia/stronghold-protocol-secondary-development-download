@@ -148,3 +148,9 @@ eval (2×100 games): hcClear 2.5%, hiddenReach 20.5%, FA win 36.5%, FA progress 
 - `act2-teacher --teacher net --net align12/cur --games 240` (aligned env, genrs layout, hidden branches): 53,772 steps, 0 errors, lateSteps 31,027, winSteps 35,778; data `teacher-align12-240`.
 - Fixed `act2_bc.py` TeacherData for hidden-branch segments (`row.n` primary only; `br.x[].start/n/real` segments get their own outcome/value targets and win mask); unit test added.
 - BC v2 `bc-align12-240` (8 epochs, min-round10, oversample-late2, label-smoothing .05, value-coef .5, value-scale .1): train/val/test acc 92.2/82.5/81.3%, val value loss 7.68 (overfit); standalone 2×100 hcClear 18.5%, hidden 54.0%, FA win 57.5%, dead 10.5%, R 11.268 — below current best; rejected as init. Next experiment `act2-align13` lower-LR (ECON_LR=1e-5) 600→640 from align12 state.
+
+### act2-align13 + three-version aligned comparison (2026-12-27)
+
+- `act2-align13` (ECON_LR=1e-5, 600→640 from align12 state, refined placement genrs, SURV3/FA20/HC50/TB_HC_MAX70, jobs16 GPU inference, 0 errors) 2x100: hcClear 23.5%, hidden 63.5%, FA win 68.0%, R 12.803; 2x500 gate `gate-aligned-act2-align13-500`: hcClear 21.4%, hidden 60.4%, FA win 66.7%, FA progress .8450, dead 7.7%, dmg 57.93, R 12.565, median 12.787. Paired vs align12: hidden/FA win small ns gains, dmg -3.33 significant regression; current act2 hcClear #1, align10-placement3 balanced alternative.
+- Training paused; all three aligned best checkpoints evaluated 2x500 on seeds 9700000/9200000 (1000 games each): V3_1_1 `gate-aligned-v3_1_1-align1-500` hcClear 74.1%, dmg 197.29, R 17.640; V3_1 `gate-aligned-v3_1-align1-500` hcClear 56.0%, dmg 64.81, R 15.514; act2 `gate-aligned-act2-align13-500` hcClear 21.4%, dmg 57.93, R 12.565.
+

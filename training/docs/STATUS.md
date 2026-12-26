@@ -195,4 +195,15 @@ aligned environment.
 - Fixed `act2_bc.py::TeacherData` to understand teacher hidden-branch layouts (row.n = primary steps; br.x segments carry absolute start/n/real and own value targets/win mask); added unit test (8/8 Python tests pass).
 - BC v2 (`bc-align12-240`: init align12 net_599, 8 epochs, min-round10, oversample-late 2.0, label-smoothing .05, value-coef .5, scale .1): train/val/test acc 92.2/82.5/81.3%, val value loss 7.68 (train .084, overfit); standalone 2×100 eval hcClear 18.5%, hidden 54.0%, FA win 57.5%, dead 10.5%, dmg 57.66, R 11.268 — below align10-placement3 (19.5%/61.6%/67.3%) and align12 (20.9%/60.0%/64.9%). Rejected as PPO init/default; keep PPO checkpoints.
 - Next: `act2-align13` lower-LR fine-tune (ECON_LR=1e-5, 600→640) from align12 state with refined placement genrs and validated reward config to test whether plateau is LR/exploration-limited.
-- `act2-align13` lower-LR experiment running 600→640 from align12 state.
+- `act2-align13` lower-LR experiment 600→640 from align12 state completed; see gate results below.
+
+### act2-align13 gate + training pause and three-version aligned comparison (2026-12-27)
+
+- `gate-aligned-act2-align13-500` (2 seeds x500, 1000 games, 0 errors): hcClear 21.4%, hiddenReach 60.4%, FA win 66.7%, FA progress .8450, HC progress .4115, dead 7.7%, dmg 57.93, R 12.565, median 12.787. Paired vs align12 500g: hcClear +0.5pp CI [-2.6,3.6] p=.81; hiddenReach +0.4pp (ns); FA win +1.8pp CI [-1.4,5.1] p=.30; FA progress +1.1pp; HC progress +1.31pp; dead flat; dmg -3.33 CI [-5.43,-1.26] (significant regression); R +0.24 CI [-0.16,0.67] (ns). Low-LR fine-tune yields current act2 hcClear #1 but at a dmg cost; align10+refined placement remains the balanced alternative (FA win 67.3%, dmg 60.53, median 12.654).
+- All PPO training paused per owner request; no new PPO runs started.
+- Completed 2x500 aligned gates for the other two versions:
+  - V3_1_1 `gate-aligned-v3_1_1-align1-500` (key `ece2690873b3`): hcClear 74.1%, hidden 85.9%, FA win 93.8%, FA progress .9655, dead 0.4%, dmg 197.29, R 17.640, median 20.0. Pre-alignment legacy baseline 2x100 (different env, not directly comparable): hcClear 80.0%, dmg 188.82, R 17.839.
+  - V3_1 `gate-aligned-v3_1-align1-500` (key `4eb722ca9661`): hcClear 56.0%, hidden 66.5%, FA win 89.0%, FA progress .9399, dead 2.7%, dmg 64.81, R 15.514, median 20.0. Pre-alignment legacy baseline 2x100: hcClear 36.0%, hidden 46.0%, FA win 80.5%, dmg 49.54, R 12.691 -> clear aligned-environment gain.
+  - act2 `gate-aligned-act2-align13-500` (key `0e822aaa64d3`): see above; pre-alignment legacy act2p 3x500: hcClear 5.6%, hidden 20.8%, FA win 47.0%, dmg 29.81, R 9.523 -> large aligned-environment gain.
+- Three-version aligned 2x500 summary: V3_1_1 >> V3_1 >> act2; V3_1_1 remains near-saturated, V3_1 aligned retrain clearly beats legacy, act2 improved from ~5.6% to 21.4% hcClear but remains the weak model and is plateaued under current PPO/reward/placement setup.
+
