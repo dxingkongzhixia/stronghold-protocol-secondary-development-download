@@ -134,8 +134,10 @@ export function availableSkins(charId) {
   // shows the section for an operator the plugins wrote no skin for (hasAnySkinChoices, docs/SKINS.md)
   if (!rec) return [];
   const ownIllust = str(rec.illust);
-  const ownPortrait = str(rec.portrait);
-  const ownAvatar = str(rec.avatar);
+  // Some version-only operators ship only E2 art (e.g. 医疗阿米娅 char_1037_amiya3: portraitE2/avatarE2, no
+  // portrait/avatar). Fall back to the E2 1:2 portrait / avatar so their 默认 tile is never empty or square-cropped.
+  const ownPortrait = str(rec.portrait) || str(rec.portraitE2);
+  const ownAvatar = str(rec.avatar) || str(rec.avatarE2);
   const rows = [];
   for (const [skinId, skin] of Object.entries(isObj(rec.skins) ? rec.skins : {})) {
     if (!str(skinId) || !isObj(skin)) continue;
@@ -143,9 +145,9 @@ export function availableSkins(charId) {
     // the tile art: the fixed-size portrait family first (a 1:2 box the grid lines up on), then the illustration, then
     // the avatar; the operator's own portrait when the skin ships none (`fallbackArt`, which the picker draws a little
     // differently so a plugin that replaced only the model is legible)
-    const ownArt = str(skin.portrait) || str(skin.illust);
+    const ownArt = str(skin.portrait) || str(skin.portraitE2) || str(skin.illust);
     const portrait = ownArt || ownPortrait;
-    const avatar = str(skin.avatar) || str(skin.illust) || ownAvatar;
+    const avatar = str(skin.avatar) || str(skin.avatarE2) || str(skin.illust) || ownAvatar;
     const illust = str(skin.illust) || portrait;
     rows.push({
       id: skinId,

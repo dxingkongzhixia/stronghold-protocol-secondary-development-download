@@ -20,6 +20,7 @@ import { SkinPreview } from '../../public/js/ui/skinPicker.js';
 const OPERATOR = 'char_498_inside';
 const OTHER = 'char_003_kalts';
 const ILLUSTR_ONLY = 'char_4058_pepe';
+const E2_ONLY = 'char_1037_amiya3';
 const SKIN = 'char_498_inside@kitchen#2';
 const SKIN2 = 'char_498_inside@winter#1';
 const ART_ONLY = 'char_498_inside@art#9';
@@ -66,6 +67,8 @@ const MANIFEST = {
     [OTHER]: { avatar: '/a/kalts.png', portrait: '/p/kalts_1.png' },
     // a plugin that replaces the operator's 立绘 and gives it no skin at all
     [ILLUSTR_ONLY]: { illust: '/i/pepe.png' },
+    // a version-only operator with only E2 art (医疗阿米娅: no portrait/avatar, only portraitE2/avatarE2)
+    [E2_ONLY]: { portraitE2: '/p/amiya3_2.png', avatarE2: '/a/amiya3_2.png' },
   },
 };
 
@@ -94,6 +97,13 @@ describe('皮肤 picker: what one operator offers', () => {
     assert.equal(rows[0].own, true);
     assert.equal(rows[0].portrait, '/p/kalts_1.png', 'the standardized portrait is the tile art');
     assert.equal(rows[0].illust, '/p/kalts_1.png');
+  });
+
+  test('an E2-only record uses its E2 portrait/avatar on the 默认 row (医疗阿米娅)', () => {
+    const rows = availableSkins(E2_ONLY);
+    assert.deepEqual(rows.map((r) => r.id), ['']);
+    assert.equal(rows[0].portrait, '/p/amiya3_2.png');
+    assert.equal(rows[0].avatar, '/a/amiya3_2.png');
   });
 
   test('a 立绘 with no portrait at all is drawn (the 默认 tile falls back portrait → illust → avatar, never to an empty box)', () => {
