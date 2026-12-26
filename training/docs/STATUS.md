@@ -25,7 +25,8 @@ _Last updated: 2026-12-25._
 | V3_1_1 | `training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur` | 65.0% | 78.5% | 91.5% | .9431 | 0.5% | 163.65 | 16.551 |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1-align1/cur` | **52.0%** | **65.0%** | **85.5%** | **.9071** | **4.5%** | **61.78** | **14.981** |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur` | 29.5% | 40.0% | 80.0% | .8616 | 7.0% | 44.95 | 11.953 |
-| act2 | `ppo-fork-act2-align10/cur` + new aligned placement-genrs | **19.1%** | **60.5%** | **65.1%** | **.8322** | **8.8%** | **58.91** | **12.201** |
+| act2 | `ppo-fork-act2-align10/cur` + refined placement genrs | **19.5%** | **61.6%** | **67.3%** | **.8394** | **8.1%** | **60.53** | **12.333** |
+| act2 | `ppo-fork-act2-align10/cur` + prior aligned placement-genrs | 19.1% | 60.5% | 65.1% | .8322 | 8.8% | 58.91 | 12.201 |
 | act2 | `ppo-fork-act2-align9/cur` + new aligned placement-genrs | 18.0% | 59.0% | 65.2% | .8397 | 7.2% | 57.65 | 12.107 |
 | act2 | `ppo-fork-act2-align8/cur` + new aligned placement-genrs | 15.6% | 55.4% | 61.5% | .8162 | 8.1% | 55.24 | 11.519 |
 | act2 | `ppo-fork-act2-align8/cur` + old NB229 genrs | 12.7% | 52.8% | 58.4% | .8005 | 10.3% | 53.76 | 11.134 |
@@ -174,3 +175,10 @@ aligned environment.
 - Regression vs align10 500g (hcClear 19.1%, hidden 60.5%, FA win 65.1%, R 12.201) despite slight dead improvement; experiment rejected, revert to align10 reward (SURV3/FA20/HC50/TB_HC_MAX70) and keep align10 as current best.
 - Next lever: refine aligned placement generator with align10 net (continue from placement-act2-align8-rl `cur.pt`) and gate again, plus hidden-core teacher/RL preparation.
 - `act2-align12` plan: keep align10 net/reward, refine placement generator from previous aligned RL checkpoint using align10 net; no auto-install without gate.
+
+### Placement refinement installed (2026-12-26)
+
+- `placement-act2-align10-rl` (40 iters from align8 RL cur.pt, B24 K8 seeds6, lr 1e-5, align10 net) passed 2×500 gate: hcClear 19.1%→19.5%, hiddenReach 60.5%→61.6%, FA progress .8322→.8394, dead 8.8%→8.1%, FA win 65.1%→67.3%, HC progress .3879→.3939, hidSum +3.63; errors/fallback 0, no warnings.
+- Installed with backup `placement-act2.backup-20261226-190007.genrs` (old aligned hash BDD4A46F…); new baseline `aligned-act2-align10-placement3-500` (key `e54b54516bfc`): hcClear 19.5%, hiddenReach 61.6%, FA win 67.3%, FA progress .8394, dead 8.1%, dmg 60.53, R 12.333, median 12.654.
+- `act2-align12` continues 560→600 from align10 state with align10 reward config (SURV3/FA20/HC50/TB_HC_MAX70, FA-reward experiment rejected) and new placement genrs, jobs16 GPU inference.
+- `act2-align12` continues 560→600 with refined placement genrs and align10 reward config.
