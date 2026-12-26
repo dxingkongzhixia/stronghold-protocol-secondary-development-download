@@ -1,1 +1,7 @@
-{}
+{
+  "char_332_archet": {
+    "layers": [
+      { "name": "archet_glow", "scale": 0.9 }
+    ]
+  }
+}

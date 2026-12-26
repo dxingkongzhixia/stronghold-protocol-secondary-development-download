@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { observeTarget, teammateProgress, cameraLayers, layerCamera, isClientCombat, resumedWatch } from '../../public/js/battle/observe.js';
 
 const P = (id, seat, extra = {}) => ({ playerId: id, seat, name: id.toUpperCase(), alive: true, ...extra });
-const pubOf = (phase, fields, players) => ({ phase, combatMode: 'client', fields, players });
+const pubOf = (phase, fields, players, extra = {}) => ({ phase, combatMode: 'client', fields, players, ...extra });
 
 test('observeTarget: prep, own battle running / over, boss pairs, eliminated players', () => {
   const players = [P('a', 0), P('b', 1), P('c', 2, { alive: false })];
@@ -18,8 +18,11 @@ test('observeTarget: prep, own battle running / over, boss pairs, eliminated pla
     { fieldId: 'n:a', kind: 'normal', players: ['a'], live: liveA },
     { fieldId: 'n:b', kind: 'normal', players: ['b'], live: true, progress: { killed: 3, total: 8, done: false } },
   ], players);
-  assert.match(observeTarget(players[1], combat(true), 'a').reason, /作战中无法查看/);
-  assert.deepEqual(observeTarget(players[1], combat(true), 'a', { ownDone: true }), { fieldId: 'n:b' }, 'the local battle already ended');
+  // covenant (default, no version): a fighting player may switch to a teammate's live field during the own battle
+  assert.deepEqual(observeTarget(players[1], combat(true), 'a'), { fieldId: 'n:b' }, 'covenant can switch in combat');
+  const reg = pubOf('COMBAT', combat(true).fields, players, { version: 'act3autochess@V3_1' });
+  assert.match(observeTarget(players[1], reg, 'a').reason, /作战中无法查看/, 'regulation still blocks watching while own battle runs');
+  assert.deepEqual(observeTarget(players[1], reg, 'a', { ownDone: true }), { fieldId: 'n:b' }, 'the local battle already ended');
   assert.deepEqual(observeTarget(players[1], combat(false), 'a'), { fieldId: 'n:b' });
   assert.deepEqual(observeTarget(players[0], combat(false), 'a', { observing: true }), { back: true });
   // the teammate's capsule reads `resolved` (the field's own enemies knocked out or leaked); a report without one falls

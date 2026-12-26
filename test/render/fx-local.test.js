@@ -297,6 +297,12 @@ describe('fx official-art table: the season roster (render/fx/official.js)', () 
     }
   });
 
+  test('archet shield artwork drops the opaque ray_70 square (only the soft glow remains)', { skip }, () => {
+    const e = OFF.FX_OFFICIAL.char_332_archet;
+    assert.ok(e, 'archet has a generated entry');
+    assert.deepEqual(e.layers.map((ly) => ly.name), ['archet_glow'], 'the opaque black-square ray_70 is not drawn as a ground sprite');
+  });
+
   test('every chosen layer is a soft in-place effect picture (flow / ray / glow / ring / star / light / smoke / aura / halo)', { skip }, () => {
     for (const [op, e] of Object.entries(OFF.FX_OFFICIAL)) {
       for (const ly of e.layers) {

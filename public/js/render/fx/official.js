@@ -224,10 +224,6 @@ export const FX_OFFICIAL = Object.freeze({
       {
         name: "archet_glow",
         scale: 0.9
-      },
-      {
-        name: "ray_70",
-        scale: 0.6
       }
     ]
   },

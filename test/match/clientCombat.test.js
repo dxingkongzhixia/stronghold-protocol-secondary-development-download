@@ -266,8 +266,11 @@ test('observing: no watching while the own battle runs; after it ends a teammate
   h.toPrep(1);
   for (const pid of ['p_0', 'p_1', 'p_2']) m.handle(pid, { t: 'g.ready', ready: true });
   h.run(() => m.phase === PHASE.COMBAT);
-  // p_1 still fights: it may not look elsewhere
+  // 规程 keeps the old rule: a fighting player may not look elsewhere while its own battle runs
+  const version0 = m.gd.config.version;
+  m.gd.config.version = { id: 'act3autochess@V3_1', family: 'regulation' };
   assert.deepEqual(m.handle('p_1', { t: 'g.watch', fieldId: 'n:p_2' }), { error: 'WRONG_PHASE', detail: 'own battle running' });
+  m.gd.config.version = version0;
   h.run(() => fields(h).find((f) => f.fieldId === 'n:p_0').done);
   const target = fields(h).find((f) => f.fieldId === 'n:p_2');
   assert.equal(target.live, true);
@@ -288,6 +291,26 @@ test('observing: no watching while the own battle runs; after it ends a teammate
   h.ps('p_0').alive = false;
   assert.deepEqual(m.handle('p_0', { t: 'g.watch', fieldId: 'n:p_1' }), { ok: true });
   h.ps('p_0').alive = true;
+  m.dispose();
+});
+
+test('covenant observing: a fighting player may switch to a teammate\'s live field and back during combat', () => {
+  const h = makeMatch({ mode: 'coop', humans: 3, seed: 9109, fake: true, clientCombat: true, instant: false, clients: false,
+    script: (b) => ({ duration: b.players.includes('p_0') ? 2 : 30 }) }).start();
+  const m = h.m;
+  h.toPrep(1);
+  for (const pid of ['p_0', 'p_1', 'p_2']) m.handle(pid, { t: 'g.ready', ready: true });
+  h.run(() => m.phase === PHASE.COMBAT);
+  const own = fields(h).find((f) => f.fieldId === 'n:p_1');
+  assert.equal(own.live, true, 'p_1 own battle still running');
+  assert.deepEqual(m.handle('p_1', { t: 'g.watch', fieldId: 'n:p_2' }), { ok: true });
+  const st = h.lastTo('p_1', 'b.start');
+  assert.deepEqual([st.fieldId, st.watch, st.authoritative], ['n:p_2', true, false]);
+  assert.ok(st.elapsed >= 0);
+  assert.equal(m.watchers.get('p_1'), 'n:p_2');
+  assert.deepEqual(m.handle('p_1', { t: 'g.watch', fieldId: 'n:p_1' }), { ok: true });
+  const back = h.lastTo('p_1', 'b.start');
+  assert.deepEqual([back.fieldId, back.watch, back.authoritative], ['n:p_1', false, true], 'back on the own running field');
   m.dispose();
 });
 

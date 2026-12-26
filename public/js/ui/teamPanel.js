@@ -8,9 +8,9 @@
 // "前往查看" button under the row (when that teammate can be observed now; otherwise the reason is toasted through
 // onWatch); while observing, the own row shows a "返回战场" button. Without `observe` (server-run combat) a click
 // watches that player's field at once, and a click while that field is already on screen does not ask again.
-// In PHASE.PREP a double-click on a teammate's avatar opens their field (GitHub #131, the 「前往查看」 shortcut).
-// It does not open a field the teammate does not have, and it does not open one the click already opened.
-// Boss-prep phases (最终攻势 / 隐秘核心) are not PHASE.PREP, so they still use 「前往查看」.
+// Double-clicking a roster avatar (teammate or your own) switches directly: a teammate opens their field without the
+// 「前往查看」 button when `observe.canObserve` names one (prep, combat, boss-prep); your own row returns home while
+// observing. Server-run combat already watches on the single click. It never forces a field the teammate does not have.
 // Live LP (user playtest #3 item 2): during a normal round's battle each row's tower shows lp − the loss that player's
 // leaks so far will cost (red, −N): the own row the top bar's live value (`self`, ui/hud.js liveLp), a teammate's row
 // m.public players[].pendingLp (server/match/match/views.js, ~1 Hz). 联防 (user playtest #6 item 7): a leaker's row adds the
@@ -86,16 +86,19 @@ export function teammateClickWatches(o = {}) {
 }
 
 /**
- * Double-click in PHASE.PREP opens a teammate's field, skipping 「前往查看」. False — do not call onWatch — when
- * the phase is not PREP, the row is your own, there is no client-combat `observe` (the click already watched),
- * `canObserve` has no field (do not force a view; the click toasts), or that field is already open.
- * @param {{ phase?: string, self?: boolean, observe?: { canObserve?: (p: any) => { fieldId?: string }|null }|null,
+ * Double-click on any roster avatar (teammate or your own) switches directly in client-side combat / prep, skipping
+ * the 「前往查看」 button: a teammate opens their field when `canObserve` names one; your own row goes back
+ * to your own field while observing (`observe.observing`). False — do not call onWatch — without a client-combat
+ * `observe` (the single click already watches in server-run combat), when the target is already on screen, when
+ * `canObserve` has no field (the click already toasts), or when the click of this double-click already acted.
+ * @param {{ phase?: string, self?: boolean, observe?: { canObserve?: (p: any) => { fieldId?: string, back?: boolean }|null, observing?: boolean }|null,
  *   watching?: string|null, player?: any, askedRecently?: boolean }} [o]
  * @returns {boolean}
  */
-export function prepDblClickWatches(o = {}) {
-  if (o.phase !== PHASE.PREP || o.self || !o.player || !o.observe) return false;
-  if (o.askedRecently || teammateFieldShown(o.watching, o.player)) return false;
+export function avatarDblClickWatches(o = {}) {
+  if (!o.player || !o.observe || o.askedRecently) return false;
+  if (o.self) return !!o.observe.observing;
+  if (teammateFieldShown(o.watching, o.player)) return false;
   const view = (typeof o.observe.canObserve === 'function' ? o.observe.canObserve(o.player) : null) || {};
   return !!view.fieldId;
 }
@@ -612,7 +615,7 @@ export function TeamPanel({ pub, myId, watching, bubbles, chat = null, onWatch, 
       }
       return;
     }
-    if (self) { if (observe.observing) observe.onBack(); setOpenPid(null); return; }
+    if (self) { if (observe.observing && !askedRecently(p)) { noteAsked(p); observe.onBack(); } setOpenPid(null); return; }
     const view = observe.canObserve(p) || {};
     if (!view.fieldId) {
       setOpenPid(null);
@@ -622,12 +625,12 @@ export function TeamPanel({ pub, myId, watching, bubbles, chat = null, onWatch, 
     setOpenPid((cur) => (cur === p.playerId ? null : p.playerId));
   };
   const dblClick = (e, p, self) => {
-    if (!prepDblClickWatches({ phase: pub?.phase, self, observe, watching, player: p, askedRecently: askedRecently(p) })) return;
+    if (!avatarDblClickWatches({ phase: pub?.phase, self, observe, watching, player: p, askedRecently: askedRecently(p) })) return;
     e.preventDefault();
     setOpenPid(null);
     setBondsOpen(false);
     noteAsked(p);
-    onWatch(p);
+    if (self) observe?.onBack?.(); else onWatch(p);
   };
   return html`<aside ref=${aside} class=${cx('team', compact && 'team--compact', bondsOpen && 'has-fly')} aria-label=${t('同盟成员')}>
     ${players.map((p) => {
