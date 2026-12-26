@@ -8,9 +8,10 @@
 | `act3autochess@V3_1` | same `FORK_REWARD` | same | same 6 cores |
 | `act2autochess` | `FORK_REWARD_ACT2`: `SURV=1`, `FA=20`, `HC=35`, inverse TB `T0=120`, `FA_MAX=30`, `HC_MAX=50`, `HID_GATE=350`, `HID_GATE_W=40`, mode `hinge`, knee `0.75` | `SH_HC_BRANCH=random:3`; stage weights `act2autochess_m01:1,m02:4,m03:4,m04:3`; etype weights `REFLECTION:3,FLY:2,TIMES:2,INVISIBLE:1.5,ELEMENT:1,DOT:1`; item `chess_item_5_05_e_a:3` | `SH_HC_BRANCH=boss_8:0.3333333,boss_9:0.3333333,boss_10:0.3333334` |
 
-Hidden-gate shaping in `training/trainer/econ/full/real_reward.py`: only when FA is won without clearing hidden core,
-adds `hidSum / 350` weighting with `W=40`; modes `linear`, `power` (default exponent 2), `hinge` (knee 0.75: 25% slope
-below, 75% above); default `W=0` preserves old behavior. `profiles/<version>.json` is the source of defaults; caller
+Hidden-gate shaping in `training/trainer/econ/full/real_reward.py`: whenever FA is won, adds `W * hid_gate_progress(hidSum)`
+with `W=40` (paid whether or not the hidden core is reached, removing the old cliff where entering the hidden core lost the
+bonus; at/above the 350 gate the hinge value is ~0.9375, i.e. 37.5); modes `linear`, `power` (default exponent 2), `hinge`
+(knee 0.75: 25% slope below, 75% above); default `W=0` preserves old behavior. `profiles/<version>.json` is the source of defaults; caller
 environment overrides are honored for act2 curricula.
 
 ## 2. PPO / attention trainer
@@ -118,3 +119,16 @@ eval (2×100 games): hcClear 2.5%, hiddenReach 20.5%, FA win 36.5%, FA progress 
 - `ppo-fork-v3_1-align1`: from `ppo-fork-v3_1c` iter23 → 48 (24 iters ×512, 0 errors); aligned 2×100 eval: hcClear 52.0% (was 29.5%), hiddenReach 65.0% (40.0%), FA win 85.5% (80.0%), dead 4.5% (7.0%), dmg 61.78 (44.95), R 14.981 (11.953).
 - `ppo-fork-v3_1_1-align1`: from `ppo-fork-v3_1_1` iter11 → 36 (24 iters ×512, 0 errors); aligned 2×100 eval: hcClear 74.0% (was 65.0%), hiddenReach 89.0% (78.5%), FA win 94.5% (91.5%), dead 1.0% (0.5%), dmg 192.48 (163.65), R 17.671 (16.551).
 - Both used `--jobs 12`, `ECON_INFER=1`, `ECON_INFER_JOBS=12`, `ECON_INFER_EVAL=1`, eval every 4 iters; artifacts under gitignored `training/.runs/fork-*/runs/*-align1/`.
+
+### Hidden-gate reward cliff fix + align2/align3 (2026-12-26)
+
+- 200-game action audit found the old gate shaping (`win and not hid`) created a cliff: a FA win with `hidSum≈349` earned
+  about 37 bonus, while crossing 350 into the hidden core dropped the gate bonus to 0 and paid only HC progress.
+- `real_reward.py`/`act2_bc.py` now pay `HID_GATE_W * gate_progress(hidSum)` on every FA win (including hidden-reaching games;
+  hinge at the gate ≈0.9375 → 37.5), so entering the hidden core keeps the gate bonus and adds HC progress/time reward.
+- `act2-align2` (240→? actually 200→240, jobs12): 2×100 hcClear 3.5%, hiddenReach 23.5%, faWin 37.0%, dead 14.0%, dmg 36.37, R 7.78.
+- `act2-align3` (240→280, jobs16 GPU inference): 2×100 hcClear 7.0%, hiddenReach 42.5% (+19pp, p<0.0001),
+  faWin 48.5% (+11.5pp, p=.0059), FA progress 71.8%, HC progress 20.8%, dead 13.5%, dmg 40.80, R 9.26 (+1.48 CI
+  [0.61,2.34]).
+- `act2-align3` 500-game gate (2 seeds ×500): hcClear 4.8%, hiddenReach 36.2%, FA win 45.3%, FA progress .7212, dead 11.5%, dmg 39.75, R 8.964; registered as `gate-aligned-act2-align3-500`. `act2-align4` continues 280→320.
+- `act2-align4` paused cleanly at iter280 and resumed to 320 with jobs16 GPU inference.

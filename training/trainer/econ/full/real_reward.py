@@ -54,9 +54,11 @@ TB_FA_MAX = float(os.environ.get('ECON_REAL_TB_FA_MAX') or 30)     # inverse: th
 TB_HC_MAX = float(os.environ.get('ECON_REAL_TB_HC_MAX') or 50)
 TB_ON = TB_MODE != 'off'
 COOP_RW_SCALE = float(os.environ.get('ECON_COOP_RW_SCALE') or 30)   # 联合模拟: R = scale × own Hidden Core damage share
-# Hidden-core gate shaping (ECON_REAL_HID_GATE_W > 0): after a Final Assault win that did not reach the hidden core, pay
-# a dense bonus proportional to the FA-win layer-sum progress toward the hidden-core gate (> 350 layers in solo). Off by
-# default (0), so the original reward is unchanged unless a version profile opts in (act2 does).
+# Hidden-core gate shaping (ECON_REAL_HID_GATE_W > 0): after a Final Assault win, pay a dense bonus proportional to the
+# FA-win layer-sum progress toward the hidden-core gate (> 350 layers in solo). The bonus is paid whether or not the
+# hidden core is reached (at or above the gate progress is 1, so entering the hidden core keeps the full bonus and adds
+# its progress/time reward — no cliff that would reward stopping just below 350). Off by default (0), so the original
+# reward is unchanged unless a version profile opts in (act2 does).
 HID_GATE = float(os.environ.get('ECON_REAL_HID_GATE') or 350)
 HID_GATE_W = float(os.environ.get('ECON_REAL_HID_GATE_W') or 0)
 HID_GATE_MODE = (os.environ.get('ECON_REAL_HID_GATE_MODE') or 'linear').strip().lower()  # linear | power | hinge
@@ -106,7 +108,7 @@ def reward(real):
     s = survived(real)
     R = SURV * s * (s + 1) / (N * (N + 1)) + FA * real['fa'] + HC * real['hc']
     if TB_ON: R += time_bonus(real)
-    if HID_GATE_W > 0 and real.get('win') and not real.get('hid') and HID_GATE > 0:
+    if HID_GATE_W > 0 and real.get('win') and HID_GATE > 0:
         hs = real.get('hidSum')
         if hs is not None:
             R += HID_GATE_W * hid_gate_progress(hs)

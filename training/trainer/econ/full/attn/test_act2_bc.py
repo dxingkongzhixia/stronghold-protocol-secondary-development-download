@@ -32,11 +32,20 @@ class Act2ValueTargetTest(unittest.TestCase):
     def test_inverse_time_bonus_both_fights(self):
         base = {'win': True, 'hid': True, 'hcl': True, 'dead': False, 'round': 15, 'fa': 1.0, 'hc': 1.0,
                 'hidSum': 999, 'faSec': 120.0, 'hcSec': 60.0}
-        expected = 1.0 + 20.0 + 35.0 + (30.0 - 20.0) * 1.0 + (50.0 - 35.0) * 1.0
+        expected = 1.0 + 20.0 + 35.0 + (30.0 - 20.0) * 1.0 + (50.0 - 35.0) * 1.0 + 40.0 * 0.9375
         self.assertAlmostEqual(B.act2_real_reward(base), expected, places=9)
         # a slower kill pays T0 / t (no countdown cut-off): 120 / 240 = 0.5 of the HC bonus
         slow = dict(base, hcSec=240.0)
         self.assertAlmostEqual(B.act2_real_reward(slow), expected - 15.0 * (1.0 - 0.5), places=9)
+
+    def test_hidden_gate_bonus_continuous_across_hidden_entry(self):
+        # Below the gate: graded bonus. At/above the gate: full bonus remains paid on hidden-core entry, so crossing
+        # the threshold cannot lower the shaped reward.
+        below = {'win': True, 'hid': False, 'hcl': False, 'dead': False, 'round': 14,
+                 'fa': 1.0, 'hc': 0.0, 'hidSum': 349, 'faSec': 60.0}
+        entered = {'win': True, 'hid': True, 'hcl': False, 'dead': False, 'round': 15,
+                   'fa': 1.0, 'hc': 0.0, 'hidSum': 352, 'faSec': 60.0}
+        self.assertGreaterEqual(B.act2_real_reward(entered), B.act2_real_reward(below))
 
     def test_old_real_record_falls_back_to_game_row(self):
         g = {'real': {'win': False, 'hid': False, 'hcl': False}, 'dead': True, 'round': 8}

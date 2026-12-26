@@ -81,7 +81,7 @@ def act2_real_reward(real, cfg=ACT2_REWARD):
             R += (float(cfg['tb_hc_max']) - float(cfg['hc'])) * (min(1.0, t0 / t) if t > 0 else 1.0)
     gate_w = float(cfg.get('hid_gate_w', 0.0))
     gate = float(cfg.get('hid_gate', 0.0))
-    if gate_w > 0 and win and not hid and gate > 0 and real.get('hidSum') is not None:
+    if gate_w > 0 and win and gate > 0 and real.get('hidSum') is not None:
         x = max(0.0, min(1.0, float(real['hidSum']) / gate))
         mode = cfg.get('hid_gate_mode', 'linear')
         if mode == 'hinge':

@@ -12,7 +12,7 @@ _Last updated: 2026-12-25._
 | JS↔Rust engine alignment (full parity) | **Done** (`22845ef33`): act2o and act2p 5/5 seeds full stream + outcome identical; broad battle parity 9/9 in plain+eval env; hidden branch smoke 27/27 |
 | Aligned rules environment | Active defaults: `SH_REAL_FIXES=''`, `SH_DEV_FIXES=haruka,mirror,mephis,jieyun,ursus`, `SH_LIVE_LAYERS=''`, `SH_OFFER_LOCK=''`, `SH_COCOON_FIX=''`, `SH_ITEM_ROW` data-driven, `tuning.json` boost in Rust, `equipHand=false` for act2 |
 | Old checkpoints | Trained under pre-alignment rules; aligned baselines registered with `aligned-*` names; old entries renamed `legacy-pre-alignment-*` |
-| Aligned retraining | All three versions retrained on aligned engine: `act2-align1` 176→200 (hcClear 2.5%, FA win 36.5%), `v3_1-align1` 24→48 (hcClear 52.0%, FA win 85.5%), `v3_1_1-align1` 12→36 (hcClear 74.0%, FA win 94.5%); 2×100 evaluations registered |
+| Aligned retraining | All three versions retrained on aligned engine: `act2-align3` 240→280 (hcClear 7.0%, hiddenReach 42.5%, FA win 48.5%, dead 13.5%, R 9.26), `v3_1-align1` (hcClear 52.0%, FA win 85.5%), `v3_1_1-align1` (hcClear 74.0%, FA win 94.5%); 2×100 evaluations registered |
 | GPU rollout inference | Windows loopback TCP transport implemented; `fork-training train` defaults `ECON_INFER=1`/`ECON_INFER_EVAL=1`; jobs12 rollout ~46 s vs CPU 169–184 s; balanced CPU ~58%/GPU ~56% |
 | Placement generator | Installed act2 `placement-act2.genrs` (NB229) kept; `placement-act2p-rl` candidate and clean NB226 failed old-env gate; candidate-only policy enforced |
 | Teacher/BC | v2 pipeline functional; BC/BC-PPO still below best PPO; recollect on aligned env before adopting |
@@ -25,7 +25,9 @@ _Last updated: 2026-12-25._
 | V3_1_1 | `training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur` | 65.0% | 78.5% | 91.5% | .9431 | 0.5% | 163.65 | 16.551 |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1-align1/cur` | **52.0%** | **65.0%** | **85.5%** | **.9071** | **4.5%** | **61.78** | **14.981** |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur` | 29.5% | 40.0% | 80.0% | .8616 | 7.0% | 44.95 | 11.953 |
-| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align1/cur` | **2.5%** | **20.5%** | **36.5%** | **.6202** | **15.0%** | **32.28** | **7.141** |
+| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align3/cur` | **7.0%** | **42.5%** | **48.5%** | **.7179** | **13.5%** | **40.80** | **9.262** |
+| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align2/cur` | 3.5% | 23.5% | 37.0% | .6697 | 14.0% | 36.37 | 7.784 |
+| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align1/cur` | 2.5% | 20.5% | 36.5% | .6202 | 15.0% | 32.28 | 7.141 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2p/cur` | 0.5% | 19.0% | 28.5% | .5575 | 18.0% | 28.96 | 6.269 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2o/cur` | 1.0% | 10.0% | 19.5% | .5210 | 18.0% | 28.54 | 5.636 |
 
@@ -94,3 +96,11 @@ aligned environment.
   [`OPERATIONS.md`](OPERATIONS.md).
 - Logs referenced in this workspace under `D:\DOTK\alpha-ark\runs\` are outside the repository and not committed.
 - No production deployment has been performed.
+
+### act2-align3 500-game gate (2026-12-26)
+
+- `gate-aligned-act2-align3-500` (seeds 9700000/9200000 ×500, 1000 games, 0 errors): hcClear 4.8%, hiddenReach 36.2%, FA win 45.3%, FA progress .7212, dead 11.5%, dmg 39.75, R 8.964, median 9.350. The larger sample is more conservative than the 2×100 estimate (7.0%/42.5%/48.5%) but confirms the large gain over align1/2 and aligned baselines. `act2-align4` was paused cleanly at iter280 (state saved), then resumed to 320 with jobs16 GPU inference and the fixed continuous gate reward.
+
+### act2-align4 pause/resume (2026-12-26)
+
+- Align4 paused cleanly at iter280 (`state.pt` saved), then resumed 281→320 with jobs16 GPU inference and the fixed continuous gate reward.
