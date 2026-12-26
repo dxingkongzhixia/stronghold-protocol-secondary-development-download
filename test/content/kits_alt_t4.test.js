@@ -2,6 +2,7 @@
 // hand-authored spec in its kit file (server/sim/content/kits/ops/, `skills[skillId]`), proven here by its signature effect for
 // the normal (Lv4) and the elite (Lv7) chess; non-default modules (and 'none') change what their text says. Numbers
 // are read back from the data blackboards (the SELECTED skill's `bb`), real battles through the harness.
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
@@ -241,7 +242,7 @@ test('莫斯提马 module SPC-X 资深万国信使定制斗篷: 攻击范围扩�
 test('莫斯提马 SPC-X: the range becomes the module grid (only the centre tile [0,3] added, no rangeExtend); S3 keeps its own range', () => {
   const id = 'chess_char_4_02_b';
   const modGrid = C[id].modules.find((m) => m.uniEquipId === 'uniequip_003_mostma').talentChanges.find((t) => t.rangeGrid).rangeGrid;
-  const rel = (u) => u.rangeKeys.map((k) => `${Math.floor(k / 21) - u.tileR},${(k % 21) - u.tileC}`).sort();
+  const rel = (u) => u.rangeKeys.map((k) => `${Math.floor(k / KEY_COLS) - u.tileR},${(k % KEY_COLS) - u.tileC}`).sort();
   const run = (m) => {
     const h = battle([U(id, 10, 3, null, m)]);
     h.step();

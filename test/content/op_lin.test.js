@@ -5,6 +5,7 @@
 // of that slot status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_lin.test.js
 
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -288,6 +289,6 @@ test('PLX-Y “情与义” (stages 1 and 3): +3 % damage per enemy on her range
 
 test('the x-1 grid of the tests is her data range (from (10, 5) facing RIGHT)', () => {
   const { h, u } = field({});
-  assert.deepEqual([...u.rangeKeys].sort((a, b) => a - b), X1.map(([r, c]) => r * 21 + c).sort((a, b) => a - b));
+  assert.deepEqual([...u.rangeKeys].sort((a, b) => a - b), X1.map(([r, c]) => r * KEY_COLS + c).sort((a, b) => a - b));
   done(h);
 });

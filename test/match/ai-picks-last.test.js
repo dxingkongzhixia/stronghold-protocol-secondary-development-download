@@ -108,7 +108,7 @@ test('band draft, option on: a human under AI 托管, disconnected or departed i
   }
 });
 
-test('band draft, option on: a skip passes the turn to the other humans, ahead of the AI seats; the last human\'s skip goes to the end [ASSUMED]', () => {
+test('band draft, option on: a skip passes the turn to the other humans, ahead of the AI seats; when all humans skip the AI seats go first [ASSUMED]', () => {
   const h = toBandDraft({ seats: seatsOf(['p_0', 'ai_0', 'p_1', 'ai_1']), seed: 3, aiPicksLast: true });
   const m = h.m;
   const [h1, h2, a1, a2] = m.draft.order;
@@ -117,11 +117,11 @@ test('band draft, option on: a skip passes the turn to the other humans, ahead o
   assert.deepEqual(m.handle(h1, { t: 'g.bandSkip' }), { ok: true });
   assert.deepEqual(m.draft.order, [h2, h1, a1, a2]);
   assert.equal(m.draftTurn(), h2);
-  // the second human passes: behind the first again
+  // the second human passes: every human has skipped, so the AI seats move back in front (the old order)
   assert.deepEqual(m.handle(h2, { t: 'g.bandSkip' }), { ok: true });
-  assert.deepEqual(m.draft.order, [h1, h2, a1, a2]);
-  assert.deepEqual(m.handle(h1, { t: 'g.band', bandId: 'band_amiya' }), { ok: true });
-  assert.equal(m.draftTurn(), h2);
+  assert.deepEqual(m.draft.order, [a1, a2, h1, h2]);
+  h.run(() => !isAi(m.draftTurn() || 'ai_'));
+  assert.deepEqual(m.handle(m.draftTurn(), { t: 'g.band', bandId: 'band_amiya' }), { ok: true });
   m.dispose();
 
   // a lone human (host + AI): no other human to pass to — the skip moves it to the end as without the option

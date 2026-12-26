@@ -288,7 +288,7 @@ function raidBoard(battle, r, c) {
   if (battle.onFieldBoard(r, c)) return true;
   return battle.modeId?.startsWith('mode_multi_') && (battle.kind === 'boss' || battle.kind === 'hidden')
     && r >= GEO.FIELD.r0 + BOSS_ROW_OFFSET && r <= GEO.FIELD.r1 + BOSS_ROW_OFFSET
-    && c >= GEO.FIELD.c0 && c <= COLS - 1 - GEO.FIELD.c0;
+    && c >= GEO.FIELD.c0 && c <= GEO.COLS - 1 - GEO.FIELD.c0;
 }
 
 /**

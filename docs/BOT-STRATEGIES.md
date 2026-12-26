@@ -59,7 +59,9 @@ getBotStrategy('ioleta');  // 冻结的策略对象
 getBotStrategy('typo');    // throw: Unknown bot strategy: typo; available: legacy, ioleta, ...
 ```
 
-### AlphaArk 经济策略（`alpha-ark`，异步工厂，不在静态注册表）
+### AlphaArk 经济策略（`alpha-ark`，按房间版本自动切换模型，异步工厂，不在静态注册表）
+
+**玩家房间默认接入（2026-12-27）**：启动时 `server/index.js` 为默认盟约数据加载 `training/models/aligned/act2autochess`；`V3_1` / `V3_1_1` 房间在各自的官方版本 match host 子进程里加载 `act3autochess-v3_1` / `act3autochess-v3_1_1`（一个进程一个数据版本）。`server/lobby.js`（默认版本进程内房间）与 `server/match/host/entry.js`（版本/插件 host）把准备好的 `alpha-ark` 策略挂到该局所有 AI 座位，并在构造后对每个 bot 座位调用 `setup(m, ps)`。`SP_ALPHAARK_AUTO=0` 或显式 `SP_BOT_STRATEGY=legacy` 可强制回退 legacy；`SP_BOT_STRATEGY=alpha-ark` 强制启用（该模式下默认房间也要求对齐权重，缺失时回退 legacy 并打印日志）；权重缺失或加载失败一律回退 legacy，不让房间开不起来。对局模型覆盖：`SP_ALPHAARK_NET_ACT2` / `SP_ALPHAARK_NET_V3_1` / `SP_ALPHAARK_NET_V3_1_1`，其次 `SP_ALPHAARK_NET` / `UPEVAL_NET`。
 
 `server/match/botAlphaArk.js` 导出 `async makeAlphaArkBot({ data, model, genPorts?, genMode?, genK?, coreChoice?,
 potential?, cultivate? })`，返回 `{ strategy, setup, stateOf, net, diyPool }`。它不属于 `BOT_STRATEGIES` 静态注册表
@@ -74,8 +76,7 @@ node tools/botbench.mjs --bot alpha-ark --version act3autochess@V3_1_1 --mode-id
 
 - 策略/候选/注意力前向的纯 JS 模块与 V3_1_1 表 vendored 在 `server/ai/alphaark/econ/`，物品与自选辅助规则在
   `shared/itemRules.js`、`shared/diyBring.js`（GPL-3.0-or-later，出处与许可见 [`THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md)）。
-- **权重不入库**：默认从 `D:/DOTK/alpha-ark/models/econ-v0.3.1` 读取（路径前缀，实际文件为无扩展名的 f32 权重 +
-  `.json`），可用 `SP_ALPHAARK_NET` / `UPEVAL_NET` 覆盖；模型权重为 CC BY-NC 4.0。`SP_POOL_FEAT` 必须与模型的
+- **权重不入库**：玩家房间按版本默认读取 `training/models/aligned/{act2autochess,act3autochess-v3_1,act3autochess-v3_1_1}`（路径前缀，实际文件为无扩展名的 f32 权重 + `.json`；本地外部权重，gitignored，CC BY-NC 4.0）；`tools/botbench.mjs --bot alpha-ark` 未设模型时仍回落到 `D:/DOTK/alpha-ark/models/econ-v0.3.1`。可用 `SP_ALPHAARK_NET_<VERSION>` / `SP_ALPHAARK_NET` / `UPEVAL_NET` 覆盖。`SP_POOL_FEAT` 必须与模型的
   `pool_emb` 一致（当前 v0.3.1 为 `0`）；`ECON_POTENTIAL` / `ECON_CULTIVATE` 控制 `potential`/`cultivate` 默认值。
 - **站位侧车**：默认用本仓 `legacy` 的 `planLayoutSteps`；设置 `UPEVAL_GEN_PORTS` 或 `SP_ALPHAARK_GEN_PORTS`
   （逗号分隔端口）后调用 AlphaArk `training/train/gen/serve_gen.py` 的 `POST /`，返回的 `plan` 通过本仓
@@ -134,7 +135,7 @@ new Match({ botStrategy: 'adaptive', botStrategySeats: { 2: 'ioleta' }, ... });
 ```
 
 - 启动时校验：非法 ID、越界座位、重复座位、`external` 座位缺少传输配置 → **加载数据/监听端口之前**抛错。
-- `SP_BOT_STRATEGY` 未设/为空 = `legacy`；`external` 在不含外部宿主的构建里映射为 `legacy`（并打印一行提示）。
+- `SP_BOT_STRATEGY` 未设/为空：玩家房间在相应版本对齐权重存在时自动使用 `alpha-ark`（各自版本模型），否则回退 `legacy`；直接 `new Match()` 且未传策略对象时仍为 `legacy`。显式 `SP_BOT_STRATEGY=legacy` 强制 legacy；`external` 在不含外部宿主的构建里映射为 `legacy`（并打印一行提示）。
 
 ## 5. 备战是分片执行的
 

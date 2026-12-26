@@ -4073,6 +4073,297 @@
         "genrsHash": "4f88886e721c8ce7995c70a46da2d008dad9e43de03d2a4cc2465532d3ff75e6"
       },
       "updatedAt": "2026-12-26T13:18:40.072Z"
+    },
+    "be1ab3e4ab2bbec1bb0e8f7c8994877acad06425663f4741675c6e84d947b40c": {
+      "key": "be1ab3e4ab2bbec1bb0e8f7c8994877acad06425663f4741675c6e84d947b40c",
+      "createdAt": "2026-12-26T13:44:34.050Z",
+      "seeds": {
+        "9700000": {
+          "seed": 9700000,
+          "games": 100,
+          "summary": {
+            "games": 100,
+            "errors": 0,
+            "R": 0.3978,
+            "median": 0,
+            "dmg": 10.8315,
+            "surv": 3.6913,
+            "dead": 0.73,
+            "faWin": 0,
+            "hidden": 0,
+            "hcClear": 0,
+            "hiddenReach": 0,
+            "fa": 0.0398,
+            "hc": 0,
+            "faProgress": 0.0398,
+            "hcProgress": 0,
+            "hidSum": {
+              "mean": 41.58,
+              "median": 0,
+              "p90": 168.3,
+              "max": 252
+            },
+            "gen": {
+              "picks": 1151,
+              "changed": 1145,
+              "applied": 1145,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "100": {
+              "games": 100,
+              "errors": 0,
+              "R": 0.3978,
+              "median": 0,
+              "dmg": 10.8315,
+              "surv": 3.6913,
+              "dead": 0.73,
+              "faWin": 0,
+              "hidden": 0,
+              "hcClear": 0,
+              "hiddenReach": 0,
+              "fa": 0.0398,
+              "hc": 0,
+              "faProgress": 0.0398,
+              "hcProgress": 0,
+              "hidSum": {
+                "mean": 41.58,
+                "median": 0,
+                "p90": 168.3,
+                "max": 252
+              },
+              "gen": {
+                "picks": 1151,
+                "changed": 1145,
+                "applied": 1145,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/base-aligned--100/act2/seed-9700000-g100",
+          "gamesPath": "training/.runs/eval-suite/base-aligned--100/act2/seed-9700000-g100/games.json",
+          "source": "eval-suite"
+        }
+      },
+      "name": "base-aligned-act2-100",
+      "tag": "base-aligned--100",
+      "kind": "candidate",
+      "version": "act2autochess",
+      "versionShort": "act2",
+      "netPrefix": "training/models/econ-v0.3.1",
+      "netBinary": "training/models/econ-v0.3.1",
+      "netJson": "training/models/econ-v0.3.1.json",
+      "netHash": "cf806fd565c1d9af990fc86d66f1b90e05ab8a0d8e9779f6c57ec517f6c779f2",
+      "statePt": null,
+      "iteration": null,
+      "parent": null,
+      "notes": "base econ-v0.3.1 in aligned eval env, seed 9700000 x100 games; shows aligned-engine gap vs aligned retrained checkpoints",
+      "fingerprint": {
+        "version": "act2autochess",
+        "versionShort": "act2",
+        "netHash": "cf806fd565c1d9af990fc86d66f1b90e05ab8a0d8e9779f6c57ec517f6c779f2",
+        "envHash": "bfaecaea6a01c20470cf615d65e220d6059c77bd8188ce3edbd1c83779778333",
+        "tablesHash": "b0dcca5d2597e9e4714fa52848914ba71fcf12d988cdfc908ef681f7b45e8564",
+        "genrsHash": "4f88886e721c8ce7995c70a46da2d008dad9e43de03d2a4cc2465532d3ff75e6"
+      },
+      "updatedAt": "2026-12-26T13:44:34.050Z"
+    },
+    "1dec1288c5ddedb67e42f5f1c5c7421e3a684cdd4a95d9620612dff485fc8ea5": {
+      "key": "1dec1288c5ddedb67e42f5f1c5c7421e3a684cdd4a95d9620612dff485fc8ea5",
+      "createdAt": "2026-12-26T13:45:07.751Z",
+      "seeds": {
+        "9700000": {
+          "seed": 9700000,
+          "games": 100,
+          "summary": {
+            "games": 100,
+            "errors": 0,
+            "R": 6.6098,
+            "median": 10,
+            "dmg": 23.1588,
+            "surv": 3.8514,
+            "dead": 0.33,
+            "faWin": 0.51,
+            "hidden": 0.09,
+            "hcClear": 0.04,
+            "hiddenReach": 0.09,
+            "fa": 0.596,
+            "hc": 0.065,
+            "faProgress": 0.596,
+            "hcProgress": 0.065,
+            "hidSum": {
+              "mean": 133.48,
+              "median": 106,
+              "p90": 363.4,
+              "max": 529
+            },
+            "gen": {
+              "picks": 1341,
+              "changed": 1302,
+              "applied": 1302,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "100": {
+              "games": 100,
+              "errors": 0,
+              "R": 6.6098,
+              "median": 10,
+              "dmg": 23.1588,
+              "surv": 3.8514,
+              "dead": 0.33,
+              "faWin": 0.51,
+              "hidden": 0.09,
+              "hcClear": 0.04,
+              "hiddenReach": 0.09,
+              "fa": 0.596,
+              "hc": 0.065,
+              "faProgress": 0.596,
+              "hcProgress": 0.065,
+              "hidSum": {
+                "mean": 133.48,
+                "median": 106,
+                "p90": 363.4,
+                "max": 529
+              },
+              "gen": {
+                "picks": 1341,
+                "changed": 1302,
+                "applied": 1302,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/base-aligned--100/v3_1/seed-9700000-g100",
+          "gamesPath": "training/.runs/eval-suite/base-aligned--100/v3_1/seed-9700000-g100/games.json",
+          "source": "eval-suite"
+        }
+      },
+      "name": "base-aligned-v3_1-100",
+      "tag": "base-aligned--100",
+      "kind": "candidate",
+      "version": "act3autochess@V3_1",
+      "versionShort": "v3_1",
+      "netPrefix": "training/models/econ-v0.3.1",
+      "netBinary": "training/models/econ-v0.3.1",
+      "netJson": "training/models/econ-v0.3.1.json",
+      "netHash": "cf806fd565c1d9af990fc86d66f1b90e05ab8a0d8e9779f6c57ec517f6c779f2",
+      "statePt": null,
+      "iteration": null,
+      "parent": null,
+      "notes": "base econ-v0.3.1 in aligned eval env, seed 9700000 x100 games; shows aligned-engine gap vs aligned retrained checkpoints",
+      "fingerprint": {
+        "version": "act3autochess@V3_1",
+        "versionShort": "v3_1",
+        "netHash": "cf806fd565c1d9af990fc86d66f1b90e05ab8a0d8e9779f6c57ec517f6c779f2",
+        "envHash": "a70f7ac0ab61b885a75272448bcd56bf64899a75edae89160f8d5e52523e0607",
+        "tablesHash": "ed960828d85b70155960bf232314043375f3dfdf396fd29505e013d8dedd6fe1",
+        "genrsHash": "be40831a456373e1b73f0c2d9d4059cba68911906da85ca1b72db800c6200810"
+      },
+      "updatedAt": "2026-12-26T13:45:07.751Z"
+    },
+    "18af0e496bd723d4e38454ee08a8cd9417d0c98a560f9c5d1823738e668c934d": {
+      "key": "18af0e496bd723d4e38454ee08a8cd9417d0c98a560f9c5d1823738e668c934d",
+      "createdAt": "2026-12-26T13:46:10.156Z",
+      "seeds": {
+        "9700000": {
+          "seed": 9700000,
+          "games": 100,
+          "summary": {
+            "games": 100,
+            "errors": 0,
+            "R": 15.2802,
+            "median": 20,
+            "dmg": 143.8618,
+            "surv": 5.5759,
+            "dead": 0,
+            "faWin": 0.9,
+            "hidden": 0.7,
+            "hcClear": 0.56,
+            "hiddenReach": 0.7,
+            "fa": 0.9318,
+            "hc": 0.5962,
+            "faProgress": 0.9318,
+            "hcProgress": 0.5962,
+            "hidSum": {
+              "mean": 428.45,
+              "median": 438,
+              "p90": 609.3,
+              "max": 743
+            },
+            "gen": {
+              "picks": 1470,
+              "changed": 1440,
+              "applied": 1440,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "100": {
+              "games": 100,
+              "errors": 0,
+              "R": 15.2802,
+              "median": 20,
+              "dmg": 143.8618,
+              "surv": 5.5759,
+              "dead": 0,
+              "faWin": 0.9,
+              "hidden": 0.7,
+              "hcClear": 0.56,
+              "hiddenReach": 0.7,
+              "fa": 0.9318,
+              "hc": 0.5962,
+              "faProgress": 0.9318,
+              "hcProgress": 0.5962,
+              "hidSum": {
+                "mean": 428.45,
+                "median": 438,
+                "p90": 609.3,
+                "max": 743
+              },
+              "gen": {
+                "picks": 1470,
+                "changed": 1440,
+                "applied": 1440,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/base-aligned--100/v3_1_1/seed-9700000-g100",
+          "gamesPath": "training/.runs/eval-suite/base-aligned--100/v3_1_1/seed-9700000-g100/games.json",
+          "source": "eval-suite"
+        }
+      },
+      "name": "base-aligned-v3_1_1-100",
+      "tag": "base-aligned--100",
+      "kind": "candidate",
+      "version": "act3autochess@V3_1_1",
+      "versionShort": "v3_1_1",
+      "netPrefix": "training/models/econ-v0.3.1",
+      "netBinary": "training/models/econ-v0.3.1",
+      "netJson": "training/models/econ-v0.3.1.json",
+      "netHash": "cf806fd565c1d9af990fc86d66f1b90e05ab8a0d8e9779f6c57ec517f6c779f2",
+      "statePt": null,
+      "iteration": null,
+      "parent": null,
+      "notes": "base econ-v0.3.1 in aligned eval env, seed 9700000 x100 games; shows aligned-engine gap vs aligned retrained checkpoints",
+      "fingerprint": {
+        "version": "act3autochess@V3_1_1",
+        "versionShort": "v3_1_1",
+        "netHash": "cf806fd565c1d9af990fc86d66f1b90e05ab8a0d8e9779f6c57ec517f6c779f2",
+        "envHash": "8946fb80a15b239c156968d00bd7941a959278716f5bac66ccea3f0eb7ec2768",
+        "tablesHash": "90d622bc3a379da99b27f0349f5b0a191c85c14ab57b6e6cddd995f6abb8152a",
+        "genrsHash": "f97cef538b69e0e194a7924ef482cf2c3ec282c14700ec036704024c09bfa82a"
+      },
+      "updatedAt": "2026-12-26T13:46:10.156Z"
     }
   }
 }

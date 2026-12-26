@@ -36,6 +36,7 @@ import { getData, setData } from '../../data.js';
 import { installOfficialBounds } from '../../../shared/plugins/officialBounds.js';
 import { contentHashOf } from '../../../shared/plugins/identity.js';
 import { versionOfData } from '../../../shared/versions.js';
+import { prepareAlphaArkBot, attachAlphaArkToMatch } from '../botAlphaArk.js';
 import { loadKeelModules } from '../../../shared/keel/index.js';
 import { loadKeelPlugin, metaHashOf } from '../../keel/room-source.js';
 
@@ -82,6 +83,8 @@ const creating = new Set();
 const ERR_INTERNAL = 'INTERNAL';
 
 let started = viaWorker;
+/** AlphaArk strategy of this host's installed data version (prepared once at boot, or null -> legacy bot). */
+let alphaAI = null;
 const onMessage = (m) => {
   if (!started) {
     // a child process: the first message is the content set (init); the boot starts then
@@ -363,9 +366,12 @@ function create(matchId, opts) {
   const sched = options.virtualTime && VirtualScheduler ? new VirtualScheduler({ start: Date.now() }) : null;
   let match;
   try {
+    const useAlpha = alphaAI && opts.botStrategy == null && options.matchOptions?.botStrategy == null;
+    const fallbackLegacy = !alphaAI && process.env.SP_BOT_STRATEGY === 'alpha-ark' && opts.botStrategy == null && options.matchOptions?.botStrategy == null;
     match = new MatchClass({
       ...(options.matchOptions || {}),
       ...opts,
+      ...(useAlpha ? { botStrategy: alphaAI.strategy } : fallbackLegacy ? { botStrategy: 'legacy' } : {}),
       // this host installed the set's data (plugin records already merged): do not merge the descriptor's content again
       ...(opts.keel ? { keel: { ...opts.keel, dataMerged: true } } : {}),
       // the content set installed at boot (server/data.js getData)
@@ -378,6 +384,7 @@ function create(matchId, opts) {
       onEnd: (summary) => post({ type: 'end', matchId, summary: plain(summary) }),
       ...(sched ? { scheduler: sched } : {}),
     });
+    if (useAlpha) attachAlphaArkToMatch(match, alphaAI);
   } catch (e) {
     log.error(`[host] match ${matchId} could not be created`, e);
     post({ type: 'failed', matchId, error: String(e?.message || e).slice(0, 300) });
@@ -445,6 +452,10 @@ function handle(m) {
 function run() {
   boot().then(async () => {
     installed = getData();
+    try {
+      // Tests may replace the match module (and expect a fast ready); production hosts prepare the aligned model at boot.
+      alphaAI = options.matchModule ? null : await prepareAlphaArkBot({ data: installed, log });
+    } catch (e) { log.warn(`[host] alpha-ark unavailable (${e?.message || e}); using legacy bot`); alphaAI = null; }
     booted = true;
     post({ type: 'ready' });
     for (const m of queue.splice(0)) handle(m);

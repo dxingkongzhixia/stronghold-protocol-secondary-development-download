@@ -16,6 +16,7 @@
 // #18 "炎祐错误的吃到了医疗干员造成的治疗": PRTS “炎佑” 天赋 "{{特殊机制|我方单位}}，{{异常效果|孤立}}" — 孤立 = "无法被同阵营选中"
 //     (PRTS 异常效果 ALLY_TARGET_FREE); summons holding 禁疗 (HEAL_FREE) are never healed either.
 
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
@@ -249,7 +250,7 @@ test('#17 流形\'s melee copy (a summon of no fixed position) attacks the enemy
   const e = () => h.b.enemies.find((x) => x.defId === 'enemy_w');
   assert.ok(h.runUntil(() => e()?.blockedBy === tok(), 30), 'the copy blocks the walker');
   const t = tok();
-  assert.ok(!t.rangeKeySet.has(Math.round(e().y) * 21 + Math.round(e().x)), 'outside its range (behind its facing)');
+  assert.ok(!t.rangeKeySet.has(Math.round(e().y) * KEY_COLS + Math.round(e().x)), 'outside its range (behind its facing)');
   const t0 = h.b.time;
   h.run(4);
   assert.ok(h.hooksOf('damaged').some((c) => c.source === t && c.target === e() && c.t > t0), 'it hits the enemy it blocks');

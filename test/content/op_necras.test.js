@@ -5,6 +5,7 @@
 // data/backups.json; the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_necras.test.js
 
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -183,7 +184,7 @@ test('回光黯淡: her and her summons\' damage on an enemy below 60 % HP ×1.4
     const w = h.spawn('enemy_walk', { pos: [11, 13] });
     assert.ok(h.runUntil(() => w.blockedBy === s, 20), `${f}: blocked by her summon`);
     h.step(3);
-    assert.ok(u.extraRangeKeys && u.extraRangeKeys.includes(Math.round(w.y) * 21 + Math.round(w.x)), `${f}: its tile is her target`);
+    assert.ok(u.extraRangeKeys && u.extraRangeKeys.includes(Math.round(w.y) * KEY_COLS + Math.round(w.x)), `${f}: its tile is her target`);
     const n0 = h.hooksOf('damaged').filter((c) => c.source === u && c.target === w).length;
     h.run(4);
     const hit = h.hooksOf('damaged').filter((c) => c.source === u && c.target === w && c.dmg.isAttack).slice(n0);

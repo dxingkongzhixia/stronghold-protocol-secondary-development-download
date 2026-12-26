@@ -9,6 +9,7 @@
 //   Review follow-up: the 恐惧 and 诱导 walks re-plan from where the enemy stands after a push (Battle.displace), an
 //       obstacle change or (诱导) an outranking 恐惧 — a stale path walked through walls (real stages m01–m04).
 
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -108,7 +109,7 @@ describe('#13 恐惧 from an operator: unblockable, flees into the fan away from
     const tiles = reachableTiles(h.b, e, e.findBuff('fear').data.fear);
     assert.ok(tiles.length > 3, `a fan of reachable tiles (${tiles.length})`);
     for (const k of tiles) {
-      const r = Math.floor(k / 21), c = k % 21;
+      const r = Math.floor(k / KEY_COLS), c = k % KEY_COLS;
       const vx = c - e.x, vy = r - e.y, L = Math.hypot(vx, vy);
       assert.ok(L <= FEAR_RADIUS + 1e-6 && (L < 1e-6 || vx / L >= Math.SQRT1_2 - 1e-6), `(${r},${c}) inside the eastern fan`);
       assert.ok(h.b.grid.walkable(r, c, true) && h.b.grid.tile(r, c).special !== 'end');

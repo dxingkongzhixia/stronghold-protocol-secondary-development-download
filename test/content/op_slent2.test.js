@@ -5,6 +5,7 @@
 // at stage 1 (tier 5) / 3 (tier 6). Numbers from data/backups.json; the fidelity checklist of kits/README.md.
 // Run: node --test test/content/op_slent2.test.js
 
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -354,7 +355,7 @@ test('S3: a summon is no 干员 (no 不死); a lethal hit on an operator already
   const a = h.unit(2), b = h.unit(3);
   // a summon of her range (a 夜灯 spawned for the test) takes no 不死
   const tok = h.b.spawnToken(u, LAMP, 11, 5, { anySource: true });
-  assert.ok(tok && tok.alive && u.rangeKeySet.has(11 * 21 + 5));
+  assert.ok(tok && tok.alive && u.rangeKeySet.has(11 * KEY_COLS + 5));
   h.b.dealDamage(e, tok, { amount: 1e6, type: 'true' });
   assert.ok(!tok.alive && !tok.findBuff('slent2:grave'), 'a summon is no 干员');
   h.b.addBuff(a, { key: 'test:undying', flags: { undying: true }, duration: 5 });

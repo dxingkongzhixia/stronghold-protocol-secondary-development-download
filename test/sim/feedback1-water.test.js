@@ -5,6 +5,7 @@
 // ("在水上建立可以部署任意单位的平台") on every one of its 深水区 tiles. The sim side: `grid.canStand` refuses it, so
 // no automatic placement (the 突袭 landing tile, a tactician's tactical point, summon tiles) ever picks a water tile.
 // The prep side (placement on the board) is test/match/feedback1-placement.test.js.
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
@@ -82,6 +83,6 @@ test('#3 the tactical point of a tactician never lies in the water (伺夜 facin
   const wolf = h.allies().find((u) => u.defId === WOLF && u.alive);
   assert.ok(wolf, 'the pack came as her 援军');
   assert.ok(!isWater(h.b, wolf.tileR, wolf.tileC), `the pack stands on ${wolf.tileR},${wolf.tileC}, not in the water`);
-  assert.ok((vigil.baseRangeKeys || []).includes(wolf.tileR * 21 + wolf.tileC), 'inside her attack range');
+  assert.ok((vigil.baseRangeKeys || []).includes(wolf.tileR * KEY_COLS + wolf.tileC), 'inside her attack range');
   checkInvariants(h.b);
 });

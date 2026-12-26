@@ -168,6 +168,7 @@ import { checkLoadout, checkLoadoutOps, cultivationCharIds, checkNotOwned, check
 import { CLOSE, encode, isErrCode, presenceOnline, sanitizeName, sendRaw, sendSession } from './net.js';
 import { getData as defaultGetData, lookup } from './data.js';
 import { Match as DefaultMatch } from './match/Match.js';
+import { alphaArkForData, attachAlphaArkToMatch } from './match/botAlphaArk.js';
 import { Matchmaker } from './matchmaker.js';
 import { BootGate } from './bootgate.js';
 import { KITTED_CHARS } from './sim/content/kits/index.js';
@@ -310,10 +311,11 @@ export class Room {
     this.versionProposeAt = -Infinity;
     this.versionRetryAt = 0;
     /**
-     * 「AI 队友最后选择」 (room.setAiPicksLast, GitHub #338; co-op only, off by default): the match's strategy and 机变 drafts
-     * put every human seat before every AI seat (Match opts.aiPicksLast). Kept across the room's matches.
+     * 「AI 队友最后选择」 (room.setAiPicksLast, GitHub #338; co-op only, now on by default for player rooms): the match's
+     * strategy and 强化 drafts put every human seat before every AI seat (Match opts.aiPicksLast). Kept across the room's
+     * matches. In the strategy draft, if every human skips, the skipped humans move behind the AI seats (the old order).
      */
-    this.aiPicksLast = false;
+    this.aiPicksLast = mode !== 'solo';
     /** @type {string | null} */
     this.hostId = null;
     /** @type {(Seat | null)[]} */
@@ -2520,6 +2522,9 @@ export class Lobby {
     const keel = room.keel ?? this.keelFor(room.content);
     // A Keel room compiles its own content on top of the vanilla tables; a v2 modded room keeps the content set's data.
     const matchData = keel ? this.safeData() : data;
+    // In-process default-version rooms use the aligned AlphaArk bot prepared at server startup (if available); hosted
+    // rooms prepare their own model per version inside the match host.
+    const alphaAI = this.MatchClass === DefaultMatch && !versioned && !modded && !keel ? alphaArkForData(matchData) : null;
     try {
       const opts = {
         roomCode: room.code,
@@ -2549,6 +2554,8 @@ export class Lobby {
         ...(room.content?.vs ? { vs: room.content.vs } : {}),
         ...(keel ? { keel } : {}),
         ...(modded ? { requireCs: true } : {}),
+        ...(alphaAI ? { botStrategy: alphaAI.strategy }
+          : this.MatchClass === DefaultMatch && !versioned && !modded && !keel && process.env.SP_BOT_STRATEGY === 'alpha-ark' ? { botStrategy: 'legacy' } : {}),
         // another official version: its registry id; a default room's opts keep their keys
         ...(versioned ? { version: room.version, requireCs: true } : {}),
         data: matchData,
@@ -2563,6 +2570,7 @@ export class Lobby {
       const match = modded && this.hosts ? this.hosts.create(room.content.cs, opts)
         : versioned && this.versionHosts ? this.versionHosts.create(room.content.cs, opts)
           : new this.MatchClass(opts);
+      if (alphaAI && !(modded && this.hosts) && !(versioned && this.versionHosts)) attachAlphaArkToMatch(match, alphaAI);
       ctx.match = match;
       room.match = match;
       room.matchCtx = ctx;

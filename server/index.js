@@ -191,9 +191,13 @@ export async function startServer(opts = {}) {
   // bot; an unknown strategy id fails here, before data is loaded or the port is opened.
   if (releaseIgnoresExternalAi()) noteLlmIgnored(log);
   try {
-    const strategy = getBotStrategy(process.env.SP_BOT_STRATEGY);
-    log.info(`[ai] bot strategy ${strategy.id}`);
-    if (strategy.id === 'external') validateExternalConfig();
+    if (process.env.SP_BOT_STRATEGY === 'alpha-ark') {
+      log.info('[ai] bot strategy alpha-ark (auto per room version)');
+    } else {
+      const strategy = getBotStrategy(process.env.SP_BOT_STRATEGY);
+      log.info(`[ai] bot strategy ${strategy.id}`);
+      if (strategy.id === 'external') validateExternalConfig();
+    }
   } catch (cause) {
     throw new Error(`Invalid SP_BOT_STRATEGY: ${cause.message}. Unset SP_BOT_STRATEGY to use the original bot (legacy).`, { cause });
   }
@@ -209,6 +213,14 @@ export async function startServer(opts = {}) {
 
   // The process-wide singleton serves the default data dir; a custom dir (tests) gets its own copy.
   const data = opts.dataDir ? loadData(dataDir, { log }) : getData({ dir: dataDir, log });
+  // Aligned AlphaArk bot for the default-version rooms in this process (other official versions prepare their own
+  // model inside their version match hosts). Missing weights fall back to the legacy bot with one log line.
+  try {
+    const { prepareAlphaArkBot } = await import('./match/botAlphaArk.js');
+    await prepareAlphaArkBot({ data, log });
+  } catch (e) {
+    log.warn?.(`[alphaark] default-version model unavailable (${e?.message || e}); using legacy bot`);
+  }
 
   // Accounts & 野排 (docs/MATCHMAKING.md). The SQLite file lives OUTSIDE the served data/ dir (var/, git-ignored).
   // Enabled only when asked — the real server (main) or a test injecting auth/db — so unit tests stay file-free; a

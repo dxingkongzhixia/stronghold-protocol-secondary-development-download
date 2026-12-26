@@ -44,6 +44,7 @@
 //   unit(idOrChessIdOrUid), allies(), enemies(), enemy(key), spawn(key, opts), events, eventsOf(kind),
 //   hooks, hooksOf(name), invariants(), result(), snapshot() }
 
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { Battle } from '../../server/sim/Battle.js';
 import { DataSource, getDefaultSource, spawnsFromTemplate } from '../../server/sim/simdata.js';
 import { TICK } from '../../server/sim/constants.js';
@@ -350,7 +351,7 @@ export function checkInvariants(b) {
       }
       // occupancy map consistency: a living deployed ally is what its tile says it is — except a Leithania pursuer,
       // a mobile token that never claims `_occ` (content/bonds/regulation.js)
-      if (u.side === 'ally' && u.deployed && !u.mem?.lethaniaPursuit && b._occ[u.tileR * 21 + u.tileC] !== u) bad(`occupancy map out of sync at ${u.tileR},${u.tileC}`, u);
+      if (u.side === 'ally' && u.deployed && !u.mem?.lethaniaPursuit && b._occ[u.tileR * KEY_COLS + u.tileC] !== u) bad(`occupancy map out of sync at ${u.tileR},${u.tileC}`, u);
     } else if (u.removeReason === 'killed' && u.hp !== 0 && !u.bossPool) bad(`killed with hp ${u.hp}`, u);
     else if (u.hp < 0) bad(`negative hp ${u.hp}`, u);
     if (u.side === 'enemy' && u.blockedBy && !u.blockedBy.blocking.includes(u)) bad('block link broken', u);

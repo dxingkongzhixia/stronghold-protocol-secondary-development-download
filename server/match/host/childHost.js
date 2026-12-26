@@ -14,7 +14,10 @@ export function forkSandbox(entry, { memoryMb = 768 } = {}) {
 export function sandboxProcessOptions(memoryMb = 768) {
   // [ASSUMED] The child needs only its install tree; no fs-write/child/worker/addon permission, no inherited NODE_OPTIONS.
   const matchEnv = {};
-  for (const key of ['SP_VERIFY', 'SP_COMBAT', 'SP_BOT_EMOTES']) if (process.env[key] !== undefined) matchEnv[key] = process.env[key];
+  for (const key of ['SP_VERIFY', 'SP_COMBAT', 'SP_BOT_EMOTES', 'SP_BOT_STRATEGY', 'SP_BOT_STRATEGY_SEATS',
+    'SP_ALPHAARK_AUTO', 'SP_ALPHAARK_NET', 'SP_ALPHAARK_NET_ACT2', 'SP_ALPHAARK_NET_V3_1', 'SP_ALPHAARK_NET_V31',
+    'SP_ALPHAARK_NET_V3_1_1', 'SP_ALPHAARK_NET_V311', 'SP_ALPHAARK_GEN_PORTS', 'UPEVAL_NET', 'UPEVAL_CORE',
+    'UPEVAL_AUTOSELL', 'ECON_POTENTIAL', 'ECON_CULTIVATE']) if (process.env[key] !== undefined) matchEnv[key] = process.env[key];
   return {
     cwd: INSTALL_ROOT,
     execArgv: ['--permission', `--allow-fs-read=${INSTALL_ROOT}`, `--max-old-space-size=${Math.max(64, Math.floor(memoryMb))}`],

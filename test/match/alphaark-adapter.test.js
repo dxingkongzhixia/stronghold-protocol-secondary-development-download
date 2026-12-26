@@ -79,3 +79,22 @@ test('PlayerPieces helpers and bot setDiy gate used by the AlphaArk candidate en
 test('botAlphaArk exports an async factory (weights are external, loaded only when called)', () => {
   assert.equal(typeof makeAlphaArkBot, 'function');
 });
+
+test('alphaArk model selection is per official version with env overrides and auto enable', async () => {
+  const { ALPHAARK_MODELS, alphaArkAutoEnabled, alphaArkModelForVersion } = await import('../../server/match/botAlphaArk.js');
+  assert.deepEqual(Object.keys(ALPHAARK_MODELS).sort(), ['act2autochess', 'act3autochess@V3_1', 'act3autochess@V3_1_1']);
+  for (const [version, model] of Object.entries(ALPHAARK_MODELS)) {
+    assert.equal(alphaArkModelForVersion(version, {}), model, version);
+    assert.match(model, /training[\\/]models[\\/]aligned/);
+  }
+  assert.equal(alphaArkModelForVersion('act2autochess', { SP_ALPHAARK_NET_ACT2: 'a' }), 'a');
+  assert.equal(alphaArkModelForVersion('act3autochess@V3_1', { SP_ALPHAARK_NET_V3_1: 'b' }), 'b');
+  assert.equal(alphaArkModelForVersion('act3autochess@V3_1_1', { SP_ALPHAARK_NET_V3_1_1: 'c' }), 'c');
+  assert.equal(alphaArkModelForVersion('act3autochess@V3_1_1', { SP_ALPHAARK_NET: 'd' }), 'd');
+  assert.equal(alphaArkModelForVersion('unknown', { SP_ALPHAARK_NET: 'd' }), null);
+  assert.equal(alphaArkAutoEnabled({}), true);
+  assert.equal(alphaArkAutoEnabled({ SP_BOT_STRATEGY: 'legacy' }), false);
+  assert.equal(alphaArkAutoEnabled({ SP_BOT_STRATEGY: 'alpha-ark' }), true);
+  assert.equal(alphaArkAutoEnabled({ SP_ALPHAARK_AUTO: '0' }), false);
+  assert.equal(alphaArkAutoEnabled({ SP_ALPHAARK_AUTO: '1', SP_BOT_STRATEGY: 'legacy' }), true);
+});

@@ -419,7 +419,10 @@ export class Match {
     /** layouts a bot rehearses per prep with the real simulation (bot.js; 0 = heuristic placement only) */
     this.botRehearsal = Number.isInteger(opts.botRehearsal) && opts.botRehearsal >= 0 ? Math.min(opts.botRehearsal, 8) : BOT_REHEARSAL_DEFAULT;
     /** the bot strategy of every AI seat (opts.botStrategy / SP_BOT_STRATEGY / 'legacy'; server/match/botStrategies.js) */
-    this.bot = getBotStrategy(opts.botStrategy ?? env('SP_BOT_STRATEGY'));
+    const botSelection = opts.botStrategy ?? env('SP_BOT_STRATEGY');
+    // 'alpha-ark' as a bare id means the process-prepared per-version AlphaArk strategy (lobby/host attach it as an
+    // object). If no model was prepared (weights missing), fall back to the legacy bot instead of rejecting the match.
+    this.bot = getBotStrategy(botSelection === 'alpha-ark' ? 'legacy' : botSelection);
     /** per-seat overrides (#816 P1): SP_BOT_STRATEGY_SEATS / opts.botStrategySeats, a seat not listed plays this.bot */
     this.seatBots = getBotStrategySeats(opts.botStrategySeats ?? env('SP_BOT_STRATEGY_SEATS'));
     /** wall-clock budget of one rehearsal slice (scheduleBotPrep) */

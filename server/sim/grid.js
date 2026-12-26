@@ -55,7 +55,8 @@
 // displacement, content) still treats both kinds as occupied unless `ignoreObstacles`. `straightClear` tells whether an
 // off-centre unit may walk straight to a tile centre (ai.js planLeg, fear.js: else it steps back to its tile centre).
 
-import { ROWS, COLS } from './constants.js';
+import { COLS } from './constants.js';
+import { GEO } from '../../shared/constants.js';
 import { hypot } from './detmath.js';
 
 /** Move cost of an obstacle-like tile (client `Tile.get_moveCost`: obstacle-like ? 1000 : 1). */
@@ -151,8 +152,12 @@ export class Grid {
   constructor(stage, rect) {
     this.stage = stage || {};
     this.rect = rect;
-    this.rows = Math.max(ROWS, (rect?.r1 ?? -1) + 1, this.stage.size?.[0] || 0);
-    this.cols = Math.max(COLS, (rect?.c1 ?? -1) + 1, this.stage.size?.[1] || 0);
+    // Grid's own width stays the stage's real width (legacy 19×21, native 36×55); the engine key stride (ROWS/COLS in
+    // constants.js) is the max stage size so range/occupancy keys also cover native maps past column 20.
+    const stageRows = this.stage.size?.[0] || (Array.isArray(this.stage.rows) ? this.stage.rows.length : 0) || 0;
+    const stageCols = this.stage.size?.[1] || (Array.isArray(this.stage.rows) ? String(this.stage.rows[0] ?? '').length : 0) || 0;
+    this.rows = Math.max(GEO.ROWS, (rect?.r1 ?? -1) + 1, stageRows);
+    this.cols = Math.max(GEO.COLS, (rect?.c1 ?? -1) + 1, stageCols);
     const rows = Array.isArray(this.stage.rows) ? this.stage.rows : [];
     const legend = this.stage.legend || {};
     const cache = new Map();

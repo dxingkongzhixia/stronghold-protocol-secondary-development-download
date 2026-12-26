@@ -10,6 +10,7 @@
 // damages. Her kit per PRTS 卡涅利安 备注: a charged S1 keeps the skill-off trait
 // (不攻击 + the guard), the charged S3 mark stacks before the damage and is one buff per enemy (the setter's bonus); a
 // 流形 copy takes no attack shape ('beam' → bolt); `rangeAoe` from any source means every enemy in range, instant.
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
@@ -21,7 +22,7 @@ import { getData } from '../../server/data.js';
 
 const ds = getDefaultSource();
 const dummy = (o = {}) => enemyRec({ key: 'enemy_dummy', hp: 1e8, speed: 0, ...o });
-const keyOf = (e) => Math.round(e.y) * 21 + Math.round(e.x);
+const keyOf = (e) => Math.round(e.y) * KEY_COLS + Math.round(e.x);
 
 /** attackId → Map(target → damage) of the normal attacks `u` landed. */
 function perAttack(h, u) {

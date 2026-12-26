@@ -8,8 +8,12 @@ export const TICK = 1 / 30;
 /** Snapshots are produced every N ticks by the match (20 Hz at 2× real time). */
 export const SNAPSHOT_EVERY = 3;
 
-export const ROWS = GEO.ROWS;
-export const COLS = GEO.COLS;
+// Engine key space covers every stage size (native V3_1/V3_1_1 multi-region maps are 36×55); legacy 19×21 maps keep
+// their coordinates and only use the top-left part of this stride. Using the legacy 19×21 stride here truncated every
+// range key and block scan at column 20 on native maps, so operators in the right half / center arena never attacked
+// or blocked. Geometry that specifically mirrors the legacy boss board still reads GEO.COLS (= 21).
+export const ROWS = GEO.MAX_ROWS;
+export const COLS = GEO.MAX_COLS;
 
 /** tilesPerSecond = moveSpeed × MOVE_SCALE (DESIGN §3). */
 export const MOVE_SCALE = 0.5;

@@ -70,7 +70,7 @@ The co-op rules (draft order and skip, 6 机变 cards, 联防) stay. The step he
 `m.public.overtimeAt` = when the overtime drain starts: 120 real s for all-human teams, 150 real s with an AI teammate at fight start; both on the field clock).
 
 ### 1.1 Band draft
-Co-op: random order (all seats, bots included) — unless the room option 「AI 队友最后选择」 (`opts.aiPicksLast`, `room.setAiPicksLast`) is on, which puts every human seat before every AI seat, each group keeping the drawn order; a human who skips goes behind the other humans still to pick and ahead of the AI seats. One pick per turn, ONE countdown: `BAND_TURN_SECONDS` 50 s per turn,
+Co-op: random order (all seats, bots included) — unless the room option 「AI 队友最后选择」 (`opts.aiPicksLast`, `room.setAiPicksLast`, on by default for co-op rooms) is on, which puts every human seat before every AI seat, each group keeping the drawn order; a human who skips goes behind the other humans still to pick and ahead of the AI seats, and when every human has skipped the AI seats move back in front (the old order). One pick per turn, ONE countdown: `BAND_TURN_SECONDS` 50 s per turn,
 published as `m.public.deadline` (= `draft.turnDeadline`; `draft.turnSeconds` its length) — no step cap; AI seats pick
 at once. A turn that runs out takes the strategy the player highlights in the draft screen (`g.bandFocus {bandId?}`,
 `Match.timeoutBand`) while it is allowed and no teammate holds it, else `bandDraft.timeoutBandId` 华法琳, else the first

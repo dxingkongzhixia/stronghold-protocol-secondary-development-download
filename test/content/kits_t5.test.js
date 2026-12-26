@@ -1,5 +1,6 @@
 // Tier-5 operator kits (server/sim/content/kits/ops/chess_char_5_*.js): every chess runs a real battle through the harness and its
 // signature effect is asserted with numbers taken from its own blackboards (normal Lv4 / elite Lv7).
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, enemyRec, chessRec, checkInvariants } from '../helpers/battleHarness.js';
@@ -1406,7 +1407,7 @@ test('elite modules: range = the module grid (夕/白面鸮), ASPD +8 unblocking
   // (not a whole +1 column, which also widened skill ranges)
   for (const id of ['chess_char_5_12_b', 'chess_char_5_16_b']) {
     const u = h.unit(id);
-    const rel = u.rangeKeys.map((k) => `${Math.floor(k / 21) - u.tileR},${(k % 21) - u.tileC}`);
+    const rel = u.rangeKeys.map((k) => `${Math.floor(k / KEY_COLS) - u.tileR},${(k % KEY_COLS) - u.tileC}`);
     assert.equal(u.s.rangeExtend, 0, id);
     assert.equal(rel.length, u.def.raw.rangeGrid.length + 1, `${id}: exactly one tile more`);
     assert.ok(rel.includes('0,3') && !rel.includes('1,3') && !rel.includes('-1,3'), `${id}: ${rel.join(' ')}`);

@@ -3,6 +3,7 @@
 // owner's, producesToken refuses summons the selected skill does not make), professions.js (dollkeeper substitute
 // token) and content/tokens.js (tokenSources / variantOf with the owner's loadout; the skill-summon fallback also runs
 // when only the selected skill falls back to the generic spec).
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DataSource, getDefaultSource, hasGeneratedData } from '../../server/sim/simdata.js';
@@ -187,7 +188,7 @@ function assertRosmonS3Gears(b, u) {
   assert.equal(gears.length, 2, '"部署两个战术装备"');
   const range = new Set(u.rangeKeys);
   for (const g of gears) {
-    assert.ok(g.alive && range.has(g.tileR * 21 + g.tileC), 'inside her attack range');
+    assert.ok(g.alive && range.has(g.tileR * KEY_COLS + g.tileC), 'inside her attack range');
     assert.ok(b.grid.canStand(g.tileR, g.tileC, { ranged: false }), 'on a melee tile');
     assert.equal(g.def.skill.bb.stun, 2, 'the S3 token skill (stun 2 s)');
   }

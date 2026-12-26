@@ -25,8 +25,87 @@ export const REPO = path.resolve(HERE, '../..');
 const ACT2 = 'act2autochess';
 /** The tracked act2-localized econ tables (built by training/tables/versions/act2autochess/build_act2_econ.mjs, same schema as versions/v3_1_1). */
 export const ACT2_ECON_TABLES = path.join(REPO, 'training', 'tables', 'versions', ACT2);
+/** V3_1's localized tables live under versions/v3_1 (the version.mjs base fallback still points at the upstream root). */
+export const V31_ECON_TABLES = path.join(REPO, 'server', 'ai', 'alphaark', 'econ', 'versions', 'v3_1');
 const BANDS = Object.freeze({ [ACT2]: 'band_amiya' });
 const DEFAULT_BAND = 'band_bonus';
+/** Local aligned checkpoints, one per official version (weights are external / gitignored under training/models/). */
+export const ALPHAARK_MODELS = Object.freeze({
+  [ACT2]: path.join(REPO, 'training', 'models', 'aligned', 'act2autochess'),
+  'act3autochess@V3_1': path.join(REPO, 'training', 'models', 'aligned', 'act3autochess-v3_1'),
+  'act3autochess@V3_1_1': path.join(REPO, 'training', 'models', 'aligned', 'act3autochess-v3_1_1'),
+});
+const MODEL_ENV_KEYS = Object.freeze({
+  [ACT2]: ['SP_ALPHAARK_NET_ACT2', 'SP_ALPHAARK_NET', 'UPEVAL_NET'],
+  'act3autochess@V3_1': ['SP_ALPHAARK_NET_V3_1', 'SP_ALPHAARK_NET_V31', 'SP_ALPHAARK_NET', 'UPEVAL_NET'],
+  'act3autochess@V3_1_1': ['SP_ALPHAARK_NET_V3_1_1', 'SP_ALPHAARK_NET_V311', 'SP_ALPHAARK_NET', 'UPEVAL_NET'],
+});
+/** Is the auto-selected AlphaArk bot enabled for player rooms when no explicit non-alpha strategy was chosen? */
+export function alphaArkAutoEnabled(env = process.env) {
+  const flag = String(env.SP_ALPHAARK_AUTO ?? '').trim().toLowerCase();
+  if (flag === '0' || flag === 'false' || flag === 'off') return false;
+  if (flag === '1' || flag === 'true' || flag === 'on') return true;
+  const sel = env.SP_BOT_STRATEGY;
+  return !sel || sel === 'alpha-ark';
+}
+/** The local checkpoint prefix a data version uses (empty/unknown version returns null). */
+export function alphaArkModelForVersion(version, env = process.env) {
+  for (const key of MODEL_ENV_KEYS[version] || []) if (env[key]) return env[key];
+  return ALPHAARK_MODELS[version] || null;
+}
+/** True when both the f32 weight file and its .json spec exist. */
+export function alphaArkModelAvailable(model) {
+  return typeof model === 'string' && model.length > 0 && fs.existsSync(model) && fs.existsSync(model + '.json');
+}
+const preparedAlphaArk = new Map();
+/**
+ * Load (once per version per process) the AlphaArk strategy of a data set and its aligned model. A missing checkpoint
+ * or a load failure is logged and returns null, so a room falls back to the legacy bot instead of failing to start.
+ * One data version per process: the main server serves act2 (default data), each official version runs in its own host.
+ * @param {{ data: any, log?: { warn?: Function, info?: Function, error?: Function }, model?: string, env?: NodeJS.ProcessEnv }} opts
+ */
+export async function prepareAlphaArkBot({ data, log = console, model = null, env = process.env } = {}) {
+  const version = versionOfData(data);
+  if (preparedAlphaArk.has(version)) return preparedAlphaArk.get(version);
+  if (!alphaArkAutoEnabled(env)) return null;
+  const resolved = model || alphaArkModelForVersion(version, env);
+  if (!alphaArkModelAvailable(resolved)) {
+    log?.warn?.(`[alphaark] ${version}: no aligned model at ${resolved || '(unmapped)'} (weights are external); using legacy bot`);
+    return null;
+  }
+  try {
+    const genPorts = String(env.SP_ALPHAARK_GEN_PORTS || env.UPEVAL_GEN_PORTS || '').split(',').map((x) => +x.trim()).filter((x) => Number.isInteger(x) && x > 0);
+    const ai = await makeAlphaArkBot({
+      data, model: resolved, genPorts,
+      potential: /^[1-6]$/.test(env.ECON_POTENTIAL || '') ? +env.ECON_POTENTIAL : 1,
+      cultivate: /^([1-6*]=[0-3])(,[1-6*]=[0-3])*$/.test(env.ECON_CULTIVATE || '') ? Object.fromEntries(env.ECON_CULTIVATE.split(',').map((x) => x.split('=')).map(([k, v]) => [k, +v])) : { 6: 3, '*': 0 },
+      coreChoice: env.UPEVAL_CORE === 'off' ? 'off' : 'model',
+      autosell: env.UPEVAL_AUTOSELL === '1',
+    });
+    preparedAlphaArk.set(version, ai);
+    log?.info?.(`[alphaark] ${version}: model ${resolved}`);
+    return ai;
+  } catch (e) {
+    log?.warn?.(`[alphaark] ${version}: load failed (${e?.message || e}); using legacy bot`);
+    return null;
+  }
+}
+/** The prepared AlphaArk bot for a data set, or null when auto AlphaArk is off / unavailable in this process. */
+export function alphaArkForData(data, env = process.env) {
+  if (!alphaArkAutoEnabled(env)) return null;
+  return preparedAlphaArk.get(versionOfData(data)) || null;
+}
+/** Attach a prepared AlphaArk bot to a constructed match: bot seats use its strategy and get its setup hooks. */
+export function attachAlphaArkToMatch(match, ai) {
+  if (!match || !ai) return false;
+  if (match.bot && match.bot.id !== 'alpha-ark' && match.bot.id !== 'legacy') return false;
+  match.bot = ai.strategy;
+  for (const ps of match.order || []) {
+    if (!ps?.isBot) continue;
+    try { ai.setup(match, ps); } catch { /* keep the legacy-safe strategy */ }
+  }
+  return true;
+}
 const DIRS = ['RIGHT', 'UP', 'DOWN', 'LEFT'];
 const ENV_DEFAULTS = Object.freeze({
   ECON_VERSION: 'act3autochess@V3_1_1',
@@ -59,7 +138,7 @@ export function alphaArkProfile(data) {
     econVersion: version,
     band: act2 ? BANDS[ACT2] : DEFAULT_BAND,
     diy: !act2,
-    tablesDir: act2 ? ACT2_ECON_TABLES : null,
+    tablesDir: act2 ? ACT2_ECON_TABLES : (version === 'act3autochess@V3_1' ? V31_ECON_TABLES : null),
     env: act2
       ? { ...ENV_DEFAULTS, ECON_VERSION: version, ECON_DIY: '0' }
       : { ...ENV_DEFAULTS, ECON_VERSION: version },
@@ -144,6 +223,8 @@ export async function makeAlphaArkBot(opts) {
   if (profile.tablesDir && !fs.existsSync(path.join(profile.tablesDir, 'full/vocab.json'))) {
     throw new Error(`alpha-ark: missing ${profile.econVersion} econ tables at ${profile.tablesDir}`);
   }
+  const resolvedModel = opts.model || alphaArkModelForVersion(profile.version);
+  if (!resolvedModel) throw new Error(`alpha-ark: no model configured for ${profile.version}`);
   ensureAlphaArkEnv(profile);
   const band = process.env.UPEVAL_BAND || profile.band;
   const R = (p) => pathToFileURL(`${REPO}/${p}`).href;
@@ -161,16 +242,28 @@ export async function makeAlphaArkBot(opts) {
   if (VERSION !== profile.econVersion) throw new Error(`alpha-ark: econ modules loaded with ECON_VERSION ${VERSION} ≠ data ${profile.version} (needs ${profile.econVersion}; one data version per process)`);
   if (!C.MORPH) throw new Error('alpha-ark: the T5 nets read 92 dyn columns — set ECON_MORPHFEAT=1');
   const V = C.vocab(data);
-  const NET = A.loadAttn(opts.model);
+  const NET = A.loadAttn(resolvedModel);
   if (!!NET.pool !== (process.env.SH_POOL_FEAT === '1')) throw new Error(`alpha-ark: the net ${NET.pool ? 'reads' : 'has no'} pool_emb — set SH_POOL_FEAT=${NET.pool ? 1 : 0}`);
   const TOK = await A.makeTokenizer({ REPO, C, V });
-  const DIYM = profile.diy ? await makeDiy({ REPO, data }) : null;
+  // V3_1's data ships fewer DIY-pool operators than V3_1_1 (no 缪尔赛思); filter the default pool to the operators
+  // this data actually offers so makeDiy's strict pool validation passes (mirrors training/tools/fork-training.mjs).
+  let diyOpts = {};
+  if (profile.diy && profile.version === 'act3autochess@V3_1') {
+    const DM = await import(E('full/diy.mjs'));
+    const cfg = DM.loadPoolConfig();
+    if (cfg) {
+      const allowed = new Set([...(data.backups?.diy?.ownedPool || []), ...Object.keys(data.backups?.diy?.operators || {})]);
+      for (const list of Object.values(data.backups?.diy?.prototypes || {})) for (const c of list || []) allowed.add(c);
+      diyOpts = { pool: { file: cfg.file, entries: cfg.entries.filter((e) => allowed.has(e.charId)) } };
+    } else diyOpts = { pool: null };
+  }
+  const DIYM = profile.diy ? await makeDiy({ REPO, data, ...diyOpts }) : null;
   const LOADOUT = JSON.parse(fs.readFileSync(econPath('loadout.json'), 'utf8'));
   const NO_ITEM_SELL = process.env.ECON_NO_ITEM_SELL === '1';
   const OFFER_WAIT = process.env.ECON_OFFER_WAIT === '1';
   const GEN_PORTS = Array.isArray(opts.genPorts) ? opts.genPorts.filter((x) => Number.isInteger(x) && x > 0) : [];
   const cfg = {
-    net: opts.model, genPorts: GEN_PORTS, genMode: opts.genMode ?? null, genK: opts.genK ?? null, autosell: !!opts.autosell,
+    net: resolvedModel, genPorts: GEN_PORTS, genMode: opts.genMode ?? null, genK: opts.genK ?? null, autosell: !!opts.autosell,
     coreChoice: opts.coreChoice ?? 'model', potential: opts.potential ?? null, cultivate: opts.cultivate ?? null, logSteps: !!opts.logSteps,
   };
   let dumpN = 0;

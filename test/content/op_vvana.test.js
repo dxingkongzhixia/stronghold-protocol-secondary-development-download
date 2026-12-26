@@ -5,6 +5,7 @@
 // status); the fidelity checklist of kits/README.md item by item.
 // Run: node --test test/content/op_vvana.test.js
 
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -58,7 +59,7 @@ function done(h) {
   assert.equal(h.b.errors.length, 0, JSON.stringify(h.b.errors[0]));
 }
 const label = ([tier, elite, mod]) => `T${tier} ${elite ? 'elite' : 'normal'} ${mod ?? 'none'}`;
-const keysOf = (u, grid) => grid.map(([dr, dc]) => (u.tileR + dr) * 21 + u.tileC + dc).sort((a, b) => a - b);
+const keysOf = (u, grid) => grid.map(([dr, dc]) => (u.tileR + dr) * KEY_COLS + u.tileC + dc).sort((a, b) => a - b);
 
 test('薇薇安娜 in every 自选 form: her operator kit (all three skills authored), the form\'s stats + module attributes, 1-1 range, blocks 1, melee arts ground-only, 卡西米尔, no 特质', () => {
   assert.equal(OPERATOR_KITS[VVANA], KITS[VVANA]);

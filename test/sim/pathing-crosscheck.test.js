@@ -12,6 +12,7 @@
 //     联防 and boss rects to every goal equals the full-map reference one (the sim's rect limit changes nothing);
 //   * 400 random crate / block layouts: identical chains to the same algorithm limited to the rect;
 //   * against the PURE official algorithm: identical route lengths everywhere, never more non-blockable tiles crossed.
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -258,7 +259,7 @@ test('vs the PURE official algorithm: same route length from every tile, never m
         for (let r = rect.r0; r <= rect.r1; r++) {
           for (let c = rect.c0; c <= rect.c1; c++) {
             if (!g.walkable(r, c) || p.dist([r, c]) < 0) continue;
-            assert.equal(f.dist[r * 21 + c], p.dist([r, c]), `${sid} (${r},${c}) → (${dest}): official length`);
+            assert.equal(f.dist[r * KEY_COLS + c], p.dist([r, c]), `${sid} (${r},${c}) → (${dest}): official length`);
             const a = p.crossedNb([r, c]), b = o.crossedNb([r, c]);
             assert.ok(b <= a, `${sid} (${r},${c}) → (${dest}): ${b} non-blockable tiles vs official ${a}`);
             if (b < a) fewer++;

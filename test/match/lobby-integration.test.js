@@ -157,6 +157,9 @@ test('co-op spectator over websockets: watches the real match like an eliminated
   await ok(a, { t: 'room.create', mode: 'coop', difficulty: 'NORMAL' });
   const st = await a.waitFor('room.state');
   await ok(a, { t: 'room.addBot' });
+  // Keep the #144 one-human + AI draft fixture (AI picks first and takes band_bldsk) by turning the default humans-first
+  // option off for this spectator scenario.
+  await ok(a, { t: 'room.setAiPicksLast', on: false });
   const s = await watcher('Spec');
   await ok(s, { t: 'room.spectate', code: st.code });
   await ok(a, { t: 'room.start' });

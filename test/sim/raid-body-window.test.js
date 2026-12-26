@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import { makeBattle, flatStage, chessRec, checkInvariants } from '../helpers/battleHarness.js';
 import { bodyKeys } from '../../server/sim/body.js';
 
-const COLS = 21;
+import { COLS } from '../../server/sim/constants.js';
 const BONDS = { raidShip: { count: 2, active: true, tier: 1, layers: 0 } };
 const PROBE = 'raidProbe';
 const GUARD = 'raidGuard';

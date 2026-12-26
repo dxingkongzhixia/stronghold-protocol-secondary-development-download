@@ -9,6 +9,7 @@
 // So a knocked-out operator lies where it fell (on its own home tile when it fell on another board piece's home and its
 // own is free), comes back on that tile, and no ally deployment (a 突袭 landing, a redeploy, a summon, a device, a
 // move) takes it meanwhile.
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, chessRec, enemyRec, checkInvariants } from '../helpers/battleHarness.js';
@@ -154,7 +155,7 @@ test('F5 engine: every ally placement refuses the tile a knocked-out operator li
   assert.equal(b.relocate(C, 9, 8), false, 'moving an operator onto the body is refused');
   assert.deepEqual(tileOf(C), [11, 5]);
   // a tactician at (9,6) whose range holds (9,8) — the nearer tile — and (9,9)
-  assert.equal(b.findTacticalPoint({ baseRangeKeys: [9 * 21 + 8, 9 * 21 + 9], tileR: 9, tileC: 6, dir: 'RIGHT' })?.join(), '9,9', 'no tactical point on the body');
+  assert.equal(b.findTacticalPoint({ baseRangeKeys: [9 * KEY_COLS + 8, 9 * KEY_COLS + 9], tileR: 9, tileC: 6, dir: 'RIGHT' })?.join(), '9,9', 'no tactical point on the body');
   // its own redeploy comes back there ("自动部署至该位置")
   assert.ok(b.redeploy(A, { free: true }));
   assert.deepEqual(tileOf(A), [9, 8]);

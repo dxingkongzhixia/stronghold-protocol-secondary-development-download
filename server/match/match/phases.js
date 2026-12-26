@@ -453,6 +453,15 @@ export class MatchPhases {
       }
     }
     d.order.splice(at, 0, ps.playerId);
+    // "unless every human skips, stay as before": once all still-unpicked humans have spent their skip, put the AI
+    // seats back in front of the skipped humans (the old draft order) instead of cycling the skipped humans ahead.
+    if (this.aiPicksLast) {
+      const humansLeft = d.order.filter((pid) => !this.players.get(pid)?.isBot);
+      if (humansLeft.length && humansLeft.every((pid) => !(d.skipsLeft[pid] > 0))) {
+        const bots = d.order.filter((pid) => this.players.get(pid)?.isBot);
+        d.order = [...bots, ...humansLeft];
+      }
+    }
     this.startDraftTurn();
     return OK;
   }

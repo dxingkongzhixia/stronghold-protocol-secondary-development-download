@@ -7,6 +7,7 @@
 // runners measured 0.51–0.58 ms for the same work and failed the 0.5 ms bar on PR #10, PR #12, PR #14 and master's own
 // push. The time is the best of five runs of the same battle (after two warm-up battles), so one noisy neighbour on a
 // runner does not decide it (the best of more runs also tracks a real regression more closely); a real regression of the hot paths still shows locally against 0.5 ms.
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Battle } from '../../server/sim/Battle.js';
@@ -343,7 +344,7 @@ test('helpers validate their inputs: spawnDevice / relocate / spawnToken / spawn
   assert.equal(b.relocate(g, 16, 5), false);
   assert.equal(b.relocate(g, NaN, 5), false);
   assert.equal(b.relocate(g, 10, 6), true);
-  assert.ok(g.baseRangeKeys.includes(10 * 21 + 6), 'initial (DEFAULT trigger) range follows the unit');
+  assert.ok(g.baseRangeKeys.includes(10 * KEY_COLS + 6), 'initial (DEFAULT trigger) range follows the unit');
   b.kill(g);
   assert.equal(b.relocate(g, 12, 6), false, 'dead units stay put');
   b.redeploy(g); // back on the tile it was knocked out on, (10,6) (PRTS 卫戍协议/帮助: 自动部署至该位置)

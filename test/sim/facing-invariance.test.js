@@ -4,6 +4,7 @@
 // on the same local tiles. Catches any front / side / "first tile" logic that still assumes RIGHT (tie-breaks by the
 // absolute tile key, walls along the column, …). Legit exceptions are board-position rules (DESIGN: deployment order
 // top→bottom then left→right, "最右边" / "更靠左" orders), which the scenario avoids or lists explicitly.
+import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -92,7 +93,7 @@ test('rotation invariance: every chess (normal + elite) facing UP / LEFT / DOWN 
 test('localOrder / localBefore: the facing-RIGHT frame tie-break equals the tile-key order for RIGHT and turns with the direction', () => {
   // RIGHT: (row, col) order = tile-key order
   const offs = [[-1, 0], [0, -1], [0, 1], [1, 0], [1, 1], [-1, -1]];
-  const byKey = offs.slice().sort((a, b) => (a[0] * 21 + a[1]) - (b[0] * 21 + b[1]));
+  const byKey = offs.slice().sort((a, b) => (a[0] * KEY_COLS + a[1]) - (b[0] * KEY_COLS + b[1]));
   const byLocal = offs.slice().sort((a, b) => (localBefore(localOrder(a[0], a[1], 'RIGHT'), localOrder(b[0], b[1], 'RIGHT')) ? -1 : 1));
   assert.deepEqual(byLocal, byKey);
   // the first of the 4 neighbours is the right hand (local (−1, 0)) whatever the direction
