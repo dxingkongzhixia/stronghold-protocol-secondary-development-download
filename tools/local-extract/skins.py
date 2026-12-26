@@ -323,9 +323,12 @@ def models(roots, jobs, out, log, quality, lossless, illust_quality=None, illust
                     rel = f'media/{safe(char_id)}/{safe(job["skinId"])}_illust.webp'
                     record['illust'] = save_image(illust.read().image, out / rel, illust_quality, lossless,
                                                   illust_max).relative_to(out).as_posix()
-                wanted = f'/{job["battleId"]}.prefab'
+                # AssetBundle container paths use the skin's id case-insensitively (some prefabs are all lower-case,
+                # e.g. char_486_takila_ambiencesynesthesia#2.prefab for skinId ...ambienceSynesthesia#2): compare lower.
+                wanted = f'/{job["battleId"]}.prefab'.lower()
                 ref = next((v for k, v in env.container.items()
-                            if '/battle/prefabs/skins/character/' in k.replace('\\', '/') and k.endswith(wanted)), None)
+                            if '/battle/prefabs/skins/character/' in k.replace('\\', '/')
+                            and k.replace('\\', '/').lower().endswith(wanted)), None)
                 if ref is None:
                     log(f'skip spine {job["skinId"]}: prefab not found')
                     if record:

@@ -191,13 +191,12 @@ and only changes the card's picture. It does **not** change the battle model: th
    (its `illust`, then the portrait), never a slash or a placeholder; the tile is dimmed (`.lo-skin--fallback`) so the
    replacement is legible. The enlarged preview (`.lo-skin-preview`, a `Modal`) shows the skin's 立绘.
 
-The 默认 tile is the operator's **real** appearance, not an empty slot: it draws the operator's own 立绘
-(`chars[<charId>].illust` — the picture an appearance plugin may write for an operator it gives no skin at all, and this
-tile is the only place that picture is seen), else `chars[<charId>].portrait`, else its avatar. The 立绘 wins over the
-portrait on purpose, for the same reason the section is global: what a plugin wrote for the operator has to be visible,
-and the 1:2 tile crops to the top exactly as it already does for a skin that ships only an illust. It is never empty
-while the record has any of the three; an operator the composed manifest does not hold at all (not even a 默认 tile
-exists) gets no section rather than an empty grid.
+The 默认 tile is the operator's **real** appearance, not an empty slot: its 1:2 art is the standardized
+`chars[<charId>].portrait` (180×360, with `portraitE2` for E2-only records such as 医疗阿米娅 `char_1037_amiya3`), so every
+operator's 默认 thumbnail aligns with the skins; only a record with no portrait at all — e.g. a plugin that replaces the
+operator's illustration only — falls back to `chars[<charId>].illust` (or avatar). The `illust` field stays the enlarged
+preview's art. It is never empty while the record has any picture; an operator the composed manifest does not hold at
+all (not even a 默认 tile exists) gets no section rather than an empty grid.
 
 ## New files
 

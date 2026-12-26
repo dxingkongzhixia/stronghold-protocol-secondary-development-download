@@ -4,7 +4,8 @@
   "sets": [
     "local-skins",
     "local-skins-2",
-    "local-skins-tokens"
+    "local-skins-tokens",
+    "skins-update"
   ],
   "chars": {
     "char_017_huang": {
@@ -11040,6 +11041,158 @@
               }
             }
           }
+        },
+        "char_248_mgllan@epoque#60": {
+          "name": "绿影之下",
+          "group": "时代/LX",
+          "portrait": "/skins/sets/skins-update/media/char_248_mgllan/char_248_mgllan_epoque_60_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_248_mgllan/char_248_mgllan_epoque_60_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_248_mgllan/char_248_mgllan_epoque_60_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_248_mgllan/char_248_mgllan_epoque_60/front/char_248_mgllan_epoque_60.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_248_mgllan/char_248_mgllan_epoque_60/front/char_248_mgllan_epoque_60.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_248_mgllan/char_248_mgllan_epoque_60/front/char_248_mgllan_epoque_60.png"
+              ],
+              "sha256": "e8989599823f4521c00f9d77dbfd1377cf2c72b4bb67260ae4133be7f4ab7714",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.1,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 8,
+                "Skill": 0.5,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.633
+                ],
+                "Skill": [
+                  0.5
+                ]
+              },
+              "bounds": null
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_248_mgllan/char_248_mgllan_epoque_60/back/char_248_mgllan_epoque_60.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_248_mgllan/char_248_mgllan_epoque_60/back/char_248_mgllan_epoque_60.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_248_mgllan/char_248_mgllan_epoque_60/back/char_248_mgllan_epoque_60.png"
+              ],
+              "sha256": "41355dd67e5ee2288687a178c6966583f25d9030586799c63e662a0c6b83b784",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.1,
+                "Default": 0,
+                "Idle": 8,
+                "Skill": 0.5,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.633
+                ],
+                "Skill": [
+                  0.5
+                ]
+              },
+              "bounds": null
+            }
+          }
         }
       }
     },
@@ -19899,6 +20052,218 @@
               }
             }
           }
+        },
+        "char_4098_vvana@epoque#59": {
+          "name": "还愿礼",
+          "group": "时代/LIX",
+          "portrait": "/skins/sets/skins-update/media/char_4098_vvana/char_4098_vvana_epoque_59_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_4098_vvana/char_4098_vvana_epoque_59_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_4098_vvana/char_4098_vvana_epoque_59_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_4098_vvana/char_4098_vvana_epoque_59/front/char_4098_vvana_epoque_59.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4098_vvana/char_4098_vvana_epoque_59/front/char_4098_vvana_epoque_59.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4098_vvana/char_4098_vvana_epoque_59/front/char_4098_vvana_epoque_59.png"
+              ],
+              "sha256": "3d7d85c48a6a7dcc6a304e3b0e9a8519cda4c799263148859c30a1a4e33d29a4",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": {
+                  "begin": null,
+                  "loop": "Attack_Down",
+                  "end": null
+                },
+                "skill": {
+                  "begin": "Skill_1_Begin",
+                  "loop": "Skill_1_Attack",
+                  "end": null,
+                  "index": 0,
+                  "idle": "Skill_1_Idle"
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": "Skill_1_Begin",
+                    "loop": "Skill_1_Attack",
+                    "end": null,
+                    "index": 0,
+                    "idle": "Skill_1_Idle"
+                  },
+                  "1": {
+                    "begin": "Skill_2_Begin",
+                    "loop": "Skill_2_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": "Skill_2_Idle"
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill_3_Attack_A",
+                    "end": null,
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.267,
+                "Attack_Down": 1.267,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 6.667,
+                "Skill_1_Attack": 1.267,
+                "Skill_1_Begin": 0.333,
+                "Skill_1_Idle": 3.333,
+                "Skill_2_Begin": 0.167,
+                "Skill_2_End": 0.333,
+                "Skill_2_Idle": 6.667,
+                "Skill_2_Loop": 1.267,
+                "Skill_3_Attack_A": 2,
+                "Skill_3_Attack_B": 2,
+                "Skill_3_Begin_A": 0.167,
+                "Skill_3_Begin_B": 0.167,
+                "Skill_3_End_A": 0.333,
+                "Skill_3_End_B": 0.333,
+                "Skill_3_Idle_A": 3.333,
+                "Skill_3_Idle_B": 3.333,
+                "Skill_Down_3_Attack_A": 2,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnPlayAudio",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.367
+                ],
+                "Attack_Down": [
+                  0.367
+                ],
+                "Skill_1_Attack": [
+                  0.367
+                ],
+                "Skill_2_Loop": [
+                  0.3
+                ],
+                "Skill_3_Attack_A": [
+                  0.5
+                ],
+                "Skill_3_Attack_B": [
+                  0.5
+                ],
+                "Skill_Down_3_Attack_A": [
+                  0.5
+                ]
+              },
+              "bounds": null
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_4098_vvana/char_4098_vvana_epoque_59/back/char_4098_vvana_epoque_59.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4098_vvana/char_4098_vvana_epoque_59/back/char_4098_vvana_epoque_59.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4098_vvana/char_4098_vvana_epoque_59/back/char_4098_vvana_epoque_59.png"
+              ],
+              "sha256": "3f176909436c9b8a2b9a61f3fc512ae9f5e648c27fc2666f79ad90cb4297578f",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": "Skill_1_Begin",
+                  "loop": "Skill_1_Attack",
+                  "end": null,
+                  "index": 0,
+                  "idle": "Skill_1_Idle"
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": "Skill_1_Begin",
+                    "loop": "Skill_1_Attack",
+                    "end": null,
+                    "index": 0,
+                    "idle": "Skill_1_Idle"
+                  },
+                  "1": {
+                    "begin": "Skill_2_Begin",
+                    "loop": "Skill_2_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": "Skill_2_Idle"
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill_3_Attack_A",
+                    "end": null,
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.267,
+                "Default": 0,
+                "Idle": 6.667,
+                "Skill_1_Attack": 1.267,
+                "Skill_1_Begin": 0.333,
+                "Skill_1_Idle": 3.333,
+                "Skill_2_Begin": 0.167,
+                "Skill_2_End": 0.333,
+                "Skill_2_Idle": 6.667,
+                "Skill_2_Loop": 1.267,
+                "Skill_3_Attack_A": 2,
+                "Skill_3_Attack_B": 2,
+                "Skill_3_Begin_A": 0.167,
+                "Skill_3_Begin_B": 0.167,
+                "Skill_3_End_A": 0.333,
+                "Skill_3_End_B": 0.333,
+                "Skill_3_Idle_A": 3.333,
+                "Skill_3_Idle_B": 3.333,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnPlayAudio",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.367
+                ],
+                "Skill_1_Attack": [
+                  0.367
+                ],
+                "Skill_2_Loop": [
+                  0.3
+                ],
+                "Skill_3_Attack_A": [
+                  0.5
+                ],
+                "Skill_3_Attack_B": [
+                  0.5
+                ]
+              },
+              "bounds": null
+            }
+          }
         }
       }
     },
@@ -20721,6 +21086,211 @@
           "portrait": "/skins/sets/local-skins/media/char_4133_logos/char_4133_logos_ambienceSynesthesia_6_portrait.webp",
           "avatar": "/skins/sets/local-skins/media/char_4133_logos/char_4133_logos_ambienceSynesthesia_6_avatar.webp",
           "illust": "/skins/sets/local-skins/media/char_4133_logos/char_4133_logos_ambienceSynesthesia_6_illust.webp"
+        },
+        "char_4133_logos@sale#21": {
+          "name": "栖玄羽",
+          "group": "忒斯特收藏/XXIII",
+          "portrait": "/skins/sets/skins-update/media/char_4133_logos/char_4133_logos_sale_21_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_4133_logos/char_4133_logos_sale_21_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_4133_logos/char_4133_logos_sale_21_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_4133_logos/char_4133_logos_sale_21/front/char_4133_logos_sale_21.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4133_logos/char_4133_logos_sale_21/front/char_4133_logos_sale_21.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4133_logos/char_4133_logos_sale_21/front/char_4133_logos_sale_21.png"
+              ],
+              "sha256": "43b09c1b280dd43d0964a25558ffc5f59ffc36a51a80210eb637ac1bc4f23a51",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack_1",
+                  "end": null,
+                  "via": "attackAny"
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": "Skill_1_Begin",
+                  "loop": "Skill_1_Attack",
+                  "end": null,
+                  "index": 0,
+                  "idle": "Skill_1_Idle"
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": "Skill_1_Begin",
+                    "loop": "Skill_1_Attack",
+                    "end": null,
+                    "index": 0,
+                    "idle": "Skill_1_Idle"
+                  },
+                  "1": {
+                    "begin": "Skill_2_Begin",
+                    "loop": "Skill_2_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_Attack",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": "Skill_3_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack_1": 1.6,
+                "Attack_2": 1.6,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 6.667,
+                "Skill_1_Attack": 1.6,
+                "Skill_1_Begin": 0.333,
+                "Skill_1_Idle": 1.667,
+                "Skill_2_Begin": 0.167,
+                "Skill_2_End": 0.267,
+                "Skill_2_Loop": 1,
+                "Skill_3_Attack": 1.6,
+                "Skill_3_Begin": 0.167,
+                "Skill_3_End": 1.167,
+                "Skill_3_Idle": 1.5,
+                "Skill_Down_2_Begin": 0.167,
+                "Skill_Down_2_End": 0.267,
+                "Skill_Down_2_Loop": 1,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack_1": [
+                  0.5
+                ],
+                "Attack_2": [
+                  0.5
+                ],
+                "Skill_1_Attack": [
+                  0.433
+                ],
+                "Skill_3_Attack": [
+                  0.667
+                ],
+                "Skill_3_End": [
+                  0.333
+                ]
+              },
+              "bounds": {
+                "x": -187.877,
+                "y": -3.029,
+                "width": 620.875,
+                "height": 445.016
+              }
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_4133_logos/char_4133_logos_sale_21/back/char_4133_logos_sale_21.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4133_logos/char_4133_logos_sale_21/back/char_4133_logos_sale_21.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4133_logos/char_4133_logos_sale_21/back/char_4133_logos_sale_21.png"
+              ],
+              "sha256": "b06ed52ee394721e0141ebf3f12587b098e4e607b296294d3225d95b27434f7d",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack_1",
+                  "end": null,
+                  "via": "attackAny"
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": "Skill_1_Begin",
+                  "loop": "Skill_1_Attack",
+                  "end": null,
+                  "index": 0,
+                  "idle": "Skill_1_Idle"
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": "Skill_1_Begin",
+                    "loop": "Skill_1_Attack",
+                    "end": null,
+                    "index": 0,
+                    "idle": "Skill_1_Idle"
+                  },
+                  "1": {
+                    "begin": "Skill_2_Begin",
+                    "loop": "Skill_2_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_Attack",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": "Skill_3_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack_1": 1.6,
+                "Attack_2": 1.6,
+                "Default": 0,
+                "Idle": 6.667,
+                "Skill_1_Attack": 1.6,
+                "Skill_1_Begin": 0.333,
+                "Skill_1_Idle": 1.667,
+                "Skill_2_Begin": 0.167,
+                "Skill_2_End": 0.267,
+                "Skill_2_Loop": 1,
+                "Skill_3_Attack": 1.6,
+                "Skill_3_Begin": 0.167,
+                "Skill_3_End": 1.167,
+                "Skill_3_Idle": 1.5,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack_1": [
+                  0.5
+                ],
+                "Attack_2": [
+                  0.5
+                ],
+                "Skill_1_Attack": [
+                  0.433
+                ],
+                "Skill_3_Attack": [
+                  0.667
+                ],
+                "Skill_3_End": [
+                  0.333
+                ]
+              },
+              "bounds": {
+                "x": -187.877,
+                "y": -3.029,
+                "width": 620.875,
+                "height": 445.016
+              }
+            }
+          }
         }
       }
     },
@@ -31738,6 +32308,192 @@
               }
             }
           }
+        },
+        "char_188_helage@snow#9": {
+          "name": "严霜之下",
+          "group": "冰原信使/IX",
+          "portrait": "/skins/sets/skins-update/media/char_188_helage/char_188_helage_snow_9_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_188_helage/char_188_helage_snow_9_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_188_helage/char_188_helage_snow_9_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_188_helage/char_188_helage_snow_9/front/char_188_helage_snow_9.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_188_helage/char_188_helage_snow_9/front/char_188_helage_snow_9.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_188_helage/char_188_helage_snow_9/front/char_188_helage_snow_9.png"
+              ],
+              "sha256": "3720d1755c018edfd0676f78a56ca4d2a117adc3d01554ca22f8f22b271163bd",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill_2",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_Loop",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.3,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 8,
+                "Skill": 1.333,
+                "Skill_2": 1.167,
+                "Skill_3_Begin": 0.2,
+                "Skill_3_End": 0.2,
+                "Skill_3_Loop": 1.267,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.367
+                ],
+                "Skill": [
+                  0.567,
+                  0.7
+                ],
+                "Skill_2": [
+                  0.6,
+                  0.667
+                ],
+                "Skill_3_Loop": [
+                  0.333
+                ]
+              },
+              "bounds": {
+                "x": -321.496,
+                "y": -85.567,
+                "width": 582.243,
+                "height": 729.98
+              }
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_188_helage/char_188_helage_snow_9/back/char_188_helage_snow_9.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_188_helage/char_188_helage_snow_9/back/char_188_helage_snow_9.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_188_helage/char_188_helage_snow_9/back/char_188_helage_snow_9.png"
+              ],
+              "sha256": "3029be06135510b8b45ea4ccb7db85c517cee2dbd47eb1e58f03d8a2ff25c7ce",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill_2",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_Loop",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.3,
+                "Default": 0,
+                "Idle": 8,
+                "Skill": 1.333,
+                "Skill_2": 1.167,
+                "Skill_3_Begin": 0.2,
+                "Skill_3_End": 0.2,
+                "Skill_3_Loop": 1.267,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.367
+                ],
+                "Skill": [
+                  0.567,
+                  0.7
+                ],
+                "Skill_2": [
+                  0.6,
+                  0.667
+                ],
+                "Skill_3_Loop": [
+                  0.333
+                ]
+              },
+              "bounds": {
+                "x": -321.496,
+                "y": -85.567,
+                "width": 582.243,
+                "height": 729.98
+              }
+            }
+          }
         }
       }
     },
@@ -40524,6 +41280,235 @@
               }
             }
           }
+        },
+        "char_4039_horn@epoque#59": {
+          "name": "锋光初现",
+          "group": "时代/LIX",
+          "portrait": "/skins/sets/skins-update/media/char_4039_horn/char_4039_horn_epoque_59_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_4039_horn/char_4039_horn_epoque_59_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_4039_horn/char_4039_horn_epoque_59_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_4039_horn/char_4039_horn_epoque_59/front/char_4039_horn_epoque_59.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4039_horn/char_4039_horn_epoque_59/front/char_4039_horn_epoque_59.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4039_horn/char_4039_horn_epoque_59/front/char_4039_horn_epoque_59.png"
+              ],
+              "sha256": "46d3749cb3b9039482316689e08a0d79e290296fc6eaefb07ac2adc541f6926d",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack_A",
+                  "end": null,
+                  "via": "attackAny"
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill_1_A",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill_1_A",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": "Skill_2_Begin",
+                    "loop": "Skill_2_A_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": "Skill_2_Idle"
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_A_Loop",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": "Skill_3_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack_A": 1.067,
+                "Attack_B": 1.2,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 3,
+                "Skill_1_A": 1.2,
+                "Skill_1_B": 1.2,
+                "Skill_2_A_Loop": 1.067,
+                "Skill_2_B_Loop": 1.067,
+                "Skill_2_Begin": 0.167,
+                "Skill_2_End": 0.167,
+                "Skill_2_Idle": 1,
+                "Skill_3_A_Loop": 1.067,
+                "Skill_3_B_Loop": 1.067,
+                "Skill_3_Begin": 0.2,
+                "Skill_3_End": 0.2,
+                "Skill_3_Idle": 1,
+                "Skill_Down_1": 1.2,
+                "Skill_Down_2_B_Loop": 1.067,
+                "Skill_Down_3_Begin": 0.2,
+                "Skill_Down_3_End": 0.2,
+                "Skill_Down_3_Idle": 1,
+                "Skill_Down_3_Loop": 1.067,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack_A": [
+                  0.3
+                ],
+                "Attack_B": [
+                  0.3
+                ],
+                "Skill_1_A": [
+                  0.367
+                ],
+                "Skill_1_B": [
+                  0.367
+                ],
+                "Skill_2_A_Loop": [
+                  0.333
+                ],
+                "Skill_2_B_Loop": [
+                  0.333
+                ],
+                "Skill_3_A_Loop": [
+                  0.333
+                ],
+                "Skill_3_B_Loop": [
+                  0.333
+                ],
+                "Skill_Down_1": [
+                  0.367
+                ],
+                "Skill_Down_2_B_Loop": [
+                  0.333
+                ],
+                "Skill_Down_3_Loop": [
+                  0.333
+                ]
+              },
+              "bounds": null
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_4039_horn/char_4039_horn_epoque_59/back/char_4039_horn_epoque_59.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4039_horn/char_4039_horn_epoque_59/back/char_4039_horn_epoque_59.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4039_horn/char_4039_horn_epoque_59/back/char_4039_horn_epoque_59.png"
+              ],
+              "sha256": "1085e4670f52a9277d263698079bd89514634cc13a76d424558fbed0f0cde7a9",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack_A",
+                  "end": null,
+                  "via": "attackAny"
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill_1_A",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill_1_A",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": "Skill_2_Begin",
+                    "loop": "Skill_2_A_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": "Skill_2_Idle"
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_A_Loop",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": "Skill_3_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack_A": 1.067,
+                "Attack_B": 1.067,
+                "Default": 0,
+                "Idle": 3,
+                "Skill_1_A": 1.2,
+                "Skill_1_B": 1.2,
+                "Skill_2_A_Loop": 1.067,
+                "Skill_2_B_Loop": 1.067,
+                "Skill_2_Begin": 0.167,
+                "Skill_2_End": 0.167,
+                "Skill_2_Idle": 1,
+                "Skill_3_A_Loop": 1.067,
+                "Skill_3_B_Loop": 1.067,
+                "Skill_3_Begin": 0.2,
+                "Skill_3_End": 0.2,
+                "Skill_3_Idle": 1,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack_A": [
+                  0.3
+                ],
+                "Attack_B": [
+                  0.3
+                ],
+                "Skill_1_A": [
+                  0.367
+                ],
+                "Skill_1_B": [
+                  0.367
+                ],
+                "Skill_2_A_Loop": [
+                  0.333
+                ],
+                "Skill_2_B_Loop": [
+                  0.333
+                ],
+                "Skill_3_A_Loop": [
+                  0.333
+                ],
+                "Skill_3_B_Loop": [
+                  0.333
+                ]
+              },
+              "bounds": null
+            }
+          }
         }
       }
     },
@@ -43070,6 +44055,202 @@
                 "y": -265.141,
                 "width": 375.009,
                 "height": 686.251
+              }
+            }
+          }
+        },
+        "char_4132_ascln@sale#21": {
+          "name": "驻玉台",
+          "group": "忒斯特收藏/XXIII",
+          "portrait": "/skins/sets/skins-update/media/char_4132_ascln/char_4132_ascln_sale_21_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_4132_ascln/char_4132_ascln_sale_21_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_4132_ascln/char_4132_ascln_sale_21_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_4132_ascln/char_4132_ascln_sale_21/front/char_4132_ascln_sale_21.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4132_ascln/char_4132_ascln_sale_21/front/char_4132_ascln_sale_21.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4132_ascln/char_4132_ascln_sale_21/front/char_4132_ascln_sale_21.png"
+              ],
+              "sha256": "fa9c2e3f6723a98993472586bfdb6f357deb17f649cc37cbb30a445eb3e4d8c5",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack_A",
+                  "end": null,
+                  "via": "attackAny"
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill_1",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill_1",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill_2",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_Loop",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": "Skill_3_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack_A": 1.5,
+                "Attack_B": 1.5,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 4,
+                "Skill_1": 1.5,
+                "Skill_2": 1.667,
+                "Skill_3_Begin": 0.5,
+                "Skill_3_End": 0.5,
+                "Skill_3_Idle": 4,
+                "Skill_3_Loop": 1.833,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack_A": [
+                  0.7
+                ],
+                "Attack_B": [
+                  0.7
+                ],
+                "Skill_1": [
+                  0.7,
+                  0.967
+                ],
+                "Skill_2": [
+                  0.933
+                ],
+                "Skill_3_Loop": [
+                  0.933
+                ]
+              },
+              "bounds": {
+                "x": -194.768,
+                "y": -1.47,
+                "width": 524.384,
+                "height": 413.995
+              }
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_4132_ascln/char_4132_ascln_sale_21/back/char_4132_ascln_sale_21.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4132_ascln/char_4132_ascln_sale_21/back/char_4132_ascln_sale_21.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4132_ascln/char_4132_ascln_sale_21/back/char_4132_ascln_sale_21.png"
+              ],
+              "sha256": "2fb9bf8efc3ae06cfabd0e46122ad06376e6603d97cb46d3155f72f08c6ddbf4",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack_A",
+                  "end": null,
+                  "via": "attackAny"
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill_1",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill_1",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill_2",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_Loop",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": "Skill_3_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack_A": 1.5,
+                "Attack_B": 1.5,
+                "Default": 0,
+                "Idle": 4,
+                "Skill_1": 1.5,
+                "Skill_2": 1.667,
+                "Skill_3_Begin": 0.5,
+                "Skill_3_End": 0.5,
+                "Skill_3_Idle": 4,
+                "Skill_3_Loop": 1.833,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack_A": [
+                  0.7
+                ],
+                "Attack_B": [
+                  0.7
+                ],
+                "Skill_1": [
+                  0.7,
+                  0.967
+                ],
+                "Skill_2": [
+                  0.933
+                ],
+                "Skill_3_Loop": [
+                  0.933
+                ]
+              },
+              "bounds": {
+                "x": -194.768,
+                "y": -0.988,
+                "width": 522.301,
+                "height": 413.026
               }
             }
           }
@@ -48193,6 +49374,2393 @@
                 "y": -1.665,
                 "width": 707.745,
                 "height": 422.69
+              }
+            }
+          }
+        }
+      }
+    },
+    "char_1027_greyy2": {
+      "skins": {
+        "char_1027_greyy2@breaker#1": {
+          "name": "生化沉溺",
+          "group": "破格视界",
+          "portrait": "/skins/sets/skins-update/media/char_1027_greyy2/char_1027_greyy2_breaker_1_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_1027_greyy2/char_1027_greyy2_breaker_1_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_1027_greyy2/char_1027_greyy2_breaker_1_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_breaker_1/front/char_1027_greyy2_breaker_1.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_breaker_1/front/char_1027_greyy2_breaker_1.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_breaker_1/front/char_1027_greyy2_breaker_1.png"
+              ],
+              "sha256": "3c15e8559bdf90a3a726c8bf4e6b2ff3e4f7a2315beeee077fced6fcdf61bb0e",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.333,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 8,
+                "Skill": 1.267,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.5
+                ],
+                "Skill": [
+                  0.8
+                ]
+              },
+              "bounds": {
+                "x": -136.826,
+                "y": -3.153,
+                "width": 1712.463,
+                "height": 497.811
+              }
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_breaker_1/back/char_1027_greyy2_breaker_1.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_breaker_1/back/char_1027_greyy2_breaker_1.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_breaker_1/back/char_1027_greyy2_breaker_1.png"
+              ],
+              "sha256": "626c704d6f2b941da31f04673fcff153022cdb2f2ea6b33f958b896d3c16f269",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.333,
+                "Default": 0,
+                "Idle": 8,
+                "Skill": 1.267,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.5
+                ],
+                "Skill": [
+                  0.8
+                ]
+              },
+              "bounds": {
+                "x": -136.826,
+                "y": -3.153,
+                "width": 1712.463,
+                "height": 497.811
+              }
+            }
+          }
+        },
+        "char_1027_greyy2@snow#5": {
+          "name": "演出后的王子",
+          "group": "冰原信使/V",
+          "portrait": "/skins/sets/skins-update/media/char_1027_greyy2/char_1027_greyy2_snow_5_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_1027_greyy2/char_1027_greyy2_snow_5_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_1027_greyy2/char_1027_greyy2_snow_5_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_snow_5/front/char_1027_greyy2_snow_5.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_snow_5/front/char_1027_greyy2_snow_5.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_snow_5/front/char_1027_greyy2_snow_5.png"
+              ],
+              "sha256": "f4a265d4230ab66dcd45b6b3ccdec96832aeb47c10bb926fab223bfd2a4d7f07",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.333,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 4,
+                "Skill": 1.267,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.5
+                ],
+                "Skill": [
+                  0.8
+                ]
+              },
+              "bounds": {
+                "x": -422.306,
+                "y": -263.789,
+                "width": 535.738,
+                "height": 818.753
+              }
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_snow_5/back/char_1027_greyy2_snow_5.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_snow_5/back/char_1027_greyy2_snow_5.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_snow_5/back/char_1027_greyy2_snow_5.png"
+              ],
+              "sha256": "a97fc6f1a1b4ace3d0ece0dcedf76d22c85c29498117cee39548ba8d43cdffd2",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.333,
+                "Default": 0,
+                "Idle": 2,
+                "Skill": 1.267,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.5
+                ],
+                "Skill": [
+                  0.8
+                ]
+              },
+              "bounds": {
+                "x": -422.306,
+                "y": -263.789,
+                "width": 535.738,
+                "height": 818.753
+              }
+            }
+          }
+        },
+        "char_1027_greyy2@wild#12": {
+          "name": "千尺俯瞰",
+          "group": "生命之地/XII",
+          "portrait": "/skins/sets/skins-update/media/char_1027_greyy2/char_1027_greyy2_wild_12_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_1027_greyy2/char_1027_greyy2_wild_12_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_1027_greyy2/char_1027_greyy2_wild_12_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_wild_12/front/char_1027_greyy2_wild_12.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_wild_12/front/char_1027_greyy2_wild_12.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_wild_12/front/char_1027_greyy2_wild_12.png"
+              ],
+              "sha256": "a900c41aecc192f9e5cb4345b754432a263975bb58ce2129f29f5eb4d9065917",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.333,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 8,
+                "Skill": 1.267,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.5
+                ],
+                "Skill": [
+                  0.8
+                ]
+              },
+              "bounds": null
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_wild_12/back/char_1027_greyy2_wild_12.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_wild_12/back/char_1027_greyy2_wild_12.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_1027_greyy2/char_1027_greyy2_wild_12/back/char_1027_greyy2_wild_12.png"
+              ],
+              "sha256": "984cef39cfdfecf1da5dde3c2f36ea344c0cd24a2ed431ca60601e27fd8ccd3c",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill",
+                    "end": null,
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.333,
+                "Default": 0,
+                "Idle": 8,
+                "Skill": 1.267,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.5
+                ],
+                "Skill": [
+                  0.8
+                ]
+              },
+              "bounds": null
+            }
+          }
+        }
+      }
+    },
+    "char_1045_svash2": {
+      "skins": {
+        "char_1045_svash2@sale#20": {
+          "name": "雪覆伦城",
+          "group": "忒斯特收藏/XXII",
+          "portrait": "/skins/sets/skins-update/media/char_1045_svash2/char_1045_svash2_sale_20_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_1045_svash2/char_1045_svash2_sale_20_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_1045_svash2/char_1045_svash2_sale_20_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_1045_svash2/char_1045_svash2_sale_20/front/char_1045_svash2_sale_20.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_1045_svash2/char_1045_svash2_sale_20/front/char_1045_svash2_sale_20.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_1045_svash2/char_1045_svash2_sale_20/front/char_1045_svash2_sale_20.png"
+              ],
+              "sha256": "c4d66955586026cc66348bc5dde02b763d888c6433783f8cccafb40159f9ad1b",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": "Attack_Begin",
+                  "loop": "Attack_A",
+                  "end": "Attack_End",
+                  "via": "attackAny"
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill_1_A",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill_1_A",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill_2",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_Combat",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": "Skill_3_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack_A": 1.2,
+                "Attack_B": 1.2,
+                "Attack_Begin": 0.133,
+                "Attack_C": 1.2,
+                "Attack_End": 1,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 6,
+                "Skill_1_A": 1,
+                "Skill_2": 1.4,
+                "Skill_3_Begin": 0.133,
+                "Skill_3_Combat": 1.2,
+                "Skill_3_Deploy": 1.2,
+                "Skill_3_End": 1,
+                "Skill_3_Idle": 6,
+                "Start": 1
+              },
+              "events": [
+                "OnActivateEffect",
+                "OnAttack",
+                "OnDeactivateEffect",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack_A": [
+                  0.5
+                ],
+                "Attack_B": [
+                  0.567
+                ],
+                "Attack_C": [
+                  0.533
+                ],
+                "Skill_1_A": [
+                  0.467
+                ],
+                "Skill_2": [
+                  0.4
+                ],
+                "Skill_3_Combat": [
+                  0.5
+                ],
+                "Skill_3_Deploy": [
+                  0.533
+                ]
+              },
+              "bounds": null
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_1045_svash2/char_1045_svash2_sale_20/back/char_1045_svash2_sale_20.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_1045_svash2/char_1045_svash2_sale_20/back/char_1045_svash2_sale_20.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_1045_svash2/char_1045_svash2_sale_20/back/char_1045_svash2_sale_20.png"
+              ],
+              "sha256": "4eba5dfc2e638d5b348fc546a025f42cc7a876ee8a887db89ea691fd3f9bb82e",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": "Attack_Begin",
+                  "loop": "Attack_A",
+                  "end": "Attack_End",
+                  "via": "attackAny"
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill_1_A",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill_1_A",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill_2",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_Combat",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": "Skill_3_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack_A": 1.2,
+                "Attack_B": 1.2,
+                "Attack_Begin": 0.133,
+                "Attack_C": 1.2,
+                "Attack_End": 1,
+                "Default": 0,
+                "Idle": 6,
+                "Skill_1_A": 1,
+                "Skill_2": 1.4,
+                "Skill_3_Begin": 0.133,
+                "Skill_3_Combat": 1.2,
+                "Skill_3_Deploy": 1.2,
+                "Skill_3_End": 1,
+                "Skill_3_Idle": 6,
+                "Start": 1
+              },
+              "events": [
+                "OnActivateEffect",
+                "OnAttack",
+                "OnDeactivateEffect",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack_A": [
+                  0.567
+                ],
+                "Attack_B": [
+                  0.533
+                ],
+                "Attack_C": [
+                  0.533
+                ],
+                "Skill_1_A": [
+                  0.467
+                ],
+                "Skill_2": [
+                  0.4
+                ],
+                "Skill_3_Combat": [
+                  0.5
+                ],
+                "Skill_3_Deploy": [
+                  0.533
+                ]
+              },
+              "bounds": null
+            }
+          }
+        }
+      }
+    },
+    "char_1047_halo2": {
+      "skins": {
+        "char_1047_halo2@striker#4": {
+          "name": "暗能质子",
+          "group": "雷神推进者/IV",
+          "portrait": "/skins/sets/skins-update/media/char_1047_halo2/char_1047_halo2_striker_4_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_1047_halo2/char_1047_halo2_striker_4_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_1047_halo2/char_1047_halo2_striker_4_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_1047_halo2/char_1047_halo2_striker_4/front/char_1047_halo2_striker_4.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_1047_halo2/char_1047_halo2_striker_4/front/char_1047_halo2_striker_4.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_1047_halo2/char_1047_halo2_striker_4/front/char_1047_halo2_striker_4.png"
+              ],
+              "sha256": "8a283bccd2635c57346e7324efbe3073397a58d70932439f2319429c9d7699fe",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": "Skill_1_Begin",
+                  "loop": "Skill_1_Loop",
+                  "end": "Skill_1_End",
+                  "index": 0,
+                  "idle": "Skill_1_Idle"
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": "Skill_1_Begin",
+                    "loop": "Skill_1_Loop",
+                    "end": "Skill_1_End",
+                    "index": 0,
+                    "idle": "Skill_1_Idle"
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill_2",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_Loop",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": "Skill_3_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.9,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 5.7,
+                "Skill_1_Begin": 0.2,
+                "Skill_1_End": 0.2,
+                "Skill_1_Idle": 1.9,
+                "Skill_1_Loop": 1.9,
+                "Skill_2": 1.9,
+                "Skill_3_Begin": 0.267,
+                "Skill_3_End": 0.2,
+                "Skill_3_Idle": 1.9,
+                "Skill_3_Loop": 1.2,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.7
+                ],
+                "Skill_1_Loop": [
+                  0.567
+                ],
+                "Skill_2": [
+                  0.633
+                ],
+                "Skill_3_Loop": [
+                  0.4
+                ]
+              },
+              "bounds": null
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_1047_halo2/char_1047_halo2_striker_4/back/char_1047_halo2_striker_4.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_1047_halo2/char_1047_halo2_striker_4/back/char_1047_halo2_striker_4.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_1047_halo2/char_1047_halo2_striker_4/back/char_1047_halo2_striker_4.png"
+              ],
+              "sha256": "6e9e9c06f37f6f04e743678b2a533a154642026150d1ffa5a4c501f89a77afbf",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": "Skill_1_Begin",
+                  "loop": "Skill_1_Loop",
+                  "end": "Skill_1_End",
+                  "index": 0,
+                  "idle": "Skill_1_Idle"
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": "Skill_1_Begin",
+                    "loop": "Skill_1_Loop",
+                    "end": "Skill_1_End",
+                    "index": 0,
+                    "idle": "Skill_1_Idle"
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Skill_2",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_Loop",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": "Skill_3_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.9,
+                "Default": 0,
+                "Idle": 5.7,
+                "Skill_1_Begin": 0.2,
+                "Skill_1_End": 0.2,
+                "Skill_1_Idle": 1.9,
+                "Skill_1_Loop": 1.9,
+                "Skill_2": 1.9,
+                "Skill_3_Begin": 0.267,
+                "Skill_3_End": 0.2,
+                "Skill_3_Idle": 1.9,
+                "Skill_3_Loop": 1.2,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.7
+                ],
+                "Skill_1_Loop": [
+                  0.567
+                ],
+                "Skill_2": [
+                  0.633
+                ],
+                "Skill_3_Loop": [
+                  0.4
+                ]
+              },
+              "bounds": null
+            }
+          }
+        }
+      }
+    },
+    "char_122_beagle": {
+      "skins": {
+        "char_122_beagle@boc#1": {
+          "name": "无畏",
+          "group": "斗争血脉/I",
+          "portrait": "/skins/sets/skins-update/media/char_122_beagle/char_122_beagle_boc_1_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_122_beagle/char_122_beagle_boc_1_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_122_beagle/char_122_beagle_boc_1_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_122_beagle/char_122_beagle_boc_1/front/char_122_beagle_boc_1.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_122_beagle/char_122_beagle_boc_1/front/char_122_beagle_boc_1.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_122_beagle/char_122_beagle_boc_1/front/char_122_beagle_boc_1.png"
+              ],
+              "sha256": "fd9299f1e4e2da178c83000604c632f5ab21413c7e2f4ecaa29f8113439f246d",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": {
+                  "begin": null,
+                  "loop": "Attack_Down",
+                  "end": null
+                },
+                "skill": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null,
+                  "via": "attack",
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1,
+                "Attack_Down": 1,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 2,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.5
+                ],
+                "Attack_Down": [
+                  0.5
+                ]
+              },
+              "bounds": {
+                "x": -139.224,
+                "y": -3.028,
+                "width": 428.42,
+                "height": 399.244
+              }
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_122_beagle/char_122_beagle_boc_1/back/char_122_beagle_boc_1.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_122_beagle/char_122_beagle_boc_1/back/char_122_beagle_boc_1.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_122_beagle/char_122_beagle_boc_1/back/char_122_beagle_boc_1.png"
+              ],
+              "sha256": "1fe112322c25fc02cb2b7aaf3948105318c4f976dad0ff2f2da38ae380461999",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null,
+                  "via": "attack",
+                  "index": 0,
+                  "idle": null
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1,
+                "Attack_Up": 1,
+                "Default": 0,
+                "Idle": 2,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.467
+                ],
+                "Attack_Up": [
+                  0.467
+                ]
+              },
+              "bounds": {
+                "x": -131.451,
+                "y": -3.026,
+                "width": 425.364,
+                "height": 400.525
+              }
+            }
+          }
+        }
+      }
+    },
+    "char_130_doberm": {
+      "skins": {
+        "char_130_doberm@epoque#7": {
+          "name": "少尉",
+          "group": "时代/VII",
+          "portrait": "/skins/sets/skins-update/media/char_130_doberm/char_130_doberm_epoque_7_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_130_doberm/char_130_doberm_epoque_7_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_130_doberm/char_130_doberm_epoque_7_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_130_doberm/char_130_doberm_epoque_7/front/char_130_doberm_epoque_7.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_130_doberm/char_130_doberm_epoque_7/front/char_130_doberm_epoque_7.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_130_doberm/char_130_doberm_epoque_7/front/char_130_doberm_epoque_7.png"
+              ],
+              "sha256": "2b93ed26df6dc0c00db21c280542096beba30beeb52ed44d175f68ffaa677d00",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": {
+                  "begin": null,
+                  "loop": "Attack_Down",
+                  "end": null
+                },
+                "skill": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null,
+                  "via": "attack",
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.667,
+                "Attack_Down": 1.667,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 4,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.5
+                ],
+                "Attack_Down": [
+                  0.5
+                ]
+              },
+              "bounds": {
+                "x": -607.483,
+                "y": -1.057,
+                "width": 720.646,
+                "height": 1173.305
+              }
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_130_doberm/char_130_doberm_epoque_7/back/char_130_doberm_epoque_7.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_130_doberm/char_130_doberm_epoque_7/back/char_130_doberm_epoque_7.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_130_doberm/char_130_doberm_epoque_7/back/char_130_doberm_epoque_7.png"
+              ],
+              "sha256": "abb59805cda776e3f9fa8396880ee823fd532b1644a97d285afc4fa55443cc55",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null,
+                  "via": "attack",
+                  "index": 0,
+                  "idle": null
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.667,
+                "Default": 0,
+                "Idle": 4,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.5
+                ]
+              },
+              "bounds": {
+                "x": -607.483,
+                "y": -1.057,
+                "width": 720.646,
+                "height": 1173.305
+              }
+            }
+          }
+        }
+      }
+    },
+    "char_4162_cathy": {
+      "skins": {
+        "char_4162_cathy@kitchen#5": {
+          "name": "暖冬教室",
+          "group": "罗德厨房/V",
+          "portrait": "/skins/sets/skins-update/media/char_4162_cathy/char_4162_cathy_kitchen_5_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_4162_cathy/char_4162_cathy_kitchen_5_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_4162_cathy/char_4162_cathy_kitchen_5_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_4162_cathy/char_4162_cathy_kitchen_5/front/char_4162_cathy_kitchen_5.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4162_cathy/char_4162_cathy_kitchen_5/front/char_4162_cathy_kitchen_5.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4162_cathy/char_4162_cathy_kitchen_5/front/char_4162_cathy_kitchen_5.png"
+              ],
+              "sha256": "38bb2bcc6e2e8be8c31010f9e0fad83cd0ae1a385f8f2719af66368392c90fc6",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill_1",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill_1",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": "Skill_2_Begin",
+                    "loop": "Skill_2_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.5,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 3.333,
+                "Skill_1": 1.5,
+                "Skill_2_Begin": 0.433,
+                "Skill_2_End": 0.433,
+                "Skill_2_Loop": 2.667,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.5
+                ],
+                "Skill_1": [
+                  0.5
+                ]
+              },
+              "bounds": null
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_4162_cathy/char_4162_cathy_kitchen_5/back/char_4162_cathy_kitchen_5.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4162_cathy/char_4162_cathy_kitchen_5/back/char_4162_cathy_kitchen_5.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4162_cathy/char_4162_cathy_kitchen_5/back/char_4162_cathy_kitchen_5.png"
+              ],
+              "sha256": "cc066004fc126eda1ada5cb515e3583d0526f399bd4583ba8c6fcabb3d5b393d",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill_1",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill_1",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": "Skill_2_Begin",
+                    "loop": "Skill_2_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.5,
+                "Default": 0,
+                "Idle": 3.333,
+                "Skill_1": 1.5,
+                "Skill_2_Begin": 0.433,
+                "Skill_2_End": 0.433,
+                "Skill_2_Loop": 2.667,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.5
+                ],
+                "Skill_1": [
+                  0.5
+                ]
+              },
+              "bounds": null
+            }
+          }
+        }
+      }
+    },
+    "char_4165_ctrail": {
+      "skins": {
+        "char_4165_ctrail@yun#11": {
+          "name": "渡澄空",
+          "group": "0011/韵系列/XI",
+          "portrait": "/skins/sets/skins-update/media/char_4165_ctrail/char_4165_ctrail_yun_11_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_4165_ctrail/char_4165_ctrail_yun_11_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_4165_ctrail/char_4165_ctrail_yun_11_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_4165_ctrail/char_4165_ctrail_yun_11/front/char_4165_ctrail_yun_11.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4165_ctrail/char_4165_ctrail_yun_11/front/char_4165_ctrail_yun_11.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4165_ctrail/char_4165_ctrail_yun_11/front/char_4165_ctrail_yun_11.png"
+              ],
+              "sha256": "a1b026ec3862045229e9a993981118c33ad23fe575c96c0320e96afdaea3ca62",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": {
+                  "begin": null,
+                  "loop": "Attack_Down",
+                  "end": null
+                },
+                "skill": {
+                  "begin": "Skill_Begin",
+                  "loop": "Skill_Loop",
+                  "end": "Skill_End",
+                  "index": 0,
+                  "idle": "Skill_Idle"
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": "Skill_Begin",
+                    "loop": "Skill_Loop",
+                    "end": "Skill_End",
+                    "index": 0,
+                    "idle": "Skill_Idle"
+                  },
+                  "1": {
+                    "begin": "Skill_2_Begin",
+                    "loop": "Skill_2_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": "Skill_2_Idle"
+                  },
+                  "2": {
+                    "begin": "Skill_Begin",
+                    "loop": "Skill_Loop",
+                    "end": "Skill_End",
+                    "index": 2,
+                    "idle": "Skill_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.3,
+                "Attack_Down": 1.3,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 2,
+                "Skill_2_Begin": 1,
+                "Skill_2_Die": 1,
+                "Skill_2_End": 1,
+                "Skill_2_Idle": 2,
+                "Skill_2_Loop": 1.3,
+                "Skill_Begin": 1,
+                "Skill_Die": 1,
+                "Skill_Down_2_Loop": 1.3,
+                "Skill_Down_Loop": 1.3,
+                "Skill_End": 1,
+                "Skill_Idle": 2,
+                "Skill_Loop": 1.3,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.533
+                ],
+                "Attack_Down": [
+                  0.533
+                ],
+                "Skill_2_Begin": [
+                  0.167
+                ],
+                "Skill_2_End": [
+                  0.833
+                ],
+                "Skill_2_Loop": [
+                  0.533
+                ],
+                "Skill_Begin": [
+                  0.167
+                ],
+                "Skill_Down_2_Loop": [
+                  0.533
+                ],
+                "Skill_Down_Loop": [
+                  0.533
+                ],
+                "Skill_End": [
+                  0.833
+                ],
+                "Skill_Loop": [
+                  0.533
+                ]
+              },
+              "bounds": {
+                "x": -135.292,
+                "y": -1.66,
+                "width": 284.736,
+                "height": 370.268
+              }
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_4165_ctrail/char_4165_ctrail_yun_11/back/char_4165_ctrail_yun_11.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4165_ctrail/char_4165_ctrail_yun_11/back/char_4165_ctrail_yun_11.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4165_ctrail/char_4165_ctrail_yun_11/back/char_4165_ctrail_yun_11.png"
+              ],
+              "sha256": "93ece49b63e3d1a9dc7b2477a20af38c74e6f3f3000e42eb6a9d0ce02cf598c9",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": "Skill_Begin",
+                  "loop": "Skill_Loop",
+                  "end": "Skill_End",
+                  "index": 0,
+                  "idle": "Skill_Idle"
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": "Skill_Begin",
+                    "loop": "Skill_Loop",
+                    "end": "Skill_End",
+                    "index": 0,
+                    "idle": "Skill_Idle"
+                  },
+                  "1": {
+                    "begin": "Skill_2_Begin",
+                    "loop": "Skill_2_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": "Skill_2_Idle"
+                  },
+                  "2": {
+                    "begin": "Skill_Begin",
+                    "loop": "Skill_Loop",
+                    "end": "Skill_End",
+                    "index": 2,
+                    "idle": "Skill_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.3,
+                "Default": 0,
+                "Idle": 2,
+                "Skill_2_Begin": 1,
+                "Skill_2_End": 1,
+                "Skill_2_Idle": 2,
+                "Skill_2_Loop": 1.3,
+                "Skill_Begin": 1,
+                "Skill_End": 1,
+                "Skill_Idle": 2,
+                "Skill_Loop": 1.3,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.533
+                ],
+                "Skill_2_Begin": [
+                  0.167
+                ],
+                "Skill_2_End": [
+                  0.833
+                ],
+                "Skill_2_Loop": [
+                  0.533
+                ],
+                "Skill_Begin": [
+                  0.167
+                ],
+                "Skill_End": [
+                  0.833
+                ],
+                "Skill_Loop": [
+                  0.533
+                ]
+              },
+              "bounds": {
+                "x": -136.81,
+                "y": -1.66,
+                "width": 286.253,
+                "height": 370.268
+              }
+            }
+          }
+        }
+      }
+    },
+    "char_4182_oblvns": {
+      "skins": {
+        "char_4182_oblvns@avemujica#1": {
+          "name": "旋律的主人",
+          "group": "Ave Mujica",
+          "portrait": "/skins/sets/skins-update/media/char_4182_oblvns/char_4182_oblvns_avemujica_1_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_4182_oblvns/char_4182_oblvns_avemujica_1_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_4182_oblvns/char_4182_oblvns_avemujica_1_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_4182_oblvns/char_4182_oblvns_avemujica_1/front/char_4182_oblvns_avemujica_1.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4182_oblvns/char_4182_oblvns_avemujica_1/front/char_4182_oblvns_avemujica_1.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4182_oblvns/char_4182_oblvns_avemujica_1/front/char_4182_oblvns_avemujica_1.png"
+              ],
+              "sha256": "277efc237e29b944ace1ebdab5214ba0368bce4ec47b18cebf2457727f3d6093",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill_1",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill_1",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": "Skill_2_Start",
+                    "loop": "Skill_2_Idle_A",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_Loop",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": "Skill_3_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.3,
+                "Combat": 1.3,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 4,
+                "Skill_1": 1.3,
+                "Skill_2_Idle_A": 4,
+                "Skill_2_Idle_B": 4,
+                "Skill_2_Loop_A": 1.3,
+                "Skill_2_Loop_B": 1.3,
+                "Skill_2_Start": 1,
+                "Skill_2_Trans_A": 0.333,
+                "Skill_2_Trans_B": 0.333,
+                "Skill_3_Begin": 0.333,
+                "Skill_3_End": 0.333,
+                "Skill_3_Idle": 4,
+                "Skill_3_Loop": 1.167,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.267
+                ],
+                "Combat": [
+                  0.267
+                ],
+                "Skill_1": [
+                  0.267
+                ],
+                "Skill_2_Loop_A": [
+                  0.267
+                ],
+                "Skill_2_Loop_B": [
+                  0.267
+                ],
+                "Skill_3_Loop": [
+                  0.2,
+                  0.3
+                ]
+              },
+              "bounds": {
+                "x": -241.81,
+                "y": -55.888,
+                "width": 718.844,
+                "height": 516.837
+              }
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_4182_oblvns/char_4182_oblvns_avemujica_1/back/char_4182_oblvns_avemujica_1.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_4182_oblvns/char_4182_oblvns_avemujica_1/back/char_4182_oblvns_avemujica_1.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_4182_oblvns/char_4182_oblvns_avemujica_1/back/char_4182_oblvns_avemujica_1.png"
+              ],
+              "sha256": "478b54b4b3463f4f09c16223bf6e0d163569095e55cab4b29e09d23916bce41d",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill_1",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill_1",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": "Skill_2_Start",
+                    "loop": "Skill_2_Idle_A",
+                    "end": null,
+                    "index": 1,
+                    "idle": null
+                  },
+                  "2": {
+                    "begin": "Skill_3_Begin",
+                    "loop": "Skill_3_Loop",
+                    "end": "Skill_3_End",
+                    "index": 2,
+                    "idle": "Skill_3_Idle"
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.3,
+                "Combat": 1.3,
+                "Default": 0,
+                "Die": 1,
+                "Idle": 4,
+                "Skill_1": 1.3,
+                "Skill_2_Idle_A": 4,
+                "Skill_2_Idle_B": 4,
+                "Skill_2_Loop_A": 1.3,
+                "Skill_2_Loop_B": 1.3,
+                "Skill_2_Start": 1,
+                "Skill_2_Trans_A": 0.333,
+                "Skill_2_Trans_B": 0.333,
+                "Skill_3_Begin": 0.333,
+                "Skill_3_End": 0.333,
+                "Skill_3_Idle": 4,
+                "Skill_3_Loop": 1.167,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.267
+                ],
+                "Combat": [
+                  0.267
+                ],
+                "Skill_1": [
+                  0.267
+                ],
+                "Skill_2_Loop_A": [
+                  0.267
+                ],
+                "Skill_2_Loop_B": [
+                  0.267
+                ],
+                "Skill_3_Loop": [
+                  0.2,
+                  0.3
+                ]
+              },
+              "bounds": {
+                "x": -204.44,
+                "y": -55.888,
+                "width": 681.474,
+                "height": 458.274
+              }
+            }
+          }
+        }
+      }
+    },
+    "char_421_crow": {
+      "skins": {
+        "char_421_crow@summer#9": {
+          "name": "夏卉 FA210",
+          "group": "珊瑚海岸/IX",
+          "portrait": "/skins/sets/skins-update/media/char_421_crow/char_421_crow_summer_9_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_421_crow/char_421_crow_summer_9_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_421_crow/char_421_crow_summer_9_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_421_crow/char_421_crow_summer_9/front/char_421_crow_summer_9.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_421_crow/char_421_crow_summer_9/front/char_421_crow_summer_9.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_421_crow/char_421_crow_summer_9/front/char_421_crow_summer_9.png"
+              ],
+              "sha256": "f7ed4b9d6e9f3d280e987100e3ab38ab65acf184d2b651ec204eb3e30a6e5496",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill_1",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill_1",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": "Skill_2_Start",
+                    "loop": "Skill_2_Attack",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": "Skill_2_Idle"
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.333,
+                "Default": 0,
+                "Die": 0.667,
+                "Idle": 2,
+                "Skill_1": 1.333,
+                "Skill_2_Attack": 0.667,
+                "Skill_2_End": 0.333,
+                "Skill_2_Idle": 1.333,
+                "Skill_2_Start": 0.333,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.533
+                ],
+                "Skill_1": [
+                  0.5
+                ],
+                "Skill_2_Attack": [
+                  0.2
+                ]
+              },
+              "bounds": {
+                "x": -206.466,
+                "y": -148.371,
+                "width": 531.292,
+                "height": 522.385
+              }
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_421_crow/char_421_crow_summer_9/back/char_421_crow_summer_9.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_421_crow/char_421_crow_summer_9/back/char_421_crow_summer_9.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_421_crow/char_421_crow_summer_9/back/char_421_crow_summer_9.png"
+              ],
+              "sha256": "a6585e6a3b64a64de74e236c1edb25275d53bb9020c065cbfb6c9e46341a64d2",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Attack",
+                  "end": null
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": null,
+                  "loop": "Skill_1",
+                  "end": null,
+                  "index": 0,
+                  "idle": null
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": null,
+                    "loop": "Skill_1",
+                    "end": null,
+                    "index": 0,
+                    "idle": null
+                  },
+                  "1": {
+                    "begin": "Skill_2_Start",
+                    "loop": "Skill_2_Attack",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": "Skill_2_Idle"
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Attack",
+                    "end": null,
+                    "via": "attack",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Attack": 1.333,
+                "Default": 0,
+                "Idle": 2,
+                "Skill_1": 1.333,
+                "Skill_2_Attack": 0.667,
+                "Skill_2_End": 0.333,
+                "Skill_2_Idle": 1.333,
+                "Skill_2_Start": 0.333,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnStart"
+              ],
+              "hits": {
+                "Attack": [
+                  0.5
+                ],
+                "Skill_1": [
+                  0.5
+                ],
+                "Skill_2_Attack": [
+                  0.2
+                ]
+              },
+              "bounds": {
+                "x": -206.466,
+                "y": -148.371,
+                "width": 531.292,
+                "height": 522.385
+              }
+            }
+          }
+        }
+      }
+    },
+    "char_486_takila": {
+      "skins": {
+        "char_486_takila@ambienceSynesthesia#2": {
+          "name": "开牌制胜",
+          "group": "音律联觉/II",
+          "portrait": "/skins/sets/skins-update/media/char_486_takila/char_486_takila_ambienceSynesthesia_2_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_486_takila/char_486_takila_ambienceSynesthesia_2_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_486_takila/char_486_takila_ambienceSynesthesia_2_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_486_takila/char_486_takila_ambienceSynesthesia_2/front/char_486_takila_ambienceSynesthesia_2.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_486_takila/char_486_takila_ambienceSynesthesia_2/front/char_486_takila_ambienceSynesthesia_2.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_486_takila/char_486_takila_ambienceSynesthesia_2/front/char_486_takila_ambienceSynesthesia_2.png"
+              ],
+              "sha256": "b4101ea563df2e46c9a572941c61f7ce0f8919f2053c467c01b51a4e3ea2d16a",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Skill_1_Loop",
+                  "end": null,
+                  "via": "skill"
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": "Skill_1_Start",
+                  "loop": "Skill_1_Loop",
+                  "end": "Skill_1_End",
+                  "index": 0,
+                  "idle": "Skill_1_Idle"
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": "Skill_1_Start",
+                    "loop": "Skill_1_Loop",
+                    "end": "Skill_1_End",
+                    "index": 0,
+                    "idle": "Skill_1_Idle"
+                  },
+                  "1": {
+                    "begin": "Skill_2_Start",
+                    "loop": "Skill_2_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": "Skill_2_Idle"
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill_1_Loop",
+                    "end": null,
+                    "via": "attack",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Default": 0,
+                "Die": 1,
+                "Idle": 3,
+                "Skill_1_End": 0.333,
+                "Skill_1_Idle": 1,
+                "Skill_1_Loop": 1.133,
+                "Skill_1_Start": 0.333,
+                "Skill_2_End": 0.333,
+                "Skill_2_Idle": 1,
+                "Skill_2_Loop": 1.4,
+                "Skill_2_Start": 0.333,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnPlayAudio",
+                "OnPlayEffect",
+                "OnStart"
+              ],
+              "hits": {
+                "Skill_1_Loop": [
+                  0.4
+                ],
+                "Skill_2_Loop": [
+                  0.533
+                ]
+              },
+              "bounds": {
+                "x": -290.63,
+                "y": -76.809,
+                "width": 1089.584,
+                "height": 477.137
+              }
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_486_takila/char_486_takila_ambienceSynesthesia_2/back/char_486_takila_ambienceSynesthesia_2.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_486_takila/char_486_takila_ambienceSynesthesia_2/back/char_486_takila_ambienceSynesthesia_2.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_486_takila/char_486_takila_ambienceSynesthesia_2/back/char_486_takila_ambienceSynesthesia_2.png"
+              ],
+              "sha256": "2c8c1d230ddda6573e50f312e9ed7202e3bf9d1094beb0380f01e19624c7c37c",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Skill_1_Loop",
+                  "end": null,
+                  "via": "skill"
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": "Skill_1_Start",
+                  "loop": "Skill_1_Loop",
+                  "end": "Skill_1_End",
+                  "index": 0,
+                  "idle": "Skill_1_Idle"
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": "Skill_1_Start",
+                    "loop": "Skill_1_Loop",
+                    "end": "Skill_1_End",
+                    "index": 0,
+                    "idle": "Skill_1_Idle"
+                  },
+                  "1": {
+                    "begin": "Skill_2_Start",
+                    "loop": "Skill_2_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": "Skill_2_Idle"
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill_1_Loop",
+                    "end": null,
+                    "via": "attack",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Default": 0,
+                "Idle": 3,
+                "Skill_1_End": 0.333,
+                "Skill_1_Idle": 1,
+                "Skill_1_Loop": 1.133,
+                "Skill_1_Start": 0.333,
+                "Skill_2_End": 0.333,
+                "Skill_2_Idle": 1,
+                "Skill_2_Loop": 1.4,
+                "Skill_2_Start": 0.333,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnPlayAudio",
+                "OnPlayEffect",
+                "OnStart"
+              ],
+              "hits": {
+                "Skill_1_Loop": [
+                  0.4
+                ],
+                "Skill_2_Loop": [
+                  0.533
+                ]
+              },
+              "bounds": {
+                "x": -290.63,
+                "y": -76.809,
+                "width": 1089.584,
+                "height": 477.137
+              }
+            }
+          }
+        },
+        "char_486_takila@shining#2": {
+          "name": "巅峰现场",
+          "group": "闪耀阶梯/II",
+          "portrait": "/skins/sets/skins-update/media/char_486_takila/char_486_takila_shining_2_portrait.webp",
+          "avatar": "/skins/sets/skins-update/media/char_486_takila/char_486_takila_shining_2_avatar.webp",
+          "illust": "/skins/sets/skins-update/media/char_486_takila/char_486_takila_shining_2_illust.webp",
+          "spine": {
+            "front": {
+              "skel": "/skins/sets/skins-update/spine/char_486_takila/char_486_takila_shining_2/front/char_486_takila_shining_2.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_486_takila/char_486_takila_shining_2/front/char_486_takila_shining_2.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_486_takila/char_486_takila_shining_2/front/char_486_takila_shining_2.png"
+              ],
+              "sha256": "b63b3b5cf3677dee83ebf59845f48f5cceee2654786b4a38ef3978f606dc54fd",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Skill_1_Loop",
+                  "end": null,
+                  "via": "skill"
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": "Skill_1_Start",
+                  "loop": "Skill_1_Loop",
+                  "end": "Skill_1_End",
+                  "index": 0,
+                  "idle": "Skill_1_Idle"
+                },
+                "die": "Die",
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": "Skill_1_Start",
+                    "loop": "Skill_1_Loop",
+                    "end": "Skill_1_End",
+                    "index": 0,
+                    "idle": "Skill_1_Idle"
+                  },
+                  "1": {
+                    "begin": "Skill_2_Start",
+                    "loop": "Skill_2_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": "Skill_2_Idle"
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill_1_Loop",
+                    "end": null,
+                    "via": "attack",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Default": 0,
+                "Die": 1,
+                "Idle": 10.833,
+                "Skill_1_End": 0.333,
+                "Skill_1_Idle": 1.333,
+                "Skill_1_Loop": 1.133,
+                "Skill_1_Start": 0.333,
+                "Skill_2_End": 0.333,
+                "Skill_2_Idle": 1.333,
+                "Skill_2_Loop": 1.4,
+                "Skill_2_Start": 0.333,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnPlayAudio",
+                "OnPlayEffect",
+                "OnStart"
+              ],
+              "hits": {
+                "Skill_1_Loop": [
+                  0.4
+                ],
+                "Skill_2_Loop": [
+                  0.533
+                ]
+              },
+              "bounds": {
+                "x": -127.156,
+                "y": -2.957,
+                "width": 1374.284,
+                "height": 403.511
+              }
+            },
+            "back": {
+              "skel": "/skins/sets/skins-update/spine/char_486_takila/char_486_takila_shining_2/back/char_486_takila_shining_2.skel",
+              "atlas": "/skins/sets/skins-update/spine/char_486_takila/char_486_takila_shining_2/back/char_486_takila_shining_2.atlas",
+              "textures": [
+                "/skins/sets/skins-update/spine/char_486_takila/char_486_takila_shining_2/back/char_486_takila_shining_2.png"
+              ],
+              "sha256": "e2a78df785084d63f02bb7820fb589fc9c6e051221961869b2bf465d978afde5",
+              "anims": {
+                "idle": "Idle",
+                "deploy": "Start",
+                "attack": {
+                  "begin": null,
+                  "loop": "Skill_1_Loop",
+                  "end": null,
+                  "via": "skill"
+                },
+                "attackDown": null,
+                "skill": {
+                  "begin": "Skill_1_Start",
+                  "loop": "Skill_1_Loop",
+                  "end": "Skill_1_End",
+                  "index": 0,
+                  "idle": "Skill_1_Idle"
+                },
+                "die": null,
+                "move": null,
+                "stun": null,
+                "skills": {
+                  "0": {
+                    "begin": "Skill_1_Start",
+                    "loop": "Skill_1_Loop",
+                    "end": "Skill_1_End",
+                    "index": 0,
+                    "idle": "Skill_1_Idle"
+                  },
+                  "1": {
+                    "begin": "Skill_2_Start",
+                    "loop": "Skill_2_Loop",
+                    "end": "Skill_2_End",
+                    "index": 1,
+                    "idle": "Skill_2_Idle"
+                  },
+                  "2": {
+                    "begin": null,
+                    "loop": "Skill_1_Loop",
+                    "end": null,
+                    "via": "attack",
+                    "index": 2,
+                    "idle": null
+                  }
+                }
+              },
+              "animations": {
+                "Default": 0,
+                "Idle": 10.833,
+                "Skill_1_End": 0.333,
+                "Skill_1_Idle": 1.333,
+                "Skill_1_Loop": 1.133,
+                "Skill_1_Start": 0.333,
+                "Skill_2_End": 0.333,
+                "Skill_2_Idle": 1.333,
+                "Skill_2_Loop": 1.4,
+                "Skill_2_Start": 0.333,
+                "Start": 1
+              },
+              "events": [
+                "OnAttack",
+                "OnPlayAudio",
+                "OnPlayEffect",
+                "OnStart"
+              ],
+              "hits": {
+                "Skill_1_Loop": [
+                  0.4
+                ],
+                "Skill_2_Loop": [
+                  0.533
+                ]
+              },
+              "bounds": {
+                "x": -127.156,
+                "y": -2.957,
+                "width": 1374.284,
+                "height": 403.511
               }
             }
           }
