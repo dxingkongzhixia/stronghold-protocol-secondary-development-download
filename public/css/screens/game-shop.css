@@ -508,10 +508,10 @@
    smaller (0.80x0.66 card ratio) in the upper-right, cropped to the head/shoulders and feathered on every edge with
    an elliptical mask so it dissolves into the dark card instead of filling the right half. */
 .shopbar .scard__art {
-  position: absolute; right: -.02rem; top: .10rem; z-index: 1; width: .80rem; height: 1.20rem; max-width: none;
+  position: absolute; right: -.03rem; top: .03rem; z-index: 1; width: 1.06rem; height: 1.46rem; max-width: none;
   object-fit: cover; object-position: top center; opacity: 1; filter: saturate(.95) brightness(.96) contrast(1.03); pointer-events: none;
-  -webkit-mask-image: radial-gradient(ellipse 56% 52% at 50% 42%, #000 52%, transparent 100%);
-  mask-image: radial-gradient(ellipse 56% 52% at 50% 42%, #000 52%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 58% 55% at 50% 42%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 58% 55% at 50% 42%, #000 58%, transparent 100%);
 }
 .shopbar .scard.is-disabled .scard__art { filter: saturate(.95) brightness(.96) contrast(1.03); }
 .shopbar .scard.is-disabled .scard__itemart { filter: none; }
@@ -572,8 +572,8 @@
 /* Footer height measured against the live client capture: the teal band is 72/257 of the card width (~26% of the
    card) → .44rem for a 1.55rem card. The old .60rem band took a third of the card and crowded the bonds/portrait. */
 .shopbar .scard__class {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; width: auto; height: .44rem; padding: 0 .07rem .045rem .06rem;
-  display: flex; align-items: flex-end; gap: .04rem; color: #b4bcb9; font-size: max(calc(.16 * var(--t)), 11px);
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; width: auto; height: .44rem; padding: 0 .07rem 0 .06rem;
+  display: flex; align-items: center; gap: .04rem; color: #b4bcb9; font-size: max(calc(.16 * var(--t)), 11px);
   background:
     linear-gradient(90deg, rgba(26, 128, 108, .62) 0%, rgba(20, 110, 94, .28) 48%, rgba(12, 86, 74, .06) 100%),
     linear-gradient(180deg, rgba(18, 104, 88, .08) 0%, rgba(16, 104, 88, .64) 24%, rgba(12, 88, 74, .92) 100%);
@@ -596,11 +596,11 @@
   -webkit-mask: url('/assets/local/ui/shop/frame_bottomtxt.png') right center / contain no-repeat;
   mask: url('/assets/local/ui/shop/frame_bottomtxt.png') right center / contain no-repeat;
 }
-.shopbar .scard__prof { flex: none; width: .25rem; height: .25rem; margin-bottom: .005rem; object-fit: contain; opacity: 1; filter: brightness(0) invert(.86) drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); }
+.shopbar .scard__prof { flex: none; width: .25rem; height: .25rem; margin: 0; object-fit: contain; opacity: 1; filter: brightness(0) invert(.86) drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); }
 /* client profession sprite is a glyph-only white symbol (icon_profession_*); soft grey, and dimmer on blocked cards */
 .shopbar .scard.is-disabled .scard__prof { filter: brightness(0) invert(.86) drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); opacity: 1; }
 .shopbar .scard__name {
-  flex: 1; min-width: 0; font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.165 * var(--t)), 11px); line-height: 1.1; font-weight: 500; letter-spacing: 0;
+  flex: 1; min-width: 0; font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.165 * var(--t)), 11px); line-height: 1; font-weight: 500; letter-spacing: 0;
   color: #b4bcb9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, .75);
 }
 .shopbar .scard__sub { display: none; }

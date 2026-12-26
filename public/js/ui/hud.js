@@ -42,7 +42,7 @@ import { t, tParts, N_ } from '../../../shared/i18n.js';
 import { UnofficialMark } from './pluginTag.js';
 import { DEFAULT_VERSION, versionById } from '../../../shared/versions.js';
 import { usePrefabPack } from './prefab/view.js';
-import { RegHudBand, packHud } from './prefab/hud.js';
+import { RegHudBand, RegReadyFace, packHud } from './prefab/hud.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');
 
@@ -387,7 +387,7 @@ export function tempReadyReason(priv) {
  * under it (not only on hover): "临时整备区 N 个单位待处理" (user playtest #3 item 3), "请先完成教鞭选择".
  * @param {{ priv:any, onToggle:(ready:boolean)=>void, busy?:boolean, readyCount?:number, total?:number }} props
  */
-export function ReadyToggle({ priv, onToggle, busy, readyCount, total }) {
+export function ReadyToggle({ priv, onToggle, busy, readyCount, total, pack = null, still = false }) {
   const ready = !!priv?.ready;
   const temp = tempInfo(priv);
   const choice = !!priv?.personalChoice;
@@ -396,11 +396,17 @@ export function ReadyToggle({ priv, onToggle, busy, readyCount, total }) {
   // Keep the button operable even when a stale private state says it is blocked: the server is the authority for
   // g.ready, and a refused request is toasted. A disabled native button, by contrast, swallows the click entirely —
   // while the Space shortcut still reaches toggleReady (the user-visible mismatch this fixes).
-  const btn = html`<button type="button" class=${cx('readybtn', 'tapx', ready && 'is-on', busy && 'is-busy', reason && 'is-blocked')}
+  // The official panel_prep_ready face (RegReadyFace) is the painted button when the theme pack has it;
+  // the real <button> stays the hit target and the accessible state, and a compact pack-less clone keeps the old look.
+  const face = !!pack?.doc?.prefabs?.panel_prep_ready;
+  const label = ready ? t('取消准备') : t('准备就绪');
+  const btn = html`<button type="button" class=${cx('readybtn', 'tapx', face && 'readybtn--pf', ready && 'is-on', busy && 'is-busy', reason && 'is-blocked')}
       aria-disabled=${reason ? 'true' : 'false'} aria-busy=${busy ? 'true' : undefined}
       aria-pressed=${ready ? 'true' : 'false'} aria-describedby=${why ? 'readywrap-why' : undefined} onClick=${() => onToggle(!ready)}>
-    <span class="readybtn__box">${ready ? html`<${Icon} name="check" />` : null}</span>
-    <span class="readybtn__label">${ready ? t('取消准备') : t('准备就绪')}</span>
+    ${face
+      ? html`<${RegReadyFace} pack=${pack} ready=${ready} still=${still} />`
+      : html`<span class="readybtn__box">${ready ? html`<${Icon} name="check" />` : null}</span>`}
+    <span class="readybtn__label">${label}</span>
     <kbd class="readybtn__key">${hotkeyLabelOf('ready')}</kbd>
   </button>`;
   return html`<div class="readywrap">
@@ -608,7 +614,7 @@ export function TopBar({ pub, priv, conn, hud, total, drawer, onExit, onDrawer, 
         ${pause && (pause.show || pause.paused) ? html`<${PauseButton} paused=${!!pause.paused} busy=${pause.busy} onToggle=${pause.onToggle} />` : null}
       </div>
       <${OvertimeWarning} ot=${ot} />
-      ${showReady ? html`<${ReadyToggle} priv=${priv} onToggle=${onReady} busy=${readyBusy} readyCount=${readyCount} total=${playerCount} />` : null}
+      ${showReady ? html`<${ReadyToggle} priv=${priv} onToggle=${onReady} busy=${readyBusy} readyCount=${readyCount} total=${playerCount} pack=${pack} still=${still} />` : null}
     </div>
   </header>`;
 }

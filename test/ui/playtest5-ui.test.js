@@ -169,6 +169,8 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shop, /\.shopbar \.scard__skill \{ display: none; \}/);
     const shopSrc = read('public/js/ui/shopBar.js');
     assert.match(shopSrc, /SHOP_SKIN = '\/assets\/local\/ui\/shop\/skin'/);
+    // the equipment / item slot sits to the left of the operator cards
+    assert.ok(shopSrc.indexOf('<div class="shopbar__item">') > 0 && shopSrc.indexOf('<div class="shopbar__item">') < shopSrc.indexOf('<div class="shopbar__cards">'), 'the item slot comes before the operator cards');
     assert.match(shopSrc, /skinUrl\(frzReason \? 'frozen_icon_lock' : frozen \? 'frozen_icon2' : 'frozen_icon'\)/);
     assert.match(shopSrc, /skinUrl\(refReason \|\| refreshBusy \? 'refresh_icon_lock' : 'refresh_icon'\)/);
     assert.match(shopSrc, /class="scard__clip"/);
@@ -207,14 +209,15 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     // no funds caption, horizontal 收起 ✕
     assert.match(shop, /\.shopbar \.scard__class \{[\s\S]*?linear-gradient\(90deg, rgba\(26, 128, 108, \.62\) 0%/);
     // footer measured against the live client capture: teal band is 72/257 of the card width → .44rem (was .60rem)
-    assert.match(shop, /\.shopbar \.scard__class \{[\s\S]*?height: \.44rem; padding: 0 \.07rem \.045rem \.06rem;/);
+    assert.match(shop, /\.shopbar \.scard__class \{[\s\S]*?height: \.44rem; padding: 0 \.07rem 0 \.06rem;/);
+    assert.match(shop, /\.shopbar \.scard__class \{[^}]*align-items: center;/);
     assert.match(shop, /\.shopbar \.scard__class::before \{\n[^}]*left: \.06rem; top: \.045rem; width: \.50rem; height: \.06rem;[^}]*mask: url\('\/assets\/local\/ui\/shop\/dec_stronghold_protocol\.png'\)/);
     assert.doesNotMatch(shop, /content: 'STRONGHOLD PROTOCOL'/);
     read('public/assets/local/ui/shop/dec_stronghold_protocol.png');
     // bottom-right system micro-label: client texture frame_lv2_bottomtxt (AUTO CHESS SYSTEM)
     assert.match(shop, /\.shopbar \.scard__class::after \{\n[^}]*right: \.06rem; bottom: \.04rem; width: \.46rem; height: \.035rem;[^}]*mask: url\('\/assets\/local\/ui\/shop\/frame_bottomtxt\.png'\)/);
     read('public/assets/local/ui/shop/frame_bottomtxt.png');
-    assert.match(shop, /\.shopbar \.scard__name \{\n[^}]*font-family: 'NotoSansHans-Medium', var\(--font-cjk\);[^}]*font-size: max\(calc\(\.165 \* var\(--t\)\), 11px\); line-height: 1\.1; font-weight: 500;/);
+    assert.match(shop, /\.shopbar \.scard__name \{\n[^}]*font-family: 'NotoSansHans-Medium', var\(--font-cjk\);[^}]*font-size: max\(calc\(\.165 \* var\(--t\)\), 11px\); line-height: 1; font-weight: 500;/);
     assert.match(shop, /\.shopbar \.scard__itemicon \{ width: \.25rem; height: \.25rem; \}/);
     assert.match(shop, /\.shopbar \.scard__water \{\n[^}]*left: \.09rem; top: \.44rem;[^}]*width: \.74rem; height: \.74rem;/);
     assert.match(shop, /\.shopbar \.scard__bonds \{\n[^}]*bottom: \.51rem;/);
@@ -224,8 +227,8 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shop, /\.shopbar \.scard__bond \{[\s\S]*?background: none;/);
     // card portrait restored to the initial small head/shoulder display: 180x360 portrait cropped to the head and
     // feathered on every edge (elliptical mask), instead of the oversized masked fill; mask_char was removed
-    assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*right: -\.02rem; top: \.10rem; z-index: 1; width: \.80rem; height: 1\.20rem; max-width: none;/);
-    assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*mask-image: radial-gradient\(ellipse 56% 52% at 50% 42%, #000 52%, transparent 100%\);/);
+    assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*right: -\.03rem; top: \.03rem; z-index: 1; width: 1\.06rem; height: 1\.46rem; max-width: none;/);
+    assert.match(shop, /\.shopbar \.scard__art \{\n[^}]*mask-image: radial-gradient\(ellipse 58% 55% at 50% 42%, #000 58%, transparent 100%\);/);
     assert.doesNotMatch(shop, /mask_char\.png/);
     assert.match(shop, /\.shopbar \.scard\.is-disabled \.scard__art \{ filter: saturate\(\.95\) brightness\(\.96\) contrast\(1\.03\); \}/);
     assert.match(shop, /\.shopbar \.scard\.is-disabled \.scard__itemart \{ filter: none; \}/);

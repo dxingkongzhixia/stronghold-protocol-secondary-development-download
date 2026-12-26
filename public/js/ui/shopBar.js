@@ -415,6 +415,16 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
     </div>
     <div class="shopbar__row">
       <${LevelCard} shop=${shop} reason=${lvReason} armed=${armed === levelKey} onTap=${tapLevel} />
+      <div class="shopbar__item">
+        ${itemSlots.length
+          ? itemSlots.map(({ s, i }) => {
+            if (s.sold) return html`<${SoldCard} key=${`is${i}`} item=${true} />`;
+            const reason = shopBlockReason('buy', { priv, editable, slot: s, ...LOOKUPS });
+            return html`<${ItemCard} key=${`i${i}:${s.id}`} slot=${s} idx=${i} frozen=${slotFrozen(s, frozen)} onBuy=${onBuy} onDetail=${onDetail} reason=${reason}
+              armed=${armed === armKey('i', i, s)} onTap=${editable ? (idx) => tapCard('i', idx, s, 'item', reason, onBuy) : null} />`;
+          })
+          : html`<${SoldCard} item=${true} />`}
+      </div>
       ${showReward ? html`<${RewardCards} offer=${reward} priv=${priv} editable=${editable} onPick=${onReward} onDetail=${onDetail} onLater=${onRewardLater}
           armed=${armed} onTap=${tapCard} offBonds=${offBonds} />`
         : html`<div class="shopbar__cards">
@@ -426,16 +436,6 @@ export function ShopBar({ priv, editable, collapsed, refreshBusy = false, onColl
               reason=${reason} armed=${armed === armKey('c', i, s)} onTap=${editable ? (idx) => tapCard('c', idx, s, 'chess', reason, onBuy) : null} />`;
         })}
       </div>`}
-      <div class="shopbar__item">
-        ${itemSlots.length
-          ? itemSlots.map(({ s, i }) => {
-            if (s.sold) return html`<${SoldCard} key=${`is${i}`} item=${true} />`;
-            const reason = shopBlockReason('buy', { priv, editable, slot: s, ...LOOKUPS });
-            return html`<${ItemCard} key=${`i${i}:${s.id}`} slot=${s} idx=${i} frozen=${slotFrozen(s, frozen)} onBuy=${onBuy} onDetail=${onDetail} reason=${reason}
-              armed=${armed === armKey('i', i, s)} onTap=${editable ? (idx) => tapCard('i', idx, s, 'item', reason, onBuy) : null} />`;
-          })
-          : html`<${SoldCard} item=${true} />`}
-      </div>
       <div class="funds">
         <span class="funds__chibi" ref=${chibiRef} aria-hidden="true"></span>
         <div class="funds__hex">

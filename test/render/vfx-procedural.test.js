@@ -178,6 +178,11 @@ describe('R11: FX_COVER — a kind the skill\'s official effects stand for', () 
   test('the table: R11\'s cases, src before id, a kind lookup', () => {
     assert.ok(coverOf('skchr_mostma_2', 'zone'));
     assert.ok(coverOf('SKCHR_ARCHET_1', 'volley'));
+    // 风笛 S2 / S3: her official bpipe_skill_02_start / _hit and bpipe_skill_03_buff loops stand for the kit's charge
+    // and buff, so the procedural orange charge / generic buff no longer overdraw the official effects.
+    assert.ok(coverOf('skchr_bpipe_2', 'charge'));
+    assert.ok(coverOf('skchr_bpipe_3', 'buff'));
+    assert.equal(coverOf('skchr_bpipe_2', 'buff'), false, 'only the kinds her skills emit are covered');
     assert.equal(coverOf('skchr_mostma_2', 'displace'), false, 'a displacement stays (a game fact)');
     assert.equal(coverOf(null, 'zone'), false);
     for (const [sid, kinds] of Object.entries(FX_COVER)) {

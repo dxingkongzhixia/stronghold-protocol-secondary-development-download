@@ -353,6 +353,47 @@
 .readybtn.is-blocked:hover { background: rgba(10, 14, 12, .9); box-shadow: none; }
 .readybtn.is-busy { opacity: .55; }
 
+/* Official panel_prep_ready face (RegReadyFace, ui/prefab/hud.js): the prefab paints the button while the real
+   <button> remains the hit target with the same .is-on / .is-blocked / aria state. The label stays in the DOM for
+   assistive tech and tests (visually hidden), and the keycap floats under the official plate like pc_key_holder. */
+.readybtn.readybtn--pf {
+  display: block; position: relative; width: auto; height: auto; min-width: 0; margin-bottom: .17rem; padding: 0; gap: 0;
+  background: transparent; border: 0; border-radius: 0; color: transparent; font-size: 0; letter-spacing: 0; line-height: 0;
+  box-shadow: none; overflow: visible; transition: filter var(--t-fast);
+}
+.readybtn.readybtn--pf:hover:not(:disabled), .readybtn.readybtn--pf.is-on:hover:not(:disabled), .readybtn.readybtn--pf.is-blocked:hover {
+  background: transparent; box-shadow: none; filter: brightness(1.08);
+}
+.readybtn.readybtn--pf .pf--ready { display: block; pointer-events: none; }
+.readybtn.readybtn--pf .readybtn__label {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+.readybtn.readybtn--pf .readybtn__key {
+  position: absolute; left: 50%; bottom: -.18rem; transform: translateX(-50%); z-index: 2; pointer-events: none;
+  display: inline-grid; place-items: center; min-width: .34rem; height: .24rem; padding: 0 .05rem; margin: 0;
+  font-family: inherit; font-size: max(calc(.16 * var(--t)), 11px); font-weight: 500; line-height: 1; letter-spacing: 0;
+  color: #fff; background: rgba(56, 59, 58, .96); border: 1.5px solid rgba(205, 208, 206, .78); border-radius: .025rem;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .6); box-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
+.readybtn.readybtn--pf.is-on .readybtn__key { color: #fff; border-color: rgba(205, 208, 206, .78); }
+.readybtn.readybtn--pf.is-blocked .pf--ready { filter: grayscale(.75) brightness(.62); }
+.readybtn.readybtn--pf.is-busy { opacity: .55; }
+.readybtn.readybtn--pf:focus-visible { outline: 2px solid var(--mint-400); outline-offset: 3px; }
+
+/* PrefabView core layout for the official HUD pieces (same rules as screens/hub.css .pf*, scoped to the top bar so
+   the in-match mock page — which does not link hub.css — lays out group_hud / panel_prep_ready the same way). */
+.gtop .pf { position: relative; display: block; flex: none; pointer-events: none; }
+.gtop .pf__stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.gtop .pf__root { position: absolute; }
+.gtop .pf__n { position: absolute; box-sizing: border-box; }
+.gtop .pf__g { position: absolute; inset: 0; display: block; box-sizing: border-box; font-style: normal; }
+.gtop .pf__t { display: flex; white-space: nowrap; line-height: 1.15; letter-spacing: 0; }
+.gtop .pf__btext { display: flex; width: 100%; height: 100%; }
+.gtop .pf__glyph { display: block; flex: none; background-repeat: no-repeat; }
+.gtop .pf--still .pf__n, .gtop .pf--still .pf__fx { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .gtop .pf .pf__n, .gtop .pf .pf__fx { animation: none !important; } }
+
 /* ---- bond strip ---------------------------------------------------------------------------------------- */
 .gm__bonds { position: absolute; left: 0; right: 0; top: .80rem; display: flex; justify-content: center; pointer-events: none; }
 /* Only the bond discs (and the +N chip) take the pointer: the strip's box spans the width under the top bar, where the

@@ -2088,6 +2088,11 @@ export const FX_COVER = Object.freeze({
   skchr_skadi2_3: Object.freeze(['tide']),
   // 银灰 S2: the snow at the switch — the skill's own loop (svrash_skill_02_buff) on him, no area (0.3.1)
   skchr_svrash_2: Object.freeze(['snow']),
+  // Bagpipe (char_222_bpipe) S2 / S3: the kit's orange charge and generic gold buff sat on top of her official
+  // effects. S2's cast + hit (bpipe_skill_02_start / _hit) and S3's held loops (bpipe_skill_03_buff / _buff_02)
+  // already draw the client's burst and aura; the procedural tier stays only with official effects off/uninstalled.
+  skchr_bpipe_2: Object.freeze(['charge']),
+  skchr_bpipe_3: Object.freeze(['buff']),
   // 珊比 S3 (a 自选 pick): the conveyor's zone — the skill's range loop on her (thumpy_skill_03_range_01, its template
   // thumpy[skill_3_buff] at ON_BUFF_START; _end at its finish) shows the belt (0.3.1)
   skchr_thumpy_3: Object.freeze(['zone']),

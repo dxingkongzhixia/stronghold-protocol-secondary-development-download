@@ -6,7 +6,7 @@
 // no WebGL — a flat DOM view, which is what makes the probes stable:
 //
 //   1. the surfaces exist, have a size, and stay inside the 1600×900 viewport (no horizontal overflow);
-//   2. 准备就绪 paints the button (dark → mint): aria-pressed, the label, and the mean colour of the button's own crop;
+//   2. 准备就绪 paints the official prefab face (teal ready → grey cancel): aria-pressed, the label, and the mean colour of the button's own crop;
 //   3. an armed shop card paints the gold border, the confirm strip, and dims its siblings;
 //   4. a broke player's card is disabled; the first tap arms it and shows a compact one-line 无法购买 strip (no sub-line), the second toasts the reason;
 //   5. a low LP paints `.lp--danger` in the danger red, not the mint of a healthy one;
@@ -28,12 +28,10 @@ const OUT = path.join(ROOT, 'test/e2e/out');
 const CHROME = chromePath();
 const ENABLED = process.env.SP_E2E === '1' && existsSync(CHROME);
 const VIEW = { w: 1600, h: 900 };
-const MINT = 'rgb(78, 216, 175)';      // --mint-500: the ready button's on-state and the LP tower
 const GOLD = 'rgb(255, 198, 0)';       // --gold: an armed shop card's border
 const DANGER = 'rgb(255, 84, 84)';     // --red-premium: .lp--danger
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const luminance = ({ r, g, b }) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 describe('in-match visual contract (mock harness, headless Chrome)', { skip: !ENABLED && 'set SP_E2E=1 (and have Chrome) to run' }, () => {
   let srv;
@@ -159,10 +157,12 @@ describe('in-match visual contract (mock harness, headless Chrome)', { skip: !EN
     await context.close();
   });
 
-  test('准备就绪 paints the button: dark → mint, aria-pressed, label', async () => {
+  test('准备就绪 paints the official prefab face (teal → grey), aria-pressed, label', async () => {
     const { page, context, errors } = await open();
     const r0 = await assertSurface(page, '.readybtn', 'ready button');
     await page.mouse.move(20, 20);                 // no hover: the base colours, not the :hover variants
+    await page.waitForSelector('.readybtn .pf--ready', { timeout: 5000 });
+    await sleep(700);                              // let the prefab's border-image sprites paint before sampling
     const before = await meanColor(page, r0);
     const s0 = await styleOf(page, '.readybtn', ['backgroundColor', 'opacity']);
     assert.equal(await page.$eval('.readybtn', (el) => el.getAttribute('aria-pressed')), 'false');
@@ -172,15 +172,18 @@ describe('in-match visual contract (mock harness, headless Chrome)', { skip: !EN
     // with funds left the press asks first (gameLogic readyFundsPrompt): answer 准备就绪
     await page.evaluate(() => [...document.querySelectorAll('.modal button')].find((b) => /准备就绪/.test(b.textContent))?.click());
     await page.waitForSelector('.readybtn.is-on[aria-pressed="true"]', { timeout: 5000 });
+    await page.waitForSelector('.readybtn .pf--ready', { timeout: 5000 });
     await page.mouse.move(20, 20);                 // .readybtn.is-on:hover would paint --mint-400
-    await sleep(300);
+    await sleep(900);                              // the switch clip + border-image repaint
 
     const after = await meanColor(page, r0);
     assert.equal(await page.$eval('.readybtn', (el) => el.getAttribute('aria-pressed')), 'true');
     assert.match(await page.$eval('.readybtn__label', (el) => el.textContent), /取消准备/, 'the label did not switch');
-    assert.equal((await styleOf(page, '.readybtn', ['backgroundColor'])).backgroundColor, MINT, 'the on-state is not --mint-500');
-    assert.ok(after.g - before.g >= 40, `the pressed button did not brighten: g ${before.g.toFixed(1)} → ${after.g.toFixed(1)}`);
-    assert.ok(luminance(after) - luminance(before) >= 25, `the pressed button did not brighten (luma ${luminance(before).toFixed(1)} → ${luminance(after).toFixed(1)})`);
+    assert.ok(await page.$('.readybtn .pf--ready'), 'the official panel_prep_ready face is drawn');
+    // official panel_prep_ready: teal ready_bg when not ready, grey cancel_bg once ready
+    assert.ok(before.g - before.r >= 25, `the ready face is not teal before readying: g-r ${(before.g - before.r).toFixed(1)}`);
+    assert.ok(after.g - after.r <= 12, `the cancel face is not neutral grey: g-r ${(after.g - after.r).toFixed(1)}`);
+    assert.ok((before.g - before.r) - (after.g - after.r) >= 20, `the button did not switch to the grey cancel face: g-r ${(before.g - before.r).toFixed(1)} → ${(after.g - after.r).toFixed(1)}`);
     assert.equal((await styleOf(page, '.readybtn', ['opacity'])).opacity, s0.opacity);
 
     await shot(page, 'ready-on');
