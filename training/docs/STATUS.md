@@ -25,7 +25,8 @@ _Last updated: 2026-12-25._
 | V3_1_1 | `training/.runs/fork-v3_1_1/runs/ppo-fork-v3_1_1/cur` | 65.0% | 78.5% | 91.5% | .9431 | 0.5% | 163.65 | 16.551 |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1-align1/cur` | **52.0%** | **65.0%** | **85.5%** | **.9071** | **4.5%** | **61.78** | **14.981** |
 | V3_1 | `training/.runs/fork-v3_1/runs/ppo-fork-v3_1c/cur` | 29.5% | 40.0% | 80.0% | .8616 | 7.0% | 44.95 | 11.953 |
-| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align3/cur` | **7.0%** | **42.5%** | **48.5%** | **.7179** | **13.5%** | **40.80** | **9.262** |
+| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align4/cur` | **6.8%** | **42.6%** | **50.6%** | **.7528** | **10.9%** | **45.12** | **9.656** |
+| act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align3/cur` | 7.0% | 42.5% | 48.5% | .7179 | 13.5% | 40.80 | 9.262 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align2/cur` | 3.5% | 23.5% | 37.0% | .6697 | 14.0% | 36.37 | 7.784 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2-align1/cur` | 2.5% | 20.5% | 36.5% | .6202 | 15.0% | 32.28 | 7.141 |
 | act2 | `training/.runs/fork-act2/runs/ppo-fork-act2p/cur` | 0.5% | 19.0% | 28.5% | .5575 | 18.0% | 28.96 | 6.269 |
@@ -104,3 +105,9 @@ aligned environment.
 ### act2-align4 pause/resume (2026-12-26)
 
 - Align4 paused cleanly at iter280 (`state.pt` saved), then resumed 281→320 with jobs16 GPU inference and the fixed continuous gate reward.
+
+### act2-align4 500-game gate (2026-12-26)
+
+- `gate-aligned-act2-align4-500` (2 seeds ×500, 1000 games, 0 errors): hcClear 6.8%, hiddenReach 42.6%, FA win 50.6%, FA progress .7528, HC progress .2129, dead 10.9%, dmg 45.12, R 9.656, median 9.891.
+- Paired vs align3 500-game gate (1000 games): hcClear +2.0pp CI [0.1,4.0]pp; hiddenReach +6.4pp CI [3.1,10.0]pp p=0.0006; FA win +5.3pp CI [1.7,9.0]pp p=0.0050; FA progress +.0316 CI [.008,.056]; HC progress +.0377 CI [.014,.061]; dmg +5.37 CI [3.76,6.99]; R +.69 CI [.31,1.09]; dead -0.6pp (CI includes 0).
+- `act2-align5` continues 320→360 (jobs16 GPU inference, continuous hidden-gate reward).

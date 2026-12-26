@@ -132,3 +132,4 @@ eval (2×100 games): hcClear 2.5%, hiddenReach 20.5%, FA win 36.5%, FA progress 
   [0.61,2.34]).
 - `act2-align3` 500-game gate (2 seeds ×500): hcClear 4.8%, hiddenReach 36.2%, FA win 45.3%, FA progress .7212, dead 11.5%, dmg 39.75, R 8.964; registered as `gate-aligned-act2-align3-500`. `act2-align4` continues 280→320.
 - `act2-align4` paused cleanly at iter280 and resumed to 320 with jobs16 GPU inference.
+- `act2-align4` 500-game gate (2 seeds ×500, 1000 games): hcClear 6.8%, hiddenReach 42.6%, FA win 50.6%, FA progress .7528, HC progress .2129, dead 10.9%, dmg 45.12, R 9.656, median 9.891; paired vs align3 500-game gate: hcClear +2.0pp CI [0.1,4.0], hiddenReach +6.4pp p=.0006, FA win +5.3pp p=.0050, R +.69 CI [.31,1.09]. Registered `gate-aligned-act2-align4-500`; `act2-align5` continues 320→360.
