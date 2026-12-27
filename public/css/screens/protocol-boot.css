@@ -105,6 +105,7 @@
 .tbanner .pf__n { position: absolute; box-sizing: border-box; }
 .tbanner .pf__g { position: absolute; inset: 0; display: block; box-sizing: border-box; font-style: normal; }
 .tbanner .pf__t { display: flex; white-space: nowrap; line-height: 1.15; letter-spacing: 0; }
+.tbanner .pf__t--num { transform: translateY(.15em); }
 .tbanner .pf__btext { display: flex; width: 100%; height: 100%; }
 .tbanner .pf__glyph { display: block; flex: none; background-repeat: no-repeat; }
 .tbanner .pf--still .pf__n, .tbanner .pf--still .pf__fx { animation: none !important; }

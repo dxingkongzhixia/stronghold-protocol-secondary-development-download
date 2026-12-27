@@ -355,7 +355,7 @@ describe('9: the prep camera keeps the bench clear of the shop bar on phones in 
     assert.match(shop, /\.shopbar__remain \{\n[^}]*font-family: 'NotoSansHans-Medium', var\(--font-cjk\);/);
     assert.match(shop, /\.shopbar__remain b \{[^}]*font-family: 'Novecento Wide', var\(--font-display\);[^}]*font-weight: 400;/);
     assert.match(shop, /\.shopbar \.toolbtn \{\n[^}]*font-family: 'NotoSansHans-Medium', var\(--font-cjk\);[^}]*font-size: max\(calc\(\.196 \* var\(--t\)\), 12px\);/);
-    assert.match(shop, /\.shopbar \.toolbtn__free b \{ font-family: 'NotoSansHans-Medium', var\(--font-cjk\); font-size: max\(calc\(\.205 \* var\(--t\)\), 12px\); font-weight: 500;/);
+    assert.match(shop, /\.shopbar \.toolbtn__free b \{ font-family: 'NotoSansHans-Medium', var\(--font-cjk\); font-size: max\(calc\(\.205 \* var\(--t\)\), 12px\); font-weight: 500;[^}]*transform: translateY\(-\.04rem\);/);
     assert.match(shop, /\.shopbar \.lvcard__num \{\n[^}]*font-family: 'Novecento Wide', var\(--font-display\);[^}]*font-weight: 700;/);
     assert.match(shop, /\.shopbar \.funds__num \{\n[^}]*font-family: 'Novecento Wide', var\(--font-num\), sans-serif;[^}]*font-weight: 500;/);
     assert.match(shop, /\.shopbar \.scard__confirm \{\n[^}]*font-family: 'SourceHanSansCN-Heavy', var\(--font-cjk\);/);

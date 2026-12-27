@@ -32,7 +32,7 @@ globalThis.fetch = async (url) => {
   }
 };
 
-const { pendingLoss, liveLp, ownLeaks, pendingTip, tempInfo, tempReadyReason, ReadyToggle, TEMP_RULE } = await import('../../public/js/ui/hud.js');
+const { pendingLoss, liveLp, ownLeaks, pendingTip, tempInfo, tempReadyReason, ReadyToggle, TEMP_RULE, readyPips, READY_PIP_CAP } = await import('../../public/js/ui/hud.js');
 const { rowLp } = await import('../../public/js/ui/teamPanel.js');
 const { LpTower, GAME_FILES } = await import('../../public/js/ui/gameComponents.js');
 const { tempRowFrame, tempRowRule } = await import('../../public/js/ui/underframe.js');
@@ -221,6 +221,54 @@ describe('3: the temp overflow row (临时整备区)', () => {
     assert.equal([...walk(ok)].find((n) => hasClass(n, 'readywrap__why')), undefined);
     assert.ok(![...walk(ok)].find((n) => n.type === 'button').props.disabled);
     assert.deepEqual(tempInfo(null), { count: 0, items: 0 });
+  });
+
+  test('the ready count (total > 1) is drawn as person pips: ready lit, the rest dim, exact X/Y as the label', () => {
+    // pure model: seat count, lit flags, fold past the cap
+    assert.deepEqual(readyPips(2, 4), { total: 4, ready: 2, pips: [true, true, false, false], more: 0 });
+    assert.deepEqual(readyPips(0, 3), { total: 3, ready: 0, pips: [false, false, false], more: 0 });
+    assert.deepEqual(readyPips(3, 3), { total: 3, ready: 3, pips: [true, true, true], more: 0 });
+    assert.deepEqual(readyPips(9, 12), { total: 12, ready: 9, pips: Array(READY_PIP_CAP).fill(true), more: 4 });
+    assert.deepEqual(readyPips(7, 3), { total: 3, ready: 3, pips: [true, true, true], more: 0 }, 'ready is clamped to total');
+    assert.deepEqual(readyPips(-2, 3), { total: 3, ready: 0, pips: [false, false, false], more: 0 });
+    assert.deepEqual(readyPips(1, 1), { total: 1, ready: 1, pips: [], more: 0 }, 'solo keeps no count');
+    assert.deepEqual(readyPips(0, 0), { total: 0, ready: 0, pips: [], more: 0 });
+    assert.equal(readyPips(15, 20).more, 20 - READY_PIP_CAP);
+
+    const priv = { alive: true, ready: false, canReady: true, temp: [] };
+    const v = ReadyToggle({ priv, onToggle() {}, readyCount: 2, total: 4 });
+    const count = [...walk(v)].find((n) => hasClass(n, 'readywrap__count'));
+    assert.ok(count, 'the pip count is rendered');
+    assert.equal(count.props.role, 'img');
+    assert.equal(count.props['aria-label'], '已就绪 2/4');
+    assert.equal(count.props.title, '已就绪 2/4');
+    const pips = [...walk(count)].filter((n) => hasClass(n, 'readywrap__pips'));
+    assert.equal(pips.length, 1);
+    const icons = [...walk(pips[0])].filter((n) => n.type === 'i');
+    assert.equal(icons.length, 4, 'one person icon per seat');
+    assert.deepEqual(icons.map((n) => n.props.class === 'on'), [true, true, false, false]);
+    assert.ok(![...walk(count)].some((n) => n.type === 'b'), 'no text digits inside the count');
+    assert.equal(textOf(count), '', 'the old 已就绪 N/M text is replaced by the pips; the label carries it');
+
+    // more seats than the cap: capped icons plus a +N tag, the label stays exact
+    const big = ReadyToggle({ priv, onToggle() {}, readyCount: 9, total: 12 });
+    const bigCount = [...walk(big)].find((n) => hasClass(n, 'readywrap__count'));
+    assert.equal(bigCount.props['aria-label'], '已就绪 9/12');
+    assert.equal([...walk(bigCount)].filter((n) => n.type === 'i').length, READY_PIP_CAP);
+    assert.equal(textOf([...walk(bigCount)].find((n) => hasClass(n, 'readywrap__more'))), '+4');
+
+    // solo / no count: nothing
+    for (const [r, t] of [[1, 1], [0, 1], [undefined, undefined]]) {
+      const solo = ReadyToggle({ priv, onToggle() {}, readyCount: r, total: t });
+      assert.equal([...walk(solo)].find((n) => hasClass(n, 'readywrap__count')), undefined, `${r}/${t}`);
+    }
+
+    // styles: the official person icons (dim bg / lit confirmed), scoped like room.css .ready-count__pips
+    const css = read('public/css/screens/game.css');
+    assert.match(css, /\.readywrap__pips i \{\n[^}]*background: url\('\/assets\/local\/ui\/outer\/img_player_bg\.png'\) center \/ 100% 100% no-repeat;/);
+    assert.match(css, /\.readywrap__pips i\.on \{\n[^}]*background-image: url\('\/assets\/local\/ui\/outer\/img_player_confirmed\.png'\);/);
+    assert.doesNotMatch(css, /\.readywrap__count b \{/, 'the old digits style is gone');
+    for (const f of ['img_player_bg.png', 'img_player_confirmed.png']) assert.ok(readFileSync(path.join(ROOT, 'public/assets/local/ui/outer', f)).length > 0, f);
   });
 
   test('Ready shows the personal-choice reason and describes it even with no temp pieces', () => {

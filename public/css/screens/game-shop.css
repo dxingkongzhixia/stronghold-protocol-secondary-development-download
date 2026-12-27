@@ -345,7 +345,10 @@
   background: url('/assets/local/ui/shop/skin/cost_free.png') center / 100% 100% no-repeat; border: 0; box-shadow: none;
   color: #d9fff5; font-size: 0; line-height: 1;
 }
-.shopbar .toolbtn__free b { font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.205 * var(--t)), 12px); font-weight: 500; line-height: 1; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+/* The baked FREE word sits in the plate's upper band: its light glyphs span rows 8..19 of the 35 px art (centre 38.6%
+   of the box), while line-height 1 centres the digit's cap height on the 50% middle (rows 12..23 at this size), so the
+   count hung ~4 px low. Lift the digit by the 0.04rem difference so it shares the FREE word's optical line. */
+.shopbar .toolbtn__free b { font-family: 'NotoSansHans-Medium', var(--font-cjk); font-size: max(calc(.205 * var(--t)), 12px); font-weight: 500; line-height: 1; transform: translateY(-.04rem); text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
 
 .shopbar__row {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 2.10rem; display: flex; align-items: center; justify-content: flex-end;

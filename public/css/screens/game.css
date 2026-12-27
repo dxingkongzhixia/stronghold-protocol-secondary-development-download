@@ -319,8 +319,28 @@
 
 /* ready toggle */
 .readywrap { display: flex; flex-direction: column; align-items: flex-end; gap: .05rem; }
-.readywrap__count { font-size: calc(.14 * var(--t)); color: var(--text-lo); }
-.readywrap__count b { color: var(--mint-400); font-size: calc(.17 * var(--t)); }
+/* ready player count: the official ready panel's bracketed person pips (room.css .ready-count__pips, same art
+   img_player_bg / img_player_confirmed): one pip per seat, the ready seats lit; the count itself is only the
+   accessible label/title ("已就绪 X/Y"), and seats past the cap collapse into a small "+N" tag. */
+.readywrap__count { display: inline-flex; align-items: center; gap: .05rem; }
+.readywrap__pips {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: .025rem; height: .39rem; padding: 0 .10rem;
+}
+.readywrap__pips::before, .readywrap__pips::after {
+  content: ''; position: absolute; top: .03rem; bottom: .03rem; width: .055rem; pointer-events: none;
+  border-top: 2px solid rgba(180, 186, 184, .75); border-bottom: 2px solid rgba(180, 186, 184, .75);
+}
+.readywrap__pips::before { left: 0; border-left: 2px solid rgba(180, 186, 184, .75); }
+.readywrap__pips::after { right: 0; border-right: 2px solid rgba(180, 186, 184, .75); }
+.readywrap__pips i {
+  width: .16rem; height: .39rem; display: block; flex: none; opacity: .28;
+  background: url('/assets/local/ui/outer/img_player_bg.png') center / 100% 100% no-repeat;
+}
+.readywrap__pips i.on {
+  opacity: 1; background-image: url('/assets/local/ui/outer/img_player_confirmed.png');
+  filter: drop-shadow(0 0 .08rem rgba(0, 255, 200, .35));
+}
+.readywrap__more { font-size: calc(.14 * var(--t)); font-weight: 700; color: var(--text-lo); line-height: 1; }
 /* why 准备就绪 is refused (the temp overflow row holds pieces, user playtest #3 item 3): shown, not only on hover */
 .readywrap__why {
   display: inline-flex; align-items: center; gap: .05rem; padding: .02rem .1rem .02rem .06rem; font-size: calc(.14 * var(--t)); font-weight: 700;
@@ -389,6 +409,11 @@
 .gtop .pf__n { position: absolute; box-sizing: border-box; }
 .gtop .pf__g { position: absolute; inset: 0; display: block; box-sizing: border-box; font-style: normal; }
 .gtop .pf__t { display: flex; white-space: nowrap; line-height: 1.15; letter-spacing: 0; }
+/* Numeric prefab faces (ui/prefab/view.js .pf__t--num): Unity draws Novecento Wide lower in its text rect than the
+   browser's centred line box, and the official group_hud nudges the numeric rects up (+1.85 text_num, +2.2 num_layout)
+   against that; put the 0.15em back so the round digit sits centred in its plate and the kill count on the capsule's
+   middle line. CJK labels (Noto / Source Han) are already centred and keep their position. */
+.gtop .pf__t--num { transform: translateY(.15em); }
 .gtop .pf__btext { display: flex; width: 100%; height: 100%; }
 .gtop .pf__glyph { display: block; flex: none; background-repeat: no-repeat; }
 .gtop .pf--still .pf__n, .gtop .pf--still .pf__fx { animation: none !important; }

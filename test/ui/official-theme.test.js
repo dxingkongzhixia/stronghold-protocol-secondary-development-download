@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { OFFICIAL_THEMES, officialAssetUrl, officialThemeById } from '../../shared/uiTheme.js';
-import { makePack, packFileUrl } from '../../public/js/ui/prefab/view.js';
+import { makePack, packFileUrl, textLayerClass } from '../../public/js/ui/prefab/view.js';
 
 test('the official packs: ac_n_initial and ac_n_iron are known groups', () => {
   assert.deepEqual(OFFICIAL_THEMES.map((t) => t.id), ['ac_n_initial', 'ac_n_iron']);
@@ -57,6 +57,26 @@ test('the committed manifest keeps theme pack files in one group keyed by their 
   assert.equal(sprite?.path, '/assets/local/themes/ac_n_initial/sprites/bg_circle_left.webp');
   assert.equal(manifest.groups?.['themes/ac_n_initial']?.['spine/trap_1096_acshopup.atlas']?.path,
     '/assets/local/themes/ac_n_initial/spine/trap_1096_acshopup.atlas');
+});
+
+test('prefab numeric texts carry the optical baseline correction; CJK labels do not', () => {
+  // Unity draws Novecento Wide lower in its text rect than the browser's centred line box; the official group_hud
+  // nudges its numeric rects up (+1.85 text_num, +2.2 num_layout) against that. Only Novecento faces get the class.
+  assert.equal(textLayerClass('Novecentowide-Medium'), 'pf__g pf__t pf__t--num');
+  assert.equal(textLayerClass('Novecentowide-Bold'), 'pf__g pf__t pf__t--num');
+  assert.equal(textLayerClass('Novecentowide-Normal'), 'pf__g pf__t pf__t--num');
+  for (const f of ['NotoSansHans-Medium', 'SourceHanSansCN-Heavy', 'auto_chess_num_font', '', null, undefined]) {
+    assert.equal(textLayerClass(f), 'pf__g pf__t', String(f));
+  }
+  const game = readFileSync(new URL('../../public/css/screens/game.css', import.meta.url), 'utf8');
+  assert.match(game, /\.gtop \.pf__t--num \{ transform: translateY\(\.15em\); \}/);
+  assert.match(game, /\.gtop \.pf__t \{ display: flex; white-space: nowrap; line-height: 1\.15; letter-spacing: 0; \}/);
+  const hub = readFileSync(new URL('../../public/css/screens/hub.css', import.meta.url), 'utf8');
+  assert.match(hub, /\.pf__t--num \{ transform: translateY\(\.15em\); \}/);
+  const boot = readFileSync(new URL('../../public/css/screens/protocol-boot.css', import.meta.url), 'utf8');
+  assert.match(boot, /\.tbanner \.pf__t--num \{ transform: translateY\(\.15em\); \}/);
+  // the non-prefab fallback round box is untouched
+  assert.match(game, /\.roundbox \{/);
 });
 
 test('packFileUrl accepts a CDN-mirrored local sprite of its own group (top bar icons stay on mirror hosts)', () => {

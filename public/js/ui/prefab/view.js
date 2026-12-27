@@ -36,6 +36,19 @@ export function fontFace(name) {
   return FONT_FACES[name] || [CJK, 500];
 }
 
+/**
+ * Numeric prefab faces (Novecentowide-*): Unity's legacy Text puts this font's baseline lower in the rect than the
+ * browser's centred line box, and the official prefabs nudge their numeric rects up by 1.85 / 2.2 units to compensate
+ * (group_hud text_num, num_layout). Drawn as-is the digits sit too high in the round plate and the kill capsule, so
+ * these text layers get `.pf__t--num` (a 0.15em downward optical shift, css/screens/game.css .pf__t--num).
+ */
+const NUMERIC_FACE = /^Novecentowide-/;
+
+/** Classes of a prefab text layer: numeric faces carry `.pf__t--num` (the optical baseline correction). */
+export function textLayerClass(font) {
+  return NUMERIC_FACE.test(String(font || '')) ? 'pf__g pf__t pf__t--num' : 'pf__g pf__t';
+}
+
 // DOTween's Ease ids (the client's tween components store them) as CSS timing functions; [ASSUMED] that enum.
 const EASE = Object.freeze({
   1: 'linear',
@@ -704,7 +717,9 @@ function PNodeView({ box, pack, fit, pose, idx, spine = null, art = null }) {
       const size = fit.get(n) ?? num(t.fontSize, 14);
       const row = Math.floor(align / 3);
       const col = align % 3;
-      graphic = html`<i class="pf__g pf__t" style=${{
+      // numeric faces carry the optical baseline shift (css .pf__t--num): the official prefabs offset their numeric
+      // rects upwards against Unity's lower Novecento baseline; the browser's centred line box needs it put back
+      graphic = html`<i class=${textLayerClass(t.font)} style=${{
         color: `rgb(${r} ${g} ${b} / ${a})`, fontFamily: family, fontWeight: String(weight), fontSize: rem(size),
         fontStyle: t.style === 2 || t.style === 3 ? 'italic' : undefined,
         justifyContent: col === 0 ? 'flex-start' : col === 2 ? 'flex-end' : 'center',

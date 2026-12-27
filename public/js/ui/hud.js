@@ -382,9 +382,28 @@ export function tempReadyReason(priv) {
   return info.count ? t('临时整备区还有 {count} 个单位：{rule}', { count: info.count, rule: t(TEMP_RULE) }) : null;
 }
 
+/** Most person pips the ready count draws; beyond it the remaining seats fold into a "+N" tag (the label keeps X/Y). */
+export const READY_PIP_CAP = 8;
+
+/**
+ * The ready count as the official ready panel's person pips: one pip per seat (capped), `ready` of them lit.
+ * @param {number} readyCount @param {number} total @param {number} [cap]
+ * @returns {{ total: number, ready: number, pips: boolean[], more: number }} pips: one flag per drawn icon (true = lit);
+ *   more: seats past the cap (0 when every seat has an icon)
+ */
+export function readyPips(readyCount, total, cap = READY_PIP_CAP) {
+  const n = Number.isFinite(Number(total)) ? Math.max(0, Math.floor(Number(total))) : 0;
+  const r = Math.min(n, Number.isFinite(Number(readyCount)) ? Math.max(0, Math.floor(Number(readyCount))) : 0);
+  if (n <= 1) return { total: n, ready: r, pips: [], more: 0 };
+  const shown = Math.min(n, Math.max(1, Math.floor(Number(cap) || READY_PIP_CAP)));
+  return { total: n, ready: r, pips: Array.from({ length: shown }, (_, i) => i < r), more: n - shown };
+}
+
 /**
  * Ready toggle (PREP only). Disabled while the temp row holds pieces or a personal choice (教鞭) is open — the reason shows
  * under it (not only on hover): "临时整备区 N 个单位待处理" (user playtest #3 item 3), "请先完成教鞭选择".
+ * With more than one player the ready count is drawn as person pips (lit = ready), like the official ready panel
+ * (room.css .ready-count__pips); the exact "已就绪 X/Y" stays the accessible label and tooltip of the pips.
  * @param {{ priv:any, onToggle:(ready:boolean)=>void, busy?:boolean, readyCount?:number, total?:number }} props
  */
 export function ReadyToggle({ priv, onToggle, busy, readyCount, total, pack = null, still = false }) {
@@ -400,6 +419,8 @@ export function ReadyToggle({ priv, onToggle, busy, readyCount, total, pack = nu
   // the real <button> stays the hit target and the accessible state, and a compact pack-less clone keeps the old look.
   const face = !!pack?.doc?.prefabs?.panel_prep_ready;
   const label = ready ? t('取消准备') : t('准备就绪');
+  const count = readyPips(readyCount, total);
+  const countLabel = count.pips.length ? `${t('已就绪')} ${count.ready}/${count.total}` : '';
   const btn = html`<button type="button" class=${cx('readybtn', 'tapx', face && 'readybtn--pf', ready && 'is-on', busy && 'is-busy', reason && 'is-blocked')}
       aria-disabled=${reason ? 'true' : 'false'} aria-busy=${busy ? 'true' : undefined}
       aria-pressed=${ready ? 'true' : 'false'} aria-describedby=${why ? 'readywrap-why' : undefined} onClick=${() => onToggle(!ready)}>
@@ -414,7 +435,11 @@ export function ReadyToggle({ priv, onToggle, busy, readyCount, total, pack = nu
     ${why ? html`<span class="readywrap__why" id="readywrap-why" role="status" data-testid="ready-why">
       <${Icon} name="warn" />${choice ? html`<span>${reason}</span>`
         : html`<span>${tParts('临时整备区 {n} 个单位待处理', { n: html`<b class="num">${temp.count}</b>`, count: temp.count })}</span>`}</span>` : null}
-    ${Number.isFinite(total) && total > 1 ? html`<span class="readywrap__count">${t('已就绪')} <b class="num">${readyCount}</b>/<span class="num">${total}</span></span>` : null}
+    ${count.pips.length ? html`<span class="readywrap__count" role="img" aria-label=${countLabel} title=${countLabel}
+        data-testid="ready-count" data-ready=${count.ready} data-total=${count.total}>
+      <span class="readywrap__pips" aria-hidden="true">${count.pips.map((on, i) => html`<i key=${i} class=${on ? 'on' : ''}></i>`)}</span>
+      ${count.more > 0 ? html`<span class="readywrap__more" aria-hidden="true">+${count.more}</span>` : null}
+    </span>` : null}
   </div>`;
 }
 
