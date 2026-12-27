@@ -228,6 +228,8 @@ export const LOCAL_ART_FALLBACK = '3D 棋盘改用 2D，部分官方界面图标
 export const LOCAL_ART_COPY_HINT = '没有客户端的服务器可以从同一版本的整合包（完整包）复制 public/assets/local 和 data/local-assets.json';
 
 const LOCAL_FX = path.join(ROOT, 'data', 'local-fx.json');
+/** Committed fx index (public/assets/local/fx/index.json); its generic.tile names the tile effects the game spawns. */
+const LOCAL_FX_INDEX = path.join(ROOT, 'public', 'assets', 'local', 'fx', 'index.json');
 /** Scene groups a full extract writes: one `scene/<stageId>` per battlefield, plus the shared `scene/tex`. */
 const EXPECTED_SCENE_GROUPS = EXPECTED_LOCAL_GROUPS.filter((g) => g.startsWith('scene/'));
 const EXPECTED_SCENE_STAGES = EXPECTED_SCENE_GROUPS.filter((g) => g !== 'scene/tex');
@@ -262,7 +264,7 @@ function formatMissing(keys) {
  * stale even when every group key is there (an extract from before lossless data maps and emission). A group
  * with no such record is not a version problem. scene.json's mesh version is not read.
  */
-export function assessLocal(manifest, fxDoc) {
+export function assessLocal(manifest, fxDoc, fxIndex) {
   const groups = manifest && manifest.groups && typeof manifest.groups === 'object' ? Object.keys(manifest.groups) : [];
   const have = new Set(groups);
   const missingGroups = EXPECTED_LOCAL_GROUPS.filter((g) => !have.has(g));
@@ -295,8 +297,22 @@ export function assessLocal(manifest, fxDoc) {
     tokenSpines: tokenIds.length > 0 && tokenIds.every((g) => have.has(g)),
     // No manifest is "not extracted" (skip), not a stale extract. Callers warn only when manifest is set.
     stale: !manifest || missingGroups.length > 0 || countMismatch || sceneVersionStale,
-    fx: fxCatalogReport(fxDoc),
+    fx: fxCatalogReport(fxDoc, fxIndex),
   };
+}
+
+/**
+ * Tile effects (index.json generic.tile: duelGrass, infection) a present fx manifest does not list. The client
+ * spawns a tile effect only when the manifest has its prefab (FxLibrary.has); the committed public/assets/local/fx/**
+ * alone is not enough. A manifest left behind by an older extraction therefore draws the procedural tile fallback
+ * (e.g. the originium crust instead of map_promote_01). An absent index or manifest is skipped, not a gap.
+ */
+export function tileFxGap(doc, index) {
+  const tile = index && index.generic && index.generic.tile;
+  const listed = doc && doc.groups && doc.groups['fx/prefabs'];
+  if (!tile || typeof tile !== 'object' || !listed || typeof listed !== 'object') return [];
+  const keys = Object.values(tile).filter((k) => typeof k === 'string' && k);
+  return [...new Set(keys)].filter((k) => !Object.hasOwn(listed, k)).sort();
 }
 
 /**
@@ -307,13 +323,13 @@ export function assessLocal(manifest, fxDoc) {
  * FORMAT_VERSION. `--local` does not extract fx, so the hint names the fx command. The interpreter is the
  * project venv (`.venv-extract`), not `python` on PATH: setup installs UnityPy there.
  */
-export function fxCatalogReport(doc) {
+export function fxCatalogReport(doc, index) {
   const expectGroups = EXPECTED_FX.groups;
   const expectN = expectGroups.length;
   const indexExpect = EXPECTED_FX.indexVersion;
   if (!doc || typeof doc !== 'object') {
     return {
-      present: false, stale: false, state: 'skip', groupCount: 0, listed: 0,
+      present: false, stale: false, state: 'skip', groupCount: 0, listed: 0, missingTileFx: [],
       detail: `未提取：已有 0 个分组、0 项，这一版期望 ${expectN} 个分组（${expectGroups.join('、')}）、索引版本 ${indexExpect}。需要时 ${fxReextractCommand()}`,
     };
   }
@@ -336,14 +352,18 @@ export function fxCatalogReport(doc) {
   // [ASSUMED] The extractor always writes `count`. A missing or disagreeing count is stale; the number itself is not fixed.
   const countField = Number.isFinite(doc.count) ? doc.count : null;
   if (countField !== listed) problems.push(`清单写 ${countField ?? '无'} 项，分组里是 ${listed} 项`);
+  // A manifest copied from another machine or left by an older extraction can pass the shape checks yet lack a
+  // tile effect the committed index names (public/assets/local/fx/** ships alone; data/local-fx.json does not).
+  const missingTileFx = tileFxGap(doc, index);
+  if (missingTileFx.length) problems.push(`索引 generic.tile 引用的特效 ${missingTileFx.join('、')} 不在清单中`);
   if (!problems.length) {
     return {
-      present: true, stale: false, state: 'ok', listed, groupCount: groups.length, indexVersion,
+      present: true, stale: false, state: 'ok', listed, groupCount: groups.length, indexVersion, missingTileFx,
       detail: `已提取 ${listed} 项，${groups.length} 个分组，索引版本 ${indexVersion}`,
     };
   }
   return {
-    present: true, stale: true, state: 'warn', listed, groupCount: groups.length, indexVersion,
+    present: true, stale: true, state: 'warn', listed, groupCount: groups.length, indexVersion, missingTileFx,
     detail: `已有 ${groups.length} 个分组、${listed} 项，这一版期望 ${expectN} 个分组、索引版本 ${indexExpect}（${problems.join('；')}），请重新运行 ${fxReextractCommand()}`,
   };
 }
@@ -368,7 +388,7 @@ export function pluginFxExtractionAllowed(opts, missing, answer = false) {
 }
 
 export function checkLocal() {
-  const assessed = assessLocal(readJson(LOCAL_MANIFEST), readJson(LOCAL_FX));
+  const assessed = assessLocal(readJson(LOCAL_MANIFEST), readJson(LOCAL_FX), readJson(LOCAL_FX_INDEX));
   return {
     ...assessed,
     board3d: exists(LOCAL_BOARD_ATLAS),

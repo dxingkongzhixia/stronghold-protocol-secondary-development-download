@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EXPECTED_FX, EXPECTED_LOCAL_GROUPS, EXPECTED_SCENE } from '../../tools/local-extract/expected.mjs';
 import {
-  assessLocal, artRowAfterScenes, doctorLocalDetail, fxCatalogReport, fxReextractCommand,
+  assessLocal, artRowAfterScenes, doctorLocalDetail, fxCatalogReport, fxReextractCommand, tileFxGap,
   localArtDetail, localArtState, localGaps, sceneAskDefault, sceneClientExtractAllowed, sceneFilesPartial,
   sceneInstallPlan, sceneVersionOnlyGap,
   IS_WIN, ROOT, venvPython,
@@ -214,6 +214,48 @@ test('fx catalog: absent is skip; a wrong catalog warns; a matching one is ok', 
   });
   assert.equal(extra.state, 'warn');
   assert.match(extra.detail, /多出 fx\/old/);
+});
+
+test('an fx manifest that lacks an index generic.tile prefab warns: the server list is stale', () => {
+  const doc = {
+    version: 1, format: 'fx-manifest', count: 5,
+    groups: {
+      fx: { index: { version: 3, path: '/i' }, textures: { path: '/t' } },
+      'fx/prefabs': { mapeff_079_dikuai_01: { path: '/x' } },
+      'fx/tex': { a: { path: '/x' } },
+      'fx/mesh': { a: { path: '/x' } },
+    },
+  };
+  const index = { generic: { tile: { duelGrass: 'mapeff_079_dikuai_01', infection: 'map_promote_01' } } };
+  assert.deepEqual(tileFxGap(doc, index), ['map_promote_01']);
+  const stale = fxCatalogReport(doc, index);
+  assert.equal(stale.state, 'warn');
+  assert.equal(stale.stale, true);
+  assert.deepEqual(stale.missingTileFx, ['map_promote_01']);
+  assert.match(stale.detail, /索引 generic\.tile 引用的特效 map_promote_01 不在清单中/);
+  assert.match(stale.detail, /请重新运行 .*extract\.py --only fx --fx-set used/);
+
+  const okDoc = {
+    ...doc, count: 6,
+    groups: { ...doc.groups, 'fx/prefabs': { ...doc.groups['fx/prefabs'], map_promote_01: { path: '/p' } } },
+  };
+  const ok = fxCatalogReport(okDoc, index);
+  assert.equal(ok.state, 'ok');
+  assert.deepEqual(ok.missingTileFx, []);
+
+  assert.equal(assessLocal(manifestOf(EXPECTED_LOCAL_GROUPS), doc, index).fx.state, 'warn');
+  assert.equal(assessLocal(manifestOf(EXPECTED_LOCAL_GROUPS), doc).fx.state, 'ok', 'no index given: shape checks only');
+  assert.deepEqual(tileFxGap(doc, null), []);
+  assert.deepEqual(tileFxGap(doc, { generic: { keys: ['map_promote_01'] } }), []);
+  assert.deepEqual(tileFxGap(null, index), []);
+  assert.deepEqual(tileFxGap(doc, { generic: { tile: { a: 'map_promote_01', b: 'map_promote_01' } } }), ['map_promote_01']);
+});
+
+test('the committed fx index lists every generic.tile prefab it names', () => {
+  const index = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/local/fx/index.json'), 'utf8'));
+  const tile = index.generic && index.generic.tile;
+  assert.ok(tile && Object.keys(tile).length > 0);
+  for (const key of Object.values(tile)) assert.ok(Object.hasOwn(index.prefabs || {}, key), `index.prefabs lacks ${key}`);
 });
 
 test('a scene-only gap names --scenes with a client and the full-package copy without one', () => {

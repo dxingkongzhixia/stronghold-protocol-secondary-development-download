@@ -132,6 +132,8 @@ PRTS/游戏内截图（`#04` 场地 1）显示：**底砖仍是普通地面，�
   - 每帧在 prep/battle 中同步 `board3d.board.terrain.duelGrass` / `terrain.infection` 每格的循环特效（`ofx.spawn(key, { pos: boardToUnity(c,r,z), groundZ: -z }, { loop: true, important: true })`）；特效播放完毕或 stage/tier 变化时清理重建；
   - 当 `infection` 官方特效激活时，隐藏 3D 程序化覆盖 `board3d.meshes.infection`；若官方特效关闭/未提取，仍显示旧 `infectionMaterial` 作为 fallback。
 
+**排障（源石地板仍是程序化棕色壳 + 金橙脉络、没有红色竖直光幕）**：2026-12-27 线上反馈即此现象。底砖仍是官方场景烘焙的粉色斜带/蓝灰弧线，上面盖着满格棕褐 `infectionMaterial`，说明该机器的 `data/local-fx.json` 缺少 `map_promote_01`：`FxLibrary.has('map_promote_01')` 为 false → `syncTileFx` 不 spawn → `meshes.infection` 继续显示。原因是 2026-12-15 只推送了新提交的 `public/assets/local/fx/**`（含 `map_promote_01.json` 与 `flow_26`/`mask_123` 贴图），而 `data/local-fx.json` 是每台机器本地文件（gitignore），线上仍是旧版 fx 清单（缺 `map_promote_01` 等已提交 prefab，还列着仓库里早已没有的文件）。修复：把与仓库 `public/assets/local/fx/index.json` 同源的 `data/local-fx.json` 覆盖到服务器（服务器每次请求重新读取，不必重启，玩家刷新即可），或在有客户端的机器重跑 `--only fx --fx-set used`；不要手改 `index.json` 之外的业务数据。`node tools/doctor.mjs` 的「官方特效清单」现在会把 `index.json` 的 `generic.tile` 与清单的 `fx/prefabs` 对照，缺 `map_promote_01` 等会直接报 warn（`tools/setup.mjs` 的 `tileFxGap` / `fxCatalogReport(doc, index)`，测试在 `test/tools/setup-local-freshness.test.js`）。`syncTileFx` 本身在本地（清单含 `map_promote_01`）的 prep/battle 画面正常：普通底砖 + 红色竖直光幕，程序化壳隐藏。
+
 新增一张活性源石地图或换一个 tile effect 时，检查：
 
 1. `inspect-bundle --bundle "battle/prefabs/[uc]tiles.ab" --name "tile_infection" --dump` 确认 `_effect` 是否仍是 `map_promote_01`；
@@ -150,7 +152,7 @@ PRTS/游戏内截图（`#04` 场地 1）显示：**底砖仍是普通地面，�
 - **不要用 `detail.kind === 'water'` 判断水面**：提取器把 `DynamicWaterTile` 也标成 `water`；必须用 `isSceneWater`（或 shader 判断）排除。
 - **`scene.json` 里 `HIDDEN@n` 是分区子图**，不要合并进常显网格；调试某场地区块时先看 `sceneGroupRects` 与当前 `area`。
 - **fx 增量提取**先登记 `FX_GENERIC` 再跑 `--fx-keys`，否则新 prefab 虽然写入了，但 `generic.tile` 引用不会进索引。
-- **`data/local-fx.json` 不提交**（`.gitignore`）；`data/local-assets.committed.json` 由 `committed-manifest.mjs` 生成，不要手改生成的 `data/*.json` 业务数据。
+- **`data/local-fx.json` 不提交**（`.gitignore`）；`data/local-assets.committed.json` 由 `committed-manifest.mjs` 生成，不要手改生成的 `data/*.json` 业务数据。只推送 `public/assets/local/fx/**` 不会更新服务器的 `data/local-fx.json`：新增 tile 特效（如 `map_promote_01`）或干员特效后，服务器清单过期会静默走回退（源石地板退回程序化棕色壳），必须同时更新服务器上的 `data/local-fx.json`。
 - **本地提取物仅本机使用**；不要把 `.cache/`、`.venv-extract/`、客户端路径或提取出的临时文件提交进仓库。
 - **PowerShell 写中文文档**会带 BOM/乱码；新增或修改中文文档用 UTF-8 无 BOM（write/edit 或 Node），读取时若乱码优先用 read 工具或设置 UTF-8 输出。
 - **Python 版本**：UnityPy 新版需要较新的 Python；若 `import UnityPy` 报 `functools.cache` / LZHAM，检查解释器与 `aklz4` 是否已导入。
