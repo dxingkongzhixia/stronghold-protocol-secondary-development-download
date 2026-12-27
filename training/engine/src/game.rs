@@ -207,6 +207,9 @@ pub struct Game<'d> {
     pub hidden_layer_sum: f64,
     pub dispatch_depth: u32,
     // ---- player (PlayerState)
+    /// national plan (act2 ECON_NAT_PLAN): main nation P, secondary class bond S
+    pub nat_p: Option<BId>,
+    pub nat_s: Option<BId>,
     pub band_id: Option<String>,
     pub lp: f64,
     pub alive: bool,

@@ -1,6 +1,6 @@
 # Current Status, History and Gap Register
 
-_Last updated: 2026-12-25._
+_Last updated: 2026-12-27._
 
 ## 1. Current state
 
@@ -16,6 +16,7 @@ _Last updated: 2026-12-25._
 | GPU rollout inference | Windows loopback TCP transport implemented; `fork-training train` defaults `ECON_INFER=1`/`ECON_INFER_EVAL=1`; jobs12 rollout ~46 s vs CPU 169–184 s; balanced CPU ~58%/GPU ~56% |
 | Placement generator | Installed act2 `placement-act2.genrs` (NB229) kept; `placement-act2p-rl` candidate and clean NB226 failed old-env gate; candidate-only policy enforced |
 | Teacher/BC | v2 pipeline functional; BC/BC-PPO still below best PPO; recollect on aligned env before adopting |
+| Plan A strategy/placement | `nationalPlan.js`/`botNationalPolicy.js` P+S selection, `band_ioleta` ported, JS/Rust plan token features (`ECON_NAT_PLAN=1`), placement candidate rehearsal default 6; tests 53/53 pass; PPO `ppo-fork-act2-plan1` (40 iters from align13 state, LR 1e-5, band_amiya) in progress |
 
 ## 2. Current aligned baselines (2×100 games, seeds 9700000/9200000)
 

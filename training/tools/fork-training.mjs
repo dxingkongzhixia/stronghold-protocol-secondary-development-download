@@ -199,6 +199,8 @@ export const STAGING_KEY_FILES = Object.freeze([
   'server/ai/alphaark/econ/full/cands.mjs',
   'server/ai/alphaark/econ/version.mjs',
   'server/match/botAlphaArk.js',
+  'server/match/nationalPlan.js',
+  'server/match/botNationalPolicy.js',
   'server/match/PlayerState.js',
   'server/match/choices.js',
   'server/match/Match.js',
@@ -674,17 +676,19 @@ export function alphaarkForkEnv(P, extra = {}) {
   // GPU rollout / bf16 flags are only acted on by ppo_attn when torch sees CUDA; harmless on CPU
   if (env.ECON_GPU_ROLL === undefined) env.ECON_GPU_ROLL = '1';
   if (env.ECON_BF16 === undefined) env.ECON_BF16 = '1';
-  // 盟约 act2 has no band_bonus (the regulation default) and no act2 band carries its promote_char_extra_award buff:
-  // data/bands.json (40 bands) offers only band_amiya among the Rust port's PORTED_BANDS (band_bonus / band_amiya /
-  // band_takecare / band_fund), so band_amiya is the only genuine act2 choice the env can play. Synthesizing a
-  // regulation band_bonus record in the staging act2 data would make training and evaluation play a strategy the real
-  // 盟约 mode never offers (and eval would no longer measure act2), so keep band_amiya and adapt the policy to it.
+  // 盟约 act2 has no band_bonus (the regulation default). Among its 40 bands, band_amiya and band_ioleta are now
+  // ported (band_ioleta's totalHp 29 and act2autochess_band3_buff are already supported by the Rust sim); the other
+  // national bands still carry unported prep effects. Keep band_amiya as the default band for JS/Rust parity, and
+  // enable the national-plan token features by default (ECON_NAT_PLAN='1') so training sees the plan context while
+  // the opening band can still be overridden explicitly through ECON_BAND / UPEVAL_BAND.
   // Its localized econ tables (operators remapped by charId, base embedding slots preserved) live in staging generated/.
   if (v.id === 'act2autochess') {
-    env.ECON_BAND = v.band || 'band_amiya';
+    env.ECON_BAND = v.band || env.ECON_BAND || 'band_amiya';
+    if (env.ECON_NAT_PLAN === undefined || env.ECON_NAT_PLAN === '') env.ECON_NAT_PLAN = '1';
     if (tablesDir) env.ECON_TABLES_DIR = tablesDir; else delete env.ECON_TABLES_DIR;
   } else {
     delete env.ECON_BAND;
+    delete env.ECON_NAT_PLAN;
     if (tablesDir) env.ECON_TABLES_DIR = tablesDir; else delete env.ECON_TABLES_DIR;
   }
   for (const k of ['SH_BAN_W', 'SH_CORE_BAN_W', 'SH_CORE_GROUP', 'SH_CORE_CHOICE', 'ECON_DYNBAN', 'ECON_DYNBAN_FILE',

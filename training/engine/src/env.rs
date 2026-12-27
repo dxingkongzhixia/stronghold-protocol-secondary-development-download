@@ -61,9 +61,40 @@ pub struct Cfg { pub greedy: bool, pub phi: f64, pub no_hunt: bool, pub hard_ban
 /// the strategies (bands) whose effects are ported (command, opening strategy, the band's own rules): 复奏, 阿米娅 (battle
 /// side: sim/content/misc.rs act1autochess_band2_buff), 华法琳 (effects.rs prep_finish_char_bond_add_layer + the shop-level
 /// command upgrades of sync_command), 小贾斯汀 (crate::command use_command; a policy candidate with ECON_CMD_CAND=1)
-pub const PORTED_BANDS: [&str; 4] = ["band_bonus", "band_amiya", "band_takecare", "band_fund"];
+pub const PORTED_BANDS: [&str; 5] = ["band_bonus", "band_amiya", "band_ioleta", "band_takecare", "band_fund"];
 /// env_full.mjs ECON_BAND default
 pub const DEFAULT_BAND: &str = "band_bonus";
+
+/// Stronghold-RL national-plan order and community secondary pairs (server/match/nationalPlan.js).
+pub const NATION_ORDER: [&str; 8] = ["lateranoShip", "victoriaShip", "kjeragShip", "kazimierzShip", "yanShip", "sargonShip", "siracusaShip", "egirShip"];
+pub const NAT_PAIRS: [(&str, &[&str]); 8] = [
+    ("lateranoShip", &["preciShip", "skillfulShip"]),
+    ("victoriaShip", &["arcaneShip", "preciShip"]),
+    ("kjeragShip", &["arcaneShip", "preciShip", "skillfulShip"]),
+    ("kazimierzShip", &["raidShip", "indomShip", "steadShip"]),
+    ("yanShip", &["arcaneShip", "preciShip"]),
+    ("sargonShip", &["preciShip", "swiftShip", "skillfulShip"]),
+    ("siracusaShip", &["arcaneShip", "swiftShip"]),
+    ("egirShip", &["raidShip", "indomShip"]),
+];
+/// ECON_NAT_PLAN=1: select the act2 national plan (P, S) at match start and expose it in the tokenizer's plan columns.
+pub fn nat_plan_on() -> bool { static M: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *M.get_or_init(|| std::env::var("ECON_NAT_PLAN").ok().as_deref() == Some("1")) }
+/// The seat's national plan from the live bonds: first allowed/live nation in NATION_ORDER, then its first non-disabled pair.
+pub fn select_nat_plan(g: &Game) -> (Option<crate::data::BId>, Option<crate::data::BId>) {
+    let d = g.d;
+    let off = |b: crate::data::BId| g.disabled_bonds.contains(&b) || g.static_inactive_bonds.contains(&b);
+    let live = |b: crate::data::BId| d.visible_chess.iter().any(|&c| !g.banned_chess.contains(&c) && d.ch(c).bonds.contains(&b));
+    let mut p = None; let mut p_name = None;
+    for name in NATION_ORDER {
+        let b = match d.bid(name) { Some(b) => b, None => continue };
+        if !off(b) && live(b) { p = Some(b); p_name = Some(name); break; }
+    }
+    let s = p_name.and_then(|n| NAT_PAIRS.iter().find(|(k, _)| *k == n)).and_then(|(_, list)| list.iter().find_map(|name| {
+        let b = d.bid(name)?;
+        if off(b) { None } else { Some(b) }
+    }));
+    (p, s)
+}
 
 pub struct Step { pub obs: Vec<f32>, pub cands: Vec<Cand>, pub a: i16, pub logp: f32, pub value: f32, pub round: i16, pub phi: f32,
     /// SH_TOK=1: the decision's tokens (crate::econ::tokens) and the policy's candidate logits (0 for a single candidate)
@@ -138,6 +169,7 @@ impl<'d> Game<'d> {
             stage_id: setup.stage_id.clone(), boss_id: setup.boss_id.clone(), setup,
             disabled_bonds: bans.drawn, static_inactive_bonds: bans.static_off, banned_chess: bans.banned, bond_choice: bans.choice.map(|c| (c, None)),
             pool, item_debt: Default::default(), uid_seq: 0, wave: None, boss_wave: None, hidden_layer_sum: 0.0, dispatch_depth: 0,
+            nat_p: None, nat_s: None,
             band_id: None, lp: 0.0, alive: true, ready: false, funds: 0.0, pending_funds: 0.0,
             shop: Shop { level: 1, upgrade_price: d.upgrade_base(1).unwrap_or(0.0), slots: vec![], frozen: false, free_refreshes: 0, layout: None, bond_refresh: vec![] },
             offers: vec![], hand: Default::default(), temp: vec![None, None, None, None, None], preps_ended: 0, temp_due: vec![], board: Board::default(),
@@ -147,6 +179,10 @@ impl<'d> Game<'d> {
             econ_acc: vec![], econ_snap: None, econ_links: vec![], econ_bounty: 0.0, bot_fa_hunt: None, bot_focus: None, bot_focus_id: None, fm_cache: Default::default(), ended: false, merged_pieces: vec![], battle_living_chess: 0, todo_hits: 0, wrs_s: 0, real_battles: false, diy: None, jsd: 0, econ_d: vec![],
         };
         g.bonds = g.compute_bonds();
+        if nat_plan_on() {
+            let (p, s) = select_nat_plan(&g);
+            g.nat_p = p; g.nat_s = s;
+        }
         g
     }
     /// bandCommands.js syncCommand: the opening band's first row, then the `next` upgrades whose unlock holds (华法琳:
@@ -462,6 +498,10 @@ pub fn run_game_cap<'d>(sh: &'d Shared, cfg: &Cfg, seed: u32, replay: Option<&Re
         g.pool = crate::pool::SharedPool::new(d, &g.banned_chess);
         g.disabled_bonds = drawn;
         g.bond_choice = Some((groups, Some(pick)));
+    }
+    if nat_plan_on() {
+        let (p, s) = select_nat_plan(&g);
+        g.nat_p = p; g.nat_s = s;
     }
     // BAND_DRAFT: the env's strategy (env_full pickBand: ECON_BAND when the data offers it; the solo seat takes it)
     g.phase = Phase::BandDraft;

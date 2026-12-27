@@ -365,6 +365,7 @@ export function forward(net, ti, tf, ptr, cands, tp = null) {
 export async function makeTokenizer({ REPO, C, V: V0 = null }) {
   const { grantedBondsByMorph } = await import(pathToFileURL(`${REPO}/shared/plugins/rules.js`).href);
   const { boardOrder } = await import(pathToFileURL(`${REPO}/server/match/board.js`).href);
+  const NP = await import(pathToFileURL(`${REPO}/server/match/nationalPlan.js`).href);
   const BONDS = C.BONDS, BI = new Map(BONDS.map((b, i) => [b, i]));
   const bondCode = (b) => (BI.has(b) ? BI.get(b) + 1 : 0);
   const z = (x) => (Number.isFinite(x) ? x : 0);
@@ -373,6 +374,10 @@ export async function makeTokenizer({ REPO, C, V: V0 = null }) {
 
   return function tokens(m, ps, ctx, st, phase, score, cands) {
     const gd = ps.gd || m.gd, V = V0 || C.vocab();   // C.vocab(data) caches: the caller has built it by now
+    // National plan features (act2): set by pickBand (botAlphaArk / teacher); only compute when the env asks for it,
+    // so regulation models whose new columns stay zero keep reacting to their old inputs unchanged.
+    let plan = ps._natPlan || null;
+    if (!plan && process.env.ECON_NAT_PLAN === '1' && NP.nationalPlanData(gd)) plan = NP.ensureNationalPlan(m, ps);
     const ti = [], tf = [];
     const push = () => { const t = ti.length / TI; for (let k = 0; k < TI; k++) ti.push(0); for (let k = 0; k < TF; k++) tf.push(0); return [t * TI, t * TF, t]; };
     const setF = (of, arr) => { for (let k = 0; k < arr.length; k++) tf[of + k] = arr[k]; };
@@ -500,6 +505,11 @@ export async function makeTokenizer({ REPO, C, V: V0 = null }) {
         for (const bd of rec.bonds || []) { const st2 = ps.bonds?.[bd]; if (st2 && st2.count > 0 && !owned) sc += 3; }
         fv[13] = sc / 40;
       } else { ti[oi + 2] = V.itemIdx.get(s.id) || 0; fv[1] = 1; }
+      if (plan && s.kind === 'chess' && !s.sold) {
+        const bs = gd.chess(s.id)?.bonds || [], b = gd.baseIdOf(s.id);
+        const inP = !!plan.P && bs.includes(plan.P), inS = !!plan.S && bs.includes(plan.S);
+        fv[16] = inP ? 1 : 0; fv[17] = inS ? 1 : 0; fv[18] = inP && !(normal.has(b) || elite.has(b)) ? 1 : 0;
+      }
       fv[14] = 1;
       setF(of, fv);
     }
@@ -522,6 +532,7 @@ export async function makeTokenizer({ REPO, C, V: V0 = null }) {
         known && off.has(bn) ? 1 : 0, tot[i] ? live[i] / tot[i] : 0,
         (th[0] ?? 0) / 6, next != null ? (next - count) / 6 : 0, next == null && th.length ? 1 : 0,
         s ? 0 : 1, 1]);
+      if (plan) { if (plan.P === bn) tf[of + 11] = 1; if (plan.S === bn) tf[of + 12] = 1; }
     });
     // ---- item cards (hand, then the equipment row)
     const itemTok = new Map();

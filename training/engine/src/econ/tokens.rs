@@ -353,6 +353,15 @@ impl<'d> Game<'d> {
                 for bd in &rec.bonds { if let Some(st2) = self.bonds[*bd as usize] { if st2.count > 0.0 && !owned { sc += 3.0; } } }
                 fv[13] = sc / 40.0;
             } else { tk.i[oi + 2] = tabs.vocab.item_idx[s.id as usize] as i16; fv[1] = 1.0; }
+            if s.kind == Kind::Chess && !s.sold {
+                let rec = d.ch(s.id);
+                let in_p = self.nat_p.map_or(false, |p| rec.bonds.contains(&p));
+                let in_s = self.nat_s.map_or(false, |p| rec.bonds.contains(&p));
+                let b = d.base_chess(s.id) as usize;
+                tk.f[of + 16] = if in_p { 1.0 } else { 0.0 };
+                tk.f[of + 17] = if in_s { 1.0 } else { 0.0 };
+                tk.f[of + 18] = if in_p && !(elite[b] || normal[b] > 0) { 1.0 } else { 0.0 };
+            }
             fv[14] = 1.0;
             for (j, x) in fv.iter().enumerate() { tk.f[of + j] = *x as f32; }
         }
@@ -378,6 +387,8 @@ impl<'d> Game<'d> {
                 th.first().copied().unwrap_or(0.0) / 6.0, next.map(|x| (x - count) / 6.0).unwrap_or(0.0), if next.is_none() && !th.is_empty() { 1.0 } else { 0.0 },
                 if s.is_none() { 1.0 } else { 0.0 }, 1.0];
             for (k, x) in fv.iter().enumerate() { tk.f[of + k] = *x as f32; }
+            if self.nat_p.map_or(false, |p| bid == Some(p)) { tk.f[of + 11] = 1.0; }
+            if self.nat_s.map_or(false, |s| bid == Some(s)) { tk.f[of + 12] = 1.0; }
         }
         // ---- item cards (hand, then the equipment row)
         let mut item_tok: Vec<(u32, i16)> = vec![];

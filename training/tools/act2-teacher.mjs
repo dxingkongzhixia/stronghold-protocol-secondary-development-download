@@ -87,6 +87,7 @@ export const ACT2_TEACHER_ENV = Object.freeze({
   ECON_VERSION: 'act2autochess',
   ECON_MODE: 'mode_single_20',
   ECON_BAND: 'band_amiya',
+  ECON_NAT_PLAN: '1',
   ECON_MORPHFEAT: '1',
   ECON_LINEUP14: '1',
   ECON_OFFER_WAIT: '1',
@@ -523,6 +524,15 @@ if (!isMainThread) {
   const { itemKey } = await import(R('server/match/gamedata.js'));
   const { defineBotStrategy, LEGACY_BOT } = await import(R('server/match/botStrategyContract.js'));
   const B = await import(R('server/match/bot.js'));
+  const NP = await import(R('server/match/nationalPlan.js'));
+  const { NAT_POLICY } = await import(R('server/match/botNationalPolicy.js'));
+  const NAT_PREP = B.createBotPrepSteps({}, NAT_POLICY);
+  // The collector keeps the Rust env's ported ECON_BAND (band_amiya) so JS and sh_env are directly comparable; the
+  // national plan (P, S) is still chosen and exported as token features.
+  const pickPlanBand = (m, ps) => {
+    if (process.env.ECON_NAT_PLAN !== '0') NP.ensureNationalPlan(m, ps);
+    return m.gd.bandIds().includes(BAND) && !m.bandTaken(BAND, ps.playerId) ? BAND : B.botPickBand(m, ps);
+  };
   const { runMatch } = await import(R('tools/ai/run-match.mjs'));
   const { frontOf } = await import(R('server/sim/dir.js'));
   const SV = await import(R('shared/alphaarkStandardView.js'));
@@ -924,7 +934,7 @@ if (!isMainThread) {
     const strategy = netMode
       ? defineBotStrategy({
           id: 'act2-net-teacher', base: LEGACY_BOT,
-          pickBand(m, ps) { return m.gd.bandIds().includes(BAND) && !m.bandTaken(BAND, ps.playerId) ? BAND : B.botPickBand(m, ps); },
+          pickBand(m, ps) { return pickPlanBand(m, ps); },
           pickCard(m, ps, cards, available) {
             const killChance = (k) => { try { return B.bountyKillChance(m, ps, k); } catch { return 0.5; } };
             const ctx = C.context(m, ps);
@@ -985,7 +995,7 @@ if (!isMainThread) {
         })
       : defineBotStrategy({
           id: 'act2-teacher', base: LEGACY_BOT,
-          pickBand(m, ps) { return m.gd.bandIds().includes(BAND) && !m.bandTaken(BAND, ps.playerId) ? BAND : B.botPickBand(m, ps); },
+          pickBand(m, ps) { return pickPlanBand(m, ps); },
           pickCard(m, ps, cards, available) {
             const killChance = (k) => { try { return B.bountyKillChance(m, ps, k); } catch { return 0.5; } };
             const ctx = C.context(m, ps);
@@ -1005,7 +1015,7 @@ if (!isMainThread) {
             S.froze = false; S.fielded = new Set(); S.benched = new Set(); S.linked = new Set();
             wrapTeacher(m, ps);
             if (ps.alive) beginRound(m, ps);
-            return yield* B.botPrepBeginSteps(m, ps, o);
+            return yield* NAT_PREP.prepBegin(m, ps, o);
           },
           *prepEnd(m, ps, job) {
             if (S.live) {
@@ -1028,7 +1038,7 @@ if (!isMainThread) {
               S.live = false;
             }
             if (ps.alive) ps._botFaHunt = m.round;   // mirror the model env's ECON_NOHUNT=1 (no legacy FA item hunt)
-            const ret = yield* B.botPrepEndSteps(m, ps, job);
+            const ret = yield* NAT_PREP.prepEnd(m, ps, job);
             if (ps.alive) endRound(m, ps);
             try { C.autoLinks(m, ps); } catch { /* links are a model-only feature */ }
             return ret;

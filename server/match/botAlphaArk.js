@@ -373,7 +373,14 @@ export async function makeAlphaArkBot(opts) {
     }
   }
 
-  // ---- placement through serve_gen
+  // ---- placement: national-plan picker, candidate layout pool and simulation-based rehearsal
+  const NP = await import(R('server/match/nationalPlan.js'));
+  const planData = profile.version === ACT2 && NP.nationalPlanData(data);
+  const planOn = planData && process.env.SP_ALPHAARK_PLAN !== '0';
+  const planBandOpt = process.env.SP_ALPHAARK_PLAN_BAND === '1';
+  const fixedBand = process.env.UPEVAL_BAND || null;
+  const rehearsalEnv = process.env.SP_ALPHAARK_REHEARSAL;
+  const rehearsalN = rehearsalEnv !== undefined && rehearsalEnv !== '' ? Math.max(0, Math.min(8, Math.floor(Number(rehearsalEnv) || 0))) : 6;
   const isBoss = (m, ps) => { const g = !m.wave && typeof m.bossGroupOf === 'function' ? m.bossGroupOf(ps) : null; return !!(g && g.wave); };
   function genState(m, ps, boss, sc) {
     const gd = ps.gd || m.gd;
@@ -441,7 +448,8 @@ export async function makeAlphaArkBot(opts) {
     }
     return plan.every(([u, k, d]) => { const loc = ps.find(u); return loc && loc.area === 'board' && loc.key === k && (loc.piece.dir || 'RIGHT') === d; });
   }
-  function genPick(m, ps) {
+  /** Ask the placement sidecar for one layout (no board mutation yet). */
+  function genPlan(m, ps) {
     const boss = isBoss(m, ps);
     if ((!boss && !m.wave) || !ps.board.size) return null;
     if (![...ps.board.values()].some((p) => p.kind === 'chess')) return null;
@@ -457,22 +465,29 @@ export async function makeAlphaArkBot(opts) {
     let r; try { r = JSON.parse(out); } catch { r = null; }
     if (!r || !Array.isArray(r.plan)) throw new Error('gen: ' + String(out).slice(0, 200));
     // the sidecar plans in standard board coordinates; genCheck / applyPlan / the board itself stay native
-    const plan = r.plan.map((e) => (Array.isArray(e) && e.length >= 3 ? [e[0], sc.tx.keyToNative(e[1]), e[2]] : e));
+    const entries = r.plan.map((e) => (Array.isArray(e) && e.length >= 3 ? [e[0], sc.tx.keyToNative(e[1]), e[2]] : e));
     const sig = (p) => p.map(([u, k, d]) => `${u}@${k}:${d}`).sort().join(' ');
-    const changed = sig(plan) !== sig(start);
-    let ok = false, fb = r.fallback || null;
+    const changed = sig(entries) !== sig(start);
+    let fallback = r.fallback || null;
     if (changed) {
-      const bad = genCheck(ps, plan);
-      if (bad) fb = 'illegal: ' + bad;
-      else { ok = applyPlan(ps, plan); if (!ok) fb = applyPlan(ps, start) ? 'apply' : 'apply, restore failed'; }
+      const bad = genCheck(ps, entries);
+      if (bad) { fallback = 'illegal: ' + bad; return { map: null, changed, fallback, gain: r.gain, meta: [m.round, 1, 0, r.gain == null ? null : +Number(r.gain).toFixed(3), r.mode || cfg.genMode || null, r.src || null, fallback] }; }
     }
-    return [m.round, changed ? 1 : 0, ok ? 1 : 0, r.gain == null ? null : +Number(r.gain).toFixed(3), r.mode || cfg.genMode || null, r.src || null, fb];
+    const map = new B.LayoutPlan();
+    for (const [u, k, d] of entries) { map.set(u, k); map.dirs.set(u, d); }
+    return { map, changed, fallback, gain: r.gain, meta: [m.round, changed ? 1 : 0, changed ? 1 : 0, r.gain == null ? null : +Number(r.gain).toFixed(3), r.mode || cfg.genMode || null, r.src || null, fallback] };
+  }
+  const layoutSig = (plan) => [...plan.entries()].map(([u, k]) => `${u}@${k}:${(plan.dirs instanceof Map ? plan.dirs.get(u) : null) ?? 'RIGHT'}`).sort().join(' ');
+  function dedupePlans(plans) {
+    const out = [], seen = new Set();
+    for (const p of plans) { if (!p) continue; const s = layoutSig(p); if (seen.has(s)) continue; seen.add(s); out.push(p); }
+    return out;
   }
 
-  function* layoutOnly(m, ps) {
+  function* layoutOnly(m, ps, externalPlan = null) {
     const chosen = C.boardChess(ps).map(([, p]) => p);
     if (!chosen.length) return;
-    const plan = yield* B.planLayoutSteps(m, ps, chosen);
+    const plan = externalPlan || (yield* B.planLayoutSteps(m, ps, chosen));
     const dirOf = (uid) => (plan && plan.dirs instanceof Map ? plan.dirs.get(uid) : null) ?? 'RIGHT';
     for (const p of [...ps.board.values()]) if (p && p.kind === 'token') { const i = C.freeHandIdx(ps); if (i >= 0) tryDo(() => ps.move(p.uid, { area: 'hand', idx: i })); }
     for (let pass = 0; pass < 3; pass++) {
@@ -491,7 +506,20 @@ export async function makeAlphaArkBot(opts) {
     C.placeLinks(m, ps, frontOf);
   }
 
-  function pickBand(m, ps) { return m.gd.bandIds().includes(band) && !m.bandTaken(band, ps.playerId) ? band : B.botPickBand(m, ps); }
+  function pickBand(m, ps) {
+    const ids = m.gd.bandIds();
+    const free = (id) => !!id && ids.includes(id) && !m.bandTaken(id, ps.playerId);
+    const plan = planOn ? NP.ensureNationalPlan(m, ps) : null;
+    if (plan) stateOf(ps).plan = { P: plan.P, S: plan.S, band: plan.band };
+    // The plan's own national band is an opt-in for live play: its prep effects are not ported to the Rust
+    // environment, so the trained profile band stays the default. Plan P/S features are active either way.
+    const band = free(fixedBand) ? fixedBand
+      : plan && planBandOpt && free(plan.band) ? plan.band
+        : free(profile.band) ? profile.band
+          : B.botPickBand(m, ps);
+    if (plan) stateOf(ps).plan = { ...stateOf(ps).plan, band };
+    return band;
+  }
   function pickCard(m, ps, cards, available) {
     const killChance = (k) => { try { return B.bountyKillChance(m, ps, k); } catch { return 0.5; } };
     const ctx = C.context(m, ps);
@@ -508,7 +536,7 @@ export async function makeAlphaArkBot(opts) {
     return open.length > 0 && open.every((s) => ps.handSlot(s.kind) < 0);
   };
   function* prepBegin(m, ps) {
-    m.botRehearsal = 0;
+    m.botRehearsal = profile.version === ACT2 ? rehearsalN : 0;
     const S = stateOf(ps);
     S.st = { refreshes: 0, buys: 0, sells: 0, steps: 0 };
     S.lastScore = (() => { try { return scoreNow(m, ps); } catch { return null; } })();
@@ -565,10 +593,53 @@ export async function makeAlphaArkBot(opts) {
     if (C.freeHandIdx(ps) < 0) {
       if (cfg.autosell) { try { B.freeHandSlot(m, ps); rec.autoSell = 1; } catch { /* keep */ } } else rec.handFull = 1;
     }
+    let gen = null;
     if (GEN_PORTS.length) {
       const t0 = performance.now();
-      try { const r = genPick(m, ps); if (r) rec.pick = r.slice(1); } catch (e) { rec.pick = [-1, 0, null, null, null, String(e?.message || e).slice(0, 200)]; S.errs.push(`gen r${m.round}: ${String(e?.message || e).slice(0, 200)}`); }
+      try { gen = genPlan(m, ps); S.gen = gen; if (gen) rec.pick = gen.meta.slice(1); }
+      catch (e) { rec.pick = [-1, 0, null, null, null, String(e?.message || e).slice(0, 200)]; S.errs.push(`gen r${m.round}: ${String(e?.message || e).slice(0, 200)}`); }
       rec.pickMs = Math.round(performance.now() - t0);
+    }
+    // Candidate layout pool + real-battle rehearsal (Stronghold-RL/StrongholdAssistant approach): legacy variants
+    // and contact repairs, the trained placement generator's layout, chosen by the simulator on this round's enemies.
+    const chosen = C.boardChess(ps).map(([, p]) => p);
+    let plans = [];
+    if (chosen.length) {
+      try {
+        const canRehearse = m.botRehearsal > 0 && (m.wave || isBoss(m, ps));
+        if (canRehearse) {
+          let legacyPlans = [];
+          for (const v of B.REHEARSAL_VARIANTS) legacyPlans.push(yield* B.planLayoutSteps(m, ps, chosen, { ...B.LAYOUT_PARAMS, ...v }));
+          if (typeof B.adaptiveCandidatePlansSteps === 'function') {
+            try { legacyPlans = yield* B.adaptiveCandidatePlansSteps(m, ps, chosen, legacyPlans); }
+            catch (e) { S.errs.push(`placement-pool r${m.round}: ${String(e?.message || e).slice(0, 160)}`); }
+          }
+          legacyPlans = dedupePlans(legacyPlans);
+          plans = gen?.map ? [legacyPlans[0], gen.map, ...legacyPlans.slice(1)] : legacyPlans;
+          plans = dedupePlans(plans).slice(0, 8);
+        } else if (gen?.map) {
+          plans = [gen.map];
+        } else {
+          plans = [yield* B.planLayoutSteps(m, ps, chosen)];
+        }
+      } catch (e) {
+        S.errs.push(`placement r${m.round}: ${String(e?.message || e).slice(0, 160)}`);
+      }
+    }
+    let best = null;
+    if (plans.length) {
+      try {
+        best = m.botRehearsal > 0 && plans.length > 1 && (m.wave || isBoss(m, ps)) ? B.rehearse(m, ps, chosen, plans) : (gen?.map || plans[0]);
+      } catch (e) {
+        S.errs.push(`rehearse r${m.round}: ${String(e?.message || e).slice(0, 160)}`);
+        best = gen?.map || plans[0];
+      }
+      if (best) yield* layoutOnly(m, ps, best);
+      rec.place = { candidates: plans.length, chosen: plans.indexOf(best), rehearsal: m.botRehearsal, gen: !!gen?.map };
+      if (gen?.map) {
+        const usedGen = best === gen.map;
+        rec.pick = [m.round, gen.changed ? 1 : 0, usedGen ? 1 : 0, gen.gain == null ? null : +Number(gen.gain).toFixed(3), gen.meta[4], gen.meta[5], gen.fallback];
+      }
     }
     m.autoPickPersonalChoice?.(ps, 'bot');
     rec.board = C.boardChess(ps).map(([k, p]) => [p.id, k, p.dir || 'RIGHT', (p.items || []).map((x) => x.id)]);

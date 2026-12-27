@@ -17,7 +17,7 @@ const V311_CONFIG = readJson('data/versions/act3autochess-v3_1_1/config.json');
 const sortedEntries = (map) => [...map.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
 
 const ENV_KEYS = ['ECON_VERSION', 'ECON_MODE', 'ECON_MORPHFEAT', 'ECON_NO_ITEM_SELL', 'ECON_OFFER_WAIT', 'SH_ITEM_ROW', 'ECON_OFFER_FEAT',
-  'ECON_MERGE_FEAT', 'ECON_DIY_TIERS', 'SH_MAP_FEAT', 'SH_POOL_FEAT', 'ECON_POTENTIAL', 'ECON_CULTIVATE', 'SP_REPO', 'ECON_DIY', 'ECON_TABLES_DIR'];
+  'ECON_MERGE_FEAT', 'ECON_DIY_TIERS', 'SH_MAP_FEAT', 'SH_POOL_FEAT', 'ECON_POTENTIAL', 'ECON_CULTIVATE', 'SP_REPO', 'ECON_DIY', 'ECON_TABLES_DIR', 'ECON_NAT_PLAN'];
 
 test('alphaArkProfile detects default act2 data (no config.version.id) and V3_1_1, with its version band / DIY rules', () => {
   assert.equal(ACT2_CONFIG.version, undefined, 'the default 盟约 config has no version.id');
