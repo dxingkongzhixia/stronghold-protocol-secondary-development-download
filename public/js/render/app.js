@@ -160,7 +160,7 @@ import { stepClipBounds } from './spine.js';
 import { loadThree, loadBoardPack, loadScenePack, webgl2Available, boardArtListed } from './board3d/load.js';
 import { BoardScene } from './board3d/scene.js';
 import { layoutPen, penSignature, penZones, nativePenRect, penStage } from './pen.js';
-import { warmPreviewSpines, shopSpineKeys } from './prepWarm.js';
+import { warmPreviewSpines, shopSpineOffers, createShopWarm } from './prepWarm.js';
 import { IDENTITY, bossPrepField, tilesToDisp, leaderStand } from './prepfield.js';
 import { pickOnTile, pickBattle, hitTiles } from './pick.js';
 import { promotionsOf } from './promote.js';
@@ -1755,29 +1755,37 @@ export async function createFieldView(host, options = {}) {
 
   /**
    * Pre-parse the current shop offers' operator models while the player is still deciding: buying builds the new
-   * operator's UnitView at once, and a first-seen skeleton used to parse in that frame (a visible hitch on the click
-   * that bought it). One model per turn like warmEnemySpines, scheduled after the state settles and re-run only when
-   * the offers change. Display-only: nothing is drawn and nothing touches the simulation.
+   * operator's UnitView at once, and a first-seen skeleton used to download, parse and upload its page textures in the
+   * frame that showed it (a visible hitch on the click that bought it). The offers are resolved exactly as the shop
+   * card / `pieceInfo` draws them — a 补位 stand-in's model, a 自选 pick's model, and the player's chosen skin — and
+   * the pass starts almost at once after the shop changes (`createShopWarm`: a refresh → confirm can happen in under
+   * half a second), one model per step so their parses do not land in one task. Display-only: nothing is drawn and
+   * nothing touches the simulation; a failed warm is ignored, the view loads / retries as before.
    */
-  let warmShopSig = '';
-  let warmShopTimer = null;
+  let shopWarm = null;
   function warmShopSpines(shop) {
-    const keys = shopSpineKeys(shop, (id) => data.chess(id));
-    const sig = keys.join('|');
-    if (sig === warmShopSig) return;
-    warmShopSig = sig;
-    if (warmShopTimer) { clearTimeout(warmShopTimer); warmShopTimer = null; }
-    if (!keys.length) return;
-    warmShopTimer = setTimeout(() => {
-      warmShopTimer = null;
-      if (destroyed) return;
-      warmPreviewSpines(keys.map((enemyKey) => ({ enemyKey })), {
-        spineEntry: (id) => assets.spineEntry?.(id),
+    if (destroyed) return;
+    if (!shopWarm) {
+      shopWarm = createShopWarm({
+        modelsOf: (s) => shopSpineOffers(s, (id) => data.chess(id), (id, c0) => {
+          const si = standInList.includes(c0.baseId || c0.chessId) ? data.standIn(id) : null;
+          const pick = c0.isDiy ? diyPicks[c0.baseId || c0.chessId] : null;
+          const dr = pick ? data.diy(id, pick) : null;
+          const rec = si || dr || c0;
+          const spine = rec?.assets?.spine || rec?.charId || '';
+          if (!spine) return null;
+          // the same live skin choice `skinOf` applies to an own prep piece (keyed by the operator id, or the DIY pick's)
+          const skins = playerSkins.get(ctx.myPlayerId) || {};
+          return { spine, skin: skins[dr ? dr.charId : spine] || null };
+        }),
+        spineEntry: (id, o) => assets.spineEntry?.(id, o),
         acquire: (entry) => assets.spine.acquire(entry),
         release: (entry) => assets.spine.release(entry),
+        peek: (entry) => assets.spine.peek?.(entry),
         alive: () => !destroyed,
       });
-    }, 350);
+    }
+    shopWarm.update(shop);
   }
 
   function enterBattle(meta) {
@@ -2621,6 +2629,8 @@ export async function createFieldView(host, options = {}) {
       app.ticker.remove(preRender);
       app.ticker.remove(postRender);
       clearTimeout(recover.timer);
+      try { shopWarm?.dispose(); } catch { /* ignore */ }
+      shopWarm = null;
       cancelReplay();
       drag.reset();
       for (const k of [...views.keys()]) dropView(k);

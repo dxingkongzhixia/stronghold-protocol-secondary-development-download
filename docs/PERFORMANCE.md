@@ -363,6 +363,8 @@ Match 已把 rehearsal 切成时间片，不会让单个回调跑完整场战斗
 
 **视图接管（2026-12-11，替换“整场重建”）**：`enterBattle` 不再先 `clearViews()` 再为每个战斗单位新建视图。新增 `render/app/info.js#takeOverPrepViews`：仅对**真实战斗**（非侦察 `prep` 板）、**自己棋盘上**、`uid` 与身体 / 星级 / 时装都匹配的棋子，从 `views` 取下 `p:<uid>` 视图；`UnitView.adoptBattle(info)` 把同一个视图改挂到战斗单位 id（模型和 SpineActor 不重建），补齐 `maxHp / dir / skillIndex / atkInterval` 等战斗状态，保持 `fadeIn = 1` 并标 `_seen`（首帧不再淡入、也不会被当作占位）。其余视图仍照旧销毁重建；侦察板、队友单位（各玩家 `uid` 会重复）、飞行 / 形态单位一律不接管。收益：开战不再有一帧内构造十几个 SpineActor 的卡顿；慢客户端即使先收到 `units` 为空的 meta，带单位的 meta 仍会走既有的补齐重建路径，干员不会消失。`test/render/prep-adopt.test.js` 覆盖接管与所有拒绝条件。
 
+**购买干员卡顿 / 商店模型预热（2026-12-27 实测与修正）**：真实服务器（本地 `server/index.js` + 无头 Chrome，RTX 4060 D3D11）逐段计时：`g.buy` 服务端 `Match.handle` 0.2–0.7 ms、`m.private` 约 1.8 KB，排除服务端；模型已在 Spine LRU 时，确认购买（第二下）整帧 17 ms、无 >50 ms 长任务，`SpineActor` 由缓存骨架构造约 0.4–1.2 ms——热路径本身不慢。卡顿来自**冷模型**：原先 `warmShopSpines` 在商店变化后等 350 ms 才开始、每 150 ms 才预热下一个（4 个模型最后一个 800 ms、含奖励 5 个 950 ms 才起步），刷新后立刻确认（第一下选中、第二下购买）必然撞上首次下载 / 解析骨架 / 上传贴图 / 编译着色器那一帧；此外预热只按 `data.chess(id)` 的默认模型取键，**补位（stand-in）、自选（DIY）和已选皮肤**画的是另一套骨架，这些购买每次都冷加载；同一商店在长备战里被 LRU 淘汰后也不会再预热。修正：`render/prepWarm.js` 增加 `shopSpineOffers`（按商店卡实际展示的记录解析补位 / 自选，并带玩家皮肤）与 `createShopWarm`（商店变化 60 ms 后起步、每 60 ms 一个，旧列表的待执行步骤立即失效；同一列表只在 LRU 丢掉模型且无在途加载时重热；诊断/销毁时 `dispose`），`render/app.js` 的 `warmShopSpines` 改用它；`warmPreviewSpines` 透传 `{ skin }` 并按骨架去重。实测真实对局第一回合：旧预热 4 个商店模型到 1.81 s 才全部就绪，新预热第 4 个 1.36 s 就绪（且同时加载了刚买下的第 5 个模型），刷新后的起步等待由 350 ms 降到 60 ms。`test/render/prep-warm.test.js` 覆盖新解析、皮肤透传、时序 / 取代旧预热 / 淘汰重热 / dispose。
+
 ---
 
 ## 6. P3：素材层（收益大、周期长）
