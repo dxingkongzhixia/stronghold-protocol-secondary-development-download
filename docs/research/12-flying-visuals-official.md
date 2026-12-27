@@ -347,7 +347,7 @@ explains every other per-model difference (§3.1): **the code never repositions 
   the same lift.
 - The sim is untouched (fly height is drawing only), so no golden result moves. A hard refresh applies the client change.
 
-## 4. 起飞 (巡空者 / 守望者): the official `height_offset` is 0.8 tiles [DATA + client prefab audit 2026-12-27]
+## 4. 起飞 (巡空者 / 守望者): the official `height_offset` is 0.8 character space (≈2.96 tiles) [DATA + client prefab audit 2026-12-27]
 
 The client's 起飞 is a different state from `motion: FLY`, and its height comes from the skill / trait blackboard's
 `height_offset` through the unit prefab's `height_ctrl[tween]` buff and the client's `HeightController`:
@@ -355,18 +355,29 @@ The client's 起飞 is a different state from `motion: FLY`, and its height come
 - **`[DATA]`** `character_table.json` gives 予愿安洁莉娜 (`char_1015_aglna2`) a trait candidate blackboard
   `{ "key": "height_offset", "value": 0.8 }`; `skill_table.json` gives 云迹 (`skchr_ctrail_1` / `_2`) and 蒂比
   (`skchr_tippi_1` / `_2`) the key `attack@height_offset` = **0.8**. All three skywalkers therefore use one value.
-- **Unit = world tiles, not character space**: `HeightController` (`il2cpp` methods `SetEnemyHeight` /
-  `SetEnemyHeightOffset` / `OnTick` / `_UpdateSpineHeightControl`) moves the unit's spine height control in the world
-  height plane; `height_offset` is used directly as **0.8 tiles** (the prefab `height_ctrl[tween]` moves with
-  `height_duration` 0.8333 s and `height_ctrl[finish]` ends at `height_offset` 0). The earlier ×`1 / 0.27` conversion
-  (≈2.96 tiles) wrongly treated it like `CharacterAnimator`'s local fly constant (0.35 local → 1.3 tiles) and made
-  skywalkers float ~3 tiles above their tile; `render/units.js` now uses `height_offset` directly (0.8 tiles).
+- **Unit = character space (÷ 0.27 → tiles)**: the prefab buff blackboard (`aglna2_height_ctrl[tween]`,
+  `height_duration` 0.8333 s, `height_offset` 0 / `[finish]` ends at 0 and `mode` 0–3) fires a `HeightController`
+  action whose `Execute` reads the skill blackboard `height_offset` via `GetFloatOrDefault` and passes it unscaled
+  to `SetEnemyHeightOffset`. `SetEnemyHeight` / `_UpdateHeight` / `_UpdateSpineHeightControl` then write
+  `-curHeight` onto the unit's `extraSpineControl` transform (`get_extraSpineControl` creates that wrapper between
+  the unit's graphic holder and the Spine) — the same local offset applied to the extra spine control by
+  `CharacterAnimator`'s fly constant `Vector3(0, 0.35, 0)` (→ `0.35 / 0.27 ≈ 1.3` tiles, FLY_HOVER) sits in the same
+  character hierarchy, whose standard prefab scale is 0.27. So the 0.8 is **character space**, and in tiles it is
+  `0.8 / 0.27 ≈ 2.96` — above a flyer's 1.3, as the official skill previews show (予愿 S3 hovering above the lane,
+  far above the ground operators).
+- **Why this changed twice (2026-12-27)**: the first implementation (2026-12-13) divided 0.8 by 0.27 (≈2.96) but
+  that build never reached production's live JS until 2026-12-27 01:48, so the owner's first report ("still not
+  fixed, too low") was judged against the grounded old client. The 01:48 rewrite read `_UpdateHeight` as world
+  tiles and changed `LIFTOFF_HOVER` to 0.8; the owner then saw skywalkers hovering barely above their tile and
+  reported again that the official is not that low. The disassembly is now read together with the prefab scale
+  above: 0.8 is character space and `LIFTOFF_HOVER = 0.8 / 0.27` is restored.
 - **Implementation**: `server/sim/snapshot.js` sends `UnitInfo.liftoffHeight` from `def.traitBb` /
-  `def.raw.trait.bb` / the selected skill's `attack@height_offset`, and sets `UF.LIFTOFF` while the sim's `liftoff`
-  flag is on. `render/units.js` adds it directly (`LIFTOFF_HOVER` 0.8 tiles) and eases the model up while the bit is
-  set, down when it clears. The tile, block mode (0.8944 air radius only while airborne), targeting and the golden
-  battle state stay on the ground; only the drawing moves. Tests: `test/content/aglna2.test.js` (snapshot) and
-  `test/render/unitview.test.js` (`describe('a 起飞 operator lifts by the official height_offset and lands')`).
+  `def.raw.trait.bb` / the selected skill's `attack@height_offset` (the raw 0.8), and sets `UF.LIFTOFF` while the sim's
+  `liftoff` flag is on. `render/units.js` turns it into tiles with `/ STANDARD_PREFAB_SCALE` (`LIFTOFF_HOVER`
+  ≈ 2.96 tiles) and eases the model up while the bit is set, down when it clears. The tile, block mode (0.8944 air
+  radius only while airborne), targeting and the golden battle state stay on the ground; only the drawing moves.
+  Tests: `test/content/aglna2.test.js` (snapshot) and `test/render/unitview.test.js`
+  (`describe('a 起飞 operator lifts by the official height_offset and lands')`).
 - **Animation audit (all three skywalkers, from each charpack prefab's `AnimatorHooker._replaceAnimPairs` +
   chararts `DefaultSkin` animation-key map + parsed `.skel` clips)**: a skywalker's airborne attack is its skill's own
   loop, never the grounded `Attack`:
