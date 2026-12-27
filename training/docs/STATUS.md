@@ -16,7 +16,7 @@ _Last updated: 2026-12-27._
 | GPU rollout inference | Windows loopback TCP transport implemented; `fork-training train` defaults `ECON_INFER=1`/`ECON_INFER_EVAL=1`; jobs12 rollout ~46 s vs CPU 169–184 s; balanced CPU ~58%/GPU ~56% |
 | Placement generator | Installed act2 `placement-act2.genrs` (NB229) kept; `placement-act2p-rl` candidate and clean NB226 failed old-env gate; candidate-only policy enforced |
 | Teacher/BC | v2 pipeline functional; BC/BC-PPO still below best PPO; recollect on aligned env before adopting |
-| Plan A strategy/placement | `nationalPlan.js`/`botNationalPolicy.js` P+S selection, `band_ioleta` ported, JS/Rust plan token features (`ECON_NAT_PLAN=1`), placement candidate rehearsal default 6; tests 53/53 pass; PPO `ppo-fork-act2-plan1` (40 iters from align13 state, LR 1e-5, band_amiya) in progress |
+| Plan A strategy/placement | `nationalPlan.js`/`botNationalPolicy.js` P+S selection, `band_ioleta` ported, JS/Rust plan token features (`ECON_NAT_PLAN=1`), placement candidate rehearsal default 6; tests 53/53 pass; PPO `ppo-fork-act2-plan1` completed 40 iters; `net_023` (`plan1-net023-500`, key `aeb1b26c769b…`) 2x500 hcClear 25.0% vs align13 21.4% (+3.6pp p=0.0248), hidden 62.4%, FA win 68.1%, R 12.716; registry #1; holdout pending; not deployed |
 
 ## 2. Current aligned baselines (2×100 games, seeds 9700000/9200000)
 
