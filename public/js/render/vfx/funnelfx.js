@@ -670,7 +670,11 @@ export class FunnelFx {
     if (kind === 'drone') {
       if (U.s3) return this._pulse(U, Number(x), Number(y));
       if (this._remoteMode(U)) return this._remoteHit(U, Number(x), Number(y));
-      return false;
+      // Her own attack's floating-unit shot (the general ability, e.g. 澄闪's normal attacks outside a skill): FunnelFx.attack
+      // already flew the official shot and its casts with that attack, so the kit's cue is redundant — claiming it keeps
+      // the procedural summon pillar off the board (the same official-only rule as the remote modes).
+      const g = this._shot(U, this._mode(U, U.v));
+      return !!(g && g.projectileKey && this._drawable(U));
     }
     if (kind === 'overload') {
       const m = this._remoteMode(U);

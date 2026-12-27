@@ -355,6 +355,10 @@ describe('the floating units in a battle (funnelfx.js)', () => {
     const shot = handles.find((h) => h.key === 'u_trail');
     assert.ok(shot, 'the funnel shot');
     assert.deepEqual(shot.place.pos.map((x) => +x.toFixed(3)), mountPoint(w.idx.skins.char_902_uav, 6, w.pose(u)).map((x) => +x.toFixed(3)), 'from SPECIAL_1');
+    // 澄闪's kit sends one 'drone' cue per normal attack too (trait.afterAttack): with the general funnel shot already
+    // flown by that attack the cue is claimed (no procedural summon pillar over the official shot)
+    assert.equal(w.simFx('drone', 7, 5, { id: 1 }), true, 'general shot mode claims the kit cue');
+    assert.equal(w.simFx('drone', 7, 5, { id: 999 }), false, 'the cue of an unknown unit is not claimed');
     const i = view(2, 'char_903_ice', { skill: 1 });
     w.deploy(i); frame();
     assert.equal(w.castStart(i, e, 'drone', { skip: 0, left: 0.4 }), true);

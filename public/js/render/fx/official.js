@@ -7,7 +7,10 @@
 // operator not listed, keeps the procedural tier (never a blank frame, no network in the fallback). Only the kinds a
 // kit actually emits are listed, so an operator with no attributable skill fx is absent.
 //
-// Three restrictions keep a bad pick off the board. (1) Layers are only SOFT in-place effect pictures — a flow / ray /
+// Four restrictions keep a bad pick off the board. (0) A layer must have real transparency: a picture whose alpha is
+// largely opaque (AVG_flow_71, flow_02, ...) is drawn additively as a ground sprite (render/fx/rings.js) and shows its
+// quad edges as a hard SQUARE, so the picker rejects any picture with more than half its pixels alpha >= 250
+// (OPAQUE_MAX). (1) Layers are only SOFT in-place effect pictures — a flow / ray /
 // glow / ring / star / light / smoke / aura / halo family (tools/build-fx-official.mjs EFFECT_TEX); walls, decals,
 // patterns and object / prop / icon-looking textures are never used, and a bundle with no qualifying picture gets no
 // entry. (2) No animation grid (a flipbook / sprite-sheet / atlas / sequence image is many frames, so one layer would
@@ -100,12 +103,8 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "AVG_flow_11",
-        scale: 0.9
-      },
-      {
         name: "ray_67",
-        scale: 0.6
+        scale: 0.9
       }
     ]
   },
@@ -134,10 +133,6 @@ export const FX_OFFICIAL = Object.freeze({
       {
         name: "star_04",
         scale: 0.9
-      },
-      {
-        name: "star_141",
-        scale: 0.6
       }
     ]
   },
@@ -238,12 +233,8 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "AVG_flow_71",
-        scale: 0.9
-      },
-      {
         name: "star_340",
-        scale: 0.6
+        scale: 0.9
       }
     ]
   },
@@ -255,11 +246,11 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "AVG_flow_71",
+        name: "star_18",
         scale: 0.9
       },
       {
-        name: "star_18",
+        name: "star_02",
         scale: 0.6
       }
     ]
@@ -273,7 +264,7 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "flow_02",
+        name: "flow_109",
         scale: 0.9
       },
       {
@@ -289,11 +280,11 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "flow_02",
+        name: "v041_star_01",
         scale: 0.9
       },
       {
-        name: "v041_star_01",
+        name: "star_02",
         scale: 0.6
       }
     ]
@@ -363,11 +354,11 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "flow_181",
+        name: "ray_73",
         scale: 0.9
       },
       {
-        name: "ray_73",
+        name: "star_02",
         scale: 0.6
       }
     ]
@@ -409,12 +400,8 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "flow_262",
-        scale: 0.9
-      },
-      {
         name: "star_05",
-        scale: 0.6
+        scale: 0.9
       }
     ]
   },
@@ -449,24 +436,6 @@ export const FX_OFFICIAL = Object.freeze({
       }
     ]
   },
-  char_4134_cetsyr: {
-    group: "fx/cetsyr",
-    kinds: [
-      "mote",
-      "redistribute",
-      "reweave"
-    ],
-    layers: [
-      {
-        name: "cetsyr_flow_01",
-        scale: 0.9
-      },
-      {
-        name: "cetsyr_flow_04",
-        scale: 0.6
-      }
-    ]
-  },
   char_1032_excu2: {
     group: "fx/excu2",
     kinds: [
@@ -498,22 +467,6 @@ export const FX_OFFICIAL = Object.freeze({
       }
     ]
   },
-  char_1040_blaze2: {
-    group: "fx/blaze2",
-    kinds: [
-      "aoe",
-      "downed",
-      "meltdown",
-      "revive",
-      "splash"
-    ],
-    layers: [
-      {
-        name: "AVG_flow_71",
-        scale: 0.9
-      }
-    ]
-  },
   char_4145_ulpia: {
     group: "fx/ulpia",
     kinds: [
@@ -525,7 +478,7 @@ export const FX_OFFICIAL = Object.freeze({
         scale: 0.9
       },
       {
-        name: "star_276",
+        name: "star_281",
         scale: 0.6
       }
     ]
@@ -539,7 +492,7 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "etlchi_flow_01",
+        name: "etlchi_object_light_04",
         scale: 0.9
       },
       {
@@ -556,11 +509,11 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "AVG_flow_25",
+        name: "star_319",
         scale: 0.9
       },
       {
-        name: "star_316",
+        name: "star_02",
         scale: 0.6
       }
     ]
@@ -596,7 +549,7 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "AVG_flow_71",
+        name: "flow_255_5",
         scale: 0.9
       },
       {
@@ -641,11 +594,11 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "AVG_flow_22",
+        name: "star_311",
         scale: 0.9
       },
       {
-        name: "star_311",
+        name: "star_312",
         scale: 0.6
       }
     ]
@@ -658,11 +611,11 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "AVG_flow_102",
+        name: "star_332",
         scale: 0.9
       },
       {
-        name: "star_332",
+        name: "star_331",
         scale: 0.6
       }
     ]
@@ -679,10 +632,6 @@ export const FX_OFFICIAL = Object.freeze({
       {
         name: "flow_246_1",
         scale: 0.9
-      },
-      {
-        name: "flow_94_5",
-        scale: 0.6
       }
     ]
   },
@@ -710,12 +659,8 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "flow_02",
-        scale: 0.9
-      },
-      {
         name: "star_02",
-        scale: 0.6
+        scale: 0.9
       }
     ]
   },
@@ -761,12 +706,8 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "flow_02",
-        scale: 0.9
-      },
-      {
         name: "ray_79",
-        scale: 0.6
+        scale: 0.9
       }
     ]
   },
@@ -778,12 +719,8 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "flow_02",
-        scale: 0.9
-      },
-      {
         name: "star_02",
-        scale: 0.6
+        scale: 0.9
       }
     ]
   },
@@ -796,11 +733,11 @@ export const FX_OFFICIAL = Object.freeze({
     ],
     layers: [
       {
-        name: "flow_02",
+        name: "ray_13_1",
         scale: 0.9
       },
       {
-        name: "ray_13_1",
+        name: "star_213_1",
         scale: 0.6
       }
     ]

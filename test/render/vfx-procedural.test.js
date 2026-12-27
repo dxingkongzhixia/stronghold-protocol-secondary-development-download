@@ -185,6 +185,13 @@ describe('R11: FX_COVER — a kind the skill\'s official effects stand for', () 
     assert.ok(coverOf('skchr_bpipe_2', 'charge'));
     assert.ok(coverOf('skchr_bpipe_3', 'buff'));
     assert.equal(coverOf('skchr_bpipe_2', 'buff'), false, 'only the kinds her skills emit are covered');
+    // Bagpipe S2 / S3 stand for the kit's charge / buff cues; in the same way 信仰搅拌机 S3's 'sermon' (its three held
+    // loops), S3's counter, and S2's 'shield' (the rmixer:s2guard loop) suppress the procedural shapes while the official
+    // effects draw; 'overload' is a funnel-decided kind and stays with FunnelFx
+    assert.ok(coverOf('skchr_rmixer_3', 'sermon') && coverOf('skchr_rmixer_3', 'counter'));
+    assert.ok(coverOf('skchr_rmixer_2', 'shield'));
+    assert.equal(coverOf('skchr_rmixer_2', 'overload'), false, 'overload is a funnel kind, not an FX_COVER kind');
+    assert.equal(coverOf('skchr_rmixer_3', 'shield'), false, 'S2 only: the talent shield outside a skill stays a game cue');
     assert.equal(coverOf('skchr_mostma_2', 'displace'), false, 'a displacement stays (a game fact)');
     assert.equal(coverOf(null, 'zone'), false);
     for (const [sid, kinds] of Object.entries(FX_COVER)) {

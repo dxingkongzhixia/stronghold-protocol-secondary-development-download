@@ -2079,8 +2079,12 @@ export const FX_COVER = Object.freeze({
   skchr_archet_2: Object.freeze(['volley']),
   skchr_shotst_2: Object.freeze(['volley']),
   skchr_snhunt_2: Object.freeze(['volley']),
-  // 信仰搅拌机 S3: a counter is an attack of hers (its official casts and hits) under the skill's loops
-  skchr_rmixer_3: Object.freeze(['counter']),
+  // 信仰搅拌机 S3: a counter is an attack of hers (its official casts and hits) under the skill's loops; the kit's
+  // 'sermon' cue at the cast is the skill's own three held loops (rmixer_skill_03_buff_01..03, rmixer_sk3[fx]/[mode])
+  skchr_rmixer_3: Object.freeze(['counter', 'sermon']),
+  // 信仰搅拌机 S2: the kit's 'shield' when the lethal-hit guard triggers is the skill's own guard loop
+  // (rmixer_skill_02_start_02, bound to rmixer:s2guard via FX_BINDINGS); 'overload' stays procedural (the funnel rule)
+  skchr_rmixer_2: Object.freeze(['shield']),
   // 歌蕾蒂娅 S3: the tornado's pulls — the tornado itself is bound (FX_BINDINGS)
   skchr_glady_3: Object.freeze(['tornadoPulse']),
   // 伺夜 S1 (a wolf more: the 'summon' on her wolf, src = her), 迷迭香 S3 (the 'summon' at her): the skills' start rows

@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installFakePixi, fakeViewCtx } from './fakepixi.js';
 import { presetCamera } from '../../public/js/render/projection.js';
+import { decodePng } from '../../tools/crop-board-atlas.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 let fake, FX, LA, OFF;
@@ -220,38 +221,38 @@ describe('fx official-art table: the season roster (render/fx/official.js)', () 
   const skip = manifest ? false : 'no data/local-assets.committed.json';
 
   test('fxLocalFor consults the table for a kind with no layers of its own, filtered to the operator kinds', () => {
-    const e = OFF.FX_OFFICIAL.char_1040_blaze2;          // group fx/blaze2, kinds include 'splash'
-    assert.ok(e && e.kinds.includes('splash'), 'blaze2 emits splash');
-    assert.equal(LA.fxLocalFor({ official: true }, {}, 'char_1040_blaze2', 'splash').group, e.group);
-    assert.deepEqual(LA.fxLocalFor({ official: true }, {}, 'char_1040_blaze2', 'splash').layers, e.layers);
-    assert.equal(LA.fxLocalFor({ official: true }, {}, 'char_1040_blaze2', 'not_a_kind'), null, 'only the kinds the kit emits');
-    assert.equal(LA.fxLocalFor({ official: true }, {}, 'char_nope', 'splash'), null, 'an operator not listed stays procedural');
+    const e = OFF.FX_OFFICIAL.char_1032_excu2;          // group fx/excu2, kinds include 'aoe'
+    assert.ok(e && e.kinds.includes('aoe'), 'excu2 emits splash');
+    assert.equal(LA.fxLocalFor({ official: true }, {}, 'char_1032_excu2', 'aoe').group, e.group);
+    assert.deepEqual(LA.fxLocalFor({ official: true }, {}, 'char_1032_excu2', 'aoe').layers, e.layers);
+    assert.equal(LA.fxLocalFor({ official: true }, {}, 'char_1032_excu2', 'not_a_kind'), null, 'only the kinds the kit emits');
+    assert.equal(LA.fxLocalFor({ official: true }, {}, 'char_nope', 'aoe'), null, 'an operator not listed stays procedural');
     // a kind with its own base layers is never overridden by the table (kalts2Heal / kalts2Damage)
     const base = { group: 'g', layers: [{ name: 'x' }] };
-    assert.equal(LA.fxLocalFor(base, {}, 'char_1040_blaze2', 'splash'), base);
+    assert.equal(LA.fxLocalFor(base, {}, 'char_1032_excu2', 'aoe'), base);
   });
 
   test('a registered operator draws its official layers on a kind its kit emits; an unregistered one stays procedural', () => {
-    const e = OFF.FX_OFFICIAL.char_1040_blaze2;
+    const e = OFF.FX_OFFICIAL.char_1032_excu2;
     const url = (n) => `/assets/local/${e.group}/${n}.png`;
     const groups = { [e.group]: Object.fromEntries(e.layers.map((l) => [l.name, url(l.name)])) };
     const loaded = Object.fromEntries(e.layers.map((l) => [url(l.name), PICTURE]));
     const a = fakeAssets(groups, loaded);
-    const fx = makeFx(a, undefined, new Map([[1, fakeView(5, 10, 'char_1040_blaze2')]]));
-    fx.simFx('splash', 5, 10, { id: 1 });
+    const fx = makeFx(a, undefined, new Map([[1, fakeView(5, 10, 'char_1032_excu2')]]));
+    fx.simFx('aoe', 5, 10, { id: 1 });
     assert.equal(fx.rings.length, e.layers.length, 'one official ground field per layer');
     assert.equal(fx.parts.length, 0, 'the procedural blast is skipped');
     assert.deepEqual(a.called, []);
     fx.clear();
     const fx2 = makeFx(fakeAssets(groups, loaded), undefined, new Map([[2, fakeView(5, 10, 'char_nope')]]));
-    fx2.simFx('splash', 5, 10, { id: 2 });
+    fx2.simFx('aoe', 5, 10, { id: 2 });
     assert.ok(fx2.parts.length > 0, 'an operator not in the table keeps the procedural blast');
   });
 
   test('a registered operator whose group is absent draws the procedural tier (never a fetch, never blank)', () => {
     const a = fakeAssets({});
-    const fx = makeFx(a, undefined, new Map([[1, fakeView(5, 10, 'char_1040_blaze2')]]));
-    fx.simFx('splash', 5, 10, { id: 1 });
+    const fx = makeFx(a, undefined, new Map([[1, fakeView(5, 10, 'char_1032_excu2')]]));
+    fx.simFx('aoe', 5, 10, { id: 1 });
     assert.ok(fx.parts.length > 0, 'procedural blast');
     assert.equal(fx.localTex.size, 0);
     assert.deepEqual(a.called, [], 'the fallback never touches the network');
@@ -260,7 +261,7 @@ describe('fx official-art table: the season roster (render/fx/official.js)', () 
   test('the table matches the registered groups: every entry is a roster operator of an fx group, all layers committed on disk', { skip }, () => {
     const groups = manifest.groups || {};
     const keys = Object.keys(OFF.FX_OFFICIAL);
-    assert.ok(keys.length >= 50, `the roster is covered (${keys.length} operators)`);
+    assert.ok(keys.length >= 49, `the roster is covered (${keys.length} operators)`);
     for (const [op, e] of Object.entries(OFF.FX_OFFICIAL)) {
       assert.match(op, /^char_/, op);
       assert.match(e.group, /^fx\//, op);
@@ -278,6 +279,24 @@ describe('fx official-art table: the season roster (render/fx/official.js)', () 
   test('no chosen layer is an animation grid (a flipbook / sheet would show a whole sheet of images)', { skip }, () => {
     for (const [op, e] of Object.entries(OFF.FX_OFFICIAL)) {
       for (const ly of e.layers) assert.ok(!SHEET.test(ly.name), `${op} picked the animation grid ${ly.name}`);
+    }
+  });
+
+  test('no chosen layer is a mostly-opaque square picture (it would show its quad edges as a hard square)', { skip }, () => {
+    // 信仰搅拌机 (rmixer) 2026-12-27: AVG_flow_71 is alpha 255 everywhere; drawn additively as a ground sprite it showed
+    // a square whenever the kit's fallback cue ('sermon' / 'shield' / 'reload') fired. The picker now rejects opaque
+    // pictures (tools/build-fx-official.mjs OPAQUE_MAX) and the entry keeps only its transparent spark.
+    assert.ok(!(OFF.FX_OFFICIAL.char_4194_rmixer?.layers || []).some((ly) => ly.name === 'AVG_flow_71'), 'rmixer no longer picks AVG_flow_71');
+    for (const [op, e] of Object.entries(OFF.FX_OFFICIAL)) {
+      for (const ly of e.layers) {
+        const ent = manifest.groups?.[e.group]?.[ly.name];
+        const file = path.join(ROOT, 'public', ent.path);
+        const img = decodePng(readFileSync(file));
+        let solid = 0;
+        for (let i = 3; i < img.rgba.length; i += 4) if (img.rgba[i] >= 250) solid++;
+        const share = solid / (img.w * img.h);
+        assert.ok(share <= 0.5, `${op}: ${e.group}/${ly.name} is ${(share * 100).toFixed(0)}% opaque (a square field)`);
+      }
     }
   });
 
@@ -357,12 +376,12 @@ describe('fx official-art drawn size: capped to ~one body (render/fx/simfx.js _f
   });
 
   test('a narrow kind keeps its own small radius (the cap is a ceiling, not a fixed size)', { skip }, () => {
-    const e = OFF.FX_OFFICIAL.char_1040_blaze2;             // splash: spec r defaults to 1
+    const e = OFF.FX_OFFICIAL.char_498_inside;             // buff: spec r defaults to 1, one layer at scale 0.9
     const url = (n) => `/assets/local/${e.group}/${n}.png`;
     const groups = { [e.group]: Object.fromEntries(e.layers.map((l) => [l.name, url(l.name)])) };
     const loaded = Object.fromEntries(e.layers.map((l) => [url(l.name), PICTURE]));
-    const fx = makeFx(fakeAssets(groups, loaded), undefined, new Map([[1, fakeView(5, 10, 'char_1040_blaze2')]]));
-    fx.simFx('splash', 5, 10, { id: 1 });
+    const fx = makeFx(fakeAssets(groups, loaded), undefined, new Map([[1, fakeView(5, 10, 'char_498_inside')]]));
+    fx.simFx('buff', 5, 10, { id: 1 });
     assert.equal(fx.rings.length, 1);
     assert.ok(Math.abs(fx.rings[0].r1 - 0.9) < 1e-9, `1 × 0.9 = 0.9, under the cap (got ${fx.rings[0].r1})`);
   });
@@ -397,15 +416,15 @@ describe('fx normal-attack impact: procedural, not the official table', () => {
   });
 
   test('a registered operator\'s melee blow is drawn procedurally and never touches the manifest', () => {
-    // blaze2 is in the table (its skill fx use the official art) but its melee blow must stay procedural, and no
+    // excu2 is in the table (its skill fx use the official art) but its melee blow must stay procedural, and no
     // registered layer is even resolved/fetched for the hit path.
-    assert.ok(OFF.FX_OFFICIAL.char_1040_blaze2, 'blaze2 is a registered operator');
-    const e = OFF.FX_OFFICIAL.char_1040_blaze2;
+    assert.ok(OFF.FX_OFFICIAL.char_1032_excu2, 'excu2 is a registered operator');
+    const e = OFF.FX_OFFICIAL.char_1032_excu2;
     const url = (n) => `/assets/local/${e.group}/${n}.png`;
     const groups = { [e.group]: Object.fromEntries(e.layers.map((l) => [l.name, url(l.name)])) };
     const loaded = Object.fromEntries(e.layers.map((l) => [url(l.name), PICTURE]));
     const a = fakeAssets(groups, loaded);
-    const atk = hitView(1, 3, 4, 'char_1040_blaze2');
+    const atk = hitView(1, 3, 4, 'char_1032_excu2');
     const fx = makeFx(a);
     fx._slashAt = atk.id;                          // app.js sets this just before a melee 'dmg'
     fx.damage(hitView(2, 5, 10, 'enemy_1001'), 100, 'phys', atk);
@@ -416,12 +435,12 @@ describe('fx normal-attack impact: procedural, not the official table', () => {
   });
 
   test('a ranged shot\'s impact is drawn procedurally, even for a registered operator', () => {
-    const e = OFF.FX_OFFICIAL.char_1040_blaze2;
+    const e = OFF.FX_OFFICIAL.char_1032_excu2;
     const url = (n) => `/assets/local/${e.group}/${n}.png`;
     const groups = { [e.group]: Object.fromEntries(e.layers.map((l) => [l.name, url(l.name)])) };
     const loaded = Object.fromEntries(e.layers.map((l) => [url(l.name), PICTURE]));
     const a = fakeAssets(groups, loaded);
-    const atk = hitView(1, 3, 10, 'char_1040_blaze2');
+    const atk = hitView(1, 3, 10, 'char_1032_excu2');
     const tgt = hitView(2, 6, 10, 'enemy_1001');
     const fx = makeFx(a, undefined, new Map([[1, atk], [2, tgt]]));
     fx.attack(atk, tgt, 'arrow');

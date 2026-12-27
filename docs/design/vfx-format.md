@@ -1434,11 +1434,18 @@ index.json — version 1 and the version 2 fields (§33.12, §33.15; Phase 3c) �
     flask on the road at his high ground's 0.42), and a flight whose projectile a binding of the shooter's places
     leaves its reached effects to it (SkillFx.bindsReached; before, 锡人's flask also played at the target's HitPoint
     where the drawn flight ended, for up to LOOP_TTL).
+  - The local official-art fallback table (`render/fx/official.js`, `tools/build-fx-official.mjs`) only carries layers with
+    real transparency: a mostly-opaque picture (over half its pixels alpha >= 250 — `AVG_flow_71`, `flow_02`, …) drawn
+    additively as a ground sprite shows its quad edges as a hard square. 信仰搅拌机 lost `AVG_flow_71` on 2026-12-27 (her
+    entry keeps only the transparent `star_340`; the `sermon` / `shield` / `counter` cues are covered above), and the
+    picker rejects opaque pictures for every operator; `test/render/fx-local.test.js` pins it.
   - A kit fx kind the skill's own official effects stand for is skipped while the skill lasts (`FX_COVER`: on, its
     activation frame, `COVER_AFTER_S` = 1 s after its end [ASSUMED], or a binding of the owner still held) when the
     skill's plan has an installed prefab: 莫斯提马 S2's zone, 白面鸮 S2's and 流明 S1's heal fields (his: the skill's
     buff on the patient, `lumen_skill_01_range`, plays with the heal), 凛御银灰 S2's blast, 远牙 S2's
-    and 溯光星源 S3's links, 空弦 S1 / S2's, 流星 S2's and 雪猎 S2's volleys, 信仰搅拌机 S3's counters, 歌蕾蒂娅 S3's
+    and 溯光星源 S3's links, 空弦 S1 / S2's, 流星 S2's and 雪猎 S2's volleys, 信仰搅拌机 S3's counters and cast `sermon`
+    (the skill's three held loops `rmixer_skill_03_buff_01..03`) and her S2 `shield` guard cue (`rmixer_skill_02_start_02`,
+    already bound to `rmixer:s2guard`), 歌蕾蒂娅 S3's
     tornado pulls, 伺夜 S1's and 迷迭香 S3's summon pillars, 卡涅利安 S2's chains (once her loops are drawable); since 0.3.1
     浊心斯卡蒂 S3's tide (her Aura `_effects` loops), 银灰 S2's snow (his skill loop), the 自选 picks' 珊比 S3 belt
     (`thumpy_skill_03_range_01`) and 假日威龙陈 S2 / S3 slime (her attacks' `chen2_skill_0N_range_01` on their targets).
@@ -1758,7 +1765,10 @@ SkillFx and TalentFx —, the wiring follows the bone as it follows every Follow
   plays its hit groups in turn on the enemy there (the nearest within 0.6 tiles; the prefab follows its HitPoint and
   the FunnelHitEffect offset), the previous hit stopping; units in step with the same groups (澄闪's) start one group
   apart; it comes back 2 s after its last hit or at the skill's end (`appearEffect` where the mode then shows a unit on
-  that point).
+  that point). 澄闪's kit also sends one 'drone' cue per normal attack outside a skill (`trait.afterAttack`): the Default
+  mode has no remote units, and that attack already flies the general funnel shot (`projectile_chr_gdglow_funnel`) with
+  its official casts, so the cue is claimed there too (since 2026-12-27) instead of drawing the procedural summon pillar
+  over the official shot.
 * **Dispersed units.** 'drones' releases n flights from her, evenly spread with one along her facing — the kit's speeds
   (the client's spread and chase above) for `attack@times` s —; 'droneLock' sends the free flight nearest to the named
   enemy after it (the trace mark over it); it latches on reaching it (the latched mark) and lunges at each 'drone' at
