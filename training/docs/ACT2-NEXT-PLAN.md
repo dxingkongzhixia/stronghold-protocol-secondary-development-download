@@ -237,6 +237,19 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
 - **结论**：简单把 Boss 回合采样占比从 0.4 提到 0.6 并不能继续提升（还引入非法布局与 dead 上升）；下一步应转向结构性改变
   （独立的 Boss/隐藏核心回合布局选择器 xboss-v3 思路、或提高隐藏核心分支覆盖/教师数据），并先清理 illegal 状态来源。
 
+### Phase 2 第三轮：`placement-act2-plan2-r3-rl`（2026-12-29，门禁 FAIL，未安装）
+
+- 训练：40 轮（960 states、75,178 battles，0 illegal / 0 invalid，0 evaluator restarts），从 `placement-act2-plan2-rl/cur.pt`
+  续训，`leader-lam 1.0`（FA 永久层数更大权重）、`leader-frac 0.5 / leader-K 10 / leader-seeds 10`、`lr 5e-6`、`hold-boss 192`；
+  候选 `placement-act2-placement-act2-plan2-r3-rl-20261228163922.genrs`。
+- 门禁 `placement-act2-plan2-r3-rl-500` vs 已安装新 genrs（`training/eval/placement-plan2-r3-gate.txt`）：
+  errors/fallback 0；dead 5.60%→5.80%（+0.20pp ok）；hidden reach 69.50%→69.60%（ok）；FA progress .8851→.8853（ok）；
+  win 74.80%→75.10%；**hidden clear 33.50%→32.20%（-1.30pp FAIL）** → **gate FAIL (improving: hid, fa)**，未安装。
+- **结论**：连续两轮 placement RL（Boss 加权 0.6、leader-lam 1.0/lr 5e-6）都过不了门禁；单靠同一生成器继续 RL 微调已到平台，
+  当前安装版 `placement-act2.genrs`（F2F059DC…，plan2-rl）仍是本机最优。下一步若继续 Phase 2，应做独立 Boss/隐藏核心布局选择器
+  （xboss-v3 思路）或新的教师/隐藏分支数据，而不是继续在同一目标上微调；同时可把重点转向“线上 rehearsal 口径对齐”与
+  “把当前已安装 genrs 的 +1.7pp 增益纳入后续基线/模型”。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为

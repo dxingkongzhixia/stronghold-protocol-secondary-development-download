@@ -248,3 +248,9 @@ aligned environment.
 - Gate `placement-act2-plan2-boss-rl-500` vs installed new genrs (`training/eval/placement-plan2-boss-gate.txt`): dead 5.60%→6.70% (+1.10pp, > +1pp FAIL); hidden clear 33.50%→32.90% FAIL; hidden reach 69.50%→69.20% FAIL; FA progress .8851→.8793 FAIL; win -0.90pp; gate **FAIL (improving: none)**.
 - Not installed; installed `placement-act2.genrs` (SHA256 `F2F059DC…76538D5`) stays. Conclusion: raising Boss-round state share 0.4→0.6 did not help and introduced illegal states; next Phase 2 step should be structural (separate Boss/hidden-core layout selector xboss-v3 style or hidden-branch teacher data), not just a higher leader fraction.
 
+### act2 Phase 2 round 3: placement-act2-plan2-r3-rl (2026-12-29, gate FAIL, not installed)
+
+- 40 iters, 960 states, 75,178 battles, 0 illegal/invalid, 0 restarts from `placement-act2-plan2-rl/cur.pt`; `leader-lam 1.0`, `leader-frac 0.5 / K10 / seeds10`, `lr 5e-6`, `hold-boss 192`; candidate `placement-act2-placement-act2-plan2-r3-rl-20261228163922.genrs`.
+- Gate `placement-act2-plan2-r3-rl-500` vs installed genrs (`training/eval/placement-plan2-r3-gate.txt`): dead 5.60%→5.80% ok; hidden reach 69.50%→69.60% ok; FA progress .8851→.8853 ok; win 74.80%→75.10%; **hidden clear 33.50%→32.20% (-1.30pp FAIL)** → gate **FAIL (improving: hid, fa)**; not installed.
+- Conclusion: same-generator placement RL has plateaued (rounds 2 and 3 both fail); installed `placement-act2.genrs` (F2F059DC…, plan2-rl) remains the best local generator. Further Phase 2 work needs a structural change (separate Boss/hidden-core layout selector or new teacher/hidden-branch data), not more single-objective RL tuning.
+
