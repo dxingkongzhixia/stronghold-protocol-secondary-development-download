@@ -1,0 +1,80 @@
+## training/.runs/eval-suite/plan1-net023-500
+files: training/.runs/eval-suite/plan1-net023-500/act2/seed-9200000-g500/games.json (500), training/.runs/eval-suite/plan1-net023-500/act2/seed-9700000-g500/games.json (500)
+games 1000 (errors 0) | R 12.716 | hcClear 25.0% | hiddenReach 62.4% | FA win 68.1% | dead 7.6% | dmg 57.7902 | hidSum 397.89
+funnel: FA win 68.1% -> hidden 91.6% -> clear 40.1%; FA win w/o hidden 57 (5.7%); alive FA fail 243 (24.3%); dead 76 (7.6%)
+hidden actual (hidden-reach games): boss_10: 75/200 (37.5%)  boss_8: 78/233 (33.5%)  boss_9: 97/191 (50.8%)
+hidden branches (br.x counterfactual, 1248 segments): boss_10: 169/424 (39.9%)  boss_8: 127/391 (32.5%)  boss_9: 214/433 (49.4%)
+FA fail bosses: boss_1: 0/15 (0.0%)  boss_2: 0/31 (0.0%)  boss_3: 0/80 (0.0%)  boss_4: 0/25 (0.0%)  boss_5: 0/91 (0.0%)  boss_6: 0/29 (0.0%)  boss_7: 0/48 (0.0%)
+alive FA fail: rounds mean 14 median 14, fa 0.6648, faEndLp 0, faSec 134.6, faRem 0, hidSum 389.6; rounds {"14":243}
+alive FA fail comp: layers 405.54 (main 154.75), board 7.92, golden 4.25, items 4.51
+dead rounds: {"6":1,"7":2,"8":6,"9":7,"10":6,"11":15,"12":14,"13":25}
+composition ({"l14":924}): layers 431.55 (main 159.1), active bonds 8.76, board 7.99, golden 4.36, items 4.54
+main bond: preciShip 687, skillfulShip 185, arcaneShip 24, deputShip 12, kjeragShip 8, swiftShip 6, lateranoShip 2
+top bonds: preciShip 145.28 (99.8%), skillfulShip 93.01 (99.0%), arcaneShip 47.48 (94.2%), kjeragShip 45.01 (97.9%), deputShip 42.54 (99.0%), suntShip 23.17 (98.9%), swiftShip 11.85 (63.4%), emptyShip 5.73 (42.8%)
+top ops: chess_char_1_17_b 77.3%, chess_char_6_16_a 59.0%, chess_char_3_11_b 54.5%, chess_char_4_13_b 54.4%, chess_char_3_20_b 53.9%, chess_char_2_14_b 52.4%, chess_char_6_02_a 50.9%, chess_char_6_12_a 50.4%
+lp curve: r1 lp25/hid0.1 r2 lp24.89/hid1.2 r3 lp24.78/hid4 r4 lp24.49/hid11.7 r5 lp24.23/hid26.4 r6 lp23.4/hid45.3 r7 lp22.51/hid70.3 r8 lp21.82/hid98.4 r9 lp20.93/hid132.4 r10 lp20.11/hid171.9 r11 lp19.61/hid225.1 r12 lp18.85/hid286.2 r13 lp17.99/hid353.4 r14 lp17.26/hid430.6 r15 lp17.28/hid501.9
+
+## training/.runs/eval-suite/plan2-net199-500b
+files: training/.runs/eval-suite/plan2-net199-500b/act2/seed-9200000-g500/games.json (500), training/.runs/eval-suite/plan2-net199-500b/act2/seed-9700000-g500/games.json (500)
+games 1000 (errors 0) | R 13.8149 | hcClear 31.8% | hiddenReach 69.2% | FA win 73.4% | dead 7.2% | dmg 61.3074 | hidSum 410.76
+funnel: FA win 73.4% -> hidden 94.3% -> clear 46.0%; FA win w/o hidden 42 (4.2%); alive FA fail 194 (19.4%); dead 72 (7.2%)
+hidden actual (hidden-reach games): boss_10: 102/217 (47.0%)  boss_8: 104/270 (38.5%)  boss_9: 112/205 (54.6%)
+hidden branches (br.x counterfactual, 1384 segments): boss_10: 206/475 (43.4%)  boss_8: 169/422 (40.1%)  boss_9: 287/487 (58.9%)
+FA fail bosses: boss_1: 0/20 (0.0%)  boss_2: 0/27 (0.0%)  boss_3: 0/65 (0.0%)  boss_4: 0/25 (0.0%)  boss_5: 0/63 (0.0%)  boss_6: 0/23 (0.0%)  boss_7: 0/43 (0.0%)
+alive FA fail: rounds mean 14 median 14, fa 0.702, faEndLp 0, faSec 133.8, faRem 0, hidSum 392.4; rounds {"14":194}
+alive FA fail comp: layers 414.99 (main 154), board 7.99, golden 4.23, items 4.74
+dead rounds: {"7":1,"8":4,"9":6,"10":6,"11":15,"12":18,"13":22}
+composition ({"l14":928}): layers 445.68 (main 164.07), active bonds 9.02, board 8.02, golden 4.18, items 4.6
+main bond: preciShip 666, skillfulShip 211, arcaneShip 30, deputShip 11, swiftShip 8, kjeragShip 2
+top bonds: preciShip 148.03 (99.8%), skillfulShip 98.16 (99.1%), arcaneShip 48.71 (93.2%), kjeragShip 45.1 (98.9%), deputShip 43.35 (99.6%), suntShip 22.35 (99.3%), swiftShip 14.01 (68.2%), emptyShip 7.13 (48.7%)
+top ops: chess_char_1_17_b 77.4%, chess_char_6_16_a 67.0%, chess_char_2_14_b 54.6%, chess_char_6_12_a 54.2%, chess_char_4_13_b 53.2%, chess_char_6_02_a 52.6%, chess_char_4_21_b 48.5%, chess_char_3_20_b 47.8%
+lp curve: r1 lp25/hid0.1 r2 lp24.89/hid1.2 r3 lp24.78/hid3.9 r4 lp24.51/hid11.6 r5 lp24.24/hid25.9 r6 lp23.4/hid44.4 r7 lp22.49/hid68.6 r8 lp21.73/hid96 r9 lp20.73/hid129.3 r10 lp19.74/hid171.1 r11 lp19.31/hid224.1 r12 lp18.58/hid290.3 r13 lp17.8/hid360.3 r14 lp17.11/hid442.6 r15 lp17.08/hid512.2
+
+## training/.runs/eval-suite/gate-aligned-act2-align13-500
+files: training/.runs/eval-suite/gate-aligned-act2-align13-500/act2/seed-9200000-g500/games.json (500), training/.runs/eval-suite/gate-aligned-act2-align13-500/act2/seed-9700000-g500/games.json (500)
+games 1000 (errors 0) | R 12.5654 | hcClear 21.4% | hiddenReach 60.4% | FA win 66.7% | dead 7.7% | dmg 57.9282 | hidSum 397.3
+funnel: FA win 66.7% -> hidden 90.5% -> clear 35.4%; FA win w/o hidden 63 (6.3%); alive FA fail 256 (25.6%); dead 77 (7.7%)
+hidden actual (hidden-reach games): boss_10: 58/182 (31.9%)  boss_8: 78/246 (31.7%)  boss_9: 78/176 (44.3%)
+hidden branches (br.x counterfactual, 1208 segments): boss_10: 164/422 (38.9%)  boss_8: 111/358 (31.0%)  boss_9: 181/428 (42.3%)
+FA fail bosses: boss_1: 0/17 (0.0%)  boss_2: 0/32 (0.0%)  boss_3: 0/77 (0.0%)  boss_4: 0/35 (0.0%)  boss_5: 0/86 (0.0%)  boss_6: 0/36 (0.0%)  boss_7: 0/50 (0.0%)
+alive FA fail: rounds mean 14 median 14, fa 0.6953, faEndLp 0, faSec 134, faRem 0, hidSum 389.1; rounds {"14":256}
+alive FA fail comp: layers 403.99 (main 149.29), board 7.96, golden 4.52, items 4.28
+dead rounds: {"6":2,"7":2,"8":3,"9":8,"10":7,"11":15,"12":18,"13":22}
+composition ({"l14":923}): layers 431.34 (main 160.12), active bonds 8.64, board 8, golden 4.39, items 4.21
+main bond: preciShip 679, skillfulShip 192, arcaneShip 27, deputShip 14, swiftShip 7, kjeragShip 4
+top bonds: preciShip 146 (99.8%), skillfulShip 94 (98.9%), arcaneShip 46.36 (93.2%), kjeragShip 43.02 (98.3%), deputShip 42.83 (98.7%), suntShip 23.37 (98.6%), swiftShip 13.42 (61.3%), emptyShip 6.22 (43.2%)
+top ops: chess_char_1_17_b 78.8%, chess_char_6_16_a 60.4%, chess_char_2_14_b 53.9%, chess_char_3_20_b 53.8%, chess_char_6_12_a 52.4%, chess_char_6_02_a 50.2%, chess_char_4_13_b 49.4%, chess_char_3_11_b 49.3%
+lp curve: r1 lp25/hid0.1 r2 lp24.88/hid1.2 r3 lp24.76/hid4 r4 lp24.49/hid11.7 r5 lp24.19/hid26.4 r6 lp23.3/hid44.9 r7 lp22.35/hid70 r8 lp21.6/hid98.5 r9 lp20.56/hid132 r10 lp19.72/hid174.2 r11 lp19.35/hid226.8 r12 lp18.52/hid287.6 r13 lp17.73/hid353.8 r14 lp16.96/hid430.4 r15 lp16.98/hid506.9
+
+## training/.runs/eval-suite/gate-aligned-v3_1-align1-500
+files: training/.runs/eval-suite/gate-aligned-v3_1-align1-500/v3_1/seed-9200000-g500/games.json (500), training/.runs/eval-suite/gate-aligned-v3_1-align1-500/v3_1/seed-9700000-g500/games.json (500)
+games 1000 (errors 0) | R 15.514 | hcClear 56.0% | hiddenReach 66.5% | FA win 89.0% | dead 2.7% | dmg 64.8102 | hidSum 441.77
+funnel: FA win 89.0% -> hidden 74.7% -> clear 84.2%; FA win w/o hidden 225 (22.5%); alive FA fail 83 (8.3%); dead 27 (2.7%)
+hidden actual (hidden-reach games): boss_10: 111/111 (100.0%)  boss_14: 78/105 (74.3%)  boss_15: 23/96 (24.0%)  boss_16: 125/127 (98.4%)  boss_8: 116/117 (99.2%)  boss_9: 107/109 (98.2%)
+hidden branches (br.x counterfactual, 3325 segments): boss_10: 554/554 (100.0%)  boss_14: 410/560 (73.2%)  boss_15: 168/569 (29.5%)  boss_16: 520/538 (96.7%)  boss_8: 523/548 (95.4%)  boss_9: 547/556 (98.4%)
+FA fail bosses: boss_1: 0/3 (0.0%)  boss_11: 0/25 (0.0%)  boss_12: 0/49 (0.0%)  boss_13: 0/1 (0.0%)  boss_17: 0/8 (0.0%)  boss_2: 0/3 (0.0%)  boss_3: 0/9 (0.0%)  boss_4: 0/5 (0.0%)  boss_6: 0/3 (0.0%)  boss_7: 0/4 (0.0%)
+alive FA fail: rounds mean 14 median 14, fa 0.6008, faEndLp 0, faSec 126.8, faRem 0, hidSum 378; rounds {"14":83}
+alive FA fail comp: layers 391.61 (main 170.27), board 7.87, golden 3.43, items 2.82
+dead rounds: {"8":1,"10":1,"11":5,"12":10,"13":10}
+composition ({"l14":973}): layers 466.28 (main 194.89), active bonds 6.83, board 7.99, golden 3.61, items 2.6
+main bond: preciShip 725, lethaniaShip 108, skillfulShip 67, arcaneShip 46, docShip 9, deputShip 7, miraShip 6, swiftShip 2, ursusShip 2, sargonShip 1
+top bonds: preciShip 174.17 (89.0%), arcaneShip 87.96 (91.5%), lethaniaShip 64.16 (62.7%), skillfulShip 57.73 (88.3%), miraShip 26.84 (53.3%), deputShip 22.22 (41.4%), docShip 15.5 (42.6%), visiShip 4.26 (29.6%)
+top ops: chess_char_4_02_b 63.0%, chess_char_4_18_b 60.7%, chess_char_5_01_a 49.2%, chess_char_4_22_a 48.2%, chess_char_4_01_b 46.6%, chess_char_2_14_b 41.7%, chess_char_5_11_a 37.7%, chess_char_5_15_a 28.1%
+lp curve: r1 lp24/hid0 r2 lp23.9/hid0.3 r3 lp23.81/hid1.6 r4 lp23.52/hid5.3 r5 lp23.07/hid12.4 r6 lp22.78/hid21.8 r7 lp22.2/hid34.3 r8 lp21.51/hid51.9 r9 lp20.48/hid81 r10 lp20.09/hid127.5 r11 lp19.86/hid191.3 r12 lp19.33/hid268.1 r13 lp18.96/hid357.2 r14 lp18.63/hid454 r15 lp19.42/hid523.2
+
+## training/.runs/eval-suite/gate-aligned-v3_1_1-align1-500
+files: training/.runs/eval-suite/gate-aligned-v3_1_1-align1-500/v3_1_1/seed-9200000-g500/games.json (500), training/.runs/eval-suite/gate-aligned-v3_1_1-align1-500/v3_1_1/seed-9700000-g500/games.json (500)
+games 1000 (errors 0) | R 17.6394 | hcClear 74.1% | hiddenReach 85.9% | FA win 93.8% | dead 0.4% | dmg 197.2903 | hidSum 557.94
+funnel: FA win 93.8% -> hidden 91.6% -> clear 86.3%; FA win w/o hidden 79 (7.9%); alive FA fail 58 (5.8%); dead 4 (0.4%)
+hidden actual (hidden-reach games): boss_10: 135/135 (100.0%)  boss_14: 118/150 (78.7%)  boss_15: 40/124 (32.3%)  boss_16: 157/157 (100.0%)  boss_8: 152/154 (98.7%)  boss_9: 139/139 (100.0%)
+hidden branches (br.x counterfactual, 4295 segments): boss_10: 723/724 (99.9%)  boss_14: 581/709 (82.0%)  boss_15: 224/735 (30.5%)  boss_16: 702/702 (100.0%)  boss_8: 700/705 (99.3%)  boss_9: 720/720 (100.0%)
+FA fail bosses: boss_11: 0/27 (0.0%)  boss_12: 0/31 (0.0%)  boss_17: 0/1 (0.0%)  boss_2: 0/1 (0.0%)  boss_3: 0/1 (0.0%)  boss_6: 0/1 (0.0%)
+alive FA fail: rounds mean 14 median 14, fa 0.4734, faEndLp 0, faSec 136, faRem 0, hidSum 475.2; rounds {"14":58}
+alive FA fail comp: layers 480.41 (main 182.74), board 7.98, golden 3.71, items 2.47
+dead rounds: {"10":1,"13":3}
+composition ({"l14":996}): layers 554.82 (main 195.01), active bonds 7.42, board 8.02, golden 4.03, items 2.82
+main bond: preciShip 443, skillfulShip 286, lethaniaShip 141, arcaneShip 114, deputShip 6, docShip 3, miraShip 2, swiftShip 1
+top bonds: preciShip 132.96 (80.8%), skillfulShip 124.9 (99.8%), arcaneShip 110.29 (97.3%), lethaniaShip 57.4 (51.1%), miraShip 42.95 (76.5%), docShip 27.35 (39.3%), deputShip 25.86 (52.1%), visiShip 15.87 (51.1%)
+top ops: chess_char_4_18_b 62.6%, chess_char_4_02_b 61.4%, chess_char_5_01_a 46.5%, chess_char_3_16_b 40.9%, chess_char_2_14_b 38.9%, chess_char_5_11_a 38.9%, chess_char_4_26_b 34.9%, chess_char_4_26_a 34.5%
+lp curve: r1 lp18/hid0.1 r2 lp17.92/hid1 r3 lp17.84/hid3.7 r4 lp17.63/hid10.2 r5 lp17.45/hid21.8 r6 lp17.38/hid37.4 r7 lp17.27/hid58.8 r8 lp17.13/hid88.9 r9 lp16.8/hid129 r10 lp16.69/hid185.2 r11 lp16.64/hid258.7 r12 lp16.49/hid346.9 r13 lp16.35/hid449.1 r14 lp16.25/hid560.2 r15 lp16.34/hid579.8
+

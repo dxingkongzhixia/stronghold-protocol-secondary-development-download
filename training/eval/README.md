@@ -108,3 +108,12 @@ per-metric baseline/candidate means, paired mean difference, deterministic paire
 2000`, seed 1), and an exact two-sided McNemar p-value for binary metrics (`hcClear`, `hiddenReach`, `faWin`, `dead`).
 It also prints the registry ranking for the same version. Pure helpers are covered by
 [`test/tools/alphaark-eval-suite.test.js`](../../test/tools/alphaark-eval-suite.test.js).
+
+## Outcome diagnosis
+
+`training/tools/act2-diagnose.mjs --run <tag|seedDir|games.json> [--json]` breaks act2 eval games down by funnel stage,
+hidden-core boss (actual `hcBoss` and counterfactual `br.x` branches), FA failure, dead rounds and round-14 composition;
+see [`../docs/EVALUATION.md`](../docs/EVALUATION.md) and the 2026-12-28 report
+[`act2-diagnosis-2026-12-28.txt`](act2-diagnosis-2026-12-28.txt). The act2 follow-up plan lives in
+[`../docs/ACT2-NEXT-PLAN.md`](../docs/ACT2-NEXT-PLAN.md); its Phase 0 re-baselined plan2-net199 under the fixed reward
+profile as `plan2-net199-500b-fixed` (tag `plan2-net199-500-rewardfix`, key `dace4e2f7387…`).

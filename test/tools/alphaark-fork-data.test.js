@@ -484,6 +484,20 @@ test('alphaarkForkEnv uses act2-localized tables, curricula, loadout and placeme
     assert.equal(env.SH_ITEM_W, 'chess_item_5_05_e_a:3');
     assert.equal(env.ECON_TRAIN_ONLY, 'SH_HC_BRANCH,SH_STAGE_W,SH_ETYPE_W,SH_ITEM_W');
     for (const [k, v] of Object.entries(FORK_REWARD_ACT2)) assert.equal(env[k], v, `act2 reward profile ${k}`);
+    // The profile must carry the reward that plan1/plan2 and align6..13 actually trained under (SURV3/FA20/HC50/TB_HC_MAX70);
+    // before 2026-12-28 it still said SURV1/HC35/TB_HC_MAX50, so a train command without env overrides silently changed
+    // the reward. Pin the values, not just profile == env, so a drift back fails here.
+    assert.equal(FORK_REWARD_ACT2.ECON_REAL_SURV, '3', 'act2 survival weight');
+    assert.equal(FORK_REWARD_ACT2.ECON_REAL_FA, '20', 'act2 Final Assault credit');
+    assert.equal(FORK_REWARD_ACT2.ECON_REAL_HC, '50', 'act2 Hidden Core credit');
+    assert.equal(FORK_REWARD_ACT2.ECON_REAL_TB_HC_MAX, '70', 'act2 Hidden Core time bonus cap');
+    assert.equal(FORK_REWARD_ACT2.ECON_REAL_HID_GATE_MODE, 'hinge', 'act2 gate shaping uses the hinge curve');
+    assert.equal(FORK_REWARD_ACT2.ECON_REAL_HID_GATE_W, '40');
+    assert.equal(FORK_REWARD_ACT2.ECON_REAL_TB_MODE, 'inverse', 'act2 uses the no-cutoff inverse time bonus');
+    assert.equal(FORK_REWARD_ACT2.ECON_REAL_TB_T0, '120');
+    assert.equal(FORK_REWARD_ACT2.ECON_REAL_TB_FA_MAX, '30');
+    assert.equal(FORK_REWARD_ACT2.ECON_REAL_HID_GATE_KNEE, '0.75');
+    assert.equal(env.ECON_REAL_SURV, FORK_REWARD_ACT2.ECON_REAL_SURV, 'act2 survival credit follows the profile');
     assert.equal(env.ECON_REAL_FA, FORK_REWARD_ACT2.ECON_REAL_FA, 'act2 Final Assault credit follows the profile');
     assert.equal(env.ECON_REAL_HC, FORK_REWARD_ACT2.ECON_REAL_HC, 'act2 Hidden Core credit follows the profile');
     assert.equal(env.ECON_REAL_HID_GATE_MODE, 'hinge', 'act2 gate shaping uses the hinge curve');
@@ -491,7 +505,7 @@ test('alphaarkForkEnv uses act2-localized tables, curricula, loadout and placeme
     assert.equal(env.ECON_REAL_TB_MODE, 'inverse', 'act2 uses the no-cutoff inverse time bonus');
     assert.equal(env.ECON_REAL_TB_T0, '120');
     assert.equal(env.ECON_REAL_TB_FA_MAX, '30');
-    assert.equal(env.ECON_REAL_TB_HC_MAX, '50');
+    assert.equal(env.ECON_REAL_TB_HC_MAX, '70');
     for (const k of ['ECON_REAL_TB_FA', 'ECON_REAL_TB_HC']) assert.equal(env[k], undefined, `act2 does not use linear ${k}`);
     for (const kv of env.SH_STAGE_W.split(',')) {
       const [id, w] = kv.split(':');

@@ -25,6 +25,29 @@ node training/tools/eval-suite.mjs compare --baseline <key|name> --candidate <ke
   CI and exact McNemar p-value for binary metrics (`hcClear`, `hiddenReach`, `faWin`, `dead`). See
   [`../eval/README.md`](../eval/README.md) for full schema.
 
+### Outcome diagnosis (`training/tools/act2-diagnose.mjs`)
+
+The gate summary does not say WHERE act2 loses. `act2-diagnose.mjs` reads one or more eval-suite runs (tag dir, seed
+dir or `games.json`; `--run` repeatable, `--json`, `--out <file>`) and breaks the games down without touching any env
+or the registry:
+
+- funnel: FA win → hiddenGivenFaWin → hiddenConversion, FA win without hidden, alive-but-FA-fail, dead;
+- hidden cores: actual `real.hcBoss` clear rate per boss (boss_8 / boss_9 / boss_10) and the counterfactual branch
+  outcomes the env records in `br.x` (each branch's own `real.hcl` from the same hidden-round start state);
+- Final Assault failures: `faBoss` histogram, alive-fail rounds / `fa` progress / `faEndLp` / `faSec` / `faRem`,
+  alive-fail composition, dead-round histogram;
+- round-14 snapshot (`real.l14`, else `lend`): total / main bond layers, main-bond distribution, top bonds, board size,
+  golden count, equipped items, top operators; LP and layer means by round.
+
+```powershell
+node training/tools/act2-diagnose.mjs --run training/.runs/eval-suite/plan2-net199-500b --out training/eval/act2-diagnosis-2026-12-28.txt
+node training/tools/act2-diagnose.mjs --run <tagA> --run <tagB> --json
+```
+
+The 2026-12-28 report comparing plan1, plan2, align13, V3_1-align1 and V3_1_1-align1 is
+[`../eval/act2-diagnosis-2026-12-28.txt`](../eval/act2-diagnosis-2026-12-28.txt). Tests:
+`test/tools/alphaark-act2-diagnose.test.js`.
+
 ### Registry (`training/eval/registry.json`)
 
 - Entry key = `sha256(netHash + version + envHash + tablesHash + genrsHash)`; env includes rule/reward switches.
@@ -103,3 +126,10 @@ unselected alternate skills/generic content paths; see [`ENGINE.md`](ENGINE.md#k
 - Keep fixed seeds separate: gate seeds 9700000/9200000; holdout 9600000.
 - 100-game smoke is for iteration; promotion requires 500–1000 games per seed (hidden clear on act2 is sparse).
 - After any engine/env/table/genrs change, create new registry entries and re-baseline; do not mix legacy/aligned metrics.
+- Reward profile drift fixed 2026-12-28: `profiles/act2autochess.json` now carries the actual training reward
+  (`SURV3/FA20/HC50/TB_HC_MAX70/HID_GATE 350 W40 hinge .75`). The plan2-net199 baseline was re-registered under the fixed
+  profile as `plan2-net199-500b-fixed` (key `dace4e2f7387…`, tag `plan2-net199-500-rewardfix`); paired against the old
+  `plan2-net199-500b` entry it is identical on every metric (diff 0, 1000 pairs) — use the `-fixed` entry for new compares.
+- Production `SP_ALPHAARK_REHEARSAL` (JS bot placement candidates, default 6) is not part of the Rust eval env: eval-suite
+  numbers are static-genrs numbers; do not compare them directly with production strength until Phase 0.5 of
+  [`ACT2-NEXT-PLAN.md`](ACT2-NEXT-PLAN.md) aligns the two.

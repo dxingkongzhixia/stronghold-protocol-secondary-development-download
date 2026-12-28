@@ -1,6 +1,9 @@
 # Current Status, History and Gap Register
 
-_Last updated: 2026-12-27._
+_Last updated: 2026-12-28._
+
+> act2（盟约）200 轮大训后的诊断与后续路线见 [`ACT2-NEXT-PLAN.md`](ACT2-NEXT-PLAN.md)（Phase 0 校准尺子 → Phase 1 三组受控 A/B →
+> Phase 2 站位生成器/Boss 布局主战场 → Phase 3 条件/动作空间/规模）。
 
 ## 1. Current state
 
@@ -207,4 +210,13 @@ aligned environment.
   - V3_1 `gate-aligned-v3_1-align1-500` (key `4eb722ca9661`): hcClear 56.0%, hidden 66.5%, FA win 89.0%, FA progress .9399, dead 2.7%, dmg 64.81, R 15.514, median 20.0. Pre-alignment legacy baseline 2x100: hcClear 36.0%, hidden 46.0%, FA win 80.5%, dmg 49.54, R 12.691 -> clear aligned-environment gain.
   - act2 `gate-aligned-act2-align13-500` (key `0e822aaa64d3`): see above; pre-alignment legacy act2p 3x500: hcClear 5.6%, hidden 20.8%, FA win 47.0%, dmg 29.81, R 9.523 -> large aligned-environment gain.
 - Three-version aligned 2x500 summary: V3_1_1 >> V3_1 >> act2; V3_1_1 remains near-saturated, V3_1 aligned retrain clearly beats legacy, act2 improved from ~5.6% to 21.4% hcClear but remains the weak model and is plateaued under current PPO/reward/placement setup.
+
+### act2 Phase 0 (2026-12-28): reward-profile drift fix, diagnosis and re-baseline
+
+- `training/profiles/act2autochess.json` `rewardProfile` fixed to the values plan1/plan2/align6..13 actually trained with: `ECON_REAL_SURV=3, ECON_REAL_FA=20, ECON_REAL_HC=50, ECON_REAL_TB_MODE=inverse, ECON_REAL_TB_T0=120, ECON_REAL_TB_FA_MAX=30, ECON_REAL_TB_HC_MAX=70, ECON_REAL_HID_GATE=350, ECON_REAL_HID_GATE_W=40, ECON_REAL_HID_GATE_MODE=hinge, ECON_REAL_HID_GATE_KNEE=0.75` (was SURV1/HC35/TB_HC_MAX50); `test/tools/alphaark-fork-data.test.js` pins the numbers so a drift fails the test.
+- New `training/tools/act2-diagnose.mjs` (+ `test/tools/alphaark-act2-diagnose.test.js`): funnel, actual/counterfactual hidden-boss clear rates, FA fail bosses, alive-FA-fail breakdown, dead rounds, round-14 composition (main/total bond layers, items, board), LP/layer curves. Report `training/eval/act2-diagnosis-2026-12-28.txt` (plan1, plan2, align13, V3_1-align1, V3_1_1-align1).
+- plan2-net199 diagnosis (2×500): funnel 73.4% FA win → 94.3% hidden reach → **46.0% hidden conversion** (actual boss_8 38.5% / boss_9 54.6% / boss_10 47.0%; V3_1_1 on the same three bosses 98.7% / 100% / 100%); alive FA fail 194 (19.4%, all round 14, fa .702, faEndLp 0), dead 72 (7.2%); round-14 main bond layers 164.1 / total 445.7 / active 9.0 / items 4.6 vs V3_1_1 195.0 / 554.8 / 7.4 / 2.8; main bonds preciShip 67%, skillfulShip 21%, arcaneShip 3%.
+- Loadout/enemy-scale audit: act2 `tables/versions/act2autochess/loadout.json` covers all 112 base operators, same skill/module choices as V3_1_1 for shared charIds (6 differ from data defaults); `enemyScale`/`bossHpScale`/hidden/boss/last rounds equal V3_1_1 level 20; hidden cores are boss_8/9/10 only; act2 has no DIY, `equipHand=false`, `SH_ITEM_ROW=0`, only band_amiya/band_ioleta ported (training locked to band_amiya).
+- Re-baselined plan2-net199 under the fixed profile: `plan2-net199-500b-fixed` (key `dace4e2f7387…`, envHash `ec5c11412f88…`, tag `plan2-net199-500-rewardfix`); paired vs old `plan2-net199-500b` (key `c9c5c8e8668a…`) = 1000 pairs, every metric diff 0 (old eval ran with reward overrides at runtime; R/outcomes identical). New compares use `-fixed`.
+- Open Phase 0 items: eval/production placement rehearsal parity (`SP_ALPHAARK_REHEARSAL=6` vs static genrs) and evaluation protocol (100-game watchdog only; 2×500 + fresh seed confirmation). Full route, A/B env and gates: `training/docs/ACT2-NEXT-PLAN.md`.
 

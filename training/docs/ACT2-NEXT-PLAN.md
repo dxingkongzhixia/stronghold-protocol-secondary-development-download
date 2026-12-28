@@ -1,0 +1,179 @@
+# act2autochess（盟约）后续训练与评估完备计划（2026-12-28）
+
+<!-- doc: role=plan status=current -->
+
+> 起点：`prts-plugin` @ `1c4ba43de`，act2 生产模型 `plan2-net199`（`training/.runs/fork-act2/runs/ppo-fork-act2-plan2/export-199`，
+> registry 旧基线 `plan2-net199-500b`，2026-12-27 上线）。本文回答“盟约训练方向是否错了、200 轮大训为什么不理想、
+> 接下来怎么练”，并把计划拆成有验收门的阶段。训练/评估改动**不随本次上线**。
+
+## 1. 结论先行
+
+**方向没有错，但主线选错了杠杆。** plan1（40 轮）+ plan2（200 轮）在**对齐环境、固定 gate** 上是实打实的提升
+（hcClear 25.0%→31.8%，hiddenReach 62.4%→69.2%，FA win 68.1%→73.4%，配对 1000 局 p≤0.0016），说明 PPO + 对齐环境 +
+Plan A 特征有效。但增益已递减，200 轮后的成绩被三件事卡住，而不是“再多跑几百轮 PPO”能解决：
+
+1. **第一瓶颈已经变成隐藏核心转化率**：plan2 的 1000 局里，FA 胜 734 局，其中 692 局（94.3%）到达隐藏核心，
+   只有 318 局通关——**隐藏核心转化率 46.0%**（boss_8 38.5% / boss_9 54.6% / boss_10 47.0%，按实际 `real.hcBoss`）。
+   V3_1 为 84.2%，V3_1_1 为 86.3%（同样的 boss_8/9/10 在 V3_1_1 是 98.7%/100%/100%），AlphaArk v0.3.2 六隐藏平均 98.1%。
+   **act2 打的是 V3_1_1 眼里最容易的三个隐藏 Boss，却只有约一半通关**——差距不在 Boss 难度表，而在 act2 的构筑强度/经济/站位。
+2. **Final Assault 活着失败 194 局（19.4%）**：全部是 `faEndLp=0`、`dead=false`、`round=14`，平均只打到 FA 进度 0.702；
+   另外 72 局（7.2%）阵亡，集中在 11–13 轮（15/18/22 局）。plan1 活着 FA 失败 243 局（24.3%）。这是除隐藏核心外的第二大失分池。
+3. **构筑“摊薄”而不是“叠层”**：plan2 的 14 轮快照（`real.l14`）平均总层数 445.7、**主盟约层数 164.1**、激活盟约 9.0 个、
+   出装 4.6 件；V3_1_1 总层数 554.8、21 主盟约 195.0、激活 7.4 个、出装 2.8 件；V3_1 主盟约 194.9。plan2 主盟约 67% 是
+   `preciShip`（精准）、21% `skillfulShip`（灵巧）、3% `arcaneShip`（奥术）——与 V3_1_1 的盟约分布同构，但**主副层数都低**。
+   dmg 61.3 vs V3_1_1 197.3，说明不是“没选对盟约”，而是叠层/装备效率与羁绊规模不足；同时出装 4.6 件高于 V3_1_1，需排查
+   装备是否挤占了叠层/经济（金币、商店等级）节奏。
+
+**外部交叉对比（2026-12-28 调研）**：
+- PRTS《卫戍协议：盟约 下半》：隐秘核心条件为独立模拟「已激活盟约总层数 > 350 且剩余生命 > 1」；终极模拟敌人不降属性，
+  机变阶段在第 3/9/11 轮（本仓库 act2 数据 `enemyScale`/`bossHpScale`/`hiddenRound`/`bossRound`/`lastRound` 与 V3_1_1
+  `mode_single_20` **逐字段一致**；差异只在内容：act2 7 个 FA Boss/7 个隐藏权重里的 boss_8/9/10、7 张地图、盟约池与无 DIY/装备栏）。
+- AlphaArk v0.3.2（Rust 引擎，PPO 每轮 1 万局，6 隐藏分支全打）：6 隐藏平均 98.1%、FA 98.7%；**v0.3.1→v0.3.2 只续训经济网
+  77 轮×1 万局 +0.38pp（噪声内），v0.3.1 相比 v0.3.0 的主要提升来自新站位生成器 placement-v0.2.0**。技能/模组人工固定，模型不选。
+- Stardust-minus/Stronghold-RL：BC→PPO→ABYSS 课程（60M 步）→联机；普通回合站位选择器 c9 + Boss 回合 xboss-v3 **额外 +0.13~+0.20 胜率**；强调 fresh seeds 确认与避免选型偏差。
+- jiyideshenke/alpha-ark-cond：单条件网络覆盖 60 策略×5 技能/模组×10 核心盟约组，平均 R 17.529→18.168，但 10/60 band、3/10 盟约组显著回退，每条件约 100 局训练且候选 `net_239` 被配对检验淘汰 → 条件扩展必须逐条件验证，不能先铺大网。
+- 通用 RL：势函数/课程可加速中后期目标（Generals.io）；课程+自适应熵+种群自博弈有效（Pommerman）。
+
+## 2. 当前对照数据（2×500 对齐 gate，seeds 9700000/9200000，`training/eval/act2-diagnosis-2026-12-28.txt`）
+
+| 指标 | plan1-net023 | **plan2-net199** | align13 | V3_1-align1 | V3_1_1-align1 |
+|---|---:|---:|---:|---:|---:|
+| hcClear | 25.0% | **31.8%** | 21.4% | 56.0% | 74.1% |
+| hiddenReach | 62.4% | **69.2%** | 60.4% | 66.5% | 85.9% |
+| hiddenGivenFaWin | 91.6% | **94.3%** | 90.5% | 74.7% | 91.6% |
+| **hiddenConversion** | 40.1% | **46.0%** | 35.4% | 84.2% | 86.3% |
+| FA win | 68.1% | **73.4%** | 66.7% | 89.0% | 93.8% |
+| alive FA fail | 243 (24.3%) | **194 (19.4%)** | 256 (25.6%) | 83 (8.3%) | 58 (5.8%) |
+| dead | 76 (7.6%) | **72 (7.2%)** | 77 (7.7%) | 27 (2.7%) | 4 (0.4%) |
+| FA 胜未进隐藏 | 57 | **42** | 63 | 225 | 79 |
+| dmg | 57.79 | **61.31** | 57.93 | 64.81 | 197.29 |
+| R（修正后 profile） | — | **13.8149** | 12.565 | 15.514 | 17.640 |
+| 隐藏实际通关 boss_8 / 9 / 10 | 33.5 / 50.8 / 37.5% | **38.5 / 54.6 / 47.0%** | 31.7 / 44.3 / 31.9% | 99.2 / 98.2 / 100% | 98.7 / 100 / 100% |
+| 隐藏反事实分支（br.x）boss_8 / 9 / 10 | 32.5 / 49.4 / 39.9% | **40.1 / 58.9 / 43.4%** | 31.0 / 42.3 / 38.9% | 95.4 / 98.4 / 100% | 99.3 / 100 / 99.9% |
+| 14 轮总层数 / 主盟约层 | 431.6 / 159.1 | **445.7 / 164.1** | 431.3 / 160.1 | 466.3 / 194.9 | 554.8 / 195.0 |
+| 出装件数 | 4.54 | **4.60** | 4.21 | 2.60 | 2.82 |
+
+补充事实：
+- 不可比因素：act2 只从对齐 base（hcClear 0–2.5%）起步累计约 704 轮×512 局；V3_1_1-align1 是从旧强权重接上只跑 24 轮，
+  且 V3_1/V3_1_1 有 DIY/装备栏（`equipHand`）动作空间、6 个隐藏 Boss、不同的地图/Boss 池。因此**不能直接拿 31.8% 对比 74.1%
+  来断言“方向错了”**；但 act2 自身隐藏转化/FA 活着失败/叠层效率三项是可独立改进的真实差距。
+- 训练/评估配置漂移：plan1/plan2/align6..13 实际用 `ECON_REAL_SURV=3, ECON_REAL_HC=50, ECON_REAL_TB_HC_MAX=70` 覆盖，
+  而 `training/profiles/act2autochess.json` 仍写 `SURV1/HC35/TB_HC_MAX50` → 不带 env 覆盖的续训会悄悄把奖励换回旧档。
+- 评估噪声：100 局贪心评估 hcClear 在 0.24–0.36 跳动却用于选 ckpt；需要固定 gate + fresh seeds 确认 + 分层诊断。
+- 生产/评估站位口径不同：生产 bot（`server/match/botAlphaArk.js`）默认 `SP_ALPHAARK_REHEARSAL=6` 个布局排练；
+  eval-suite 用静态 `placement-act2.genrs`（`SP_ALPHAARK_REHEARSAL` 不参与 Rust 评估）。同一模型线上/线下成绩不能直接混比。
+- 兼容性核对（2026-12-28）：act2 `training/tables/versions/act2autochess/loadout.json` 112 条基础干员全部有技能+模组，且与
+  V3_1_1 同名干员的技能/模组选择一致（空弦 S1、水月 S1、魔王 S2、塞雷娅 S3、仇白 S1、荒芜拉普兰德 S2 等 6 处与数据默认不同，
+  但与 V3_1_1 loadout 相同）；act2 `enemyScale`/`bossHpScale`/`hiddenRound`/`bossRound`/`lastRound` 与 V3_1_1 等级 20 相同；
+  act2 只移植了 `band_amiya`/`band_ioleta` 两个策略且训练锁 `band_amiya`；act2 无 DIY、`equipHand=false`、`SH_ITEM_ROW=0`。
+
+## 3. 路线图（一句话）
+
+**先把尺子校准并修奖励漂移（Phase 0）→ 小步受控三组 A/B 验证“奖励转向隐藏转化/LR/探索”是否还有 PPO 空间（Phase 1）→
+把主战场转到站位生成器（尤其隐藏核心/Boss 回合）与 Boss 站位选择器（Phase 2）→ 杠杆验证后再扩条件/动作空间/规模（Phase 3）。**
+
+### Phase 0 —— 校准尺子与修漂移（2026-12-28 已开始，全部通过才进 Phase 1）
+
+| 项 | 动作 | 状态 / 验收 |
+|---|---|---|
+| 0.1 奖励配置漂移 | 把 `training/profiles/act2autochess.json` 的 `rewardProfile` 改为实际训练值：`ECON_REAL_SURV=3, ECON_REAL_FA=20, ECON_REAL_HC=50, ECON_REAL_TB_MODE=inverse, ECON_REAL_TB_T0=120, ECON_REAL_TB_FA_MAX=30, ECON_REAL_TB_HC_MAX=70, ECON_REAL_HID_GATE=350, ECON_REAL_HID_GATE_W=40, ECON_REAL_HID_GATE_MODE=hinge, ECON_REAL_HID_GATE_KNEE=0.75`；`test/tools/alphaark-fork-data.test.js` 钉死数值 | **已完成**（不再需要让训练命令手动带 reward env 覆盖） |
+| 0.2 基线重登记 | 修 profile 后用 plan2-net199 重跑 2×500，注册 `plan2-net199-500b-fixed`（key `dace4e2f7387…`，envHash `ec5c11412f88…`，tag `plan2-net199-500-rewardfix`）。与旧 `plan2-net199-500b`（key `c9c5c8e8668a`）配对 1000 局逐指标 diff=0（旧评估实际运行时已带 reward 覆盖，R 与结果均一致；新条目只是让默认 profile 与评估指纹自洽） | **已完成** |
+| 0.3 分层诊断工具 | 新增 `training/tools/act2-diagnose.mjs`（纯函数可测，`--run` 支持 tag/seed/games.json，`--json`）：输出阶段漏斗、实际/反事实隐藏 Boss 通关率、FA 失败 Boss、活着 FA 失败（轮次/进度/结束时 LP/编成）、阵亡轮次、14 轮盟约层/主盟约/出装/常用干员、LP 与层数曲线；测试 `test/tools/alphaark-act2-diagnose.test.js`。报告 `training/eval/act2-diagnosis-2026-12-28.txt` | **已完成** |
+| 0.4 技能/模组/敌方数值核对 | act2 loadout 112 条与 V3_1_1 一致；`enemyScale`/`bossHpScale` 与 V3_1_1 等级 20 相同；hidden 只含 boss_8/9/10；差异为内容池/动作空间（见 §2） | **已完成（结论已入档）** |
+| 0.5 rehearsal 口径 | 生产 `SP_ALPHAARK_REHEARSAL=6`，eval 静态 genrs。短期：所有对外“线上强度”声明同时标注生产 rehearsal 与 eval 静态口径，不混比；中期：在 eval-suite 增加 `--rehearsal N` 或在 Rust 侧对齐排练候选（需先做 JS↔Rust 一致性验证，不在 Phase 0 强行改 env） | **待办（进入 Phase 2 前处理）** |
+| 0.6 评估协议升级 | 选型：训练中 100 局评估不再直接选 ckpt，只做看门狗；晋升一律 2×500 固定 seeds（9700000/9200000）+ 新 fresh seed（9300000 或 9600000 holdout）确认；`eval-suite compare` 必须用配对 CI；诊断报告随每个 gate 一起产出；所有续训命令显式写全 reward 参数（即使 profile 已修） | **待办（写进 Phase 1 流程，脚本可选加 `--strict-profile` 校验）** |
+
+**Phase 0 出口条件**：0.1–0.4 全绿（已完成）、0.5/0.6 以文档和流程约定落地即可进 Phase 1；任何回归先修尺子。
+
+### Phase 1 —— 小步受控三组 A/B（每组 40 轮 × 512 局，从 plan2 `state.pt` 续训）
+
+统一条件：`--version act2autochess --init training/.runs/fork-act2/runs/ppo-fork-act2-plan2/state.pt --iters 40 --games 512 --jobs 16 --run <name>`，
+环境：`ECON_INFER=1 ECON_INFER_JOBS=16 ECON_INFER_EVAL=1 ECON_EVAL_GAMES=100 ECON_EVAL_EVERY=4 ECON_NAT_PLAN=1 ECON_BAND=band_amiya OMP_NUM_THREADS=8 MKL_NUM_THREADS=8`；
+奖励默认取自修正后的 profile（SURV3/FA20/HC50/TB_HC_MAX70/HID_GATE 350/W40/hinge .75），各组只改一个因素。长训练用
+`Start-Process` 脱离（同步 shell 约 590 s 会被杀），每 10 轮检查日志无 error、entropy/KL/价值损失无异常。
+
+| 组 | 变量 | 目的 | 命令差异 |
+|---|---|---|---|
+| **A 基线** | `ECON_LR=2e-5`，其余默认 | 修正 LR（plan1/2 用 1e-5，align13 用 1e-5 增益 0.5pp 且 dmg -3.3；默认 ppo 3e-5）在 40 轮内是否比 1e-5 更有效 | `ECON_LR=2e-5` |
+| **B 隐藏转化奖励** | `ECON_REAL_HC=60 ECON_REAL_TB_HC_MAX=90 ECON_REAL_HID_GATE_W=20`（FA/SURV 不变） | 当前 46% 转化太低、FA 胜→隐藏已 94.3%，奖励应从“到达隐藏”转向“通关隐藏” | `ECON_LR=2e-5 ECON_REAL_HC=60 ECON_REAL_TB_HC_MAX=90 ECON_REAL_HID_GATE_W=20` |
+| **C 探索/熵** | `ECON_LR=3e-5 ECON_ENT=0.005`（默认 ENT=0.001；计划前 entropy 已降到 ~0.54） | 检查后期是否探索不足；若 ENT 抬升后 KL/entropy 崩坏立即停止 | `ECON_LR=3e-5 ECON_ENT=0.005` |
+
+评估与通过标准（每组 40 轮后）：
+1. `eval-suite run --version act2autochess --net <.../export-last> --seeds 9700000,9200000 --games 500 --jobs 8 --tag plan-<A|B|C>-40 --register --name ... --notes ...`；
+2. 与 `plan2-net199-500b-fixed` 做 `eval-suite compare --games 500`；同时跑 `act2-diagnose.mjs` 对比隐藏转化率、FA 活着失败、主盟约层数。
+3. **晋升/保留标准**（任一组成立才进 Phase 2/继续）：`hcClear` 配对差 95% CI 下界 > 0 且 `hiddenReach`、`faWin` 不显著回退
+   （下界 ≥ -2pp），或 `hcClear` 持平但 `R` 显著提升且隐藏转化率 +5pp 以上；`dead` 不得恶化超过 +1pp（CI 上界）。
+   不满足则判为“PPO 微调空间有限”，把预算全部转到 Phase 2；若 B 组有效，再追加一组 40 轮确认（同一配方）后才算稳定改进。
+4. Fresh seed 确认：任何准备恢复生产的 ckpt，必须在未参与选型的 seed（9300000/9600000）上再跑 500 局，指标不得显著低于 gate；
+   100 局训练内评估只做看门狗，不用于选 ckpt。
+
+### Phase 2 —— 主战场：站位生成器与 Boss 回合布局（预期最大杠杆）
+
+依据：上游 AlphaArk v0.3.1→v0.3.2 的主要提升来自新站位生成器；Stronghold-RL 的普通回合站位器 c9 + Boss 回合 xboss-v3
+带来 +0.13~+0.20 胜率；我们 act2 的隐藏核心失败 318 局（实际 boss_8 104/270 等）与 FA 活着失败 194 局都在固定 genrs 布局下发生，
+且生产 rehearsal(6) 与 eval 静态 genrs 不一致。
+
+1. **收集对齐状态**：在以 Phase 1 最优 ckpt（若 Phase 1 全败则用 `plan2-net199`）为 policy 的 eval/teacher 中收集隐藏核心与 Boss 回合状态
+   （`fork-training placement` / `training/alphaark/env.sh` 的 `rl_gen.py` 流程；参考 `training/docs/TRAINING.md` placement 节）。
+   训练权重可对隐藏核心/Boss 回合状态加权（如 hold-mix `384/boss192/seeds16` 的现有配方，或按隐藏核心回合 2× 采样）。
+2. **RL 微调 placement-act2.genrs**：从当前 `training/.runs/fork-act2/genrs/placement-act2.genrs` 或其 RL checkpoint 续训；先 40–60 轮小预算，
+   候选仅导出到 `genrs/candidates/`，**不得自动安装**；用 `placement-gate.mjs compare --version act2autochess --candidate <genrs> --net <固定 eval ckpt>`
+   做 2×500（隐藏分支全开）门禁，要求 `errors=0, gen.fallback=0`、hcClear/hiddenReach/faProgress 不回退且至少一项严格提升、dead 上界 ≤ baseline+1pp。
+   通过后按既有流程备份并安装（`--install-if-better`/显式 copy）。
+3. **备选/并行**：若 placement 生成器增益有限，实装独立的 **Boss/隐藏核心回合站位选择器**（在 xboss-v3 思路下，对隐藏核心与 FA 回合的
+   布局用 rehearse 候选 + 模型价值/胜负打分，参考 Stronghold-RL 的 xboss-v3；Rust 评估侧要能记录并重放选择结果，JS↔Rust parity 先行）。
+4. **口径统一**：在 Phase 2 结束前解决 0.5：让 eval 能测生产 rehearsal 候选（或生产默认改为与 eval 相同的 genrs/选择器），
+   对外成绩同时给两种口径。
+5. **验收目标**：固定 eval ckpt 与静态/新 genrs 配对 2×500：**hiddenConversion 46%→≥60%**（boss_8/9/10 通关率更均衡，最低 boss 提升≥10pp），
+   hcClear ≥ +5pp 且 FA win/隐藏到达不回退；否则回滚候选。
+
+### Phase 3 —— 条件覆盖、动作空间与规模（前两阶段至少一项达标后再做）
+
+1. **多 band 条件**：act2 40 个 band 只移植了 `band_amiya`/`band_ioleta`；按 `op-cond` 的教训逐 band 移植+验证（Rust 仅接受已逐条对齐的 band），
+   条件嵌入/分 band 微调前先做单 band 100–200 局 A/B，10 个 band 中显著回退即停；Plan A 的 P/S 选择已在特征里，后续再放开 `SP_ALPHAARK_PLAN_BAND`（当前默认关）。
+2. **动作空间**：评估把 `equipHand`（装备独立栏）、DIY 自选池、技能/模组选择纳入训练环境的收益（需先在 JS/Rust parity 与数据层完成）；
+   在不破坏对齐环境下，小规模验证装备/技能条件后，再决定是否扩动作头。
+3. **规模**：只有当前三阶段证明“梯度方向有效”后，才把每轮 512 局提到 2048–4096 局或增加轮数（目标至少 ~50–100M 步等效），
+   并保持 GPU rollout 平衡；反之若 Phase 1–2 都无效，停止纯 PPO 加码，改为专攻数据结构化诊断/教师数据/规则改进
+   （BC v2 已证 standalone 低于 PPO，不押 BC）。
+4. **持续监控**：每轮 gate 都跑 `act2-diagnose` 与配对比较，记录到 `training/docs/STATUS.md`；每个阶段结束更新本文件“执行记录”。
+
+## 4. 常用命令速查
+
+```powershell
+# 0) 环境检查 / 准备（确保 staging 新鲜）
+node training/tools/models.mjs verify
+node training/tools/fork-training.mjs prepare --version act2autochess
+
+# 1) 训练一组（示例 B；长任务用 Start-Process 脱离，日志重定向到文件）
+$env:ECON_INFER='1'; $env:ECON_INFER_JOBS='16'; $env:ECON_INFER_EVAL='1'; $env:ECON_EVAL_GAMES='100'; $env:ECON_EVAL_EVERY='4'
+$env:ECON_NAT_PLAN='1'; $env:ECON_BAND='band_amiya'; $env:OMP_NUM_THREADS='8'; $env:MKL_NUM_THREADS='8'
+$env:ECON_LR='2e-5'; $env:ECON_REAL_HC='60'; $env:ECON_REAL_TB_HC_MAX='90'; $env:ECON_REAL_HID_GATE_W='20'
+node training/tools/fork-training.mjs train --version act2autochess --out training/.runs/fork-act2 `
+  --python C:/Users/31273/AppData/Local/Python/pythoncore-3.14-64/python.exe `
+  --init training/.runs/fork-act2/runs/ppo-fork-act2-plan2/state.pt --iters 40 --games 512 --jobs 16 --run planB-hidden40
+
+# 2) 导出（在 training/trainer/econ/full/attn 下；net 前缀为 export-NN）
+python export.py <run>/net_040.pt <run>/export-040
+
+# 3) 2x500 gate + 登记
+node training/tools/eval-suite.mjs run --version act2autochess `
+  --net "D:/DOTK/stronghold-protocol-secondary-development-download/training/.runs/fork-act2/runs/ppo-fork-act2-planB-hidden40/export-040" `
+  --seeds 9700000,9200000 --games 500 --jobs 8 --tag gate-planB-40 --register --name gate-planB-40 --kind candidate `
+  --parent dace4e2f7387a0d40f096aa64c9029fca06a908cef9c1e9d17600b2daea68f04
+
+# 4) 配对对比 + 分层诊断
+node training/tools/eval-suite.mjs compare --baseline plan2-net199-500b-fixed --candidate gate-planB-40 --games 500
+node training/tools/act2-diagnose.mjs --run training/.runs/eval-suite/gate-planB-40 --out training/eval/diag-planB-40.txt
+
+# 5) 站位门禁（候选 genrs；不自动安装）
+node training/tools/placement-gate.mjs compare --version act2autochess --candidate <candidate.genrs> --net <export-prefix> --seeds 9700000,9200000 --games 500
+```
+
+## 5. 停止条件与风险
+
+- **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为
+  专项拆因（逐轮经济曲线、14 轮编成/装备、隐藏核心手操教师数据）与规则/内容补全，报告 owner 再定。
+- **风险**：① act2 与 V3_1_1 内容/动作空间不可比，任何对外表述必须带版本/口径；② 评估种子有限，100 局噪声大，所有晋升走 2×500 + fresh seed；
+  ③ 奖励改动可能造成 reward hacking（如只堆隐藏通关但 FA 进不去），B 组必须先看 funnel 两项不回退；④ 生产 rehearsal 与 eval 不一致，
+  Phase 2 前必须处理；⑤ GPU/CPU 争用会让并行测试抖动，训练与全量测试不要同时跑；⑥ 训练产物与改动不自动上线，生产部署需 owner 明确许可。

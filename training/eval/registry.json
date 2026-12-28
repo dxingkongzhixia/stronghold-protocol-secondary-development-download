@@ -4862,6 +4862,172 @@
         "genrsHash": "4f88886e721c8ce7995c70a46da2d008dad9e43de03d2a4cc2465532d3ff75e6"
       },
       "updatedAt": "2026-12-27T12:27:14.926Z"
+    },
+    "dace4e2f7387a0d40f096aa64c9029fca06a908cef9c1e9d17600b2daea68f04": {
+      "key": "dace4e2f7387a0d40f096aa64c9029fca06a908cef9c1e9d17600b2daea68f04",
+      "createdAt": "2026-12-28T11:16:52.262Z",
+      "seeds": {
+        "9200000": {
+          "seed": 9200000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 13.751,
+            "median": 15.5497,
+            "dmg": 62.2873,
+            "surv": 5.3581,
+            "dead": 0.088,
+            "faWin": 0.728,
+            "hidden": 0.698,
+            "hcClear": 0.336,
+            "hiddenReach": 0.698,
+            "fa": 0.8548,
+            "hc": 0.5203,
+            "faProgress": 0.8548,
+            "hcProgress": 0.5203,
+            "hidSum": {
+              "mean": 403.47,
+              "median": 434,
+              "p90": 527.1,
+              "max": 677
+            },
+            "gen": {
+              "picks": 7238,
+              "changed": 7205,
+              "applied": 7205,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 13.751,
+              "median": 15.5497,
+              "dmg": 62.2873,
+              "surv": 5.3581,
+              "dead": 0.088,
+              "faWin": 0.728,
+              "hidden": 0.698,
+              "hcClear": 0.336,
+              "hiddenReach": 0.698,
+              "fa": 0.8548,
+              "hc": 0.5203,
+              "faProgress": 0.8548,
+              "hcProgress": 0.5203,
+              "hidSum": {
+                "mean": 403.47,
+                "median": 434,
+                "p90": 527.1,
+                "max": 677
+              },
+              "gen": {
+                "picks": 7238,
+                "changed": 7205,
+                "applied": 7205,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/plan2-net199-500-rewardfix/act2/seed-9200000-g500",
+          "gamesPath": "training/.runs/eval-suite/plan2-net199-500-rewardfix/act2/seed-9200000-g500/games.json",
+          "source": "eval-suite"
+        },
+        "9700000": {
+          "seed": 9700000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 13.8788,
+            "median": 15.1916,
+            "dmg": 60.3276,
+            "surv": 5.3857,
+            "dead": 0.056,
+            "faWin": 0.74,
+            "hidden": 0.686,
+            "hcClear": 0.3,
+            "hiddenReach": 0.686,
+            "fa": 0.8856,
+            "hc": 0.5023,
+            "faProgress": 0.8856,
+            "hcProgress": 0.5023,
+            "hidSum": {
+              "mean": 418.06,
+              "median": 435,
+              "p90": 529,
+              "max": 655
+            },
+            "gen": {
+              "picks": 7266,
+              "changed": 7234,
+              "applied": 7234,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 13.8788,
+              "median": 15.1916,
+              "dmg": 60.3276,
+              "surv": 5.3857,
+              "dead": 0.056,
+              "faWin": 0.74,
+              "hidden": 0.686,
+              "hcClear": 0.3,
+              "hiddenReach": 0.686,
+              "fa": 0.8856,
+              "hc": 0.5023,
+              "faProgress": 0.8856,
+              "hcProgress": 0.5023,
+              "hidSum": {
+                "mean": 418.06,
+                "median": 435,
+                "p90": 529,
+                "max": 655
+              },
+              "gen": {
+                "picks": 7266,
+                "changed": 7234,
+                "applied": 7234,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/plan2-net199-500-rewardfix/act2/seed-9700000-g500",
+          "gamesPath": "training/.runs/eval-suite/plan2-net199-500-rewardfix/act2/seed-9700000-g500/games.json",
+          "source": "eval-suite"
+        }
+      },
+      "name": "plan2-net199-500b-fixed",
+      "tag": "plan2-net199-500-rewardfix",
+      "kind": "baseline",
+      "version": "act2autochess",
+      "versionShort": "act2",
+      "netPrefix": "training/.runs/fork-act2/runs/ppo-fork-act2-plan2/export-199",
+      "netBinary": "training/.runs/fork-act2/runs/ppo-fork-act2-plan2/export-199",
+      "netJson": "training/.runs/fork-act2/runs/ppo-fork-act2-plan2/export-199.json",
+      "netHash": "7a72e83148f9d149b080061dfd556c3ce0ad4f1ebcf8bae331d8c6286394b672",
+      "statePt": "training/.runs/fork-act2/runs/ppo-fork-act2-plan2/state.pt",
+      "iteration": null,
+      "parent": null,
+      "notes": "plan2-net199 re-baselined 2026-12-28 after fixing profile reward drift (SURV3/FA20/HC50/TB_HC_MAX70); same net/genrs as plan2-net199-500b (old profile SURV1/HC35/TB_HC_MAX50 -> R not comparable)",
+      "fingerprint": {
+        "version": "act2autochess",
+        "versionShort": "act2",
+        "netHash": "7a72e83148f9d149b080061dfd556c3ce0ad4f1ebcf8bae331d8c6286394b672",
+        "envHash": "ec5c11412f888306d413ba140cbf66efe9db47c797fa70a300130a2b52ebc425",
+        "tablesHash": "92337619e6884f08de834fb4d58339ca2ed321bce2a5b7b1fad6447ea66300bd",
+        "genrsHash": "4f88886e721c8ce7995c70a46da2d008dad9e43de03d2a4cc2465532d3ff75e6"
+      },
+      "updatedAt": "2026-12-28T11:16:52.262Z"
     }
   }
 }

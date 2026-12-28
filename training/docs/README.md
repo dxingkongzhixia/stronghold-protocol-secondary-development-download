@@ -18,6 +18,7 @@ are CC BY-NC 4.0 and stay external and gitignored under `../models/`. Game data 
 | [`EVALUATION.md`](EVALUATION.md) | `eval-suite.mjs`, checkpoint registry, selection metrics, paired statistics, placement gate and diagnostics |
 | [`OPERATIONS.md`](OPERATIONS.md) | Build/run runbook: Python/CUDA/Rust prerequisites, opt1 fast build, staging refresh, GPU tuning, troubleshooting, licenses |
 | [`STATUS.md`](STATUS.md) | Current checkpoints/baselines, aligned-engine reset, milestone history, known gaps and next steps |
+| [`ACT2-NEXT-PLAN.md`](ACT2-NEXT-PLAN.md) | act2autochess (盟约) diagnosis and phased plan: reward-drift fix, hidden-core conversion / FA diagnosis, controlled A/B groups, placement generator & Boss-round layout, conditional/scale expansion |
 | [`../README.md`](../README.md) | Main entry / quick start for the training system |
 | [`../eval/README.md`](../eval/README.md) | Evaluation suite CLI/schema reference |
 | [`../parity/README.md`](../parity/README.md) | Battle parity and JS↔Rust diagnostic reference |
