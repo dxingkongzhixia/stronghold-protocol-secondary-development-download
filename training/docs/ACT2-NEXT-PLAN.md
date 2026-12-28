@@ -203,6 +203,24 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
   Phase 1 已证明“纯 PPO + LR/奖励微调”在当前动作头与静态站位下无效；按计划停止 Phase 1，预算全部转向 **Phase 2（站位生成器/Boss
   回合布局）**。C 组（探索）不再单独消耗预算（无奖励/结构变化前提下仅抬熵/学习率，A/B 已覆盖 PPO 微调空间）。
 
+### Phase 2 第一版：`placement-act2-plan2-rl`（2026-12-28，门禁通过并已安装）
+
+- 训练：40 轮（960 states、71,072 场战斗、0 illegal/invalid，期间 1 次 evaluator 重启后正常恢复并导出），从
+  `placement-act2-align10-rl/cur.pt` 续训，评估网络 `plan2/export-199`，hold-mix 384 / hold-boss 192 / hold-seeds 16，
+  leader inverse w0.5 t0 120 lam0.5 frac0.4 K10 seeds10，lr 1e-5，B24 K8 seeds6；候选导出到 `genrs/candidates/`。
+- 门禁 `placement-act2-plan2-rl-500`（`placement-gate.mjs compare`，seeds 9700000/9200000 × 500，candidate vs 已安装
+  `placement-act2.genrs`，`--net export-199`，报告 `training/eval/placement-plan2-gate.txt`）：
+  errors/fallback/genErrors 0/0/0；**dead 7.20%→5.60%（-1.60pp）**；**hidden clear 31.80%→33.50%（+1.70pp）**；
+  hidden reach 69.20%→69.50%（+0.30pp）；**FA progress .8702→.8851（+1.49pp）**；win 73.40%→74.80%；
+  HC credit .5113→.5202；hidSum 410.8→415.2；picks 14,504→14,537 → **gate PASS (improving: hcl, hid, fa)**。
+- 按 Phase 2 流程已备份并安装：旧 `placement-act2.genrs` → `training/.runs/fork-act2/genrs/placement-act2.backup-20261228-224244.genrs`；
+  新 `placement-act2.genrs` SHA256 `F2F059DC…76538D5`（候选 `placement-act2-placement-act2-plan2-rl-20261228141714.genrs`）。
+  安装仅影响本机训练/评估的 GenRS；**未改线上生产配置/模型/JS bot**。
+- 局限与后续：本版只提升了 1.7pp hcClear（转化率约 46%→48.2%），还远未达到 60% 目标；且新 genrs 产生新 fingerprint，后续
+  与旧 registry 条目对比前需用新 genrs 重评基线。下一轮 Phase 2 重点：① 用新 genrs 跑一次 plan2/planA 的 2×500 确认安装后
+  真实增益并登记新基线；② 收集隐藏核心/Boss 回合状态进一步加大 Boss 权重或实装 Boss 回合布局选择器（xboss-v3 思路）；
+  ③ 同步解决生产 `SP_ALPHAARK_REHEARSAL=6` 与评估静态 genrs 口径差异（0.5）。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为
