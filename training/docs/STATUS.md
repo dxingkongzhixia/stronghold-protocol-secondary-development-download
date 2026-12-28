@@ -227,3 +227,10 @@ aligned environment.
 - Paired vs `plan2-net199-500b-fixed` (1000 pairs): hcClear +1.9pp CI [-1.6,+5.5] p=0.30; hiddenReach +0.1pp; FA win +0.3pp; dead +0.5pp; **dmg -2.58 CI [-4.63,-0.53] significant regression**; R -0.04 CI [-0.48,+0.40]. Diagnosis: hidden conversion 46.0%→48.6%, alive FA fail 19.4%→18.6%, main bond layers 164.1→162.6, items 4.6→4.67.
 - Verdict: group A did not meet the promotion gate (hcClear CI crosses 0, dmg regression); per plan, PPO+LR-only gains look limited — move budget to Phase 2 placement/Boss-round layout unless owner asks for group B (hidden-conversion reward) first. Reports: `training/eval/compare-planA-vs-plan2.txt`, `training/eval/diag-planA-lr2e5-40.txt`.
 
+### act2 Phase 1 group B: planB-hidden40 (2026-12-28, no gain; Phase 1 closed)
+
+- Trained 40 iters × 512 games from plan2 `state.pt`, `ECON_LR=2e-5`, reward `ECON_REAL_HC=60 ECON_REAL_TB_HC_MAX=90 ECON_REAL_HID_GATE_W=20` (SURV3/FA20 rest from profile), 0 errors; net `training/.runs/fork-act2/runs/planB-hidden40/cur`.
+- 2×500 gate + fresh seed 9300000×500 in registry key `7af38312d031…` (name `fresh-planB-hidden40-9300000`): gate hcClear 31.8%, hiddenReach 68.8%, FA win 73.7%, dead 6.8%, dmg 59.61, R 13.906; fresh 9300000 hcClear 31.8%, hidden 64.4%, FA 68.2%, dmg 59.98, R 13.519.
+- Paired vs `plan2-net199-500b-fixed` (1000 pairs): hcClear +0.0pp CI [-3.5,+3.5] (157 vs 157, p=1.0); hiddenReach -0.4pp CI [-3.8,+2.8]; FA win +0.3pp CI [-2.9,+3.3]; dead -0.4pp; dmg -1.69 CI [-3.71,+0.22]; R +0.09 CI [-0.34,+0.50]. Diagnosis: hidden conversion 46.0%→46.2%, alive FA fail 19.4%→19.5%, main bond layers 164.1→162.7, items 4.6→4.51.
+- Verdict: completely flat — reward rebalance toward hidden clears did not move conversion or composition. Together with group A, Phase 1 shows PPO+LR/reward tuning is exhausted under the current action head and static placement; Phase 1 closed, budget goes to Phase 2 (placement generator / Boss-round layout). Reports: `training/eval/compare-planB-vs-plan2.txt`, `training/eval/diag-planB-hidden40.txt`.
+

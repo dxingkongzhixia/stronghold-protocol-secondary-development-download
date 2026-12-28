@@ -188,6 +188,21 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
   说明单靠继续 PPO+LR 调整空间有限，预算转向 Phase 2（站位生成器/Boss 回合布局）；是否仍补跑 B 组（奖励向隐藏转化）由 owner
   决定（预计 47 分钟训练 + 6 分钟评估）。
 
+### Phase 1 B 组：`planB-hidden40`（已完成，未过晋升门）
+
+- 训练：40 轮×512 局，从 `plan2/state.pt` 续训，`ECON_LR=2e-5`，奖励 `ECON_REAL_HC=60 / ECON_REAL_TB_HC_MAX=90 / ECON_REAL_HID_GATE_W=20`（其余沿用修正后 profile），0 错误；
+  输出 `training/.runs/fork-act2/runs/planB-hidden40/cur`。
+- 2×500 gate（seeds 9700000/9200000）+ fresh seed 9300000×500（同一 key `7af38312d031…`）：gate hcClear 31.8%、hiddenReach 68.8%、
+  FA win 73.7%、dead 6.8%、dmg 59.61、R 13.906；fresh 9300000：hcClear 31.8%、hidden 64.4%、FA 68.2%、dmg 59.98、R 13.519。
+- 与 `plan2-net199-500b-fixed` 配对 1000 局（`training/eval/compare-planB-vs-plan2.txt`）：**hcClear +0.0pp CI [-3.5, +3.5]（157 vs 157，p=1.0）**；
+  hiddenReach -0.4pp CI [-3.8, +2.8]；FA win +0.3pp CI [-2.9, +3.3]；dead -0.4pp CI [-2.2, +1.5]；
+  dmg -1.69 CI [-3.71, +0.22]；R +0.09 CI [-0.34, +0.50]；hidSum +3.6 CI [-6.1, +12.5]。
+- 分层诊断（`training/eval/diag-planB-hidden40.txt`）：隐藏转化 46.0%→**46.2%**（boss_8 38.2% / boss_9 55.4% / boss_10 46.9%），
+  活着 FA 失败 19.4%→19.5%，主盟约层数 164.1→162.7，出装 4.6→4.51，总层数 445.7→446.1——全部无变化。
+- **结论：B 组完全未产生增益**（提高隐藏通关奖励与降低到达权重没有改变隐藏转化或构筑集中度）。结合 A 组（+1.9pp 不显著、dmg 回退），
+  Phase 1 已证明“纯 PPO + LR/奖励微调”在当前动作头与静态站位下无效；按计划停止 Phase 1，预算全部转向 **Phase 2（站位生成器/Boss
+  回合布局）**。C 组（探索）不再单独消耗预算（无奖励/结构变化前提下仅抬熵/学习率，A/B 已覆盖 PPO 微调空间）。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为

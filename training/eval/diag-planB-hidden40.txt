@@ -1,0 +1,15 @@
+## training/.runs/eval-suite/gate-planB-40
+files: training/.runs/eval-suite/gate-planB-40/act2/seed-9200000-g500/games.json (500), training/.runs/eval-suite/gate-planB-40/act2/seed-9700000-g500/games.json (500)
+games 1000 (errors 0) | R 13.906 | hcClear 31.8% | hiddenReach 68.8% | FA win 73.7% | dead 6.8% | dmg 59.6134 | hidSum 414.32
+funnel: FA win 73.7% -> hidden 93.3% -> clear 46.2%; FA win w/o hidden 49 (4.9%); alive FA fail 195 (19.5%); dead 68 (6.8%)
+hidden actual (hidden-reach games): boss_10: 99/211 (46.9%)  boss_8: 100/262 (38.2%)  boss_9: 119/215 (55.4%)
+hidden branches (br.x counterfactual, 1376 segments): boss_10: 206/477 (43.2%)  boss_8: 172/426 (40.4%)  boss_9: 269/473 (56.9%)
+FA fail bosses: boss_1: 0/11 (0.0%)  boss_2: 0/29 (0.0%)  boss_3: 0/55 (0.0%)  boss_4: 0/22 (0.0%)  boss_5: 0/68 (0.0%)  boss_6: 0/28 (0.0%)  boss_7: 0/50 (0.0%)
+alive FA fail: rounds mean 14 median 14, fa 0.702, faEndLp 0, faSec 133.3, faRem 0, hidSum 391.8; rounds {"14":195}
+alive FA fail comp: layers 407.35 (main 155.28), board 7.98, golden 3.98, items 4.5
+dead rounds: {"6":1,"7":2,"8":3,"9":6,"10":6,"11":9,"12":14,"13":27}
+composition ({"l14":932}): layers 446.08 (main 162.7), active bonds 9.03, board 8.01, golden 4.09, items 4.51
+main bond: preciShip 645, skillfulShip 228, arcaneShip 33, swiftShip 9, deputShip 8, kjeragShip 8, steadShip 1
+top bonds: preciShip 145.18 (100.0%), skillfulShip 100.57 (99.4%), arcaneShip 50.06 (93.6%), kjeragShip 45.45 (98.9%), deputShip 43.82 (98.9%), suntShip 22.34 (98.6%), swiftShip 12.77 (68.0%), emptyShip 7.47 (48.9%)
+top ops: chess_char_1_17_b 75.4%, chess_char_6_16_a 65.3%, chess_char_6_12_a 54.7%, chess_char_6_02_a 52.3%, chess_char_4_13_b 49.8%, chess_char_4_21_b 48.6%, chess_char_2_14_b 47.4%, chess_char_6_08_a 46.1%
+lp curve: r1 lp25/hid0.1 r2 lp24.88/hid1.2 r3 lp24.77/hid3.9 r4 lp24.46/hid11.5 r5 lp24.12/hid25.9 r6 lp23.27/hid43.9 r7 lp22.28/hid68.6 r8 lp21.43/hid96.3 r9 lp20.44/hid129.2 r10 lp19.47/hid170.4 r11 lp19.04/hid224.3 r12 lp18.09/hid289.5 r13 lp17.25/hid360.2 r14 lp16.51/hid444.5 r15 lp16.72/hid516.6
