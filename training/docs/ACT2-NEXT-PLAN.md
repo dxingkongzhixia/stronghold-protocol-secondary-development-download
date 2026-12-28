@@ -170,6 +170,24 @@ node training/tools/act2-diagnose.mjs --run training/.runs/eval-suite/gate-planB
 node training/tools/placement-gate.mjs compare --version act2autochess --candidate <candidate.genrs> --net <export-prefix> --seeds 9700000,9200000 --games 500
 ```
 
+## 4.1 执行记录（2026-12-28）
+
+### Phase 1 A 组：`planA-lr2e5-40`（已完成，未过晋升门）
+
+- 训练：40 轮×512 局，从 `plan2/state.pt` 续训，`ECON_LR=2e-5`，修正后 profile 奖励，0 错误；输出
+  `training/.runs/fork-act2/runs/planA-lr2e5-40/cur`（iter 39 结束）。
+- 2×500 gate（seeds 9700000/9200000，1000 局）：registered key `152097d1766a6eb9…`（seed 9300000 fresh 合并进同一 entry），
+  gate 指标 hcClear **33.7%**、hiddenReach 69.3%、FA win 73.7%、dead 7.7%、dmg **58.72**、R 13.776、faProgress 0.8614；
+  fresh seed 9300000×500：hcClear 33.0%、hidden 67.4%、FA 70.4%、dead 6.6%、dmg 57.38、R 13.769（与 gate 一致，无选型偏差）。
+- 与 `plan2-net199-500b-fixed` 配对 1000 局（`training/eval/compare-planA-vs-plan2.txt`）：
+  hcClear **+1.9pp CI [-1.6, +5.5]**（McNemar p=0.30）；hiddenReach +0.1pp CI [-3.3, +3.4]；FA win +0.3pp CI [-2.8, +3.5]；
+  dead +0.5pp CI [-1.4, +2.4]；**dmg -2.58 CI [-4.63, -0.53] 显著回退**；R -0.04 CI [-0.48, +0.40]。
+- 分层诊断（`training/eval/diag-planA-lr2e5-40.txt`）：隐藏转化 46.0%→**48.6%**（boss_8 39.6% / boss_9 57.7% / boss_10 50.5%），
+  活着 FA 失败 19.4%→18.6%，主盟约层数 164.1→162.6（几乎不变），出装 4.6→4.67，LAYER 445.7→443.0。
+- **结论：A 组未达晋升标准**（hcClear CI 跨 0，dmg 显著回退，隐藏转化仅 +2.6pp 不显著）。按计划 §3 Phase 1 的停止条款，
+  说明单靠继续 PPO+LR 调整空间有限，预算转向 Phase 2（站位生成器/Boss 回合布局）；是否仍补跑 B 组（奖励向隐藏转化）由 owner
+  决定（预计 47 分钟训练 + 6 分钟评估）。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为

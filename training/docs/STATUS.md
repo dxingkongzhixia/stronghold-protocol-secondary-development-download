@@ -220,3 +220,10 @@ aligned environment.
 - Re-baselined plan2-net199 under the fixed profile: `plan2-net199-500b-fixed` (key `dace4e2f7387…`, envHash `ec5c11412f88…`, tag `plan2-net199-500-rewardfix`); paired vs old `plan2-net199-500b` (key `c9c5c8e8668a…`) = 1000 pairs, every metric diff 0 (old eval ran with reward overrides at runtime; R/outcomes identical). New compares use `-fixed`.
 - Open Phase 0 items: eval/production placement rehearsal parity (`SP_ALPHAARK_REHEARSAL=6` vs static genrs) and evaluation protocol (100-game watchdog only; 2×500 + fresh seed confirmation). Full route, A/B env and gates: `training/docs/ACT2-NEXT-PLAN.md`.
 
+### act2 Phase 1 group A: planA-lr2e5-40 (2026-12-28, failed promotion gate)
+
+- Trained 40 iters × 512 games from plan2 `state.pt`, `ECON_LR=2e-5`, fixed profile reward (SURV3/FA20/HC50/TB_HC_MAX70), 0 errors; final net `training/.runs/fork-act2/runs/planA-lr2e5-40/cur`.
+- 2×500 gate + fresh seed 9300000×500 (all in registry key `152097d1766a…`, name `fresh-planA-lr2e5-9300000`): gate hcClear 33.7%, hiddenReach 69.3%, FA win 73.7%, dead 7.7%, dmg 58.72, R 13.776; fresh 9300000 hcClear 33.0%, hidden 67.4%, FA 70.4%, dmg 57.38.
+- Paired vs `plan2-net199-500b-fixed` (1000 pairs): hcClear +1.9pp CI [-1.6,+5.5] p=0.30; hiddenReach +0.1pp; FA win +0.3pp; dead +0.5pp; **dmg -2.58 CI [-4.63,-0.53] significant regression**; R -0.04 CI [-0.48,+0.40]. Diagnosis: hidden conversion 46.0%→48.6%, alive FA fail 19.4%→18.6%, main bond layers 164.1→162.6, items 4.6→4.67.
+- Verdict: group A did not meet the promotion gate (hcClear CI crosses 0, dmg regression); per plan, PPO+LR-only gains look limited — move budget to Phase 2 placement/Boss-round layout unless owner asks for group B (hidden-conversion reward) first. Reports: `training/eval/compare-planA-vs-plan2.txt`, `training/eval/diag-planA-lr2e5-40.txt`.
+
