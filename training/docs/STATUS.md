@@ -241,3 +241,10 @@ aligned environment.
 - Installed with backup: old → `training/.runs/fork-act2/genrs/placement-act2.backup-20261228-224244.genrs`; new `placement-act2.genrs` SHA256 `F2F059DCDF02FF0E316C742674028E22FFDBB0127637991A11A05379076538D5`. Local training/eval GenRS only — no production change.
 - Next: re-evaluate baseline policy under the new genrs to register a fresh baseline (genrsHash changes); push hidden-core/Boss-round placement further (larger Boss holdout weight or xboss-v3 style selector); align production `SP_ALPHAARK_REHEARSAL=6` with eval.
 
+### act2 Phase 2 round 2: new-genrs baseline + boss-weighted candidate (2026-12-28, candidate gate FAIL, not installed)
+
+- New-genrs baseline `baseline-plan2-placement-plan2rl-500` (key `6a85582761ae…`): plan2/export-199 under installed `placement-act2.genrs`, 2×500 → hcClear 33.5%, hiddenReach 69.5%, FA win 74.8%, dead 5.6%, dmg 61.88, R 14.053 (vs old-genrs `plan2-net199-500b-fixed`: +1.7pp hcClear, -1.6pp dead, +1.4pp FA win, R +0.24 — confirms the round-1 placement gain).
+- Boss-weighted candidate `placement-act2-plan2-boss-rl`: 40 iters, 960 states, 105,006 battles (8 illegal states at it40), leader-frac 0.6 / leader-K 12 / leader-seeds 12 / hold-boss 384 from `placement-act2-plan2-rl/cur.pt`; candidate `placement-act2-placement-act2-plan2-boss-rl-20261228153218.genrs`.
+- Gate `placement-act2-plan2-boss-rl-500` vs installed new genrs (`training/eval/placement-plan2-boss-gate.txt`): dead 5.60%→6.70% (+1.10pp, > +1pp FAIL); hidden clear 33.50%→32.90% FAIL; hidden reach 69.50%→69.20% FAIL; FA progress .8851→.8793 FAIL; win -0.90pp; gate **FAIL (improving: none)**.
+- Not installed; installed `placement-act2.genrs` (SHA256 `F2F059DC…76538D5`) stays. Conclusion: raising Boss-round state share 0.4→0.6 did not help and introduced illegal states; next Phase 2 step should be structural (separate Boss/hidden-core layout selector xboss-v3 style or hidden-branch teacher data), not just a higher leader fraction.
+

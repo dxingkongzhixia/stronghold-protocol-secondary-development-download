@@ -221,6 +221,22 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
   真实增益并登记新基线；② 收集隐藏核心/Boss 回合状态进一步加大 Boss 权重或实装 Boss 回合布局选择器（xboss-v3 思路）；
   ③ 同步解决生产 `SP_ALPHAARK_REHEARSAL=6` 与评估静态 genrs 口径差异（0.5）。
 
+### Phase 2 第二轮：新 genrs 基线复评 + Boss 加权候选 `placement-act2-plan2-boss-rl`（2026-12-28，门禁 FAIL，未安装）
+
+- **新 genrs 基线复评**：`baseline-plan2-placement-plan2rl-500`（key `6a85582761ae…`）用新安装的 `placement-act2.genrs` 重评
+  `plan2/export-199` 2×500：hcClear **33.5%**、hiddenReach 69.5%、FA win 74.8%、dead 5.6%、dmg 61.88、R 14.053。
+  对比旧 genrs 的 `plan2-net199-500b-fixed`（31.8% / 69.2% / 73.4% / 7.2% / dmg 61.31 / R 13.815）：**+1.7pp hcClear、+1.6pp dead 改善、
+  +1.4pp FA win、R +0.24**，确认第一轮 placement 的增益在独立重评中成立（同时作为新 genrs 的基线）。
+- **Boss 加权候选**：`placement-act2-plan2-boss-rl`，40 轮（960 states、105,006 battles，it40 有 8 个 illegal 状态），从
+  `placement-act2-plan2-rl/cur.pt` 续训，`leader-frac 0.6 / leader-K 12 / leader-seeds 12`、`hold-boss 384`（其余同前轮），
+  候选 `placement-act2-placement-act2-plan2-boss-rl-20261228153218.genrs`。
+- **门禁** `placement-act2-plan2-boss-rl-500`（candidate vs 已安装新 genrs，`training/eval/placement-plan2-boss-gate.txt`）：
+  dead 5.60%→6.70%（+1.10pp，超 +1pp 上限 FAIL）；hidden clear 33.50%→32.90%（-0.60pp FAIL）；hidden reach 69.50%→69.20%（-0.30pp FAIL）；
+  FA progress .8851→.8793（-0.58pp FAIL）；win 74.8%→73.9%；hidSum 415.2→413.9 → **gate FAIL (improving: none)**。
+- **处理**：不安装，保持 2026-12-28 第一轮安装的 `placement-act2.genrs`（SHA256 `F2F059DC…76538D5`）；候选留在 `genrs/candidates/`。
+- **结论**：简单把 Boss 回合采样占比从 0.4 提到 0.6 并不能继续提升（还引入非法布局与 dead 上升）；下一步应转向结构性改变
+  （独立的 Boss/隐藏核心回合布局选择器 xboss-v3 思路、或提高隐藏核心分支覆盖/教师数据），并先清理 illegal 状态来源。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为
