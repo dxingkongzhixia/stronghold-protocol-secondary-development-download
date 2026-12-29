@@ -5899,6 +5899,407 @@
         "genrsHash": "f2f059dcdf02ff0e316c742674028e22ffdbb0127637991a11a05379076538d5"
       },
       "updatedAt": "2026-12-29T12:32:45.815Z"
+    },
+    "439a286c55e8122cdc8d9bf8793e3c47c178699fbc171c7c1b0a600336d03bf0": {
+      "key": "439a286c55e8122cdc8d9bf8793e3c47c178699fbc171c7c1b0a600336d03bf0",
+      "createdAt": "2026-12-29T13:17:24.513Z",
+      "seeds": {
+        "9200000": {
+          "seed": 9200000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 14.0508,
+            "median": 15.6528,
+            "dmg": 62.4911,
+            "surv": 5.3702,
+            "dead": 0.056,
+            "faWin": 0.746,
+            "hidden": 0.7,
+            "hcClear": 0.344,
+            "hiddenReach": 0.7,
+            "fa": 0.8824,
+            "hc": 0.5226,
+            "faProgress": 0.8824,
+            "hcProgress": 0.5226,
+            "hidSum": {
+              "mean": 415.41,
+              "median": 436,
+              "p90": 530.1,
+              "max": 648
+            },
+            "gen": {
+              "picks": 7275,
+              "changed": 7241,
+              "applied": 7241,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 14.0508,
+              "median": 15.6528,
+              "dmg": 62.4911,
+              "surv": 5.3702,
+              "dead": 0.056,
+              "faWin": 0.746,
+              "hidden": 0.7,
+              "hcClear": 0.344,
+              "hiddenReach": 0.7,
+              "fa": 0.8824,
+              "hc": 0.5226,
+              "faProgress": 0.8824,
+              "hcProgress": 0.5226,
+              "hidSum": {
+                "mean": 415.41,
+                "median": 436,
+                "p90": 530.1,
+                "max": 648
+              },
+              "gen": {
+                "picks": 7275,
+                "changed": 7241,
+                "applied": 7241,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate-boss-spec-hybrid-500/act2/seed-9200000-g500",
+          "gamesPath": "training/.runs/eval-suite/gate-boss-spec-hybrid-500/act2/seed-9200000-g500/games.json",
+          "source": "eval-suite"
+        },
+        "9700000": {
+          "seed": 9700000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 14.0743,
+            "median": 15.1428,
+            "dmg": 61.4836,
+            "surv": 5.3923,
+            "dead": 0.056,
+            "faWin": 0.76,
+            "hidden": 0.706,
+            "hcClear": 0.336,
+            "hiddenReach": 0.706,
+            "fa": 0.8898,
+            "hc": 0.5176,
+            "faProgress": 0.8898,
+            "hcProgress": 0.5176,
+            "hidSum": {
+              "mean": 414.9,
+              "median": 432,
+              "p90": 526.3,
+              "max": 650
+            },
+            "gen": {
+              "picks": 7270,
+              "changed": 7241,
+              "applied": 7241,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 14.0743,
+              "median": 15.1428,
+              "dmg": 61.4836,
+              "surv": 5.3923,
+              "dead": 0.056,
+              "faWin": 0.76,
+              "hidden": 0.706,
+              "hcClear": 0.336,
+              "hiddenReach": 0.706,
+              "fa": 0.8898,
+              "hc": 0.5176,
+              "faProgress": 0.8898,
+              "hcProgress": 0.5176,
+              "hidSum": {
+                "mean": 414.9,
+                "median": 432,
+                "p90": 526.3,
+                "max": 650
+              },
+              "gen": {
+                "picks": 7270,
+                "changed": 7241,
+                "applied": 7241,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate-boss-spec-hybrid-500/act2/seed-9700000-g500",
+          "gamesPath": "training/.runs/eval-suite/gate-boss-spec-hybrid-500/act2/seed-9700000-g500/games.json",
+          "source": "eval-suite"
+        }
+      },
+      "name": "gate-boss-spec-hybrid-500",
+      "tag": "gate-boss-spec-hybrid-500",
+      "kind": "candidate",
+      "version": "act2autochess",
+      "versionShort": "act2",
+      "netPrefix": "training/.runs/fork-act2/runs/ppo-fork-act2-plan2/export-199",
+      "netBinary": "training/.runs/fork-act2/runs/ppo-fork-act2-plan2/export-199",
+      "netJson": "training/.runs/fork-act2/runs/ppo-fork-act2-plan2/export-199.json",
+      "netHash": "7a72e83148f9d149b080061dfd556c3ce0ad4f1ebcf8bae331d8c6286394b672",
+      "statePt": "training/.runs/fork-act2/runs/ppo-fork-act2-plan2/state.pt",
+      "iteration": null,
+      "parent": "6a85582761ae228c0631a2b0dfaddf6acf475500610e2c4537a63e898c23ee54",
+      "notes": "Boss/hidden specialist genrs (placement-act2-boss-spec-rl, leader-frac 1.0) for non-normal rounds + installed plan2-rl genrs for normal rounds (ECON_GEN_RS_NORMAL); 2026-12-29",
+      "fingerprint": {
+        "version": "act2autochess",
+        "versionShort": "act2",
+        "netHash": "7a72e83148f9d149b080061dfd556c3ce0ad4f1ebcf8bae331d8c6286394b672",
+        "envHash": "09f09c266f152a7802c4f9cc78896c0644ea71b0ab66019efbc399f14c7c941d",
+        "tablesHash": "92337619e6884f08de834fb4d58339ca2ed321bce2a5b7b1fad6447ea66300bd",
+        "genrsHash": "f2f059dcdf02ff0e316c742674028e22ffdbb0127637991a11a05379076538d5"
+      },
+      "updatedAt": "2026-12-29T13:17:24.513Z"
+    },
+    "6aa109a2e5d80e48e4145637b490793bef1527f62a4204922141d3114ba17e69": {
+      "key": "6aa109a2e5d80e48e4145637b490793bef1527f62a4204922141d3114ba17e69",
+      "createdAt": "2026-12-29T13:18:17.391Z",
+      "seeds": {
+        "9200000": {
+          "seed": 9200000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 14.0508,
+            "median": 15.6528,
+            "dmg": 62.4911,
+            "surv": 5.3702,
+            "dead": 0.056,
+            "faWin": 0.746,
+            "hidden": 0.7,
+            "hcClear": 0.344,
+            "hiddenReach": 0.7,
+            "fa": 0.8824,
+            "hc": 0.5226,
+            "faProgress": 0.8824,
+            "hcProgress": 0.5226,
+            "hidSum": {
+              "mean": 415.41,
+              "median": 436,
+              "p90": 530.1,
+              "max": 648
+            },
+            "gen": {
+              "picks": 7275,
+              "changed": 7241,
+              "applied": 7241,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 14.0508,
+              "median": 15.6528,
+              "dmg": 62.4911,
+              "surv": 5.3702,
+              "dead": 0.056,
+              "faWin": 0.746,
+              "hidden": 0.7,
+              "hcClear": 0.344,
+              "hiddenReach": 0.7,
+              "fa": 0.8824,
+              "hc": 0.5226,
+              "faProgress": 0.8824,
+              "hcProgress": 0.5226,
+              "hidSum": {
+                "mean": 415.41,
+                "median": 436,
+                "p90": 530.1,
+                "max": 648
+              },
+              "gen": {
+                "picks": 7275,
+                "changed": 7241,
+                "applied": 7241,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate-boss-spec-hybrid-500/act2/seed-9200000-g500",
+          "gamesPath": "training/.runs/eval-suite/gate-boss-spec-hybrid-500/act2/seed-9200000-g500/games.json",
+          "source": "eval-suite"
+        },
+        "9300000": {
+          "seed": 9300000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 13.5782,
+            "median": 14.815,
+            "dmg": 56.7525,
+            "surv": 5.4453,
+            "dead": 0.084,
+            "faWin": 0.712,
+            "hidden": 0.668,
+            "hcClear": 0.286,
+            "hiddenReach": 0.668,
+            "fa": 0.863,
+            "hc": 0.4948,
+            "faProgress": 0.863,
+            "hcProgress": 0.4948,
+            "hidSum": {
+              "mean": 402.69,
+              "median": 438,
+              "p90": 522.1,
+              "max": 636
+            },
+            "gen": {
+              "picks": 7235,
+              "changed": 7208,
+              "applied": 7208,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 13.5782,
+              "median": 14.815,
+              "dmg": 56.7525,
+              "surv": 5.4453,
+              "dead": 0.084,
+              "faWin": 0.712,
+              "hidden": 0.668,
+              "hcClear": 0.286,
+              "hiddenReach": 0.668,
+              "fa": 0.863,
+              "hc": 0.4948,
+              "faProgress": 0.863,
+              "hcProgress": 0.4948,
+              "hidSum": {
+                "mean": 402.69,
+                "median": 438,
+                "p90": 522.1,
+                "max": 636
+              },
+              "gen": {
+                "picks": 7235,
+                "changed": 7208,
+                "applied": 7208,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/fresh-boss-spec-9300000/act2/seed-9300000-g500",
+          "gamesPath": "training/.runs/eval-suite/fresh-boss-spec-9300000/act2/seed-9300000-g500/games.json",
+          "source": "eval-suite"
+        },
+        "9700000": {
+          "seed": 9700000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 14.0743,
+            "median": 15.1428,
+            "dmg": 61.4836,
+            "surv": 5.3923,
+            "dead": 0.056,
+            "faWin": 0.76,
+            "hidden": 0.706,
+            "hcClear": 0.336,
+            "hiddenReach": 0.706,
+            "fa": 0.8898,
+            "hc": 0.5176,
+            "faProgress": 0.8898,
+            "hcProgress": 0.5176,
+            "hidSum": {
+              "mean": 414.9,
+              "median": 432,
+              "p90": 526.3,
+              "max": 650
+            },
+            "gen": {
+              "picks": 7270,
+              "changed": 7241,
+              "applied": 7241,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 14.0743,
+              "median": 15.1428,
+              "dmg": 61.4836,
+              "surv": 5.3923,
+              "dead": 0.056,
+              "faWin": 0.76,
+              "hidden": 0.706,
+              "hcClear": 0.336,
+              "hiddenReach": 0.706,
+              "fa": 0.8898,
+              "hc": 0.5176,
+              "faProgress": 0.8898,
+              "hcProgress": 0.5176,
+              "hidSum": {
+                "mean": 414.9,
+                "median": 432,
+                "p90": 526.3,
+                "max": 650
+              },
+              "gen": {
+                "picks": 7270,
+                "changed": 7241,
+                "applied": 7241,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate-boss-spec-hybrid-500/act2/seed-9700000-g500",
+          "gamesPath": "training/.runs/eval-suite/gate-boss-spec-hybrid-500/act2/seed-9700000-g500/games.json",
+          "source": "eval-suite"
+        }
+      },
+      "name": "fresh-boss-spec-hybrid-9300000",
+      "tag": "fresh-boss-spec-9300000",
+      "kind": "candidate",
+      "version": "act2autochess",
+      "versionShort": "act2",
+      "netPrefix": "training/.runs/fork-act2/runs/ppo-fork-act2-plan2/export-199",
+      "netBinary": "training/.runs/fork-act2/runs/ppo-fork-act2-plan2/export-199",
+      "netJson": "training/.runs/fork-act2/runs/ppo-fork-act2-plan2/export-199.json",
+      "netHash": "7a72e83148f9d149b080061dfd556c3ce0ad4f1ebcf8bae331d8c6286394b672",
+      "statePt": "training/.runs/fork-act2/runs/ppo-fork-act2-plan2/state.pt",
+      "iteration": null,
+      "parent": "6a85582761ae228c0631a2b0dfaddf6acf475500610e2c4537a63e898c23ee54",
+      "notes": "fresh seed 9300000 x500 for hybrid boss-specialist genrs + installed normal genrs",
+      "fingerprint": {
+        "version": "act2autochess",
+        "versionShort": "act2",
+        "netHash": "7a72e83148f9d149b080061dfd556c3ce0ad4f1ebcf8bae331d8c6286394b672",
+        "envHash": "09f09c266f152a7802c4f9cc78896c0644ea71b0ab66019efbc399f14c7c941d",
+        "tablesHash": "92337619e6884f08de834fb4d58339ca2ed321bce2a5b7b1fad6447ea66300bd",
+        "genrsHash": "98250f5fbb78157fdf3c56a74daa559877349d5e358bb1303d5ed3ad192a8c6c"
+      },
+      "updatedAt": "2026-12-29T13:22:54.073Z"
     }
   }
 }

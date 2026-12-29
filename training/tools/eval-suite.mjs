@@ -738,6 +738,10 @@ export async function runEval(opts = {}) {
   if (opts.register) {
     const reg = registerFromManifest(tagDir, {
       registry: opts.registry, name: opts.name || tag, kind: opts.kind, iteration: opts.iteration, parent: opts.parent, notes: opts.notes,
+      // forward the run's generator/potential so the recomputed fingerprint matches the manifest (a custom --genrs, e.g. a
+      // boss-specialist bundle with ECON_GEN_RS_NORMAL, otherwise re-hashes to the installed genrs and registers under
+      // another key / fails to resolve the manifest key)
+      genrs: opts.genrs, potential: opts.potential,
     });
     const key = manifest.fingerprint.key;
     console.log(`[eval-suite] registered ${reg.entries[key].name} under ${key}`);

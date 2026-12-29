@@ -1,0 +1,47 @@
+baseline: baseline-plan2-placement-plan2rl-500 (6a85582761ae鈥?  candidate: gate-boss-spec-hybrid-500 (439a286c55e8鈥?
+paired games: 1000  seeds: 9200000..9700499  winner: candidate
+metric         baseline   candidate  diff      ci95                 mcnemar p
+hcClear           0.3350     0.3400  +0.0050               [-0.0120, 0.0220]  0.6488 (b 36, c 41)
+hiddenReach       0.6950     0.7030  +0.0080               [-0.0040, 0.0220]  0.3020 (b 19, c 27)
+faWin             0.7480     0.7530  +0.0050               [-0.0080, 0.0190]  0.5758 (b 23, c 28)
+faProgress        0.8851     0.8861  +0.0011               [-0.0037, 0.0063]
+hcProgress        0.5202     0.5201  -0.0001               [-0.0122, 0.0121]
+dead              0.0560     0.0560  +0.0000               [0.0000, 0.0000]  1.0000 (b 0, c 0)
+dmg              61.8833    61.9874  +0.1040               [-0.3470, 0.5394]
+surv              5.3736     5.3813  +0.0077               [-0.0022, 0.0180]
+R                14.0528    14.0626  +0.0097               [-0.1275, 0.1521]
+hidSum          415.1630   415.1570  -0.0060               [-0.0420, 0.0300]
+
+selection order: hcClear > hiddenReach > faWin > faProgress > -dead > dmg > R > median
+registry ranking:
+  1. gate-boss-spec-hybrid-500 [439a286c55e8] hc 0.3400 hid 0.7030 fa 0.7530 faProg 0.8861 dead 0.0560 dmg 61.99 R 14.063 med 15.398
+  2. gate-boss-spec-hybrid-500 [6aa109a2e5d8] hc 0.3400 hid 0.7030 fa 0.7530 faProg 0.8861 dead 0.0560 dmg 61.99 R 14.063 med 15.398
+  3. baseline-plan2-placement-plan2rl-500 [6a85582761ae] hc 0.3350 hid 0.6950 fa 0.7480 faProg 0.8851 dead 0.0560 dmg 61.88 R 14.053 med 15.378
+  4. fresh-planA-lr2e5-9300000 [152097d1766a] hc 0.3347 hid 0.6867 fa 0.7260 faProg 0.8615 dead 0.0733 dmg 58.28 R 13.773 med 15.341
+  5. fresh-planC-newgenrs-9300000 [a35a63f14f4a] hc 0.3227 hid 0.6720 fa 0.7187 faProg 0.8670 dead 0.0713 dmg 61.53 R 13.762 med 15.361
+  6. plan2-net199-500b [c9c5c8e8668a] hc 0.3180 hid 0.6920 fa 0.7340 faProg 0.8702 dead 0.0720 dmg 61.31 R 13.815 med 15.371
+  7. plan2-net199-500b-fixed [dace4e2f7387] hc 0.3180 hid 0.6920 fa 0.7340 faProg 0.8702 dead 0.0720 dmg 61.31 R 13.815 med 15.371
+  8. fresh-planB-hidden40-9300000 [7af38312d031] hc 0.3180 hid 0.6733 fa 0.7187 faProg 0.8685 dead 0.0700 dmg 59.73 R 13.777 med 15.183
+  9. plan2-net139-500b [1bc433d2860c] hc 0.2920 hid 0.6900 fa 0.7310 faProg 0.8702 dead 0.0750 dmg 60.90 R 13.719 med 15.053
+  10. plan1-net023-500 [aeb1b26c769b] hc 0.2500 hid 0.6240 fa 0.6810 faProg 0.8425 dead 0.0760 dmg 57.79 R 12.716 med 13.142
+  11. gate-aligned-act2-align13-500 [0e822aaa64d3] hc 0.2140 hid 0.6040 fa 0.6670 faProg 0.8450 dead 0.0770 dmg 57.93 R 12.565 med 12.787
+  12. gate-aligned-act2-align12-500 [42fd36ca8772] hc 0.2090 hid 0.6000 fa 0.6490 faProg 0.8340 dead 0.0770 dmg 61.26 R 12.324 med 12.495
+  13. aligned-act2-align10-placement3-500 [e54b54516bfc] hc 0.1950 hid 0.6160 fa 0.6730 faProg 0.8394 dead 0.0810 dmg 60.53 R 12.333 med 12.654
+  14. gate-aligned-act2-align10-500 [99be4e9da361] hc 0.1910 hid 0.6050 fa 0.6510 faProg 0.8322 dead 0.0880 dmg 58.91 R 12.201 med 12.569
+  15. bc-align12-240 [8c7f87d7cf9a] hc 0.1850 hid 0.5400 fa 0.5750 faProg 0.7804 dead 0.1050 dmg 57.66 R 11.268 med 11.278
+  16. gate-aligned-act2-align9-500 [c502a33ff486] hc 0.1800 hid 0.5900 fa 0.6520 faProg 0.8397 dead 0.0720 dmg 57.65 R 12.107 med 12.252
+  17. aligned-act2-align8-placement2-500 [c6f01627a4ba] hc 0.1560 hid 0.5540 fa 0.6150 faProg 0.8162 dead 0.0810 dmg 55.24 R 11.519 med 11.650
+  18. gate-aligned-act2-align11-500 [a3d0590712ec] hc 0.1540 hid 0.5720 fa 0.6280 faProg 0.8279 dead 0.0720 dmg 57.13 R 11.753 med 12.117
+  19. gate-aligned-act2-align8-500 [fc4a92a4764a] hc 0.1270 hid 0.5280 fa 0.5840 faProg 0.8005 dead 0.1030 dmg 53.76 R 11.134 med 11.069
+  20. gate-aligned-act2-align7-500 [1c8887421906] hc 0.0920 hid 0.5230 fa 0.5770 faProg 0.8004 dead 0.0800 dmg 53.86 R 10.779 med 11.283
+  21. gate-aligned-act2-align6-500 [0ddb52f48f5a] hc 0.0840 hid 0.4880 fa 0.5780 faProg 0.7817 dead 0.0980 dmg 50.37 R 10.408 med 10.000
+  22. gate-aligned-act2-align5-500 [544b0763afbe] hc 0.0760 hid 0.4620 fa 0.5330 faProg 0.7709 dead 0.1080 dmg 47.86 R 10.022 med 10.000
+  23. legacy-pre-alignment-gate-act2p-500 [ad7ead049952] hc 0.0747 hid 0.2273 fa 0.4827 faProg 0.8229 dead 0.0273 dmg 30.13 R 9.781 med 9.852
+  24. gate-aligned-act2-align4-500 [6876eba90aa3] hc 0.0680 hid 0.4260 fa 0.5060 faProg 0.7528 dead 0.1090 dmg 45.12 R 9.656 med 9.891
+  25. legacy-pre-alignment-gate-act2o-500 [6f2ec164a33c] hc 0.0560 hid 0.2050 fa 0.4200 faProg 0.7964 dead 0.0270 dmg 27.94 R 9.254 med 9.109
+  26. gate-aligned-act2-align3-500 [7b979cfd9682] hc 0.0480 hid 0.3620 fa 0.4530 faProg 0.7212 dead 0.1150 dmg 39.75 R 8.964 med 9.350
+  27. aligned-act2-align2-100 [e2add1118d8f] hc 0.0350 hid 0.2350 fa 0.3700 faProg 0.6697 dead 0.1400 dmg 36.37 R 7.784 med 7.967
+  28. aligned-act2-align1-100 [e498ae0a493b] hc 0.0250 hid 0.2050 fa 0.3650 faProg 0.6202 dead 0.1500 dmg 32.28 R 7.141 med 6.585
+  29. aligned-act2o-100 [407e2850f37b] hc 0.0100 hid 0.1000 fa 0.1950 faProg 0.5210 dead 0.1800 dmg 28.54 R 5.636 med 5.466
+  30. aligned-act2p-100 [4cff04799a35] hc 0.0050 hid 0.1900 fa 0.2850 faProg 0.5575 dead 0.1800 dmg 28.96 R 6.269 med 5.969
+  31. base-aligned-act2-100 [be1ab3e4ab2b] hc 0.0000 hid 0.0000 fa 0.0000 faProg 0.0398 dead 0.7300 dmg 10.83 R 0.398 med 0.000

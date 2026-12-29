@@ -264,6 +264,25 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
   （hcClear 33.5% / hiddenReach 69.5% / FA win 74.8% / dead 5.6% / R 14.05，registry #1）。继续同方向 RL 微调没有价值；
   如仍要推进，只能做真正的结构性改动（独立 Boss/隐藏核心布局选择器或新的教师/规则/内容），或先对齐生产 rehearsal 口径/上线评估。
 
+### Phase 2 第五轮（方案 1 结构拆分）：Boss/隐藏核心专用生成器 + 普通回合旧生成器（2026-12-29，未采纳）
+
+- **结构**：利用引擎已有的双生成器开关（`ECON_GEN_RS_NORMAL` 普通回合 / `ECON_GEN_RS` Boss 与隐藏回合），训练 Boss 专用生成器
+  `placement-act2-boss-spec-rl`（40 轮、960 states、103,300 battles、0 illegal，末次 1 次 evaluator 重启恢复；从 `placement-act2-plan2-rl/cur.pt`
+  续训，`leader-frac 1.0`、`leader-lam 1.0`、`leader-K 10 / seeds 10`、`lr 1e-5`、`hold-boss 384`），普通回合保持已安装
+  `placement-act2.genrs`。候选 `placement-act2-placement-act2-boss-spec-rl-20261229130827.genrs`。
+- **2×500 gate（混合部署）**：`gate-boss-spec-hybrid-500`（key `439a286c55e8…`）：hcClear **34.0%**、hiddenReach 70.3%、FA win 75.3%、
+  dead 5.6%、dmg 61.99、R 14.063。与 `baseline-plan2-placement-plan2rl-500` 配对 1000 局（`training/eval/compare-bossspec-vs-baseline.txt`）：
+  hcClear **+0.5pp CI [-1.2, +2.2]**（p=.65）；hiddenReach +0.8pp CI [-0.4, +2.2]；FA win +0.5pp CI [-0.8, +1.9]；dead 0.0pp；
+  dmg +0.10；R +0.01 CI [-0.13, +0.15]——**方向为正但全部不显著**。分层诊断：隐藏转化 48.2%→48.4%，boss_8 39.4% / boss_9 61.7% / boss_10 47.3%。
+- **fresh seed 9300000×500**：hcClear **28.6%**、hiddenReach 66.8%、FA win 71.2%、dead 8.4%、dmg 56.75、R 13.578（明显低于 gate，
+  未能确认泛化，key `6aa109a2e5d8…`，name `fresh-boss-spec-hybrid-9300000`）。
+- **结论**：Boss 专用生成器 + 普通生成器的混合没有带来可确认的独立增益（gate 不显著、fresh seed 回落），**不采纳**；继续保留
+  已安装的 `placement-act2.genrs`（plan2-rl）和 `plan2/export-199`。同时修复 `eval-suite run --register` 未把 `--genrs` 透传给
+  `registerFromManifest`（导致自定义 genrs 运行注册时指纹与 manifest 不一致、`reg.entries[key]` 取到 undefined 的 `name` 报错）的 bug。
+- **总体结论**：act2 当前最优稳定组合 = `plan2/export-199` + `placement-act2.genrs`（plan2-rl）＝ `baseline-plan2-placement-plan2rl-500`
+  （hcClear 33.5% / hidden 69.5% / FA 74.8% / dead 5.6% / R 14.05）。Phase 1 的 LR/奖励微调、Phase 2 的生成器 RL 微调/Boss 专用
+  生成器均已验证过没有进一步显著收益；后续如继续，需要新的教师数据/规则/动作空间或线上口径对齐，而不是重复同方向实验。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为
