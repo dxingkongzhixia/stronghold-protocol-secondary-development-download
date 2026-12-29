@@ -250,6 +250,20 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
   （xboss-v3 思路）或新的教师/隐藏分支数据，而不是继续在同一目标上微调；同时可把重点转向“线上 rehearsal 口径对齐”与
   “把当前已安装 genrs 的 +1.7pp 增益纳入后续基线/模型”。
 
+### Phase 2 第四轮：新 genrs 下的 PPO 适配 `planC-newgenrs-40`（2026-12-29，门禁 FAIL）
+
+- 训练：40 轮×512 局，从 `plan2/state.pt` 续训，使用已安装的新 `placement-act2.genrs`、`ECON_LR=1e-5`、修正后 profile 奖励，0 错误；
+  输出 `training/.runs/fork-act2/runs/planC-newgenrs-40/cur`。
+- 2×500 gate + fresh seed 9300000×500（registry key `a35a63f14f4a…`）：gate hcClear 31.5%、hiddenReach 66.3%、FA win 71.3%、
+  dead 7.1%、R 13.624；fresh 9300000 hcClear 33.8%、hidden 69.0%、FA 73.0%、dead 7.2%、R 14.038。
+- 与 `baseline-plan2-placement-plan2rl-500` 配对 1000 局（`training/eval/compare-planC-vs-newgenrs-baseline.txt`）：
+  hcClear **-2.0pp CI [-5.4, +1.4]**；hiddenReach -3.2pp CI [-6.7, +0.1]（p=.065）；**FA win -3.5pp CI [-6.6, -0.3]（p=.032 显著回退）**；
+  dead +1.5pp CI [-0.2, +3.2]；**R -0.43 CI [-0.86, -0.03] 显著回退**。
+- **结论**：新 genrs 下的 PPO 适配同样没有收益、反而回退。结合 Phase 1 A/B 与 Phase 2 二/三轮，当前最优组合已经确定：
+  **`plan2/export-199` + 已安装的 `placement-act2.genrs`（plan2-rl，F2F059DC…）= `baseline-plan2-placement-plan2rl-500`**
+  （hcClear 33.5% / hiddenReach 69.5% / FA win 74.8% / dead 5.6% / R 14.05，registry #1）。继续同方向 RL 微调没有价值；
+  如仍要推进，只能做真正的结构性改动（独立 Boss/隐藏核心布局选择器或新的教师/规则/内容），或先对齐生产 rehearsal 口径/上线评估。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为

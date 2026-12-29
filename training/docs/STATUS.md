@@ -254,3 +254,10 @@ aligned environment.
 - Gate `placement-act2-plan2-r3-rl-500` vs installed genrs (`training/eval/placement-plan2-r3-gate.txt`): dead 5.60%→5.80% ok; hidden reach 69.50%→69.60% ok; FA progress .8851→.8853 ok; win 74.80%→75.10%; **hidden clear 33.50%→32.20% (-1.30pp FAIL)** → gate **FAIL (improving: hid, fa)**; not installed.
 - Conclusion: same-generator placement RL has plateaued (rounds 2 and 3 both fail); installed `placement-act2.genrs` (F2F059DC…, plan2-rl) remains the best local generator. Further Phase 2 work needs a structural change (separate Boss/hidden-core layout selector or new teacher/hidden-branch data), not more single-objective RL tuning.
 
+### act2 Phase 2 round 4: planC-newgenrs-40 (2026-12-29, gate FAIL)
+
+- Trained 40 iters × 512 games from plan2 `state.pt` under the installed new `placement-act2.genrs`, LR 1e-5, fixed profile reward, 0 errors; net `training/.runs/fork-act2/runs/planC-newgenrs-40/cur`.
+- 2×500 gate + fresh 9300000×500 in registry key `a35a63f14f4a…` (name `fresh-planC-newgenrs-9300000`): gate hcClear 31.5%, hiddenReach 66.3%, FA win 71.3%, dead 7.1%, R 13.624; fresh 9300000 hcClear 33.8%, hidden 69.0%, FA 73.0%, dead 7.2%, R 14.038.
+- Paired vs `baseline-plan2-placement-plan2rl-500` (1000 pairs): hcClear -2.0pp CI [-5.4,+1.4]; hiddenReach -3.2pp CI [-6.7,+0.1]; **FA win -3.5pp CI [-6.6,-0.3] p=.032**; dead +1.5pp; **R -0.43 CI [-0.86,-0.03]**. Reports: `training/eval/compare-planC-vs-newgenrs-baseline.txt`, `training/eval/diag-planC-newgenrs-40.txt`.
+- Verdict: policy adaptation under the new genrs also regressed. Best act2 setup remains **plan2/export-199 + installed plan2-rl placement genrs** (`baseline-plan2-placement-plan2rl-500`, hcClear 33.5%, hidden 69.5%, FA 74.8%, dead 5.6%, R 14.05, registry #1); stop same-direction RL tuning.
+
