@@ -283,6 +283,33 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
   （hcClear 33.5% / hidden 69.5% / FA 74.8% / dead 5.6% / R 14.05）。Phase 1 的 LR/奖励微调、Phase 2 的生成器 RL 微调/Boss 专用
   生成器均已验证过没有进一步显著收益；后续如继续，需要新的教师数据/规则/动作空间或线上口径对齐，而不是重复同方向实验。
 
+### 修正后的大样本验证：`planD-scale200`（2026-12-30，首次在 5000 局上显著提升）
+
+- **背景修正**：前几轮把 2×500（1000 局，hcClear CI 半宽 ±3.5pp）的“不显著”误判为“到顶”；实际上连第一轮 placement 的 +1.7pp 在 1000 局上也不显著（CI [-1.3,+4.6]）。真正的问题是评估样本量不足 + 训练预算只有 plan2 的 1/5。
+- **高统计效力基线** `gate5-baseline-plan2rl-1000`（5 seeds 9700000/9200000/9300000/9400000/9500000 × 1000 = 5000 局，`plan2/export-199` + 已安装 genrs）：
+  hcClear 32.98%、hiddenReach 68.58%、FA win 73.26%、dead 6.10%、dmg 60.53、R 13.956。
+- **`planD-scale200`**：从 `plan2/state.pt` 续训 200 轮×512 局 = 102,400 局（中途在 iter 95 暂停保存 `state.pt`，次日从 iter 96 续跑到 200 轮），`ECON_LR=1e-5`、修正后 profile 奖励、已安装新 genrs、`ECON_NAT_PLAN=1`、`ECON_BAND=band_amiya`；最终 `training/.runs/fork-act2/runs/planD-scale200/cur`。
+- **5×1000 配对 gate（5000 局；`training/eval/compare-planD-vs-baseline.txt`）**：
+
+| 指标 | 基线 | planD-scale200 | 配对差 | 95% CI | McNemar p |
+|---|---:|---:|---:|---|---:|
+| **hcClear** | 32.98% | **34.62%** | **+1.64pp** | **[+0.06, +3.22]** | **0.046** |
+| hiddenReach | 68.58% | 69.62% | +1.04pp | [-0.44, +2.48] | 0.175 |
+| FA win | 73.26% | 74.34% | +1.08pp | [-0.36, +2.46] | 0.135 |
+| **hcProgress** | 0.5181 | **0.5390** | **+2.09pp** | **[+0.73, +3.49]** | — |
+| dead | 6.10% | 6.28% | +0.18pp | [-0.66, +0.96] | 0.699 |
+| dmg | 60.53 | 60.81 | +0.28 | [-0.65, +1.19] | — |
+| **R** | 13.9555 | **14.1887** | **+0.233** | **[+0.040, +0.428]** | — |
+
+  → 5 个 seed 的 hcClear 分别为 31.7% / 33.9% / 35.7% / 34.4% / 37.4%（基线 31.1%–35.1%），**hcClear、hcProgress、R 首次达到统计显著**。
+- **独立 fresh holdout 9600000×500**：hcClear **35.0%**、hiddenReach 68.4%、FA win 73.6%、dead 6.8%、R 14.154（与 gate 方向一致）。
+- **分层诊断**（`training/eval/diag-planD-scale200.txt`）：隐藏转化 46.0%→**49.7%**（boss_8 42.5% / boss_9 57.4% / boss_10 51.4%），
+  活着 FA 失败 19.4%，主盟约层数 162.9，总层数 447.0，出装 4.88。
+- **结论**：**200 轮规模续训确实有效**（+1.64pp hcClear、+2.09pp hcProgress、R +0.23 显著），此前“纯 PPO 无效/到顶”的判断被推翻；
+  之前 40 轮小实验加 1000 局噪声掩盖了真实的小幅持续收益。`gate5-planD-scale200-1000`（key `3f1f134f508f…`）现为 registry #1。
+- **下一步建议**：沿同配方继续更长规模（如 200→400/600 轮，配合 5×1000 gate 在 300/400 轮检查是否继续上升），并扩大有效评估到 5×1000；
+  同时再单变量验证 `band_ioleta`、恢复/对齐生产 rehearsal 口径；不要再回到 40 轮 + 1000 局的判定方式。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为

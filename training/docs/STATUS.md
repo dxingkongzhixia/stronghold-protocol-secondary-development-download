@@ -268,3 +268,12 @@ aligned environment.
 - Fresh seed 9300000×500 (key `6aa109a2e5d8…`, `fresh-boss-spec-hybrid-9300000`): hcClear 28.6%, hiddenReach 66.8%, FA win 71.2%, dead 8.4%, dmg 56.75, R 13.578 — drops, no confirmation. Not adopted; installed plan2-rl genrs + plan2/export-199 remain best.
 - Fixed `eval-suite run --register` to forward `--genrs`/`--potential` to `registerFromManifest` (custom-genrs run previously re-hashed to the installed genrs and failed resolving the manifest key). Reports: `training/eval/compare-bossspec-vs-baseline.txt`, `training/eval/diag-boss-spec-hybrid.txt`.
 
+### act2 high-power validation: planD-scale200 (2026-12-30, statistically significant gain)
+
+- Corrected an evaluation-power mistake: 2×500 gates (1000 games) have hcClear CI half-width ~±3.5pp, so earlier "flat" 40-iter runs were underpowered; even the first placement +1.7pp was not significant on 1000 pairs (CI [-1.3,+4.6]).
+- High-power baseline `gate5-baseline-plan2rl-1000` (5 seeds 9700000/9200000/9300000/9400000/9500000 × 1000 = 5000 games; plan2/export-199 + installed plan2-rl genrs): hcClear 32.98%, hiddenReach 68.58%, FA win 73.26%, dead 6.10%, dmg 60.53, R 13.9555.
+- `planD-scale200`: resumed from plan2 state.pt, 200 iters × 512 games = 102,400 games (paused at iter 95, resumed 96→200 next day), LR 1e-5, fixed profile reward, installed genrs, ECON_NAT_PLAN=1, band_amiya; final cur `training/.runs/fork-act2/runs/planD-scale200/cur`.
+- Paired 5×1000 gate (5000 games, `training/eval/compare-planD-vs-baseline.txt`): **hcClear 32.98%→34.62% (+1.64pp, CI [+0.06,+3.22], McNemar p=0.046)**; hcProgress 0.5181→0.5390 (+2.09pp, CI [+0.73,+3.49]); R 13.9555→14.1887 (+0.233, CI [+0.040,+0.428]); hiddenReach +1.04pp CI [-0.44,+2.48] (ns); FA win +1.08pp CI [-0.36,+2.46] (ns); dead +0.18pp (ns); dmg +0.28 (ns). Fresh holdout 9600000×500: hcClear 35.0%, hiddenReach 68.4%, FA win 73.6%, dead 6.8%, R 14.154.
+- Diagnosis (`training/eval/diag-planD-scale200.txt`): hidden conversion 46.0%→49.7% (boss_8 42.5%, boss_9 57.4%, boss_10 51.4%), alive FA fail 19.4%, main bond layers 162.9, items 4.88.
+- Verdict: scale continuation works — new registry #1 `gate5-planD-scale200-1000` (key `3f1f134f508f…`, also merged fresh 9600000). Next: continue longer training (200→400/600) with 5×1000 checkpoints, and re-test single variables (band_ioleta, rehearsal parity) under high-power evaluation.
+

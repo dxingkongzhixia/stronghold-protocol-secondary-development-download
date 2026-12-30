@@ -1,0 +1,15 @@
+## training/.runs/eval-suite/gate5-planD-scale200-1000
+files: training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9200000-g1000/games.json (1000), training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9300000-g1000/games.json (1000), training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9400000-g1000/games.json (1000), training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9500000-g1000/games.json (1000), training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9700000-g1000/games.json (1000)
+games 5000 (errors 0) | R 14.1887 | hcClear 34.6% | hiddenReach 69.6% | FA win 74.3% | dead 6.3% | dmg 60.8134 | hidSum 415.1
+funnel: FA win 74.3% -> hidden 93.7% -> clear 49.7%; FA win w/o hidden 236 (4.7%); alive FA fail 969 (19.4%); dead 314 (6.3%)
+hidden actual (hidden-reach games): boss_10: 543/1057 (51.4%)  boss_8: 580/1365 (42.5%)  boss_9: 608/1059 (57.4%)
+hidden branches (br.x counterfactual, 6962 segments): boss_10: 1157/2424 (47.7%)  boss_8: 926/2116 (43.8%)  boss_9: 1511/2422 (62.4%)
+FA fail bosses: boss_1: 0/70 (0.0%)  boss_2: 0/115 (0.0%)  boss_3: 0/319 (0.0%)  boss_4: 0/116 (0.0%)  boss_5: 0/366 (0.0%)  boss_6: 0/109 (0.0%)  boss_7: 0/188 (0.0%)
+alive FA fail: rounds mean 14 median 14, fa 0.7043, faEndLp 0, faSec 134, faRem 0, hidSum 387.3; rounds {"14":969}
+alive FA fail comp: layers 409.62 (main 153.04), board 7.99, golden 4.13, items 4.96
+dead rounds: {"6":2,"7":7,"8":18,"9":28,"10":28,"11":47,"12":72,"13":112}
+composition ({"l14":4686}): layers 446.98 (main 162.88), active bonds 9.15, board 8.01, golden 4.08, items 4.88
+main bond: preciShip 3229, skillfulShip 1207, arcaneShip 160, deputShip 39, kjeragShip 27, swiftShip 23, sargonShip 1
+top bonds: preciShip 144.17 (99.9%), skillfulShip 102.78 (99.2%), arcaneShip 50.54 (92.9%), kjeragShip 44.89 (98.4%), deputShip 43.48 (99.3%), suntShip 21.72 (99.0%), swiftShip 13.16 (72.8%), emptyShip 7.57 (49.7%)
+top ops: chess_char_1_17_b 74.6%, chess_char_6_16_a 65.0%, chess_char_6_12_a 56.4%, chess_char_6_02_a 54.1%, chess_char_4_13_b 52.1%, chess_char_3_20_b 47.6%, chess_char_2_14_b 46.2%, chess_char_4_21_b 44.8%
+lp curve: r1 lp25/hid0.1 r2 lp24.87/hid1.2 r3 lp24.76/hid3.9 r4 lp24.46/hid11.4 r5 lp24.12/hid25.9 r6 lp23.31/hid44.4 r7 lp22.45/hid69.1 r8 lp21.77/hid96.8 r9 lp20.68/hid129.3 r10 lp19.86/hid172.2 r11 lp19.39/hid226.6 r12 lp18.47/hid291.3 r13 lp17.66/hid361.2 r14 lp16.97/hid442.9 r15 lp17.06/hid517.9

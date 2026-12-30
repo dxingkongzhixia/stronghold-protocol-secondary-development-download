@@ -6507,6 +6507,448 @@
         "genrsHash": "98250f5fbb78157fdf3c56a74daa559877349d5e358bb1303d5ed3ad192a8c6c"
       },
       "updatedAt": "2026-12-29T13:22:54.073Z"
+    },
+    "3f1f134f508f2abe96b2a067108c636f1636ee42cf67543340eccb89b3f70b35": {
+      "key": "3f1f134f508f2abe96b2a067108c636f1636ee42cf67543340eccb89b3f70b35",
+      "createdAt": "2026-12-30T14:28:43.704Z",
+      "seeds": {
+        "9200000": {
+          "seed": 9200000,
+          "games": 1000,
+          "summary": {
+            "games": 1000,
+            "errors": 0,
+            "R": 13.8914,
+            "median": 15.5317,
+            "dmg": 61.2403,
+            "surv": 5.4014,
+            "dead": 0.073,
+            "faWin": 0.718,
+            "hidden": 0.678,
+            "hcClear": 0.339,
+            "hiddenReach": 0.678,
+            "fa": 0.8654,
+            "hc": 0.5238,
+            "faProgress": 0.8654,
+            "hcProgress": 0.5238,
+            "hidSum": {
+              "mean": 411.53,
+              "median": 439,
+              "p90": 530,
+              "max": 655
+            },
+            "gen": {
+              "picks": 14490,
+              "changed": 14431,
+              "applied": 14431,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "1000": {
+              "games": 1000,
+              "errors": 0,
+              "R": 13.8914,
+              "median": 15.5317,
+              "dmg": 61.2403,
+              "surv": 5.4014,
+              "dead": 0.073,
+              "faWin": 0.718,
+              "hidden": 0.678,
+              "hcClear": 0.339,
+              "hiddenReach": 0.678,
+              "fa": 0.8654,
+              "hc": 0.5238,
+              "faProgress": 0.8654,
+              "hcProgress": 0.5238,
+              "hidSum": {
+                "mean": 411.53,
+                "median": 439,
+                "p90": 530,
+                "max": 655
+              },
+              "gen": {
+                "picks": 14490,
+                "changed": 14431,
+                "applied": 14431,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9200000-g1000",
+          "gamesPath": "training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9200000-g1000/games.json",
+          "source": "eval-suite"
+        },
+        "9300000": {
+          "seed": 9300000,
+          "games": 1000,
+          "summary": {
+            "games": 1000,
+            "errors": 0,
+            "R": 14.2307,
+            "median": 16.4096,
+            "dmg": 60.4044,
+            "surv": 5.4544,
+            "dead": 0.073,
+            "faWin": 0.747,
+            "hidden": 0.696,
+            "hcClear": 0.357,
+            "hiddenReach": 0.696,
+            "fa": 0.8744,
+            "hc": 0.5487,
+            "faProgress": 0.8744,
+            "hcProgress": 0.5487,
+            "hidSum": {
+              "mean": 411.71,
+              "median": 438,
+              "p90": 537,
+              "max": 715
+            },
+            "gen": {
+              "picks": 14518,
+              "changed": 14453,
+              "applied": 14453,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "1000": {
+              "games": 1000,
+              "errors": 0,
+              "R": 14.2307,
+              "median": 16.4096,
+              "dmg": 60.4044,
+              "surv": 5.4544,
+              "dead": 0.073,
+              "faWin": 0.747,
+              "hidden": 0.696,
+              "hcClear": 0.357,
+              "hiddenReach": 0.696,
+              "fa": 0.8744,
+              "hc": 0.5487,
+              "faProgress": 0.8744,
+              "hcProgress": 0.5487,
+              "hidSum": {
+                "mean": 411.71,
+                "median": 438,
+                "p90": 537,
+                "max": 715
+              },
+              "gen": {
+                "picks": 14518,
+                "changed": 14453,
+                "applied": 14453,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9300000-g1000",
+          "gamesPath": "training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9300000-g1000/games.json",
+          "source": "eval-suite"
+        },
+        "9400000": {
+          "seed": 9400000,
+          "games": 1000,
+          "summary": {
+            "games": 1000,
+            "errors": 0,
+            "R": 14.2928,
+            "median": 16.0969,
+            "dmg": 62.5308,
+            "surv": 5.4517,
+            "dead": 0.051,
+            "faWin": 0.752,
+            "hidden": 0.701,
+            "hcClear": 0.344,
+            "hiddenReach": 0.701,
+            "fa": 0.8912,
+            "hc": 0.5381,
+            "faProgress": 0.8912,
+            "hcProgress": 0.5381,
+            "hidSum": {
+              "mean": 419.12,
+              "median": 437,
+              "p90": 540.1,
+              "max": 677
+            },
+            "gen": {
+              "picks": 14597,
+              "changed": 14540,
+              "applied": 14540,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "1000": {
+              "games": 1000,
+              "errors": 0,
+              "R": 14.2928,
+              "median": 16.0969,
+              "dmg": 62.5308,
+              "surv": 5.4517,
+              "dead": 0.051,
+              "faWin": 0.752,
+              "hidden": 0.701,
+              "hcClear": 0.344,
+              "hiddenReach": 0.701,
+              "fa": 0.8912,
+              "hc": 0.5381,
+              "faProgress": 0.8912,
+              "hcProgress": 0.5381,
+              "hidSum": {
+                "mean": 419.12,
+                "median": 437,
+                "p90": 540.1,
+                "max": 677
+              },
+              "gen": {
+                "picks": 14597,
+                "changed": 14540,
+                "applied": 14540,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9400000-g1000",
+          "gamesPath": "training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9400000-g1000/games.json",
+          "source": "eval-suite"
+        },
+        "9500000": {
+          "seed": 9500000,
+          "games": 1000,
+          "summary": {
+            "games": 1000,
+            "errors": 0,
+            "R": 14.651,
+            "median": 17.1721,
+            "dmg": 62.1685,
+            "surv": 5.4112,
+            "dead": 0.053,
+            "faWin": 0.765,
+            "hidden": 0.72,
+            "hcClear": 0.374,
+            "hiddenReach": 0.72,
+            "fa": 0.8961,
+            "hc": 0.569,
+            "faProgress": 0.8961,
+            "hcProgress": 0.569,
+            "hidSum": {
+              "mean": 422.04,
+              "median": 440,
+              "p90": 535,
+              "max": 661
+            },
+            "gen": {
+              "picks": 14579,
+              "changed": 14520,
+              "applied": 14520,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "1000": {
+              "games": 1000,
+              "errors": 0,
+              "R": 14.651,
+              "median": 17.1721,
+              "dmg": 62.1685,
+              "surv": 5.4112,
+              "dead": 0.053,
+              "faWin": 0.765,
+              "hidden": 0.72,
+              "hcClear": 0.374,
+              "hiddenReach": 0.72,
+              "fa": 0.8961,
+              "hc": 0.569,
+              "faProgress": 0.8961,
+              "hcProgress": 0.569,
+              "hidSum": {
+                "mean": 422.04,
+                "median": 440,
+                "p90": 535,
+                "max": 661
+              },
+              "gen": {
+                "picks": 14579,
+                "changed": 14520,
+                "applied": 14520,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9500000-g1000",
+          "gamesPath": "training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9500000-g1000/games.json",
+          "source": "eval-suite"
+        },
+        "9600000": {
+          "seed": 9600000,
+          "games": 500,
+          "summary": {
+            "games": 500,
+            "errors": 0,
+            "R": 14.1539,
+            "median": 16.2772,
+            "dmg": 59.7814,
+            "surv": 5.4678,
+            "dead": 0.068,
+            "faWin": 0.736,
+            "hidden": 0.684,
+            "hcClear": 0.35,
+            "hiddenReach": 0.684,
+            "fa": 0.8775,
+            "hc": 0.5379,
+            "faProgress": 0.8775,
+            "hcProgress": 0.5379,
+            "hidSum": {
+              "mean": 416.49,
+              "median": 438,
+              "p90": 545.1,
+              "max": 658
+            },
+            "gen": {
+              "picks": 7254,
+              "changed": 7228,
+              "applied": 7228,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "500": {
+              "games": 500,
+              "errors": 0,
+              "R": 14.1539,
+              "median": 16.2772,
+              "dmg": 59.7814,
+              "surv": 5.4678,
+              "dead": 0.068,
+              "faWin": 0.736,
+              "hidden": 0.684,
+              "hcClear": 0.35,
+              "hiddenReach": 0.684,
+              "fa": 0.8775,
+              "hc": 0.5379,
+              "faProgress": 0.8775,
+              "hcProgress": 0.5379,
+              "hidSum": {
+                "mean": 416.49,
+                "median": 438,
+                "p90": 545.1,
+                "max": 658
+              },
+              "gen": {
+                "picks": 7254,
+                "changed": 7228,
+                "applied": 7228,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/fresh-planD-9600000/act2/seed-9600000-g500",
+          "gamesPath": "training/.runs/eval-suite/fresh-planD-9600000/act2/seed-9600000-g500/games.json",
+          "source": "eval-suite"
+        },
+        "9700000": {
+          "seed": 9700000,
+          "games": 1000,
+          "summary": {
+            "games": 1000,
+            "errors": 0,
+            "R": 13.8775,
+            "median": 15.2135,
+            "dmg": 57.7231,
+            "surv": 5.4074,
+            "dead": 0.064,
+            "faWin": 0.735,
+            "hidden": 0.686,
+            "hcClear": 0.317,
+            "hiddenReach": 0.686,
+            "fa": 0.8724,
+            "hc": 0.5154,
+            "faProgress": 0.8724,
+            "hcProgress": 0.5154,
+            "hidSum": {
+              "mean": 411.1,
+              "median": 432,
+              "p90": 531,
+              "max": 656
+            },
+            "gen": {
+              "picks": 14475,
+              "changed": 14424,
+              "applied": 14424,
+              "fallback": 0,
+              "errors": 0
+            }
+          },
+          "tiers": {
+            "1000": {
+              "games": 1000,
+              "errors": 0,
+              "R": 13.8775,
+              "median": 15.2135,
+              "dmg": 57.7231,
+              "surv": 5.4074,
+              "dead": 0.064,
+              "faWin": 0.735,
+              "hidden": 0.686,
+              "hcClear": 0.317,
+              "hiddenReach": 0.686,
+              "fa": 0.8724,
+              "hc": 0.5154,
+              "faProgress": 0.8724,
+              "hcProgress": 0.5154,
+              "hidSum": {
+                "mean": 411.1,
+                "median": 432,
+                "p90": 531,
+                "max": 656
+              },
+              "gen": {
+                "picks": 14475,
+                "changed": 14424,
+                "applied": 14424,
+                "fallback": 0,
+                "errors": 0
+              }
+            }
+          },
+          "runDir": "training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9700000-g1000",
+          "gamesPath": "training/.runs/eval-suite/gate5-planD-scale200-1000/act2/seed-9700000-g1000/games.json",
+          "source": "eval-suite"
+        }
+      },
+      "name": "fresh-planD-scale200-9600000",
+      "tag": "fresh-planD-9600000",
+      "kind": "candidate",
+      "version": "act2autochess",
+      "versionShort": "act2",
+      "netPrefix": "training/.runs/fork-act2/runs/planD-scale200/cur",
+      "netBinary": "training/.runs/fork-act2/runs/planD-scale200/cur",
+      "netJson": "training/.runs/fork-act2/runs/planD-scale200/cur.json",
+      "netHash": "948e901c42a592d332417560d34eebece2d7c9ce2c3e4dec85eff76c87772f37",
+      "statePt": "training/.runs/fork-act2/runs/planD-scale200/state.pt",
+      "iteration": null,
+      "parent": null,
+      "notes": "fresh holdout seed 9600000 x500 for planD-scale200",
+      "fingerprint": {
+        "version": "act2autochess",
+        "versionShort": "act2",
+        "netHash": "948e901c42a592d332417560d34eebece2d7c9ce2c3e4dec85eff76c87772f37",
+        "envHash": "78ef47d8d487e5789b0d91b59a53f67f9ce36ba51d27f2be39b0b959e9d72085",
+        "tablesHash": "92337619e6884f08de834fb4d58339ca2ed321bce2a5b7b1fad6447ea66300bd",
+        "genrsHash": "f2f059dcdf02ff0e316c742674028e22ffdbb0127637991a11a05379076538d5"
+      },
+      "updatedAt": "2026-12-30T14:32:49.700Z"
     }
   }
 }
