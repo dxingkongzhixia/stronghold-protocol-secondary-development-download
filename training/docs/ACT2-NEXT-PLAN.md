@@ -380,6 +380,13 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
 - 另修：`tools/ai/run-match.mjs` 的虚拟时间驱动此前只在定时器队列为空时才等待 `m._botPending`，co-op botbench 中虚拟时钟会越过 PREP 截止并丢弃 worker 结果（导致本地复现误报排练 0/大量漏怪）；改为在 `runNext()` 前等待在途 bot Promise。
 - 本地验证（`SP_ALPHAARK_GEN_RS`，`--rehearsal 6`，`--seeds 3 --seed 101`）：改序前 solo 1/3 胜、均 8.67 轮、均漏 28.0；coop3 0/3 胜、均 10.33 轮、均漏 153.0。改序后 solo 0/3 胜但均 11.0 轮、均漏 12.3；coop3 2/3 胜、均 14.0 轮、均漏 129.0；生产同种子 `coop3:ABYSS 3627331188` 由 LOSS r9 LP0（170 漏）变为 WIN r14 LP5。定向测试 32/32，eslint 0 error。
 
+### 对局流程卡顿专项（2027-01-01 本地实施，未上线）
+
+- **AlphaArk 经济网络 attn 前向**：`server/ai/alphaark/econ/full/attn/attn.mjs` 与 `training/trainer/econ/full/attn/attn.mjs` 同步改为 8 输出打包权重面板 + WeakMap 复用 scratch + 原地末层 LN，golden（`test/fixtures/alphaark-attn-golden.json`）逐位一致，p50 1.59–1.69×。
+- **bot prep 减负**：`prepBegin` 每个 economy step `yield`；`prepEnd` 的 6 候选排练改为返回 `createRehearsalSteps` job 由 `prep.js#settleJob` 按 8 ms 切片并透传 `botRehearsalDelegate`（不再一次性同步跑完 6 场）；`formationRelations` 预计算；无观察者时 `_notifyPrepScouts` 早退。`coop4:FUNNY` alpha-ark botbench：leaks 不变、errors 0、14 轮，墙钟 38.2 s（原 71.9 s），prep CPU 39.8 s（原 72.35 s）。
+- **其余**：`m.private` 加入 delta 通道、静态代码 `no-cache`+ETag/304、客户端渲染/快照减负、`/healthz`/host 心跳事件循环延迟遥测（详见 `docs/PERFORMANCE.md` §5.5）。
+- **状态**：本地测试通过，工作区提交后仍未部署；生产仍运行 2026-12-31 22:47 版本，上线需 owner 明确许可。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为

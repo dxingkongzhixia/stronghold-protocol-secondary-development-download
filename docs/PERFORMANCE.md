@@ -362,8 +362,20 @@ Match 已把 rehearsal 切成时间片，不会让单个回调跑完整场战斗
 **同批**：业主指出顶栏“闪电”按钮（TD-5 的「生效中的效果」入口）不在需求内，已从 HUD 移除；`ui/buffDialog.js` 保留但暂无入口。
 
 **视图接管（2026-12-11，替换“整场重建”）**：`enterBattle` 不再先 `clearViews()` 再为每个战斗单位新建视图。新增 `render/app/info.js#takeOverPrepViews`：仅对**真实战斗**（非侦察 `prep` 板）、**自己棋盘上**、`uid` 与身体 / 星级 / 时装都匹配的棋子，从 `views` 取下 `p:<uid>` 视图；`UnitView.adoptBattle(info)` 把同一个视图改挂到战斗单位 id（模型和 SpineActor 不重建），补齐 `maxHp / dir / skillIndex / atkInterval` 等战斗状态，保持 `fadeIn = 1` 并标 `_seen`（首帧不再淡入、也不会被当作占位）。其余视图仍照旧销毁重建；侦察板、队友单位（各玩家 `uid` 会重复）、飞行 / 形态单位一律不接管。收益：开战不再有一帧内构造十几个 SpineActor 的卡顿；慢客户端即使先收到 `units` 为空的 meta，带单位的 meta 仍会走既有的补齐重建路径，干员不会消失。`test/render/prep-adopt.test.js` 覆盖接管与所有拒绝条件。
-
 **购买干员卡顿 / 商店模型预热（2026-12-27 实测与修正）**：真实服务器（本地 `server/index.js` + 无头 Chrome，RTX 4060 D3D11）逐段计时：`g.buy` 服务端 `Match.handle` 0.2–0.7 ms、`m.private` 约 1.8 KB，排除服务端；模型已在 Spine LRU 时，确认购买（第二下）整帧 17 ms、无 >50 ms 长任务，`SpineActor` 由缓存骨架构造约 0.4–1.2 ms——热路径本身不慢。卡顿来自**冷模型**：原先 `warmShopSpines` 在商店变化后等 350 ms 才开始、每 150 ms 才预热下一个（4 个模型最后一个 800 ms、含奖励 5 个 950 ms 才起步），刷新后立刻确认（第一下选中、第二下购买）必然撞上首次下载 / 解析骨架 / 上传贴图 / 编译着色器那一帧；此外预热只按 `data.chess(id)` 的默认模型取键，**补位（stand-in）、自选（DIY）和已选皮肤**画的是另一套骨架，这些购买每次都冷加载；同一商店在长备战里被 LRU 淘汰后也不会再预热。修正：`render/prepWarm.js` 增加 `shopSpineOffers`（按商店卡实际展示的记录解析补位 / 自选，并带玩家皮肤）与 `createShopWarm`（商店变化 60 ms 后起步、每 60 ms 一个，旧列表的待执行步骤立即失效；同一列表只在 LRU 丢掉模型且无在途加载时重热；诊断/销毁时 `dispose`），`render/app.js` 的 `warmShopSpines` 改用它；`warmPreviewSpines` 透传 `{ skin }` 并按骨架去重。实测真实对局第一回合：旧预热 4 个商店模型到 1.81 s 才全部就绪，新预热第 4 个 1.36 s 就绪（且同时加载了刚买下的第 5 个模型），刷新后的起步等待由 350 ms 降到 60 ms。`test/render/prep-warm.test.js` 覆盖新解析、皮肤透传、时序 / 取代旧预热 / 淘汰重热 / dispose。
+
+### 5.5 对局流程卡顿专项（2026-12-31 审计，2027-01-01 实施）
+
+**现象**：生产对局中人类玩家明显感到卡顿（购买/操作延迟、团战帧感差）。四路只读审计（客户端渲染/UI、网络/协议、服务端对局热路径、生产负载）后按“不改变玩法/输出”逐项减负：
+
+- **服务端 bot 热路径**：AlphaArk economy attn 前向重写（8 输出打包权重面板、WeakMap 复用 scratch、去掉 QKV 拆分、末层 LN 原地；`server/ai/alphaark/econ/full/attn/attn.mjs` 与训练侧副本保持一致，golden 逐位一致，p50 1.59–1.69×）；`prepBegin` 每个 economy step 都 `yield` 而不是每 6 步，避免 72–535 ms 主线程阻塞；`prepEnd` 改走 `createRehearsalSteps` 的 8 ms 切片 job（`prep.js#settleJob`）并透传 `botRehearsalDelegate`，不再一次性同步跑 6 场排练；`formationRelations` 预计算，路由不再每次分配；无观察者时 `_notifyPrepScouts` 直接返回。
+- **网络与协议**：`m.private` 加入 delta 通道白名单，减少整帧重发；`_sendPrivate` 复用已编码字符串；HTML/JS/CSS 从 `no-store` 改为 `no-cache`（保留 ETag/304 与部署后刷新守卫）。
+- **客户端**：`render/app.js` 缓存 host 尺寸、拖拽目标签名去重、tile 特效空跑早退；`tiles.js` 高亮相同则跳过重绘；`screens/game.js` 面板盒用 ResizeObserver/useLayoutEffect 替代 render 期布局读取，战斗快照 5 Hz 合并处理并缩小 `match.battle` 订阅（新增 `screens/game/battleView.js`）；`standInTags` 批量读 rect；prefab `view.js`/`hud.js` 用 WeakMap 缓存索引；`Countdown` 同一秒不重绘；`data.js` overlay 列表记忆化。
+- **可观测性**：新增 `server/perf/loopMonitor.js`（`monitorEventLoopDelay` 10 ms，5 s 滚动窗口）；`/healthz` 增加 `perf.loop`/`perf.heap`；match host 心跳附带 `perf.maxMs/p99Ms`，超过 `SP_PERF_LAG_WARN_MS`（默认 100 ms）告警；bot 侧 `SP_PERF_LOG=1` 输出 `rehearseMs`。
+
+**本地实测**：服务端+网络目标测试 77/77；客户端定向 37/37、23 文件 281 测试（277 pass / 4 skip）、宽渲染 UI 2660 测试仅 3 个既有无关失败，`RENDER_E2E` 31 项 0 fail，tsc 0 error，eslint 0 error。`coop4:FUNNY` alpha-ark botbench 改动前后 leaks 相同、errors 0、14 轮，整局墙钟 38.2 s（原 71.9 s），bot prep CPU 39.8 s（原 72.35 s）。`solo:ABYSS` seed 101（genrs）14 preps、13 轮、24 leaks、errors 0、墙钟 22.4 s。
+
+**未部署**：本次代码仅在本地验证；生产仍运行 2026-12-31 22:47 的站位生成器版本（`ee8e4844d`/`294c9607c` 及其后续也未上线），上线需 owner 明确许可。
 
 ---
 
@@ -424,7 +436,7 @@ after:  同上
 
 - [ ] P0-1 按路由拆分客户端代码
 - [ ] P0-2 合并 CSS（首屏 1–2 个文件）
-- [ ] P0-3 缓存策略 A/B（`no-cache` + ETag）
+- [~] P0-3 缓存策略 A/B（`no-cache` + ETag；代码已改并单测，待上线 A/B）
 - [ ] P0-4 收窄首访美术预热
 - [ ] P1-1 生产 bundle + content hash
 - [ ] P1-2 Service Worker App Shell（可选）
@@ -439,3 +451,4 @@ after:  同上
 | 日期 | 内容 |
 |---|---|
 | 2026-11-22 | 建立基线（首屏 250 请求 / 1.46 MB；重复访问 1.43 MB；4× 联防 p95 41.7 ms），写入 P0–P3 方案与验收 |
+| 2027-01-01 | 对局流程卡顿专项（§5.5）：economy attn 1.6×、bot prep 切片与排练 job、`m.private` delta、静态缓存 `no-cache`、客户端渲染/快照减负、事件循环与 host 延迟遥测；本地验证完成，未上线 |
