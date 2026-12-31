@@ -1028,6 +1028,21 @@ tbody tr.is-chosen td:first-child{box-shadow:inset 3px 0 0 var(--mint)}
           </div>
         </section>
       </div>
+      <section class="panel" id="botRehearsalPanel">
+        <h2>Bot 彩排下放</h2>
+        <div class="panel__body">
+          <p class="hint">AI 队友的站位候选彩排默认由服务端模拟。开启后下放给当前房主浏览器（Worker）计算，降低 2 vCPU 服务器在备战阶段的 CPU 压力；纯数据内容集可用，含脚本/native 的内容集自动回退服务端。保存后对<strong>之后新开的对局</strong>生效，无需重启。</p>
+          <div class="ui-choice">
+            <label class="ui-opt"><input type="radio" name="botReh" value="auto" />
+              <span><b>自动（跟随服务器环境变量）</b><em>未设置 <code>SP_BOT_REHEARSAL</code> 时关闭；由部署配置决定。</em></span></label>
+            <label class="ui-opt"><input type="radio" name="botReh" value="on" />
+              <span><b>开启（下放房主浏览器）</b><em>房主浏览器模拟候选站位；超时会由服务端接管，保证备战不中断。</em></span></label>
+            <label class="ui-opt"><input type="radio" name="botReh" value="off" />
+              <span><b>关闭（服务端彩排）</b><em>完全回到原来的服务端切片彩排，作为即时回退开关。</em></span></label>
+          </div>
+          <div class="tools"><button type="button" id="botRehSave" class="primary">保存彩排设置</button><span id="botRehMsg" class="hint"></span></div>
+        </div>
+      </section>
     </section>
 
     <section class="view" id="view-plugins" hidden>
@@ -1423,6 +1438,46 @@ tbody tr.is-chosen td:first-child{box-shadow:inset 3px 0 0 var(--mint)}
   }
   el('uiSave').addEventListener('click', saveUi);
 
+  // ---------------- Bot 彩排下放开关（server/botRehearsalMode.js / GET|POST /admin/api/bot-rehearsal） ----------------
+  var botRehLoaded = false, botRehBusy = false;
+  function botRehLabel(mode, enabled) {
+    if (mode === 'on') return '已开启（下放房主浏览器）';
+    if (mode === 'off') return '已关闭（服务端彩排）';
+    return enabled ? '自动：跟随环境变量，当前开启' : '自动：跟随环境变量，当前关闭';
+  }
+  function loadBotReh() {
+    if (botRehBusy) return;
+    botRehBusy = true;
+    fetch('/admin/api/bot-rehearsal?token=' + encodeURIComponent(token), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var m = j && (j.mode === 'on' || j.mode === 'off') ? j.mode : 'auto';
+        var radios = document.querySelectorAll('input[name="botReh"]');
+        for (var i = 0; i < radios.length; i++) radios[i].checked = radios[i].value === m;
+        el('botRehMsg').textContent = '当前：' + botRehLabel(m, !!(j && j.enabled));
+        botRehLoaded = true;
+      })
+      .catch(function () { el('botRehMsg').textContent = '读取失败'; })
+      .then(function () { botRehBusy = false; });
+  }
+  function saveBotReh() {
+    var picked = document.querySelector('input[name="botReh"]:checked');
+    if (!picked) return;
+    el('botRehMsg').textContent = '保存中…';
+    fetch('/admin/api/bot-rehearsal?token=' + encodeURIComponent(token), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: picked.value }),
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok) {
+        botRehLoaded = true;
+        el('botRehMsg').textContent = '已保存：' + botRehLabel(j.mode, !!j.enabled) + '（之后新开的对局生效）';
+      } else {
+        el('botRehMsg').textContent = '保存失败：' + ((j && j.error) || '未知错误');
+      }
+    }).catch(function () { el('botRehMsg').textContent = '保存失败'; });
+  }
+  el('botRehSave').addEventListener('click', saveBotReh);
+
   // ---------------- 视图切换：hash 路由（刷新后仍在同一页）+ 侧栏高亮 ----------------
   var view = 'overview';
   function setView(id, silent) {
@@ -1442,6 +1497,7 @@ tbody tr.is-chosen td:first-child{box-shadow:inset 3px 0 0 var(--mint)}
     if (id === 'speed' && !speedLoaded && !speedRunning) runSpeed(false);
     if (id === 'origins' && !originsLoaded && !originsBusy) loadOrigins();
     if (id === 'ui' && !uiLoaded && !uiBusy) loadUi();
+    if (id === 'ui' && !botRehLoaded && !botRehBusy) loadBotReh();
     if (id !== 'bugs') closeViewer();
   }
   el('nav').addEventListener('click', function (e) {

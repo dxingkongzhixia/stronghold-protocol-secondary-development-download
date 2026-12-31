@@ -59,7 +59,7 @@ export function createSpecialRoute(ctx) {
     }
     if (parts.rawPath === '/admin' || parts.rawPath === '/admin/api/state' || parts.rawPath === '/admin/api/notify'
       || parts.rawPath === '/admin/api/speed' || parts.rawPath === '/admin/api/origins' || parts.rawPath === '/admin/api/plugin-policy'
-      || parts.rawPath === '/admin/api/market' || parts.rawPath === '/admin/api/market/import' || parts.rawPath === '/admin/api/market/keys' || parts.rawPath === '/admin/api/audit' || parts.rawPath === '/admin/api/plugins/install' || parts.rawPath === '/admin/api/plugins/uninstall' || parts.rawPath === '/admin/api/plugins/stats' || parts.rawPath === '/admin/api/plugins/lock' || parts.rawPath === '/admin/api/plugins/ai' || parts.rawPath === '/admin/api/ui'
+      || parts.rawPath === '/admin/api/market' || parts.rawPath === '/admin/api/market/import' || parts.rawPath === '/admin/api/market/keys' || parts.rawPath === '/admin/api/audit' || parts.rawPath === '/admin/api/plugins/install' || parts.rawPath === '/admin/api/plugins/uninstall' || parts.rawPath === '/admin/api/plugins/stats' || parts.rawPath === '/admin/api/plugins/lock' || parts.rawPath === '/admin/api/plugins/ai' || parts.rawPath === '/admin/api/ui' || parts.rawPath === '/admin/api/bot-rehearsal'
       || parts.rawPath === '/admin/api/bug/status' || parts.rawPath === '/admin/api/bug/export' || parts.rawPath.startsWith('/admin/api/bug/image/')
       || parts.rawPath === '/admin/docs' || parts.rawPath === '/admin/docs/'
       || parts.rawPath === '/admin/sandbox' || parts.rawPath === '/admin/sandbox/'

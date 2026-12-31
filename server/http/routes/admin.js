@@ -4,7 +4,7 @@
 // i18n-ignore-file: the /admin route's messages are developer-facing and bilingual (code + English), like the server's own.
 
 export function createAdminRoute(ctx) {
-  const { ADMIN_CSP_HASH, ADMIN_HTML, DOCS_HTML, PLUGIN_MAX_BYTES, ROOT, admin, auditAdmin, auth, backupPath, bugReportsExport, bugReportsToCsv, buildPluginStats, buildSnapshot, community, contents, cookieValue, docIndex, existsSync, hasBackup, installPluginBytes, lobby, lockPlugins, log, market, movePluginAside, packs, path, pluginsDir, policy, publicDir, readDoc, readDocAsset, readFileSync, readJsonBody, readMirrors, readRawBody, readUiMode, registry, revertMirrors, rollbackPlugin, sendError, sendJson, sitePolicy, speedProbe, tokenMatches, unlockPlugins, versionLockView, writeMirrors, writePluginPolicy, writeUiMode } = ctx;
+  const { ADMIN_CSP_HASH, ADMIN_HTML, DOCS_HTML, PLUGIN_MAX_BYTES, ROOT, admin, auditAdmin, auth, backupPath, bugReportsExport, bugReportsToCsv, buildPluginStats, buildSnapshot, community, contents, cookieValue, docIndex, existsSync, hasBackup, installPluginBytes, lobby, lockPlugins, log, market, movePluginAside, packs, path, pluginsDir, policy, publicDir, readDoc, readDocAsset, readFileSync, readJsonBody, readMirrors, readRawBody, readStoredBotRehearsal, readUiMode, registry, revertMirrors, rollbackPlugin, sendError, sendJson, setLiveBotRehearsal, sitePolicy, speedProbe, tokenMatches, unlockPlugins, versionLockView, writeMirrors, writePluginPolicy, writeUiMode } = ctx;
   return async function adminRoute(req, res, parts) {
   async function handleAdmin(req, res, _parts) {
     if (!admin) { sendError(req, res, 404, '管理页未启用 · Admin disabled'); return; }
@@ -33,6 +33,25 @@ export function createAdminRoute(ctx) {
       if (!saved) { sendJson(req, res, 400, { error: 'main must be "hub" or "classic"' }); return; }
       log.info(`[ui] main interface set to ${saved}`);
       sendJson(req, res, 200, { ok: true, main: saved });
+  }
+
+  // Bot rehearsal delegation switch (server/botRehearsalMode.js): GET returns the stored mode ('auto' when no override)
+  // and the effective switch; POST { mode: 'auto'|'on'|'off' } persists var/bot-rehearsal.json and updates the live
+  // lobby so the next match created uses it (existing matches keep their option; no restart).
+  async function handleBotRehearsalApi(req, res, _parts) {
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        const mode = readStoredBotRehearsal(ROOT) || 'auto';
+        sendJson(req, res, 200, { ok: true, mode, enabled: !!(lobby && lobby.botRehearsalDelegate) });
+        return;
+      }
+      if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); sendJson(req, res, 405, { error: 'GET or POST required' }); return; }
+      const body = await readJsonBody(req);
+      const saved = setLiveBotRehearsal(lobby, ROOT, body?.mode);
+      if (!saved) { sendJson(req, res, 400, { error: 'mode must be "auto", "on" or "off"' }); return; }
+      const enabled = !!(lobby && lobby.botRehearsalDelegate);
+      log.info(`[bot-rehearsal] mode set to ${saved} (delegate=${enabled})`);
+      if (auditAdmin) auditAdmin('bot-rehearsal', { mode: saved, enabled });
+      sendJson(req, res, 200, { ok: true, mode: saved, enabled });
   }
 
   async function handleDocsPage(req, res, _parts) {
@@ -395,6 +414,7 @@ export function createAdminRoute(ctx) {
     const docsFile = parts.rawPath === '/admin/api/docs/file';
     const docsAsset = parts.rawPath === '/admin/api/docs/asset';
     const uiApi = parts.rawPath === '/admin/api/ui';
+    const botRehearsalApi = parts.rawPath === '/admin/api/bot-rehearsal';
     const imageMatch = /^\/admin\/api\/bug\/image\/(\d+)$/.exec(parts.rawPath);
     if (!admin) return handleAdmin(req, res, parts);
     const queryToken = new URLSearchParams(parts.query).get('token');
@@ -410,6 +430,7 @@ export function createAdminRoute(ctx) {
     if (queryToken) res.setHeader('Set-Cookie', `sp_admin=${encodeURIComponent(admin.token)}; HttpOnly; SameSite=Strict; Path=/admin; Max-Age=2592000`);
     // 主界面开关 (server/uiMode.js): GET returns the effective mode, POST { main: 'hub'|'classic' } saves it.
     if (uiApi) return handleUiApi(req, res, parts);
+    if (botRehearsalApi) return handleBotRehearsalApi(req, res, parts);
     // Read-only documentation chain for the admin page (server/docs.js): only docs/, root README/AGENTS/
     // CHANGELOG/CONTRIBUTING/NOTICE and plugins/{README,AGENTS}.md; paths are re-resolved and checked.
     if (docsPage) return handleDocsPage(req, res, parts);

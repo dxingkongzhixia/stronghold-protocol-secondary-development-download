@@ -387,6 +387,20 @@ npm run package:lite -- --out <目录>   # 精简包 Stronghold-Protocol-v<版�
 | `SP_TRAINING=on` | enable the bot-rehearsal training recorder (**opt-in, default off**; it writes `var/training.db`, its own SQLite file, with a 2 GB disk guard) |
 | `SP_AGENT_SEATS=on` | enable **agent seats** (docs/AGENT-SEATS.md): a real player mints a one-time invite and an external AI takes a bot seat through ordinary `g.*` intents. **Opt-in, default off**; no API key and no outbound call. The seat is bound to the inviter: leave/kick releases it at once, a disconnect after 30 s || `SP_TRAINING_SAMPLE=0.25` | fraction of bot preps kept on the server while delegation is on, so their scores (the labels) are recorded |
 
+### Bot rehearsal delegation switch（单独控制）
+
+`SP_BOT_REHEARSAL` 是**启动默认值**；运营后台（`/admin` →「界面」→「Bot 彩排下放」）可以随时在线覆盖，无需重启：
+
+| 值 / 入口 | 行为 |
+|---|---|
+| 环境变量 `SP_BOT_REHEARSAL=host\|on\|1\|true\|yes` | 启动默认**开启**：AI 队友的候选站位交给当前房主浏览器 Worker 计算；超时（默认 3 s）或内容集含脚本/native 时服务端立即接管 |
+| 环境变量未设置 / `off` / `server` / `0` | 启动默认**关闭**：服务端切片彩排（原行为） |
+| 后台「自动」 | 删除 `var/bot-rehearsal.json`，重新跟随环境变量 / `startServer({ botRehearsalDelegate })` |
+| 后台「开启」/「关闭」 | 写入 `var/bot-rehearsal.json`（`{"mode":"on"}` / `{"mode":"off"}`），覆盖环境变量；**对之后新开的对局生效**，已在进行的对局保持原设置 |
+| HTTP API（需 owner/admin token） | `GET /admin/api/bot-rehearsal` → `{ok, mode:'auto'\|'on'\|'off', enabled}`；`POST /admin/api/bot-rehearsal` body `{mode:'auto'\|'on'\|'off'}`（只读 token 不可 POST，写入记 `var/admin-audit.log` 的 `bot-rehearsal` 事件） |
+
+优先级：**后台文件 > 启动参数/环境变量 > 默认关闭**。`var/bot-rehearsal.json` 位于代码树外，部署不会覆盖；删掉该文件或后台选「自动」即回到环境变量。`/healthz` 的 `perf.loop` 与 match host 心跳可用来观察开启后的负载。
+
 The recorder is best-effort: a failed write, or less than 2 GB free on the DB filesystem, drops samples and never
 touches a match. Retention is handled by the (P2) trainer export/prune; the file is git-ignored and never served.
 

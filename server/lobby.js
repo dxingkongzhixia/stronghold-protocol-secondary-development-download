@@ -486,6 +486,8 @@ export class Lobby {
     this.botRehearsalDelegate = this.opts.botRehearsalDelegate != null
       ? !!this.opts.botRehearsalDelegate
       : parseBotRehearsalSwitch(process.env.SP_BOT_REHEARSAL);
+    /** The configured boot default, restored when the admin page switches back to `auto` (server/botRehearsalMode.js). */
+    this.botRehearsalBase = this.botRehearsalDelegate;
     /** The public origin players should use; a page opened on another origin gets a plain reminder. */
     this.officialOrigin = normalizeOrigin(options.officialOrigin ?? process.env.SP_OFFICIAL_ORIGIN) || OFFICIAL_ORIGIN;
     const testModeOpt = options.testMode;

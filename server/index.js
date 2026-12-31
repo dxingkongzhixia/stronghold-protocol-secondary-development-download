@@ -57,6 +57,7 @@ import { getBotStrategy, getBotStrategySeats } from './match/botStrategies.js';
 import { noteLlmIgnored, releaseIgnoresExternalAi, validateExternalConfig } from './match/llmGate.js';
 import { ADMIN_HTML, ADMIN_CSP_HASH, buildPluginStats, buildPublicSnapshot, buildSnapshot, loadAdminToken, tokenMatches, writePluginPolicy } from './admin.js';
 import { readUiMode, writeUiMode, uiConfigScript } from './uiMode.js';
+import { readStoredBotRehearsal, setLiveBotRehearsal, applyStoredBotRehearsal } from './botRehearsalMode.js';
 import { docIndex, readDoc, readDocAsset } from './docs.js';
 import { DOCS_HTML } from './adminDocs.js';
 import { createSpeedProbe } from './speed.js';
@@ -317,6 +318,8 @@ const speedProbe = admin ? createSpeedProbe({ root: ROOT }) : null;
     : null;
   const { registry, lobby, network } = createSessionStack({ ...opts, auth, community, stats, keel: keelPlugins }, { data, log, content, plugins: roomSets, hosts, versions: versionSets, versionHosts });
   lobby.network = network; // lets the lobby close a session's socket the net way (account kick, docs/MATCHMAKING.md)
+  // admin override for bot rehearsal delegation (server/botRehearsalMode.js): var/bot-rehearsal.json beats the env
+  applyStoredBotRehearsal(lobby, ROOT);
   const serveStatic = createStaticHandler({ publicDir, dataDir, sharedDir, simDir, packsDir, pluginsDir, skinsDir, packs, content, log, assetIndex, views, visual, contents: roomContents, versions: versionSets });
   // the plugin studio (DESIGN §32.9): its page and API for this machine and the local network; it watches plugins/ only
   // once it is used (hot reload), and rooms whose host is the author or alone follow a plugin's changes by themselves
@@ -415,7 +418,7 @@ const speedProbe = admin ? createSpeedProbe({ root: ROOT }) : null;
    * Token-gated operations routes (server/admin.js). notify pushes an operator notice to the live sessions
    * (lobby.broadcastNotice). Security headers are already set by the caller.
    */
-  const adminRoute = createAdminRoute({ ADMIN_CSP_HASH, ADMIN_HTML, DOCS_HTML, PLUGIN_MAX_BYTES, ROOT, admin, auditAdmin, auth, backupPath, bugReportsExport, bugReportsToCsv, buildPluginStats, buildSnapshot, community, contents, cookieValue, docIndex, existsSync, hasBackup, installPluginBytes, lobby, lockPlugins, log, market, movePluginAside, packs, path, pluginsDir, policy, publicDir, readDoc, readDocAsset, readFileSync, readJsonBody, readMirrors, readRawBody, readUiMode, registry, revertMirrors, rollbackPlugin, sendError, sendJson, sitePolicy, speedProbe, tokenMatches, unlockPlugins, versionLockView, writeMirrors, writePluginPolicy, writeUiMode });
+  const adminRoute = createAdminRoute({ ADMIN_CSP_HASH, ADMIN_HTML, DOCS_HTML, PLUGIN_MAX_BYTES, ROOT, admin, auditAdmin, auth, backupPath, bugReportsExport, bugReportsToCsv, buildPluginStats, buildSnapshot, community, contents, cookieValue, docIndex, existsSync, hasBackup, installPluginBytes, lobby, lockPlugins, log, market, movePluginAside, packs, path, pluginsDir, policy, publicDir, readDoc, readDocAsset, readFileSync, readJsonBody, readMirrors, readRawBody, readUiMode, readStoredBotRehearsal, registry, revertMirrors, rollbackPlugin, sendError, sendJson, setLiveBotRehearsal, sitePolicy, speedProbe, tokenMatches, unlockPlugins, versionLockView, writeMirrors, writePluginPolicy, writeUiMode });
 
   /** POST /community/api/bug/upload: an image's raw bytes (magic-byte checked, rate limited, never statically served). */
   async function communityUploadRoute(req, res) {

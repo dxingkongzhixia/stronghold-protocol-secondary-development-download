@@ -718,3 +718,38 @@ test('POST /admin/api/plugin-policy writes the safe policy fields and refuses tr
   assert.deepEqual(saved.trusted, { demo: 'pin' });
   assert.equal(saved.allowIncompatible, true);
 });
+
+test('GET/POST /admin/api/bot-rehearsal persists var/bot-rehearsal.json and updates the live lobby', async (t) => {
+  const file = path.join(process.cwd(), 'var', 'bot-rehearsal.json');
+  const prevFile = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+  const prevEnv = process.env.SP_BOT_REHEARSAL;
+  delete process.env.SP_BOT_REHEARSAL;
+  const srv = await startServer({ port: 0, quiet: true, accounts: true, db: openMemoryDb(), adminToken: 'testtok' });
+  t.after(async () => {
+    await srv.close();
+    if (prevFile === null) fs.rmSync(file, { force: true }); else fs.writeFileSync(file, prevFile);
+    if (prevEnv === undefined) delete process.env.SP_BOT_REHEARSAL; else process.env.SP_BOT_REHEARSAL = prevEnv;
+  });
+  const base = srv.url;
+  const post = (mode, token = 'testtok') => fetch(`${base}/admin/api/bot-rehearsal?token=${token}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }),
+  });
+  assert.equal((await fetch(`${base}/admin/api/bot-rehearsal`)).status, 403);
+  const initial = await (await fetch(`${base}/admin/api/bot-rehearsal?token=testtok`)).json();
+  assert.deepEqual(initial, { ok: true, mode: 'auto', enabled: false });
+  assert.equal(srv.lobby.botRehearsalDelegate, false);
+  const on = await post('on');
+  assert.equal(on.status, 200);
+  assert.deepEqual(await on.json(), { ok: true, mode: 'on', enabled: true });
+  assert.equal(srv.lobby.botRehearsalDelegate, true);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { mode: 'on' });
+  const off = await post('off');
+  assert.deepEqual(await off.json(), { ok: true, mode: 'off', enabled: false });
+  assert.equal(srv.lobby.botRehearsalDelegate, false);
+  assert.equal((await post('bogus')).status, 400);
+  assert.equal(srv.lobby.botRehearsalDelegate, false, 'a refused save leaves the live switch unchanged');
+  const auto = await post('auto');
+  assert.deepEqual(await auto.json(), { ok: true, mode: 'auto', enabled: false });
+  assert.equal(fs.existsSync(file), false, 'auto removes the override file');
+  assert.match(fs.readFileSync(path.join(process.cwd(), 'var', 'admin-audit.log'), 'utf8'), /bot-rehearsal/);
+});
