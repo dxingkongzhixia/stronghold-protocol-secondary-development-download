@@ -6,7 +6,7 @@
 //     encoding and cached in memory); strong ETag + Last-Modified with 304s — the ETag is the content hash
 //     when the caller has one (assetIndex.js), else size + mtime; Cache-Control (html & code/data: no-cache +
 //     revalidate; public/assets|fonts|vendor: 1 day; a URL whose content-hash segment matches the file (static.js,
-//     media.js): immutable for a year; any `?v=` URL: immutable); single byte-range requests (206/416, used by <audio>).
+//     media.js): immutable for a year; a non-code `?v=` URL: immutable); single byte-range requests (206/416, used by <audio>).
 
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -323,10 +323,11 @@ function ifRangeMatches(req, etag, lastModified) {
 }
 
 function cacheControlFor(ext, mountName, segments, query) {
-  // The app shell and its native ES-module graph are not fingerprinted. A query-string cache-buster is not enough:
-  // once a browser has an immutable response under that URL it never asks again. Keep the executable shell and code
-  // re-fetched on every navigation.
-  if (ext === '.html' || ext === '.htm' || ext === '.js' || ext === '.mjs' || ext === '.css') return 'no-store';
+  // The app shell and its native ES-module graph are not fingerprinted, so they must be revalidated on every
+  // navigation. `no-cache` allows that without forcing a full re-download: unchanged files cost a 304 through the
+  // ETag/Last-Modified above, changed files get the new bytes. An explicit `?v=` must not make them immutable: once a
+  // browser has an immutable response under that URL it never asks again.
+  if (ext === '.html' || ext === '.htm' || ext === '.js' || ext === '.mjs' || ext === '.css') return 'no-cache';
   // Non-code media may still be marked immutable by an explicit ?v= (clip URLs, older asset links).
   if (/(^|&)v=/.test(query)) return IMMUTABLE_CACHE;
   // Core skin art (docs/SKINS.md): the catalogue revalidates, the pictures / Spine files are content-stable media.

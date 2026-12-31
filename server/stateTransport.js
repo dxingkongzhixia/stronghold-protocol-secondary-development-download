@@ -9,11 +9,11 @@
 import { diffState, isStateKind, STATE_DELTA_VERSION } from '../shared/stateDelta.js';
 
 /**
- * The channels this build compresses. Only the public view for now: it is the frame every member of a room receives, so
- * a client that cannot apply one loses nothing it cannot get back from the next full frame, while m.private is per
- * player and gets its opt-in only after the round trip is proven in a whole match.
+ * The state channels this build compresses: both views a client can safely recover from the next full frame. m.public
+ * is shared by a room, m.private is per connection/player (its baseline never crosses players). A client that cannot
+ * apply a patch blocks that channel and asks for one resync, which gets a fresh full frame.
  */
-export const DELTA_KINDS = new Set(['m.public']);
+export const DELTA_KINDS = new Set(['m.public', 'm.private']);
 
 const connections = new WeakMap();   // ws -> { seq, kinds: Map<kind, { snapshot, seq }> }
 const snapshots = new WeakMap();     // msg -> { encoded, view, patches: WeakMap<previousSnapshot, opsJson | false> }

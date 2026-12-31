@@ -11,6 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { diffState, applyStatePatch, StateReceiver } from '../../shared/stateDelta.js';
 import { prepareStateFrame, negotiateStateDelta, resetStateDelta } from '../../server/stateTransport.js';
+import { MatchMessaging } from '../../server/match/match/messaging.js';
 
 const makeView = (extra = {}) => ({ t: 'm.private', playerId: 'p1', funds: 10,
   board: [{ uid: 1, row: 2, col: 3, items: [] }], padding: 'unchanged'.repeat(300), ...extra });
@@ -106,17 +107,58 @@ test('a state frame older than the channel baseline is dropped, never applied as
   assert.equal(receiver.receive({ kind: 'm.public', seq: 12, full: next }).message, null);
 });
 
-test('only the public view is compressed today; a private view keeps the bytes it is given', () => {
+test('m.private is a delta channel for a negotiated connection and stays plain for a non-negotiated one', () => {
   const ws = fakeWs();
+  const plainWs = fakeWs();
   negotiateStateDelta(ws, 1);
-  const view = { t: 'm.private', playerId: 'p1', funds: 10, padding: 'q'.repeat(500) };
+  const view = { t: 'm.private', playerId: 'p1', funds: 10, shop: { slots: [] }, padding: 'q'.repeat(500) };
   const encoded = JSON.stringify(view);
   const first = prepareStateFrame(ws, view, encoded);
-  assert.equal(first.data, encoded, 'm.private is not a delta channel yet');
   first.commit();
-  view.funds = 11;
-  const next = JSON.stringify(view);
-  assert.equal(prepareStateFrame(ws, view, next).data, next, 'still plain on the second frame');
+  const f0 = wire(first.data);
+  assert.equal(f0.t, 'm.state');
+  assert.equal(f0.kind, 'm.private');
+  assert.ok('full' in f0, 'the first private frame of a connection is a full one');
+  assert.deepEqual(f0.full, view);
+
+  const nextView = structuredClone(view);
+  nextView.funds = 11;
+  const next = JSON.stringify(nextView);
+  const second = prepareStateFrame(ws, nextView, next);
+  second.commit();
+  const f1 = wire(second.data);
+  assert.equal(f1.t, 'm.state');
+  assert.equal(f1.kind, 'm.private');
+  assert.equal(f1.base, f0.seq, 'the second private frame patches the first');
+  assert.ok(Array.isArray(f1.patch) && f1.patch.length > 0);
+  const receiver = new StateReceiver();
+  assert.deepEqual(receiver.receive(f0).message, view);
+  assert.deepEqual(receiver.receive(f1).message, nextView, 'the browser decoder rebuilds the ordinary m.private view');
+
+  const plainFirst = prepareStateFrame(plainWs, view, encoded);
+  assert.equal(plainFirst.data, encoded, 'a connection that did not negotiate keeps the plain m.private frame');
+  plainFirst.commit();
+  const plainSecond = prepareStateFrame(plainWs, nextView, next);
+  assert.equal(plainSecond.data, next, 'and its second frame is plain as well');
+});
+
+test('m.private reuses its dedupe JSON as the encoded wire frame', () => {
+  const calls = [];
+  const ps = { playerId: 'p1', isBot: false, left: false, connected: true, _lastPriv: null,
+    privateView: () => ({ t: 'm.private', playerId: 'p1', funds: 10 }) };
+  const messaging = { sendTo(playerId, view, encoded) { calls.push({ playerId, view, encoded }); return true; } };
+  MatchMessaging.prototype._sendPrivate.call(messaging, ps, false);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].playerId, 'p1');
+  assert.equal(calls[0].encoded, JSON.stringify(calls[0].view), 'the private view is stringified once');
+  assert.equal(ps._lastPriv, calls[0].encoded);
+
+  MatchMessaging.prototype._sendPrivate.call(messaging, ps, false);
+  assert.equal(calls.length, 1, 'an unchanged private view is still deduplicated');
+  ps.privateView = () => ({ t: 'm.private', playerId: 'p1', funds: 11 });
+  MatchMessaging.prototype._sendPrivate.call(messaging, ps, false);
+  assert.equal(calls.length, 2);
+  assert.match(calls[1].encoded, /"funds":11/);
 });
 
 test('a repeated hello keeps the baseline, and a reset never rewinds the sequence', () => {

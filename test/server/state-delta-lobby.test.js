@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { Lobby } from '../../server/lobby.js';
 import { SessionRegistry } from '../../server/net.js';
 import { negotiateStateDelta } from '../../server/stateTransport.js';
-import { STATE_DELTA_VERSION } from '../../shared/stateDelta.js';
+import { STATE_DELTA_VERSION, diffState } from '../../shared/stateDelta.js';
 import { Net } from '../../public/js/net.js';
 
 const WS_OPEN = 1; // the server-side constant (server/net.js); sendRaw skips any other readyState
@@ -65,7 +65,6 @@ test('the browser Net decodes m.state into m.public, and a lost delta asks for o
   assert.deepEqual(seen[0], view, 'a full frame reaches the m.public listeners');
 
   const next = { t: 'm.public', round: 2, players: [{ id: 'p_0', hp: 9 }] };
-  const { diffState } = await import('../../shared/stateDelta.js');
   net._onMessage(JSON.stringify({ t: 'm.state', kind: 'm.public', seq: 2, base: 1, patch: diffState(view, next) }));
   assert.deepEqual(seen[1], next, 'a patch is applied and emitted as m.public');
 
@@ -79,5 +78,19 @@ test('the browser Net decodes m.state into m.public, and a lost delta asks for o
   const resumed = { t: 'm.public', round: 3, players: [{ id: 'p_0', hp: 8 }] };
   net._onMessage(JSON.stringify({ t: 'm.state', kind: 'm.public', seq: 7, full: resumed }));
   assert.deepEqual(seen[2], resumed);
+  net.close?.();
+});
+
+test('the browser Net decodes m.state into ordinary m.private messages', () => {
+  const net = new Net({ WebSocket: class { close() {} } });
+  const seen = [];
+  net.on('m.private', (m) => seen.push(m));
+  const view = { t: 'm.private', playerId: 'p_0', funds: 10, shop: { slots: [] } };
+  net._onMessage(JSON.stringify({ t: 'm.state', kind: 'm.private', seq: 1, full: view }));
+  assert.deepEqual(seen[0], view, 'a full private frame reaches the m.private listeners');
+
+  const next = { ...view, funds: 9 };
+  net._onMessage(JSON.stringify({ t: 'm.state', kind: 'm.private', seq: 2, base: 1, patch: diffState(view, next) }));
+  assert.deepEqual(seen[1], next, 'a private patch is applied and emitted as m.private');
   net.close?.();
 });

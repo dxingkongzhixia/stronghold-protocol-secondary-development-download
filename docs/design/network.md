@@ -39,7 +39,7 @@ S→C:
 
 ### 8.2.1 State-delta transport (opt-in)
 
-`m.public` (and, later, `m.private`) may be compressed into per-connection deltas. **Opt-in**: a client names
+`m.public` and `m.private` may be compressed into per-connection deltas. **Opt-in**: a client names
 `hello.delta = STATE_DELTA_VERSION` (1). A server that does not speak it ignores the field and the client keeps the plain
 frames; a client that does not name it (or names another version) keeps receiving what it always got.
 Files: `shared/stateDelta.js` (format + browser decoder), `server/stateTransport.js` (per-connection baselines).
@@ -59,7 +59,7 @@ Files: `shared/stateDelta.js` (format + browser decoder), `server/stateTransport
   baselines (the next frame of each channel is a full one) and runs the same resync a repeated hello runs — the match
   resends its state, or the lobby its room state. `state.resync` is in `HEAVY_TYPES` (rate-limited like the other
   resend-heavy intents). A failed patch never mutates the baseline or an already emitted view (copy-on-write).
-- `m.private` is not a delta channel yet: it is per player and joins only after the round trip is proven.
+- Both `m.public` and `m.private` are delta channels. `m.private` is per connection/player, so its baseline never crosses players; a client that did not negotiate still receives plain `m.private` frames.
 
 ### 8.3 Exact view shapes (normative for match ⇄ UI)
 

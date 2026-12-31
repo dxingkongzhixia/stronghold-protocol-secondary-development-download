@@ -10,11 +10,12 @@ import { DELAYS } from './common.js';
 import { wireMessage } from '../../../shared/i18n.js';
 
 export class MatchMessaging {
-  sendTo(playerId, msg) {
+  /** @param {string | null} [encoded] already-serialized msg (the send path reuses it instead of stringifying again) */
+  sendTo(playerId, msg, encoded = null) {
     if (this.disposed) return false;
     const ps = this.players.get(playerId) || this.spectators.get(playerId);
     if (!ps || ps.isBot || ps.left) return false;
-    try { return !!this.sendFn(playerId, msg); } catch (e) { this.reportError('send', e); return false; }
+    try { return !!this.sendFn(playerId, msg, encoded); } catch (e) { this.reportError('send', e); return false; }
   }
 
   broadcast(msg) {
@@ -92,7 +93,9 @@ export class MatchMessaging {
     const json = JSON.stringify(view);
     if (!force && json === ps._lastPriv) return;
     ps._lastPriv = json;
-    this.sendTo(ps.playerId, view);
+    // Reuse the dedupe encoding as the wire encoding: the delta transport uses it as the full-frame body (or as its
+    // baseline) and a non-negotiated connection sends it untouched, so the private view is stringified once here.
+    this.sendTo(ps.playerId, view, json);
   }
 
   _maybeSendPublic(force) {
