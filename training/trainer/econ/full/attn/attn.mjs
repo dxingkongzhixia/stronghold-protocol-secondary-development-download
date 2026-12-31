@@ -216,42 +216,95 @@ function gelu(x) {
   return 0.5 * x * (1 + (x < 0 ? -e : e));
 }
 
-/** y (n × o) = x (n × i) Wᵀ + b, W stored [o, i] row-major */
-function lin(L, x, n) {
-  const { W, b, i, o } = L, y = new Float32Array(n * o);
+/**
+ * Pack a linear layer's weights [o, i] row-major into 8-output panels: Wp[(b · i + k) · 8 + lane], and pad the bias to
+ * the same 8-lane panels. `lin` then reads one contiguous 8-float weight vector per input k and keeps 8 independent
+ * accumulators in order k = 0…i−1 per output — the exact same per-output f64 addition order as the naive triple loop,
+ * so every stored f32 is bit-identical, while the loop runs several outputs at once from cache-hot data.
+ */
+function packLin(L) {
+  if (L.Wp) return L;
+  const { W, b, i, o } = L, nb = (o + 7) >> 3, Wp = new Float32Array(nb * 8 * i), Bp = new Float32Array(nb * 8);
+  for (let j = 0; j < o; j++) {
+    const wo = j * i, blk = j >> 3, lane = j & 7;
+    if (b) Bp[blk * 8 + lane] = b[j];
+    let p = blk * 8 * i + lane;
+    for (let k = 0; k < i; k++, p += 8) Wp[p] = W[wo + k];
+  }
+  L.Wp = Wp; L.Bp = Bp; L.nb = nb;
+  return L;
+}
+/** y (n × o) = x (n × i) Wᵀ + b, W stored [o, i] row-major; writes into dst at dOff with row stride dStride */
+function lin(L, x, xOff, n, dst, dOff, dStride) {
+  if (!L.Wp) packLin(L);
+  const { Wp, Bp, i, o, nb } = L;
   for (let r = 0; r < n; r++) {
-    const xo = r * i, yo = r * o;
-    for (let j = 0; j < o; j++) {
-      let s = b ? b[j] : 0; const wo = j * i;
-      for (let k = 0; k < i; k++) s += W[wo + k] * x[xo + k];
-      y[yo + j] = s;
+    const xo = xOff + r * i, yo = dOff + r * dStride;
+    for (let b = 0; b < nb; b++) {
+      const bo = b * 8, w0 = b * 8 * i;
+      let s0 = Bp[bo], s1 = Bp[bo + 1], s2 = Bp[bo + 2], s3 = Bp[bo + 3];
+      let s4 = Bp[bo + 4], s5 = Bp[bo + 5], s6 = Bp[bo + 6], s7 = Bp[bo + 7];
+      const k4 = i - 3;
+      let k = 0, p = w0, q = xo;
+      for (; k < k4; k += 4, p += 32, q += 4) {
+        let xv = x[q];     s0 += Wp[p] * xv;     s1 += Wp[p + 1] * xv; s2 += Wp[p + 2] * xv; s3 += Wp[p + 3] * xv;
+        s4 += Wp[p + 4] * xv; s5 += Wp[p + 5] * xv; s6 += Wp[p + 6] * xv; s7 += Wp[p + 7] * xv;
+        xv = x[q + 1];     s0 += Wp[p + 8] * xv;  s1 += Wp[p + 9] * xv;  s2 += Wp[p + 10] * xv; s3 += Wp[p + 11] * xv;
+        s4 += Wp[p + 12] * xv; s5 += Wp[p + 13] * xv; s6 += Wp[p + 14] * xv; s7 += Wp[p + 15] * xv;
+        xv = x[q + 2];     s0 += Wp[p + 16] * xv; s1 += Wp[p + 17] * xv; s2 += Wp[p + 18] * xv; s3 += Wp[p + 19] * xv;
+        s4 += Wp[p + 20] * xv; s5 += Wp[p + 21] * xv; s6 += Wp[p + 22] * xv; s7 += Wp[p + 23] * xv;
+        xv = x[q + 3];     s0 += Wp[p + 24] * xv; s1 += Wp[p + 25] * xv; s2 += Wp[p + 26] * xv; s3 += Wp[p + 27] * xv;
+        s4 += Wp[p + 28] * xv; s5 += Wp[p + 29] * xv; s6 += Wp[p + 30] * xv; s7 += Wp[p + 31] * xv;
+      }
+      for (; k < i; k++, p += 8, q++) {
+        const xv = x[q];
+        s0 += Wp[p] * xv; s1 += Wp[p + 1] * xv; s2 += Wp[p + 2] * xv; s3 += Wp[p + 3] * xv;
+        s4 += Wp[p + 4] * xv; s5 += Wp[p + 5] * xv; s6 += Wp[p + 6] * xv; s7 += Wp[p + 7] * xv;
+      }
+      const j = bo;
+      if (j + 8 <= o) {
+        dst[yo + j] = s0; dst[yo + j + 1] = s1; dst[yo + j + 2] = s2; dst[yo + j + 3] = s3;
+        dst[yo + j + 4] = s4; dst[yo + j + 5] = s5; dst[yo + j + 6] = s6; dst[yo + j + 7] = s7;
+      } else {
+        const e = o - j;
+        if (e > 0) dst[yo + j] = s0; if (e > 1) dst[yo + j + 1] = s1; if (e > 2) dst[yo + j + 2] = s2; if (e > 3) dst[yo + j + 3] = s3;
+        if (e > 4) dst[yo + j + 4] = s4; if (e > 5) dst[yo + j + 5] = s5; if (e > 6) dst[yo + j + 6] = s6;
+      }
     }
   }
-  return y;
 }
-function ln(L, x, n) {
-  const d = L.w.length, y = new Float32Array(n * d);
+/** layer norm; writes dst at dOff (may be the same buffer as x at xOff) */
+function ln(L, x, xOff, n, dst, dOff) {
+  const d = L.w.length, w = L.w, b = L.b;
   for (let r = 0; r < n; r++) {
-    const o = r * d; let m = 0; for (let k = 0; k < d; k++) m += x[o + k]; m /= d;
+    const o = xOff + r * d, y = dOff + r * d; let m = 0; for (let k = 0; k < d; k++) m += x[o + k]; m /= d;
     let v = 0; for (let k = 0; k < d; k++) { const t = x[o + k] - m; v += t * t; } v /= d;
     const s = 1 / Math.sqrt(v + EPS);
-    for (let k = 0; k < d; k++) y[o + k] = (x[o + k] - m) * s * L.w[k] + L.b[k];
+    for (let k = 0; k < d; k++) dst[y + k] = (x[o + k] - m) * s * w[k] + b[k];
   }
-  return y;
 }
-/** multi-head attention of q (nq × d, projected) over k, v (nk × d, projected) */
-function mha(q, k, v, nq, nk, d, heads) {
-  const hd = d / heads, sc = 1 / Math.sqrt(hd), o = new Float32Array(nq * d), s = new Float64Array(nk);
+/**
+ * multi-head attention of q (nq × d, projected, row stride qs) over k, v (nk × d, projected, row stride ks/vs).
+ * `o` (nq × d, zeroed here) receives the sum; `s` is a Float64Array(nk) scratch.
+ */
+function mha(q, qs, qOff, k, ks, kOff, v, vs, vOff, nq, nk, d, heads, o, s) {
+  const hd = d / heads, sc = 1 / Math.sqrt(hd);
+  o.fill(0, 0, nq * d);
   for (let h = 0; h < heads; h++) {
+    const ho = h * hd;
     for (let i = 0; i < nq; i++) {
-      const qo = i * d + h * hd; let mx = -Infinity;
-      for (let j = 0; j < nk; j++) { const ko = j * d + h * hd; let a = 0; for (let t = 0; t < hd; t++) a += q[qo + t] * k[ko + t]; s[j] = a * sc; if (s[j] > mx) mx = s[j]; }
-      let z = 0; for (let j = 0; j < nk; j++) { s[j] = Math.exp(s[j] - mx); z += s[j]; }
-      for (let j = 0; j < nk; j++) { const p = s[j] / z, vo = j * d + h * hd; for (let t = 0; t < hd; t++) o[qo + t] += p * v[vo + t]; }
+      const qo = qOff + i * qs + ho, oo = i * d + ho; let mx = -Infinity;
+      for (let j = 0; j < nk; j++) { const ko = kOff + j * ks + ho; let a = 0; for (let t = 0; t < hd; t++) a += q[qo + t] * k[ko + t]; a *= sc; s[j] = a; if (a > mx) mx = a; }
+      let z = 0; for (let j = 0; j < nk; j++) { const e = Math.exp(s[j] - mx); s[j] = e; z += e; }
+      for (let j = 0; j < nk; j++) { const p = s[j] / z, vo = vOff + j * vs + ho; for (let t = 0; t < hd; t++) o[oo + t] += p * v[vo + t]; }
     }
   }
-  return o;
 }
+/** reusable per-net scratch buffers (grown as needed); never returned to callers */
+const SCRATCH = new WeakMap();
+const grow = (s, key, n) => { const cur = s[key]; if (!cur || cur.length < n) s[key] = new Float32Array(n); return s[key]; };
+const growF64 = (s, key, n) => { const cur = s[key]; if (!cur || cur.length < n) s[key] = new Float64Array(n); return s[key]; };
+const scratchFor = (net) => { let s = SCRATCH.get(net); if (!s) { s = {}; SCRATCH.set(net, s); } return s; };
 
 // ------------------------------------------------------------------ the net
 export function loadAttn(path) {
@@ -262,15 +315,15 @@ export function loadAttn(path) {
   for (const [name, shape] of spec.tensors) { const n = Math.max(1, shape.reduce((a, b) => a * b, 1)); T[name] = { shape, d: f.subarray(off, off + n) }; off += n; }
   if (off !== f.length) throw new Error(`${path}: attn net size mismatch ${off} vs ${f.length}`);
   const g = (n) => { if (!T[n]) throw new Error(`attn net: no tensor ${n}`); return T[n]; };
-  const L = (n) => { const w = g(`${n}.weight`); return { W: w.d, b: T[`${n}.bias`]?.d || null, o: w.shape[0], i: w.shape[1] }; };
+  const L = (n) => { const w = g(`${n}.weight`); return packLin({ W: w.d, b: T[`${n}.bias`]?.d || null, o: w.shape[0], i: w.shape[1] }); };
   const N = (n) => ({ w: g(`${n}.weight`).d, b: g(`${n}.bias`).d });
   const d = spec.d;
   const xw = g('xattn.in_proj_weight').d, xb = g('xattn.in_proj_bias').d;
-  const xpart = (p) => ({ W: xw.subarray(p * d * d, (p + 1) * d * d), b: xb.subarray(p * d, (p + 1) * d), o: d, i: d });
+  const xpart = (p) => packLin({ W: xw.subarray(p * d * d, (p + 1) * d * d), b: xb.subarray(p * d, (p + 1) * d), o: d, i: d });
   const layers = [];
   for (let l = 0; l < spec.layers; l++) {
     const p = `enc.layers.${l}`, w = g(`${p}.self_attn.in_proj_weight`);
-    layers.push({ ln1: N(`${p}.norm1`), qkv: { W: w.d, b: g(`${p}.self_attn.in_proj_bias`).d, o: w.shape[0], i: w.shape[1] }, out: L(`${p}.self_attn.out_proj`),
+    layers.push({ ln1: N(`${p}.norm1`), qkv: packLin({ W: w.d, b: g(`${p}.self_attn.in_proj_bias`).d, o: w.shape[0], i: w.shape[1] }), out: L(`${p}.self_attn.out_proj`),
       ln2: N(`${p}.norm2`), f1: L(`${p}.linear1`), f2: L(`${p}.linear2`) });
   }
   return {
@@ -289,9 +342,12 @@ export function loadAttn(path) {
  * tokenizer's `tp`): the pool-copies input per token, read by a net with pool_emb.
  */
 export function forward(net, ti, tf, ptr, cands, tp = null) {
-  const { d } = net, n = ti.length / TI;
+  const { d } = net, n = ti.length / TI, sc = scratchFor(net);
+  // Every intermediate lives in a reusable per-net scratch buffer (grown on demand); only the returned logits are fresh.
+  const x = grow(sc, 'x', n * d), fin = grow(sc, 'fin', n * NTYPE * TF), fp = grow(sc, 'fp', n * d);
+  const y = grow(sc, 'y', n * d), qkv = grow(sc, 'qkv', n * 3 * d), mo = grow(sc, 'mo', n * d), z = grow(sc, 'z', n * net.layers[0].f1.o);
   // ---- token embeddings
-  const x = new Float32Array(n * d), fin = new Float32Array(n * NTYPE * TF);
+  x.fill(0, 0, n * d); fin.fill(0, 0, n * NTYPE * TF);
   for (let t = 0; t < n; t++) {
     const ty = Math.min(NTYPE - 1, ti[t * TI]), xo = t * d;
     for (let k = 0; k < d; k++) x[xo + k] += net.temb[ty * d + k];
@@ -299,60 +355,94 @@ export function forward(net, ti, tf, ptr, cands, tp = null) {
       const o = net.off[ty][c], v = ti[t * TI + c];
       if (o >= 0 && v > 0) { const eo = (o + v) * d; for (let k = 0; k < d; k++) x[xo + k] += net.emb[eo + k]; }
     }
-    for (let k = 0; k < TF; k++) fin[t * NTYPE * TF + ty * TF + k] = symlog(h16(tf[t * TF + k]));
+    const fo = t * NTYPE * TF + ty * TF;
+    for (let k = 0; k < TF; k++) fin[fo + k] = symlog(h16(tf[t * TF + k]));
   }
-  const fp = lin(net.fproj, fin, n);
-  for (let k = 0; k < x.length; k++) x[k] += fp[k];
+  lin(net.fproj, fin, 0, n, fp, 0, d);
+  for (let k = 0; k < n * d; k++) x[k] += fp[k];
   if (net.pool && tp) for (let t = 0; t < n; t++) {   // SH_POOL_FEAT: p_t · pool_emb[type]
     const v = h16(tp[t]), ty = Math.min(NTYPE - 1, ti[t * TI]);
     if (v) for (let k = 0; k < d; k++) x[t * d + k] += v * net.pool[ty * d + k];
   }
   // ---- encoder (pre-norm)
   for (const l of net.layers) {
-    const y = ln(l.ln1, x, n), qkv = lin(l.qkv, y, n);
-    const q = new Float32Array(n * d), k_ = new Float32Array(n * d), v = new Float32Array(n * d);
-    for (let t = 0; t < n; t++) { const r = t * 3 * d; q.set(qkv.subarray(r, r + d), t * d); k_.set(qkv.subarray(r + d, r + 2 * d), t * d); v.set(qkv.subarray(r + 2 * d, r + 3 * d), t * d); }
-    const a = lin(l.out, mha(q, k_, v, n, n, d, net.heads), n);
-    for (let k = 0; k < x.length; k++) x[k] += a[k];
-    const z = lin(l.f1, ln(l.ln2, x, n), n);
-    for (let k = 0; k < z.length; k++) z[k] = gelu(z[k]);
-    const y2 = lin(l.f2, z, n);
-    for (let k = 0; k < x.length; k++) x[k] += y2[k];
+    ln(l.ln1, x, 0, n, y, 0);
+    lin(l.qkv, y, 0, n, qkv, 0, 3 * d);
+    mha(qkv, 3 * d, 0, qkv, 3 * d, d, qkv, 3 * d, 2 * d, n, n, d, net.heads, mo, growF64(sc, 'attS', n));
+    lin(l.out, mo, 0, n, y, 0, d);
+    for (let k = 0; k < n * d; k++) x[k] += y[k];
+    ln(l.ln2, x, 0, n, y, 0);
+    lin(l.f1, y, 0, n, z, 0, l.f1.o);
+    for (let k = 0, zn = n * l.f1.o; k < zn; k++) z[k] = gelu(z[k]);
+    lin(l.f2, z, 0, n, y, 0, d);
+    for (let k = 0; k < n * d; k++) x[k] += y[k];
   }
-  const h = ln(net.ln, x, n);
+  ln(net.ln, x, 0, n, x, 0);   // h in place (x is not read again as the residual stream)
+  const h = x;
   // ---- value: global ⊕ mean of the units ⊕ units / 10
-  const vin = new Float32Array(2 * d + 1);
-  vin.set(h.subarray(0, d), 0);
+  const vin = grow(sc, 'vin', 2 * d + 1); vin.fill(0, 0, 2 * d + 1);
+  for (let k = 0; k < d; k++) vin[k] = h[k];
   let nu = 0;
   for (let t = 0; t < n; t++) if (ti[t * TI] === 1) { nu++; for (let k = 0; k < d; k++) vin[d + k] += h[t * d + k]; }
   if (nu) for (let k = 0; k < d; k++) vin[d + k] /= nu;
   vin[2 * d] = nu / 10;
-  const vh = lin(net.v1, vin, 1); for (let k = 0; k < vh.length; k++) vh[k] = gelu(vh[k]);
-  const value = lin(net.v2, vh, 1)[0];
+  const vh = grow(sc, 'vh', net.v1.o);
+  lin(net.v1, vin, 0, 1, vh, 0, net.v1.o);
+  for (let k = 0; k < net.v1.o; k++) vh[k] = gelu(vh[k]);
+  const v2 = grow(sc, 'v2', 1);
+  lin(net.v2, vh, 0, 1, v2, 0, 1);
+  const value = v2[0];
   // ---- candidates
   const K = cands.length;
   if (!K) return { logits: new Float32Array(0), value };
-  const ea = new Float32Array(K * d), eb = new Float32Array(K * d), ei = new Float32Array(K * d), dy = new Float32Array(K * net.dynW);
-  const erow = (dst, j, sec, v) => { if (v > 0) dst.set(net.emb.subarray((sec + v) * d, (sec + v + 1) * d), j * d); };
-  cands.forEach((c, j) => {
-    erow(ea, j, net.chessOff, c.A || 0); erow(eb, j, net.chessOff, c.B || 0); erow(ei, j, net.itemOff, c.I || 0);
-    if (c.dyn.length < net.dynW) throw new Error(`the candidates carry ${c.dyn.length} dyn features, the net reads ${net.dynW} (ECON_MORPHFEAT=1?)`);
-    for (let k = 0; k < net.dynW; k++) dy[j * net.dynW + k] = symlog(h16(c.dyn[k]));
-  });
-  const q0 = lin(net.la, ea, K), tb = lin(net.lb, eb, K), tii = lin(net.li, ei, K), td = lin(net.ldyn, dy, K);
-  const qin = new Float32Array(K * 4 * d);
-  cands.forEach((c, j) => {
-    const r = j * 4 * d;
-    for (let k = 0; k < d; k++) qin[r + k] = q0[j * d + k] + tb[j * d + k] + tii[j * d + k] + td[j * d + k] + net.ctemb[c.t * d + k] + net.yemb[(c.Y || 0) * d + k];
-    for (let s = 0; s < 2; s++) { const p = ptr[j][s]; if (p >= 0) qin.set(h.subarray(p * d, (p + 1) * d), r + (1 + s) * d); }
-    qin.set(h.subarray(0, d), r + 3 * d);
-  });
-  const q1 = lin(net.q1, qin, K); for (let k = 0; k < q1.length; k++) q1[k] = gelu(q1[k]);
-  const q = ln(net.qln, lin(net.q2, q1, K), K);
-  const xa = lin(net.xout, mha(lin(net.xq, q, K), lin(net.xk, h, n), lin(net.xv, h, n), K, n, d, net.heads), K);
-  for (let k = 0; k < q.length; k++) q[k] += xa[k];
-  const o1 = lin(net.o1, ln(net.oln, q, K), K); for (let k = 0; k < o1.length; k++) o1[k] = gelu(o1[k]);
-  const logits = lin(net.o2, o1, K);
+  const dw = net.dynW;
+  const ea = grow(sc, 'ea', K * d), eb = grow(sc, 'eb', K * d), ei = grow(sc, 'ei', K * d), dy = grow(sc, 'dy', K * dw);
+  // erow: copy one embedding row when v > 0 (the buffers are zeroed once per call below)
+  const eaN = K * d, ebN = K * d, eiN = K * d;
+  ea.fill(0, 0, eaN); eb.fill(0, 0, ebN); ei.fill(0, 0, eiN);
+  for (let j = 0; j < K; j++) {
+    const c = cands[j], jd = j * d;
+    const va = c.A || 0, vb = c.B || 0, vi = c.I || 0;
+    if (va > 0) { const eo = (net.chessOff + va) * d; for (let k = 0; k < d; k++) ea[jd + k] = net.emb[eo + k]; }
+    if (vb > 0) { const eo = (net.chessOff + vb) * d; for (let k = 0; k < d; k++) eb[jd + k] = net.emb[eo + k]; }
+    if (vi > 0) { const eo = (net.itemOff + vi) * d; for (let k = 0; k < d; k++) ei[jd + k] = net.emb[eo + k]; }
+    if (c.dyn.length < dw) throw new Error(`the candidates carry ${c.dyn.length} dyn features, the net reads ${dw} (ECON_MORPHFEAT=1?)`);
+    const yo = j * dw;
+    for (let k = 0; k < dw; k++) dy[yo + k] = symlog(h16(c.dyn[k]));
+  }
+  const q0 = grow(sc, 'q0', K * d), tb = grow(sc, 'tb', K * d), tii = grow(sc, 'tii', K * d), td = grow(sc, 'td', K * d);
+  lin(net.la, ea, 0, K, q0, 0, d); lin(net.lb, eb, 0, K, tb, 0, d); lin(net.li, ei, 0, K, tii, 0, d); lin(net.ldyn, dy, 0, K, td, 0, d);
+  const qin = grow(sc, 'qin', K * 4 * d); qin.fill(0, 0, K * 4 * d);
+  for (let j = 0; j < K; j++) {
+    const c = cands[j], r = j * 4 * d, jd = j * d;
+    const ct = c.t * d, ye = (c.Y || 0) * d;
+    for (let k = 0; k < d; k++) qin[r + k] = q0[jd + k] + tb[jd + k] + tii[jd + k] + td[jd + k] + net.ctemb[ct + k] + net.yemb[ye + k];
+    for (let s = 0; s < 2; s++) {
+      const p = ptr[j][s];
+      if (p >= 0) { const po = p * d, dst = r + (1 + s) * d; for (let k = 0; k < d; k++) qin[dst + k] = h[po + k]; }
+    }
+    const o3 = r + 3 * d;
+    for (let k = 0; k < d; k++) qin[o3 + k] = h[k];
+  }
+  const q1 = grow(sc, 'q1', K * net.q1.o);
+  lin(net.q1, qin, 0, K, q1, 0, net.q1.o);
+  for (let k = 0, qn = K * net.q1.o; k < qn; k++) q1[k] = gelu(q1[k]);
+  const qpre = grow(sc, 'qpre', K * d), q = grow(sc, 'q', K * d);
+  lin(net.q2, q1, 0, K, qpre, 0, d);
+  ln(net.qln, qpre, 0, K, q, 0);
+  const xq = grow(sc, 'xq', K * d), xk = grow(sc, 'xk', n * d), xv = grow(sc, 'xv', n * d), xmo = grow(sc, 'xmo', K * d), xa = grow(sc, 'xa', K * d);
+  lin(net.xq, q, 0, K, xq, 0, d);
+  lin(net.xk, h, 0, n, xk, 0, d);
+  lin(net.xv, h, 0, n, xv, 0, d);
+  mha(xq, d, 0, xk, d, 0, xv, d, 0, K, n, d, net.heads, xmo, growF64(sc, 'attS', n));
+  lin(net.xout, xmo, 0, K, xa, 0, d);
+  for (let k = 0; k < K * d; k++) q[k] += xa[k];
+  const o1 = grow(sc, 'o1', K * net.o1.o);
+  ln(net.oln, q, 0, K, q, 0);
+  lin(net.o1, q, 0, K, o1, 0, net.o1.o);
+  for (let k = 0, on = K * net.o1.o; k < on; k++) o1[k] = gelu(o1[k]);
+  const logits = new Float32Array(K);
+  lin(net.o2, o1, 0, K, logits, 0, 1);
   return { logits, value };
 }
 
