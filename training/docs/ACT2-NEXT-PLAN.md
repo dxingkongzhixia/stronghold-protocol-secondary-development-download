@@ -340,6 +340,14 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
   - **事件循环阻塞**（8 棋子请求，`monitorEventLoopDelay` 5 ms 分辨率）：同步 `respond()` wall 512 ms / 最大循环延迟 **530.6 ms**；worker 冷启动 wall 550 ms / 最大延迟 **31.1 ms**；预热 wall 415 ms / 最大延迟 **30.7 ms**；布局与同步版一致。整局 botbench 的 p50 循环延迟 18.2 ms，但仍有最大 **2004.9 ms** 的尖峰，来自其它同步 bot 工作（候选排练战斗/评分），不是站位生成器。
 - **遗留**：每个 bot 实例懒建一个 worker、共享给该 bot 的后续对局，空闲时 unref 不阻止进程退出，但没有在 `makeAlphaArkBot` 上暴露 dispose（长时间进程构造多个 bot 实例时可加按 bundle 路径共享客户端）；上线仍需把 `placement-act2.genrs` 放 `training/models/` 并设 `SP_ALPHAARK_GEN_RS`（服务器仍未动）。
 
+### 方案 A1 优化 2：Worker 计算热点优化（2025-12-31 本地验证）
+
+- **热点**（`node --cpu-prof` 8 棋子请求）：`gemm` 占 `respond()` ~90%；`geluArr` ~3%，`step` 胶水 ~2.6%，softmax/expf/layerNorm ~2%；其余层 ReLU 输出约 **87.7% 为精确 0**。
+- **改动**（仅 `server/ai/alphaark/gen/genrs.js`）：稠密 packed GEMM 重排为 **4 列输出 × 8 行输入**的块（含 4/2/1 余数块），每个输出的 `k` 仍升序累加、`fround(x*w+acc)` 语义与 bias 最后相加不变；ReLU 后的 `linear2` 改用稀疏输入 `gemmSparse`，每行仅按升序访问非零 `k`，跳过 ~88% MAC，结果与稠密版逐位一致。
+- **数字**：15 个真实 botbench 请求 mode b 预热 p50 **453.4 → 290.5 ms**（max 513 → 330 ms，~1.56×）；worker 预热 p50 **284.9 ms**（冷启动 458 ms）；主线程事件循环最大延迟仍 ~31 ms；无 sidecar 端到端 botbench WIN、LP 0、15 preps、errors 0，整局墙钟 19.8 s（优化前 21.6–21.8 s）。
+- **一致性**：15/15 真实请求与 Python sidecar 的 plan/src/fallback/changed/illegal/gain/mode 完全一致；fixture 的 mode b plan 与 mode a K=16 候选集完全一致；`alphaark-genrs`+`bot-strategies` 23/23（含 `alphaark-act2` 共 26/26）通过；eslint 0 error。
+- **剩余空间**：稠密 GEMM 仍占 ~78%，受标量 JS 模拟 f32 FMA 限制；再要 2–4× 需要 WASM SIMD/native。小项：GEMM 余数列、GELU/expf、每步临时分配。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为

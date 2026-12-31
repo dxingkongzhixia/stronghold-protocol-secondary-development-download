@@ -269,15 +269,151 @@ class Packed {
   }
 }
 
+// Packed GEMM, 4 output columns x 8 rows per block (each output's inner sum stays k ascending, f32 FMA emulation from
+// zero, bias added last — identical bits to the scalar reference). The wider row block reuses each weight load across
+// 8 rows and keeps more independent accumulation chains in flight than the old 16-accumulator single-row kernel.
 function gemm(x, rows, w, bias, y, yOff = 0) {
   const k = w.k, o = w.o, np = w.np, data = w.data, M = F1;
   for (let p = 0; p < np; p++) {
     const pbase = p * k * 16, obase = p * 16;
+    for (let q = 0; q < 4; q++) {
+      const qb = pbase + q * 4, oc = obase + q * 4;
+      const c0 = bias ? bias[oc] : 0, c1 = bias ? bias[oc + 1] : 0, c2 = bias ? bias[oc + 2] : 0, c3 = bias ? bias[oc + 3] : 0;
+      let r = 0;
+      for (; r + 7 < rows; r += 8) {
+        let a00 = 0, a01 = 0, a02 = 0, a03 = 0, a10 = 0, a11 = 0, a12 = 0, a13 = 0;
+        let a20 = 0, a21 = 0, a22 = 0, a23 = 0, a30 = 0, a31 = 0, a32 = 0, a33 = 0;
+        let a40 = 0, a41 = 0, a42 = 0, a43 = 0, a50 = 0, a51 = 0, a52 = 0, a53 = 0;
+        let a60 = 0, a61 = 0, a62 = 0, a63 = 0, a70 = 0, a71 = 0, a72 = 0, a73 = 0;
+        const i0 = r * k, i1 = i0 + k, i2 = i1 + k, i3 = i2 + k, i4 = i3 + k, i5 = i4 + k, i6 = i5 + k, i7 = i6 + k;
+        for (let kk = 0; kk < k; kk++) {
+          const wb = qb + kk * 16;
+          const w0 = data[wb], w1 = data[wb + 1], w2 = data[wb + 2], w3 = data[wb + 3];
+          const v0 = x[i0 + kk], v1 = x[i1 + kk], v2 = x[i2 + kk], v3 = x[i3 + kk];
+          const v4 = x[i4 + kk], v5 = x[i5 + kk], v6 = x[i6 + kk], v7 = x[i7 + kk];
+          a00 = M(v0 * w0 + a00); a01 = M(v0 * w1 + a01); a02 = M(v0 * w2 + a02); a03 = M(v0 * w3 + a03);
+          a10 = M(v1 * w0 + a10); a11 = M(v1 * w1 + a11); a12 = M(v1 * w2 + a12); a13 = M(v1 * w3 + a13);
+          a20 = M(v2 * w0 + a20); a21 = M(v2 * w1 + a21); a22 = M(v2 * w2 + a22); a23 = M(v2 * w3 + a23);
+          a30 = M(v3 * w0 + a30); a31 = M(v3 * w1 + a31); a32 = M(v3 * w2 + a32); a33 = M(v3 * w3 + a33);
+          a40 = M(v4 * w0 + a40); a41 = M(v4 * w1 + a41); a42 = M(v4 * w2 + a42); a43 = M(v4 * w3 + a43);
+          a50 = M(v5 * w0 + a50); a51 = M(v5 * w1 + a51); a52 = M(v5 * w2 + a52); a53 = M(v5 * w3 + a53);
+          a60 = M(v6 * w0 + a60); a61 = M(v6 * w1 + a61); a62 = M(v6 * w2 + a62); a63 = M(v6 * w3 + a63);
+          a70 = M(v7 * w0 + a70); a71 = M(v7 * w1 + a71); a72 = M(v7 * w2 + a72); a73 = M(v7 * w3 + a73);
+        }
+        let yb = yOff + r * o + oc;
+        if (bias) {
+          y[yb] = M(a00 + c0); y[yb + 1] = M(a01 + c1); y[yb + 2] = M(a02 + c2); y[yb + 3] = M(a03 + c3); yb += o;
+          y[yb] = M(a10 + c0); y[yb + 1] = M(a11 + c1); y[yb + 2] = M(a12 + c2); y[yb + 3] = M(a13 + c3); yb += o;
+          y[yb] = M(a20 + c0); y[yb + 1] = M(a21 + c1); y[yb + 2] = M(a22 + c2); y[yb + 3] = M(a23 + c3); yb += o;
+          y[yb] = M(a30 + c0); y[yb + 1] = M(a31 + c1); y[yb + 2] = M(a32 + c2); y[yb + 3] = M(a33 + c3); yb += o;
+          y[yb] = M(a40 + c0); y[yb + 1] = M(a41 + c1); y[yb + 2] = M(a42 + c2); y[yb + 3] = M(a43 + c3); yb += o;
+          y[yb] = M(a50 + c0); y[yb + 1] = M(a51 + c1); y[yb + 2] = M(a52 + c2); y[yb + 3] = M(a53 + c3); yb += o;
+          y[yb] = M(a60 + c0); y[yb + 1] = M(a61 + c1); y[yb + 2] = M(a62 + c2); y[yb + 3] = M(a63 + c3); yb += o;
+          y[yb] = M(a70 + c0); y[yb + 1] = M(a71 + c1); y[yb + 2] = M(a72 + c2); y[yb + 3] = M(a73 + c3);
+        } else {
+          y[yb] = a00; y[yb + 1] = a01; y[yb + 2] = a02; y[yb + 3] = a03; yb += o;
+          y[yb] = a10; y[yb + 1] = a11; y[yb + 2] = a12; y[yb + 3] = a13; yb += o;
+          y[yb] = a20; y[yb + 1] = a21; y[yb + 2] = a22; y[yb + 3] = a23; yb += o;
+          y[yb] = a30; y[yb + 1] = a31; y[yb + 2] = a32; y[yb + 3] = a33; yb += o;
+          y[yb] = a40; y[yb + 1] = a41; y[yb + 2] = a42; y[yb + 3] = a43; yb += o;
+          y[yb] = a50; y[yb + 1] = a51; y[yb + 2] = a52; y[yb + 3] = a53; yb += o;
+          y[yb] = a60; y[yb + 1] = a61; y[yb + 2] = a62; y[yb + 3] = a63; yb += o;
+          y[yb] = a70; y[yb + 1] = a71; y[yb + 2] = a72; y[yb + 3] = a73;
+        }
+      }
+      if (r + 3 < rows) {
+        let a00 = 0, a01 = 0, a02 = 0, a03 = 0, a10 = 0, a11 = 0, a12 = 0, a13 = 0;
+        let a20 = 0, a21 = 0, a22 = 0, a23 = 0, a30 = 0, a31 = 0, a32 = 0, a33 = 0;
+        const i0 = r * k, i1 = i0 + k, i2 = i1 + k, i3 = i2 + k;
+        for (let kk = 0; kk < k; kk++) {
+          const wb = qb + kk * 16;
+          const w0 = data[wb], w1 = data[wb + 1], w2 = data[wb + 2], w3 = data[wb + 3];
+          const v0 = x[i0 + kk], v1 = x[i1 + kk], v2 = x[i2 + kk], v3 = x[i3 + kk];
+          a00 = M(v0 * w0 + a00); a01 = M(v0 * w1 + a01); a02 = M(v0 * w2 + a02); a03 = M(v0 * w3 + a03);
+          a10 = M(v1 * w0 + a10); a11 = M(v1 * w1 + a11); a12 = M(v1 * w2 + a12); a13 = M(v1 * w3 + a13);
+          a20 = M(v2 * w0 + a20); a21 = M(v2 * w1 + a21); a22 = M(v2 * w2 + a22); a23 = M(v2 * w3 + a23);
+          a30 = M(v3 * w0 + a30); a31 = M(v3 * w1 + a31); a32 = M(v3 * w2 + a32); a33 = M(v3 * w3 + a33);
+        }
+        let yb = yOff + r * o + oc;
+        if (bias) {
+          y[yb] = M(a00 + c0); y[yb + 1] = M(a01 + c1); y[yb + 2] = M(a02 + c2); y[yb + 3] = M(a03 + c3); yb += o;
+          y[yb] = M(a10 + c0); y[yb + 1] = M(a11 + c1); y[yb + 2] = M(a12 + c2); y[yb + 3] = M(a13 + c3); yb += o;
+          y[yb] = M(a20 + c0); y[yb + 1] = M(a21 + c1); y[yb + 2] = M(a22 + c2); y[yb + 3] = M(a23 + c3); yb += o;
+          y[yb] = M(a30 + c0); y[yb + 1] = M(a31 + c1); y[yb + 2] = M(a32 + c2); y[yb + 3] = M(a33 + c3);
+        } else {
+          y[yb] = a00; y[yb + 1] = a01; y[yb + 2] = a02; y[yb + 3] = a03; yb += o;
+          y[yb] = a10; y[yb + 1] = a11; y[yb + 2] = a12; y[yb + 3] = a13; yb += o;
+          y[yb] = a20; y[yb + 1] = a21; y[yb + 2] = a22; y[yb + 3] = a23; yb += o;
+          y[yb] = a30; y[yb + 1] = a31; y[yb + 2] = a32; y[yb + 3] = a33;
+        }
+        r += 4;
+      }
+      if (r + 1 < rows) {
+        let a00 = 0, a01 = 0, a02 = 0, a03 = 0, a10 = 0, a11 = 0, a12 = 0, a13 = 0;
+        const i0 = r * k, i1 = i0 + k;
+        for (let kk = 0; kk < k; kk++) {
+          const wb = qb + kk * 16;
+          const w0 = data[wb], w1 = data[wb + 1], w2 = data[wb + 2], w3 = data[wb + 3];
+          const v0 = x[i0 + kk], v1 = x[i1 + kk];
+          a00 = M(v0 * w0 + a00); a01 = M(v0 * w1 + a01); a02 = M(v0 * w2 + a02); a03 = M(v0 * w3 + a03);
+          a10 = M(v1 * w0 + a10); a11 = M(v1 * w1 + a11); a12 = M(v1 * w2 + a12); a13 = M(v1 * w3 + a13);
+        }
+        let yb = yOff + r * o + oc;
+        if (bias) {
+          y[yb] = M(a00 + c0); y[yb + 1] = M(a01 + c1); y[yb + 2] = M(a02 + c2); y[yb + 3] = M(a03 + c3); yb += o;
+          y[yb] = M(a10 + c0); y[yb + 1] = M(a11 + c1); y[yb + 2] = M(a12 + c2); y[yb + 3] = M(a13 + c3);
+        } else {
+          y[yb] = a00; y[yb + 1] = a01; y[yb + 2] = a02; y[yb + 3] = a03; yb += o;
+          y[yb] = a10; y[yb + 1] = a11; y[yb + 2] = a12; y[yb + 3] = a13;
+        }
+        r += 2;
+      }
+      if (r < rows) {
+        const xb = r * k;
+        let a0 = 0, a1 = 0, a2 = 0, a3 = 0;
+        for (let kk = 0; kk < k; kk++) {
+          const xv = x[xb + kk], wb = qb + kk * 16;
+          a0 = M(xv * data[wb] + a0); a1 = M(xv * data[wb + 1] + a1); a2 = M(xv * data[wb + 2] + a2); a3 = M(xv * data[wb + 3] + a3);
+        }
+        const yb = yOff + r * o + oc;
+        if (bias) { y[yb] = M(a0 + c0); y[yb + 1] = M(a1 + c1); y[yb + 2] = M(a2 + c2); y[yb + 3] = M(a3 + c3); }
+        else { y[yb] = a0; y[yb + 1] = a1; y[yb + 2] = a2; y[yb + 3] = a3; }
+      }
+    }
+  }
+  const rem = o - np * 16;
+  if (rem === 0) return;
+  const c0 = np * 16, wbase = c0 * k;
+  for (let j = 0; j < rem; j++) {
+    const bj = bias ? bias[c0 + j] : 0;
     for (let r = 0; r < rows; r++) {
       const xb = r * k;
+      let a = 0;
+      for (let kk = 0; kk < k; kk++) a = M(x[xb + kk] * data[wbase + kk * rem + j] + a);
+      y[yOff + r * o + c0 + j] = bias ? M(a + bj) : a;
+    }
+  }
+}
+
+// Sparse-input variant of the packed GEMM for ReLU feed-forward activations (the encoder's linear2 input is ~88%
+// exact zeros): each row's non-zero k indices are visited in ascending order, so every output accumulates the same
+// non-zero terms in the same order as the dense kernel (adding an exact zero term is a no-op for a +0-seeded f32 sum),
+// with 16 output columns per panel reusing each weight load.
+const NZ_SCRATCH = new Int32Array(8192);
+function gemmSparse(x, rows, w, bias, y, yOff = 0) {
+  const k = w.k, o = w.o, np = w.np, data = w.data, M = F1;
+  const nz = k <= NZ_SCRATCH.length ? NZ_SCRATCH : new Int32Array(k);
+  const rem = o - np * 16, c0 = np * 16, wbase = c0 * k;
+  for (let r = 0; r < rows; r++) {
+    const xb = r * k;
+    let n = 0;
+    for (let kk = 0; kk < k; kk++) { const v = x[xb + kk]; if (v !== 0) nz[n++] = kk; }
+    for (let p = 0; p < np; p++) {
+      const pbase = p * k * 16, obase = p * 16;
       let a0 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0, a6 = 0, a7 = 0;
       let a8 = 0, a9 = 0, a10 = 0, a11 = 0, a12 = 0, a13 = 0, a14 = 0, a15 = 0;
-      for (let kk = 0; kk < k; kk++) {
+      for (let z = 0; z < n; z++) {
+        const kk = nz[z];
         const xv = x[xb + kk];
         const wb = pbase + kk * 16;
         a0 = M(xv * data[wb] + a0); a1 = M(xv * data[wb + 1] + a1); a2 = M(xv * data[wb + 2] + a2); a3 = M(xv * data[wb + 3] + a3);
@@ -292,23 +428,14 @@ function gemm(x, rows, w, bias, y, yOff = 0) {
         y[yb + 8] = M(a8 + bias[obase + 8]); y[yb + 9] = M(a9 + bias[obase + 9]); y[yb + 10] = M(a10 + bias[obase + 10]); y[yb + 11] = M(a11 + bias[obase + 11]);
         y[yb + 12] = M(a12 + bias[obase + 12]); y[yb + 13] = M(a13 + bias[obase + 13]); y[yb + 14] = M(a14 + bias[obase + 14]); y[yb + 15] = M(a15 + bias[obase + 15]);
       } else {
-        y[yb] = a0; y[yb + 1] = a1; y[yb + 2] = a2; y[yb + 3] = a3;
-        y[yb + 4] = a4; y[yb + 5] = a5; y[yb + 6] = a6; y[yb + 7] = a7;
-        y[yb + 8] = a8; y[yb + 9] = a9; y[yb + 10] = a10; y[yb + 11] = a11;
-        y[yb + 12] = a12; y[yb + 13] = a13; y[yb + 14] = a14; y[yb + 15] = a15;
+        y[yb] = a0; y[yb + 1] = a1; y[yb + 2] = a2; y[yb + 3] = a3; y[yb + 4] = a4; y[yb + 5] = a5; y[yb + 6] = a6; y[yb + 7] = a7;
+        y[yb + 8] = a8; y[yb + 9] = a9; y[yb + 10] = a10; y[yb + 11] = a11; y[yb + 12] = a12; y[yb + 13] = a13; y[yb + 14] = a14; y[yb + 15] = a15;
       }
     }
-  }
-  const rem = o - np * 16;
-  if (rem === 0) return;
-  const c0 = np * 16, wbase = c0 * k;
-  for (let j = 0; j < rem; j++) {
-    const bj = bias ? bias[c0 + j] : 0;
-    for (let r = 0; r < rows; r++) {
-      const xb = r * k;
+    for (let j = 0; j < rem; j++) {
       let a = 0;
-      for (let kk = 0; kk < k; kk++) a = M(x[xb + kk] * data[wbase + kk * rem + j] + a);
-      y[yOff + r * o + c0 + j] = bias ? M(a + bj) : a;
+      for (let z = 0; z < n; z++) { const kk = nz[z]; a = M(x[xb + kk] * data[wbase + kk * rem + j] + a); }
+      y[yOff + r * o + c0 + j] = bias ? M(a + bias[c0 + j]) : a;
     }
   }
 }
@@ -1670,7 +1797,7 @@ export class GenRs {
       layerNorm(x, nn, l.ln2, a);
       gemm(a, nn, l.ff1.w, l.ff1.b, ff);
       for (let i = 0; i < nn * 4 * d; i++) if (ff[i] < 0) ff[i] = 0;
-      gemm(ff, nn, l.ff2.w, l.ff2.b, oArr);
+      gemmSparse(ff, nn, l.ff2.w, l.ff2.b, oArr);
       for (let i = 0; i < nn * d; i++) x[i] = F1(oArr[i] + x[i]);
     }
     const hOut = new Float32Array(nn * d);
