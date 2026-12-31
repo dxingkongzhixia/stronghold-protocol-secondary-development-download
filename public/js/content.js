@@ -738,6 +738,23 @@ export const simContent = () => (held && held.canSim !== false && (!held.native?
   cs: held.cs, data: Object.fromEntries(held.values), bounds: held.bounds ?? null, ...(held.version ? { version: held.version } : {}) } : null);
 
 /**
+ * The checked data of a data-only room content set for the delegated bot rehearsal worker (public/js/battle/rehearsal.js):
+ * `{ cs, raw, bounds }` when this page holds that set and it needs no scripts / native Keel code (a Worker that only
+ * builds Battles cannot run those; the caller then answers error and the server rehearses itself). null otherwise.
+ * @param {string} cs
+ */
+export function rehearsalContentData(cs) {
+  if (!held || held.cs !== cs || held.canSim === false) return null;
+  if (held.scripts?.length || held.native?.length || held.keel?.plugins?.length) return null;
+  const raw = Object.fromEntries(held.values);
+  if (typeof held.version === 'string' && held.version) {
+    const prev = raw.config && typeof raw.config === 'object' ? raw.config : {};
+    raw.config = { ...prev, version: { ...(prev.version && typeof prev.version === 'object' ? prev.version : {}), id: held.version } };
+  }
+  return { cs, raw, bounds: held.bounds ?? null };
+}
+
+/**
  * The content set `cs` once this page holds it — at once when it does, when its download is done when it is the one
  * loading; null when it failed, or when the room plays another (or none).
  * @param {string} cs

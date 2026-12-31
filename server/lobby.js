@@ -167,7 +167,7 @@ import { DIFFICULTIES, ERR, MAX_SEATS, MAX_SPECTATORS, ROOM_CODE_LEN, modeIdFor,
 import { checkLoadout, checkLoadoutOps, cultivationCharIds, checkNotOwned, checkDiyPicks, charPotentialChanges, checkSkinSelection, operatorCharIds } from '../shared/protocol.js';
 import { CLOSE, encode, isErrCode, presenceOnline, sanitizeName, sendRaw, sendSession } from './net.js';
 import { getData as defaultGetData, lookup } from './data.js';
-import { Match as DefaultMatch } from './match/Match.js';
+import { Match as DefaultMatch, parseBotRehearsalSwitch } from './match/Match.js';
 import { alphaArkForData, attachAlphaArkToMatch } from './match/botAlphaArk.js';
 import { Matchmaker } from './matchmaker.js';
 import { BootGate } from './bootgate.js';
@@ -479,6 +479,13 @@ export class Lobby {
     this.pluginDebounceMs = Math.max(0, Number(this.opts.pluginDebounceMs ?? process.env.SP_PLUGIN_DEBOUNCE_MS) || 0);
     /** Clients-only combat (SP_CLIENTS_ONLY=1): passed to every Match, hosted ones too (their child has no env of its own). */
     this.clientsOnly = this.opts.clientsOnly != null ? !!this.opts.clientsOnly : String(process.env.SP_CLIENTS_ONLY || '') === '1';
+    /**
+     * Bot rehearsal delegation (SP_BOT_REHEARSAL=host|on|off; startServer option `botRehearsalDelegate`). Resolved once
+     * here and passed to every Match, hosted ones too — a hosted match runs from a forwarded option, not its own env.
+     */
+    this.botRehearsalDelegate = this.opts.botRehearsalDelegate != null
+      ? !!this.opts.botRehearsalDelegate
+      : parseBotRehearsalSwitch(process.env.SP_BOT_REHEARSAL);
     /** The public origin players should use; a page opened on another origin gets a plain reminder. */
     this.officialOrigin = normalizeOrigin(options.officialOrigin ?? process.env.SP_OFFICIAL_ORIGIN) || OFFICIAL_ORIGIN;
     const testModeOpt = options.testMode;
@@ -2544,6 +2551,7 @@ export class Lobby {
         // migration while the match runs)
         hostId: room.hostId,
         clientsOnly: this.clientsOnly,
+        botRehearsalDelegate: this.botRehearsalDelegate,
         ...(room.test === true ? { test: true } : {}),
         seed,
         // the room's match number: with the seed it keeps battleIds unique across the room's matches (DESIGN §14)

@@ -393,6 +393,26 @@ test('the task carries the server\'s own candidates: seeds, wave, cap and the sc
   h.m.dispose();
 });
 
+test('a content-set (modded) room delegates too: the specs carry its cs/vs, not blocked by requireCs', () => {
+  const cs = 'ab'.repeat(32);
+  const vs = 'cd'.repeat(32);
+  const h = coopMatch({ botRehearsalDelegate: true, hostId: 'p_0', botRehearsalDelegateMs: NEVER, cs, vs, requireCs: true });
+  const host = attachRehearsalHost(h, { manual: true });
+  h.run(() => host.tasks.length > 0, { maxSteps: 3e6 });
+  assert.ok(host.tasks.length > 0, 'the host browser received the rehearsal task');
+  for (const spec of host.tasks[0].frame.specs) {
+    assert.equal(spec.cs, cs);
+    assert.equal(spec.vs, vs);
+  }
+  h.m.dispose();
+});
+
+test('SP_BOT_REHEARSAL switch: host/on/1/true/yes enable; unset/off/server/0 disable', async () => {
+  const { parseBotRehearsalSwitch } = await import('../../server/match/Match.js');
+  for (const v of ['host', 'on', '1', 'true', 'true', 'yes', ' HOST ']) assert.equal(parseBotRehearsalSwitch(v), true, String(v));
+  for (const v of [undefined, null, '', 'off', 'server', '0', 'false', 'no', 'nope']) assert.equal(parseBotRehearsalSwitch(v), false, String(v));
+});
+
 test('only the connected host can answer, and an out-of-range or late choice changes nothing', () => {
   const h = coopMatch({ botRehearsalDelegate: true, hostId: 'p_0', botRehearsalDelegateMs: NEVER });
   const host = attachRehearsalHost(h, { manual: true });

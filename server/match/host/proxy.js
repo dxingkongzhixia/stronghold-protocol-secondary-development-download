@@ -102,15 +102,16 @@ function wireV2(v2) {
 
 export function wireOptions(opts) {
   const out = {};
-  for (const k of ['roomCode', 'mode', 'difficulty', 'modeId', 'aiPicksLast', 'seats', 'spectators', 'seed', 'matchNo', 'cs', 'vs', 'requireCs', 'kitted', 'version']) {
+  for (const k of ['roomCode', 'mode', 'difficulty', 'modeId', 'aiPicksLast', 'seats', 'spectators', 'seed', 'matchNo', 'cs', 'vs', 'requireCs', 'kitted', 'version', 'hostId']) {
     if (opts[k] !== undefined) out[k] = opts[k];
   }
-  // A test room must arrive as a test match. Forwarding these only when the flag is set keeps every other
+  // A test room must arrive as a test match. Forwarding this only when the flag is set keeps every other
   // worker payload identical. Dropping the flag fails closed: the worker match refuses g.test.
-  if (opts.test === true) {
-    out.test = true;
-    if (typeof opts.hostId === 'string') out.hostId = opts.hostId;
-  }
+  if (opts.test === true) out.test = true;
+  // Bot rehearsal delegation is a match option like any other; forward the resolved switch and answer window so a
+  // hosted match obeys the lobby's switch instead of reading a different environment.
+  if (typeof opts.botRehearsalDelegate === 'boolean') out.botRehearsalDelegate = opts.botRehearsalDelegate;
+  if (Number.isFinite(opts.botRehearsalDelegateMs) && opts.botRehearsalDelegateMs > 0) out.botRehearsalDelegateMs = opts.botRehearsalDelegateMs;
   // A clients-only lobby (`startServer({ clientsOnly: true })`) must reach the worker too: the env var is not enough for
   // a hosted content-set match, whose child would otherwise run the battle itself. Forward only `true`, so a default
   // room's worker payload stays byte-identical.
@@ -209,11 +210,10 @@ export class MatchProxy {
   onReconnect(playerId) { this._notify('onReconnect', [playerId]); }
   onLeave(playerId) { this._notify('onLeave', [playerId]); }
   /**
-   * Host migration. A normal plugin match never posted setHost (the proxy had no such method, so lobby
-   * callMatch no-op'd). Only a test match follows the new host, because g.test checks hostId in the worker.
+   * Host migration: forwarded for every hosted match, not only test rooms. The worker's Match.setHost follows the
+   * current host for a delegated bot rehearsal (its executor); g.test also reads hostId.
    */
   setHost(playerId) {
-    if (this.opts.test !== true) return;
     this.opts.hostId = typeof playerId === 'string' ? playerId : null;
     this._notify('setHost', [playerId]);
   }

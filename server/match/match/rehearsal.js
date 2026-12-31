@@ -43,11 +43,6 @@ export class MatchRehearsal {
    */
   delegateRehearsal({ ps, chosen, plans, inputs }) {
     if (!this.botRehearsalDelegate || this.disposed || this.ended) return null;
-    // A gameplay-plugin room (requireCs) runs in a match host on that room's content set. The host browser only has
-    // the official data pack and must not load the room's scripts or spend a different script budget, so the server
-    // rehearses these candidates itself — the same preview inputs, on the child's DataSource. The env flag is
-    // inherited by the child; the gate has to live here, because the host proxy does not forward a delegate flag.
-    if (this.requireCs) return null;
     if (!Array.isArray(inputs) || inputs.length < 2) return null;
     // training sample: a deterministic fraction of preps is kept on the server so its scores (the labels) are recorded;
     // the rest are delegated as usual. Off when training is off (rate 0).
@@ -64,9 +59,10 @@ export class MatchRehearsal {
       job, executor: host.playerId, timer: null,
     };
     // the candidates as the JSON the browser simulates — the same preview inputs the server would build, so both
-    // sides compare the same battles. No `cs`: a missing hash means the official data. A spec that names a content
-    // set is refused by the page (public/js/battle/rehearsal.js); plugin rooms never get here (requireCs above).
-    const specs = inputs.map((o) => buildBattleSpec({ ...o, content: this.battleContent }));
+    // sides compare the same battles. A room content set travels as `cs` (and its visual set `vs`): the page runs a
+    // data-only content set on its checked copy, and refuses any other (scripts / native code / not loaded) with an
+    // error, so the server falls back to its own rehearsal at once. A vanilla room carries no `cs` (official data).
+    const specs = inputs.map((o) => buildBattleSpec({ ...o, content: this.battleContent, ...(this.cs ? { cs: this.cs } : {}), ...(this.vs ? { vs: this.vs } : {}) }));
     // registered (and timed) before the frame goes out: an answer can only name a task the server already holds, and one
     // that comes back with the frame itself cannot race the timeout being armed
     this._rehearsalTasks.set(task.id, task);

@@ -383,7 +383,7 @@ npm run package:lite -- --out <目录>   # 精简包 Stronghold-Protocol-v<版�
 
 | option | meaning |
 |---|---|
-| `SP_BOT_REHEARSAL=host` | offer an AI teammate's layout rehearsal to the current human host's browser (default off; the server rehearses itself otherwise) |
+| `SP_BOT_REHEARSAL=host` | offer an AI teammate's layout rehearsal to the current human host's browser (a kill switch: unset/`off`/`server` keeps it on the server; `host`/`on`/`1`/`true`/`yes` enable it; also `startServer({ botRehearsalDelegate })`). Resolved by the lobby and forwarded to hosted matches, including `hostId`/`setHost` so the task targets the current host; a data-only content set runs on the host page's checked copy, while scripts/native/unloaded sets answer `error` and the server rehearses itself immediately |
 | `SP_TRAINING=on` | enable the bot-rehearsal training recorder (**opt-in, default off**; it writes `var/training.db`, its own SQLite file, with a 2 GB disk guard) |
 | `SP_AGENT_SEATS=on` | enable **agent seats** (docs/AGENT-SEATS.md): a real player mints a one-time invite and an external AI takes a bot seat through ordinary `g.*` intents. **Opt-in, default off**; no API key and no outbound call. The seat is bound to the inviter: leave/kick releases it at once, a disconnect after 30 s || `SP_TRAINING_SAMPLE=0.25` | fraction of bot preps kept on the server while delegation is on, so their scores (the labels) are recorded |
 

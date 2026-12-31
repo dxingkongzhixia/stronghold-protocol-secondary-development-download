@@ -30,13 +30,20 @@ export const WORKER_URL = '/js/battle/rehearsalWorker.js';
 export const MAX_PENDING_TASKS = 3;
 
 /**
- * A spec that names a content set is not this worker's job. The worker only has the page's official `/data/`
- * (no plugin pack, no plugin scripts). A missing `cs` is the official data. Gameplay-plugin rooms are not offered
- * the task at all (server/match/match/rehearsal.js); this refuses one that arrived anyway.
+ * The content set a rehearsal task's specs share: '' for the official data (no `cs`), a hash for a room content set, or
+ * null when the specs name different sets (a malformed task: refused, the server rehearses itself).
  * @param {unknown[]} specs
+ * @returns {string | null}
  */
-export function rehearsalSpecsAreOfficial(specs) {
-  return !specs.some((s) => s && typeof s === 'object' && typeof s.cs === 'string' && s.cs !== '');
+export function rehearsalSpecsCs(specs) {
+  let cs = '';
+  for (const s of specs) {
+    const c = s && typeof s === 'object' && typeof s.cs === 'string' ? s.cs : '';
+    if (!c) continue;
+    if (cs && cs !== c) return null;
+    cs = c;
+  }
+  return cs;
 }
 
 /**
@@ -64,13 +71,24 @@ export function installRehearsal({ net, runner = battleRunner, createWorker = ()
     net.send('b.rehearsalResult', { taskId: task.id, ...fields });
   };
 
-  /** Give one worker instance the page's simulation data (once): its frozen /data/*.json as the runner loaded them. */
-  const sendData = (inst) => runner.ensureSim().then((sim) => {
-    // official data only: a content-set load names its `cs` and may carry scripts this worker must not run
-    if (!sim || !sim.raw || (typeof sim.cs === 'string' && sim.cs !== '')) throw new Error('no official simulation data');
-    if (w !== inst) return; // the instance was dropped while the data loaded: nothing is posted into it
-    inst.port.postMessage({ t: 'data', raw: sim.raw });
+  /** The data a task runs on: official /data/ through the runner, or the page's checked data-only content set. */
+  const dataFor = (task) => {
+    if (!task.cs) return runner.ensureSim().then((sim) => {
+      if (!sim || !sim.raw) throw new Error('no official simulation data');
+      return { t: 'data', raw: sim.raw };
+    });
+    if (typeof runner.rehearsalContent !== 'function') throw new Error('content-set rehearsal is not supported here');
+    const data = runner.rehearsalContent(task.cs);
+    if (!data || data.cs !== task.cs || !data.raw) throw new Error('the room content set is not available for rehearsal');
+    return Promise.resolve({ t: 'data', raw: data.raw, cs: data.cs, bounds: data.bounds ?? null });
+  };
+
+  /** Give one worker instance the page's simulation data (once): frozen data for the task's content set. */
+  const sendData = (inst, task) => dataFor(task).then((data) => {
+    if (w !== inst || inst.task !== task) return; // the instance/task was dropped while the data loaded
+    inst.port.postMessage(data);
     inst.data = true;
+    inst.cs = task.cs;
   });
 
   /** Terminate the live worker (the only way to stop a simulation already running in it) and forget it. */
@@ -97,7 +115,7 @@ export function installRehearsal({ net, runner = battleRunner, createWorker = ()
   /** The live worker, created on the first task (null once this browser was found unable to run one). */
   function startWorker() {
     if (w || broken) return w;
-    const inst = { port: null, ready: false, data: false, task: null };
+    const inst = { port: null, ready: false, data: false, cs: '', task: null };
     try {
       inst.port = createWorker();
     } catch (err) {
@@ -113,7 +131,10 @@ export function installRehearsal({ net, runner = battleRunner, createWorker = ()
 
   /** Hand one task to a worker whose script has run: the data first (once per instance), then the task itself. */
   function sendTask(inst, task) {
-    Promise.resolve(inst.data ? null : sendData(inst)).then(() => {
+    let p;
+    try { p = inst.data ? null : sendData(inst, task); }
+    catch (err) { p = Promise.reject(err); }
+    Promise.resolve(p).then(() => {
       if (w !== inst || inst.task !== task) return;
       inst.port.postMessage({ t: 'rehearsal', taskId: task.id, playerId: task.playerId, cap: task.cap, specs: task.specs });
     }, (err) => {
@@ -145,6 +166,8 @@ export function installRehearsal({ net, runner = battleRunner, createWorker = ()
     if (w && w.task) return; // the worker is busy
     const task = queue.shift();
     if (!task) return;
+    // one worker holds the data of one content set: a task for another room/content set gets a fresh worker
+    if (w && w.data && w.cs !== task.cs) killWorker();
     const inst = startWorker();
     if (!inst) { answer(task, { error: true }); return; } // no module Worker: failWorker answered the rest of the queue
     inst.task = task;
@@ -155,9 +178,14 @@ export function installRehearsal({ net, runner = battleRunner, createWorker = ()
   function onTask(msg) {
     if (!msg || typeof msg !== 'object' || typeof msg.taskId !== 'string' || typeof msg.playerId !== 'string'
       || !Number.isFinite(msg.cap) || !Array.isArray(msg.specs)) return;
-    const task = { id: msg.taskId, playerId: msg.playerId, cap: msg.cap, specs: msg.specs, settled: false };
-    // past the queue, or a spec that names a content set: answer now, so the server rehearses on its own data
-    if (broken || queue.length >= MAX_PENDING_TASKS || !rehearsalSpecsAreOfficial(msg.specs)) { answer(task, { error: true }); return; }
+    const cs = rehearsalSpecsCs(msg.specs);
+    const task = { id: msg.taskId, playerId: msg.playerId, cap: msg.cap, specs: msg.specs, cs: cs ?? '', settled: false };
+    // past the queue, mixed content sets, or a content set this runner cannot supply: answer now, so the server
+    // rehearses itself instead of waiting for a worker that could not run the task
+    if (broken || queue.length >= MAX_PENDING_TASKS || cs === null || (cs && typeof runner.rehearsalContent !== 'function')) {
+      answer(task, { error: true });
+      return;
+    }
     queue.push(task);
     pump();
   }

@@ -22,9 +22,12 @@
 const { createBattleFromSpec } = await import('/sim/spec.js');
 const { DataSource, setSimData } = await import('/sim/simdata.js');
 const { RehearsalRun } = await import('/sim/rehearsal.js');
+const { installOfficialBounds } = await import('/shared/plugins/officialBounds.js');
 
 /** The page's simulation data as a DataSource (null before the data frame arrives). */
 let ds = null;
+/** The content set the loaded data belongs to: '' for the official data, a hash for a room content set. */
+let dsCs = '';
 
 /**
  * Run one task and return the winning candidate index.
@@ -32,9 +35,9 @@ let ds = null;
  */
 function rehearse(task) {
   if (!ds) throw new Error('simulation data not loaded');
-  // this worker has only the official data the page posted. A spec that names a content set (plugin data or scripts)
-  // is the server's rehearsal, never this one.
-  if ((task.specs || []).some((s) => s && typeof s.cs === 'string' && s.cs !== '')) throw new Error('content set is not rehearsed here');
+  // this worker holds one content set's data (the page sent it with the task's cs): a spec naming another set (or a
+  // content set when only the official data is loaded) cannot be simulated here — the server rehearses that one itself.
+  if ((task.specs || []).some((s) => s && typeof s.cs === 'string' && s.cs !== '' && s.cs !== dsCs)) throw new Error('content set is not rehearsed here');
   // a candidate is built when the run reaches it (server/sim/rehearsal.js): a spec that does not build is skipped
   const run = new RehearsalRun(task.specs.map((spec) => () => createBattleFromSpec(spec, ds, { quiet: true, recordEvents: false })), task.playerId, task.cap);
   run.run();
@@ -45,7 +48,11 @@ self.onmessage = (ev) => {
   const msg = ev && ev.data;
   if (!msg || typeof msg !== 'object') return;
   if (msg.t === 'data') {
+    dsCs = typeof msg.cs === 'string' ? msg.cs : '';
     setSimData(msg.raw);
+    // official data keeps the worker's previous behaviour (the page already installed its bounds); a room content set
+    // carries its official-bounds snapshot (null: the floor), exactly as the page's own content-set sim loader installs it
+    if (msg.bounds !== undefined) installOfficialBounds(msg.bounds && msg.bounds.v === 1 ? msg.bounds : null);
     ds = new DataSource(msg.raw, null);
     return;
   }

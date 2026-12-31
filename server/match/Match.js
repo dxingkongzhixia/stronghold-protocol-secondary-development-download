@@ -259,8 +259,16 @@ export function parseVerify(v) {
   const s = String(v ?? '').trim().toLowerCase();
   return s === 'all' || s === 'sample' ? s : 'off';
 }
-/** Default of the bot rehearsal delegation: off — SP_BOT_REHEARSAL=host offers it to the room's host (DESIGN §14). */
-const envBotRehearsal = () => String(env('SP_BOT_REHEARSAL') || '').trim().toLowerCase() === 'host';
+/**
+ * Parse the bot rehearsal delegation switch (SP_BOT_REHEARSAL): `host`/`on`/`1`/`true`/`yes` offers each AI prep's
+ * layout rehearsal to the room's current human host; unset or anything else keeps it on the server (DESIGN §14).
+ * Exported so the lobby can resolve the switch once and forward it to match hosts (their child env is not the source
+ * of truth for a hosted room).
+ */
+export function parseBotRehearsalSwitch(value) {
+  return ['host', 'on', '1', 'true', 'yes'].includes(String(value ?? '').trim().toLowerCase());
+}
+const envBotRehearsal = () => parseBotRehearsalSwitch(env('SP_BOT_REHEARSAL'));
 const noopLog = { info() {}, warn() {}, error() {}, debug() {} };
 
 const dsCache = new WeakMap();

@@ -79,7 +79,7 @@
 
 import { net as appNet } from '../net.js';
 import { store as appStore } from '../store.js';
-import { contentFor as appContentFor, simContent as appSimContent, contentSet as appContentSet } from '../content.js';
+import { contentFor as appContentFor, simContent as appSimContent, contentSet as appContentSet, rehearsalContentData as appRehearsalContent } from '../content.js';
 import { unitStatsEntry, fxForm } from '../../../shared/protocol.js';
 import { spectateEffects } from './observe.js';
 import { recordError, setBattleSource } from '../diag.js';
@@ -1204,7 +1204,7 @@ export function createBattleRunner(deps) {
     _entries: entries,
     _frame: frame,
     _pump: pump,
-    onStart, onPool, onEnd, clear, ensureSim, redeliver, retryStart, setPaused,
+    onStart, onPool, onEnd, clear, ensureSim, rehearsalContent: (cs) => appRehearsalContent(cs), redeliver, retryStart, setPaused,
     dispose() { clear(); for (const off of offs) { try { off?.(); } catch { /* ignore */ } } },
   };
 }

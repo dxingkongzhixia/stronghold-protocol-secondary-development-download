@@ -314,15 +314,38 @@ test('without a socket (or in Node) the installer is a no-op', () => {
   assert.equal(installRehearsal({ net: {} }), null);
 });
 
-test('a spec that names a content set is refused without starting the worker', async () => {
+test('a content-set task is refused without starting the worker when the runner cannot supply its data', async () => {
   const net = fakeNet();
   const worker = fakeWorker();
   let built = 0;
   const r = installRehearsal({ net, runner: fakeRunner(), createWorker: () => { built++; return worker; }, log: QUIET });
   net.push(task('plugin', [{ v: 1, cs: 'ab'.repeat(32) }]));
   await flush();
-  assert.equal(built, 0, 'plugin content never reaches the worker');
+  assert.equal(built, 0, 'an unsupported content set never reaches the worker');
   assert.equal(worker.messages.length, 0);
   assert.deepEqual(net.sent, [{ t: 'b.rehearsalResult', taskId: 'plugin', error: true }]);
+  r.dispose();
+});
+
+test('a data-only content set runs on the page\'s checked data (cs + bounds sent once), and mixed sets are refused', async () => {
+  const net = fakeNet();
+  const workers = [];
+  const cs = 'ab'.repeat(32);
+  const data = { cs, raw: { chess: { [cs]: true }, enemies: {} }, bounds: { v: 1, caps: {} } };
+  const runner = { calls: 0, ensureSim() { this.calls++; return Promise.resolve({ raw: { chess: {}, enemies: {} } }); }, rehearsalContent: (want) => (want === cs ? data : null) };
+  const r = installRehearsal({ net, runner, createWorker: () => { const w = fakeWorker(); workers.push(w); return w; }, log: QUIET });
+  // mixed content sets cannot share one worker's data: refused before a worker is created
+  net.push(task('mixed', [{ v: 1, cs }, { v: 1, cs: 'cd'.repeat(32) }]));
+  await flush();
+  assert.equal(workers.length, 0);
+  assert.deepEqual(net.sent, [{ t: 'b.rehearsalResult', taskId: 'mixed', error: true }]);
+  // a data-only content set posts its checked raw data + bounds + cs, then the task
+  net.push(task('cs1', [{ v: 1, cs }]));
+  await flush();
+  assert.deepEqual(workers[0].messages[0], { t: 'data', raw: data.raw, cs, bounds: data.bounds });
+  assert.equal(workers[0].task().taskId, 'cs1');
+  assert.equal(runner.calls, 0, 'the runner\'s official ensureSim is not used for a content set');
+  workers[0].reply({ t: 'done', taskId: 'cs1', choice: 1 });
+  assert.deepEqual(net.sent[1], { t: 'b.rehearsalResult', taskId: 'cs1', choice: 1 });
   r.dispose();
 });

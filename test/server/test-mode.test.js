@@ -112,7 +112,7 @@ function openLobby(t, extra = {}) {
     content: { cs: 'ab'.repeat(32) },
     log: { info() {}, warn() {}, error() {}, debug() {} },
     ...extra,
-    options: { testMode: extra.testMode ?? 'off', testHost: extra.testHost },
+    options: { ...(extra.options || {}), testMode: extra.testMode ?? 'off', testHost: extra.testHost },
   });
   t.after(() => lobby.shutdown());
   const player = (name) => {
@@ -181,16 +181,64 @@ test('startMatch forwards test only for a room created with the flag', (t) => {
   assert.equal(seen[1].hostId, host2.playerId);
 });
 
-test('wireOptions and setHost stay silent unless the match was created as a test', () => {  assert.deepEqual(wireOptions({ roomCode: 'ABCD', mode: 'solo', hostId: 'p', test: false }), { roomCode: 'ABCD', mode: 'solo' });
+test('lobbyOptionsFrom keeps the botRehearsalDelegate startServer option', async () => {
+  const { lobbyOptionsFrom } = await import('../../server/http/config.js');
+  assert.equal(lobbyOptionsFrom({ botRehearsalDelegate: true }).botRehearsalDelegate, true);
+  assert.equal(lobbyOptionsFrom({ botRehearsalDelegate: false }).botRehearsalDelegate, false);
+  assert.equal(lobbyOptionsFrom({}).botRehearsalDelegate, undefined);
+});
+
+test('startMatch forwards the bot rehearsal delegation switch (explicit option or SP_BOT_REHEARSAL)', (t) => {
+  const seen = [];
+  class Rec {
+    constructor(opts) { seen.push(opts); this.opts = opts; }
+    start() {}
+    dispose() {}
+  }
+  const prev = process.env.SP_BOT_REHEARSAL;
+  try {
+    delete process.env.SP_BOT_REHEARSAL;
+    const a = openLobby(t, { MatchClass: Rec, options: { botRehearsalDelegate: true } });
+    const h1 = a.player('h1');
+    a.lobby.create(h1, { mode: 'solo', difficulty: 'NORMAL' });
+    assert.equal(a.lobby.startMatch(a.lobby.roomOf(h1)).ok, true);
+    assert.equal(seen.at(-1).botRehearsalDelegate, true);
+    assert.equal(typeof seen.at(-1).hostId, 'string');
+
+    process.env.SP_BOT_REHEARSAL = 'on';
+    const b = openLobby(t, { MatchClass: Rec });
+    assert.equal(b.lobby.botRehearsalDelegate, true);
+    const h2 = b.player('h2');
+    b.lobby.create(h2, { mode: 'solo', difficulty: 'NORMAL' });
+    assert.equal(b.lobby.startMatch(b.lobby.roomOf(h2)).ok, true);
+    assert.equal(seen.at(-1).botRehearsalDelegate, true);
+
+    process.env.SP_BOT_REHEARSAL = 'off';
+    const c = openLobby(t, { MatchClass: Rec });
+    assert.equal(c.lobby.botRehearsalDelegate, false);
+    const h3 = c.player('h3');
+    c.lobby.create(h3, { mode: 'solo', difficulty: 'NORMAL' });
+    assert.equal(c.lobby.startMatch(c.lobby.roomOf(h3)).ok, true);
+    assert.equal(seen.at(-1).botRehearsalDelegate, false);
+  } finally {
+    if (prev === undefined) delete process.env.SP_BOT_REHEARSAL; else process.env.SP_BOT_REHEARSAL = prev;
+  }
+});
+
+test('wireOptions forwards hostId and bot rehearsal delegation; only `test` stays test-only; setHost follows every hosted match', () => {
+  assert.deepEqual(wireOptions({ roomCode: 'ABCD', mode: 'solo', hostId: 'p', test: false }),
+    { roomCode: 'ABCD', mode: 'solo', hostId: 'p' });
   assert.deepEqual(
-    wireOptions({ roomCode: 'ABCD', mode: 'solo', hostId: 'p', test: true }),
-    { roomCode: 'ABCD', mode: 'solo', test: true, hostId: 'p' },
+    wireOptions({ roomCode: 'ABCD', mode: 'solo', hostId: 'p', test: true, botRehearsalDelegate: true, botRehearsalDelegateMs: 2500 }),
+    { roomCode: 'ABCD', mode: 'solo', hostId: 'p', test: true, botRehearsalDelegate: true, botRehearsalDelegateMs: 2500 },
   );
+  assert.deepEqual(wireOptions({ roomCode: 'ABCD', botRehearsalDelegate: false }), { roomCode: 'ABCD', botRehearsalDelegate: false });
   const posts = [];
   const normal = new MatchProxy({ host: { post: (m) => posts.push(m) }, matchId: 'n', opts: { roomCode: 'ABCD', test: false, hostId: 'p' } });
   normal.setHost('q');
-  assert.deepEqual(posts, []);
-  assert.equal(normal.opts.hostId, 'p');
+  assert.equal(normal.opts.hostId, 'q');
+  assert.equal(posts.at(-1).method, 'setHost');
+  assert.deepEqual(posts.at(-1).args, ['q']);
   const testMatch = new MatchProxy({ host: { post: (m) => posts.push(m) }, matchId: 't', opts: { roomCode: 'ABCD', test: true, hostId: 'p' } });
   testMatch.setHost('q');
   assert.equal(testMatch.opts.hostId, 'q');
@@ -1036,6 +1084,7 @@ test('a clients-only lobby forwards clientsOnly to a hosted match; a default roo
   assert.deepEqual(wireOptions({ roomCode: 'ABCD', clientsOnly: true }), { roomCode: 'ABCD', clientsOnly: true });
   assert.deepEqual(wireOptions({ roomCode: 'ABCD', clientsOnly: false }), { roomCode: 'ABCD' });
   assert.deepEqual(wireOptions({ roomCode: 'ABCD' }), { roomCode: 'ABCD' });
-  // hostId stays a test-only field: a normal plugin room must not start following host migrations
-  assert.deepEqual(wireOptions({ roomCode: 'ABCD', hostId: 'p', clientsOnly: true }), { roomCode: 'ABCD', clientsOnly: true });
+  // hostId and the bot rehearsal delegation switch now ride every hosted match (the host browser is its executor)
+  assert.deepEqual(wireOptions({ roomCode: 'ABCD', hostId: 'p', clientsOnly: true, botRehearsalDelegate: true }),
+    { roomCode: 'ABCD', hostId: 'p', clientsOnly: true, botRehearsalDelegate: true });
 });
