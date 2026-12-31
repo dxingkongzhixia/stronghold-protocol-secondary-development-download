@@ -31,9 +31,16 @@ export function boundedJson(value, limit) {
   try { return visit(value, 0) && Buffer.byteLength(JSON.stringify(value) ?? '') <= limit; } catch { return false; }
 }
 
+const perf = (v) => object(v) && Object.keys(v).length > 0
+  && Object.entries(v).every(([k, n]) => (k === 'maxMs' || k === 'p99Ms') && typeof n === 'number' && Number.isFinite(n) && n >= 0);
+
 export function validHostMessage(m) {
   if (!object(m)) return false;
-  if (m.type === 'hb' || m.type === 'ready') return Object.keys(m).length === 1;
+  if (m.type === 'ready') return Object.keys(m).length === 1;
+  if (m.type === 'hb') {
+    const keys = Object.keys(m);
+    return keys.length === 1 || (keys.length === 2 && Object.hasOwn(m, 'perf') && perf(m.perf));
+  }
   if (m.type === 'log') return ['info','warn','error','debug'].includes(m.level) && str(m.text, HOST_IPC_LIMITS.log)
     && boundedJson(m, HOST_IPC_LIMITS.log + 128);
   if (m.type === 'boot-error') return str(m.error, HOST_IPC_LIMITS.error) && boundedJson(m, HOST_IPC_LIMITS.error + 128);

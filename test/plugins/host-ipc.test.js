@@ -22,6 +22,28 @@ test('IPC limits and shape: logs, errors, match-only frames, replies and non-JSO
   assert.equal(boundedJson({fn(){}},1024),false);
   assert.equal(boundedJson({x:Infinity},1024),false);
   assert.ok(validHostMessage({...base,type:'broadcast',msg:{t:'b.ev',ev:[[1,2,3]]}}));
+  // heartbeats may carry the host's loop-lag telemetry; anything else stays rejected
+  assert.ok(validHostMessage({type:'hb'}));
+  assert.ok(validHostMessage({type:'hb',perf:{maxMs:12.5,p99Ms:3}}));
+  for (const m of [
+    {type:'hb',perf:{}}, {type:'hb',perf:{maxMs:-1,p99Ms:0}}, {type:'hb',perf:{maxMs:'1',p99Ms:0}},
+    {type:'hb',perf:{maxMs:1,p99Ms:0,extra:1}}, {type:'hb',perf:{maxMs:1},x:1}, {type:'ready',perf:{maxMs:1}}]) assert.equal(validHostMessage(m),false);
+});
+
+test('a hosted worker with the lag-monitor heartbeat stays alive past the watchdog', async t => {
+  const set=scriptSet('export default () => {};','trusted',{bonds:{}});
+  const files={bonds:Buffer.from(JSON.stringify(set.data.bonds))};
+  const lines=[];
+  const hosts=createMatchHosts({contents:{get:()=>set,dataBytes:()=>files},log:{info:x=>lines.push(x),warn:x=>lines.push(x),error:x=>lines.push(x)},
+    options:{heartbeatMs:50,watchdogMs:1500,
+      matchModule:fileURLToPath(new URL('../../server/match/StubMatch.js',import.meta.url))}});
+  t.after(()=>hosts.close());
+  hosts.create(set.cs,{roomCode:'TEST',seats:[],send:()=>{},broadcast:()=>{},onEnd(){}});
+  const t0=Date.now();
+  while(!lines.some(l=>l.endsWith(' ready')) && Date.now()-t0<5000) await new Promise(r=>setTimeout(r,25));
+  assert.ok(lines.some(l=>l.endsWith(' ready')),lines.join(' | '));
+  await new Promise(r=>setTimeout(r,1800));
+  assert.equal(hosts._host(set.cs)?.dead??null,null,`heartbeat with perf telemetry must refresh lastBeat: ${lines.join(' | ')}`);
 });
 
 test('MatchProxy independently rejects bad payloads; malformed replies cannot settle another request',async t=>{
