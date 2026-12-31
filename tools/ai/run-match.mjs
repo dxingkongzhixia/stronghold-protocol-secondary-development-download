@@ -7,15 +7,13 @@ export async function runMatch(m, done, { maxSteps = 5e6 } = {}) {
         // Direct replies may enqueue the next observation before the previous promise finishes.
         if (m.externalAI.inflight.size) continue;
       }
+      // A bot hook awaiting a thenable (e.g. the worker-backed placement generator) pauses virtual time for real IO:
+      // waiting only when the queue is empty would let timers advance past the PREP deadline and drop the prep.
+      // A rejected hook promise is reported by the prep driver itself: never let the original rejection abort the bench.
+      const pending = m._botPending;
+      if (pending && pending.size) { await Promise.race([...pending].map((p) => Promise.resolve(p).then(() => {}, () => {}))); continue; }
       if (done()) return true;
-      if (!m.sched.runNext()) {
-        // a bot hook is awaiting a thenable (e.g. the worker-backed placement generator): the virtual queue can be
-        // empty while that promise is in flight; wait for the next one to settle, then keep stepping
-        const pending = m._botPending;
-        // a rejected hook promise is reported by the prep driver itself: never let the original rejection abort the bench
-        if (pending && pending.size) { await Promise.race([...pending].map((p) => Promise.resolve(p).then(() => {}, () => {}))); continue; }
-        return false;
-      }
+      if (!m.sched.runNext()) return false;
     }
     return done();
   } catch (error) {

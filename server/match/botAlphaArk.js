@@ -665,7 +665,9 @@ export async function makeAlphaArkBot(opts) {
             catch (e) { S.errs.push(`placement-pool r${m.round}: ${String(e?.message || e).slice(0, 160)}`); }
           }
           legacyPlans = dedupePlans(legacyPlans);
-          plans = gen?.map ? [legacyPlans[0], gen.map, ...legacyPlans.slice(1)] : legacyPlans;
+          // The generator layout goes first: rehearsal only replaces it when a candidate strictly beats it on counted
+          // leaks/kills, so ties keep the trained placement instead of always falling back to the first heuristic plan.
+          plans = gen?.map ? [gen.map, ...legacyPlans] : legacyPlans;
           plans = dedupePlans(plans).slice(0, 8);
         } else if (gen?.map) {
           plans = [gen.map];

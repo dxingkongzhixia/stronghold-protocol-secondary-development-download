@@ -372,6 +372,14 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
 - 修复：`prepEnd` 改用 `B.createRehearsalSteps` + `job.run(m.botSliceMs)` 按 8 ms 切片并 `yield`（候选/评分/选择不变）；`GenClient` 改为按 bundle 路径进程级共享一个 worker（请求串行化，空闲 unref）。
 - 验证：`alphaark-genrs`/`bot-strategies`/`alphaark-act2`/`alphaark-adapter` 32/32 通过；eslint 0 error；本地 1 人 + 2 个 AlphaArk bot co-op（真实 `startServer` 进程 host，`SP_ALPHAARK_REHEARSAL=6`）第 2 回合 PREP 期间每 100 ms 发 `g.refresh`：修复前 GEN_RS p95 73 ms / max 83 ms（无 GEN_RS 偶发 max 391 ms），修复后两次 p95 34/50 ms / max 85/83 ms（本地 Windows 计时器 15 ms 粒度）；端到端 `botbench solo:ABYSS seed101` 仍 WIN、errors 0、15 preps、统计一致，20.9 s。
 
+### 线上站位生成器调用核验与排练候选顺序修复（2026-12-31）
+
+- 生产核验（SSH）：主进程 925394 / match host 925895 环境均有 `SP_ALPHAARK_GEN_RS=/www/wwwroot/Stronghold-Protocol/training/models/placement-act2.genrs`；部署文件哈希与本地一致，无 Python/torch sidecar；host 内存在唯一 `WorkerThread`（约 11.9 CPU-s），说明线上确实在调用 JS 站位生成器。
+- 发现：`botAlphaArk.js` 候选池原本把旧启发式 `legacyPlans[0]` 排在最前，而排练评分只在候选严格更少漏怪/更多击杀时才替换默认，平分时保留索引 0。实测 co-op 生产种子 `coop3:ABYSS seed 3627331188` 的 26 次 bot prep 全部选回 `legacyPlans[0]`（`usedGen` 0/26），solo seed101 也仅 1/15 选中生成器布局 → 线上站位实际仍主要是旧启发式，与「还是不行/站位奇怪」一致。
+- 修复：`plans = gen?.map ? [gen.map, ...legacyPlans] : legacyPlans`，让生成器布局排第一，平分时保留训练站位，排练只在旧候选严格更优时替换。
+- 另修：`tools/ai/run-match.mjs` 的虚拟时间驱动此前只在定时器队列为空时才等待 `m._botPending`，co-op botbench 中虚拟时钟会越过 PREP 截止并丢弃 worker 结果（导致本地复现误报排练 0/大量漏怪）；改为在 `runNext()` 前等待在途 bot Promise。
+- 本地验证（`SP_ALPHAARK_GEN_RS`，`--rehearsal 6`，`--seeds 3 --seed 101`）：改序前 solo 1/3 胜、均 8.67 轮、均漏 28.0；coop3 0/3 胜、均 10.33 轮、均漏 153.0。改序后 solo 0/3 胜但均 11.0 轮、均漏 12.3；coop3 2/3 胜、均 14.0 轮、均漏 129.0；生产同种子 `coop3:ABYSS 3627331188` 由 LOSS r9 LP0（170 漏）变为 WIN r14 LP5。定向测试 32/32，eslint 0 error。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为
