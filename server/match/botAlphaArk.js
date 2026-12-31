@@ -68,6 +68,19 @@ export function genRsPathOf(opts = {}, env = process.env) {
   const p = String(env.SP_ALPHAARK_GEN_RS || '').trim();
   return p || null;
 }
+// One placement worker per bundle path per process: bots in a match (and successive matches on the same long-lived
+// match host) share it instead of each spawning a 9.5 MB worker thread; requests serialize through that one worker,
+// so two bots prepping at once no longer occupy both cores of a small server. Idle workers are unref'd by GenClient.
+const sharedGenClients = new Map();
+function sharedGenClient(genRs) {
+  const key = path.resolve(String(genRs));
+  let c = sharedGenClients.get(key);
+  if (!c || c.failed || c.disposed) {
+    c = new GenClient(key);
+    sharedGenClients.set(key, c);
+  }
+  return c;
+}
 const preparedAlphaArk = new Map();
 /**
  * Load (once per version per process) the AlphaArk strategy of a data set and its aligned model. A missing checkpoint
@@ -276,8 +289,7 @@ export async function makeAlphaArkBot(opts) {
   const GEN_PORTS = Array.isArray(opts.genPorts) ? opts.genPorts.filter((x) => Number.isInteger(x) && x > 0) : [];
   const GEN_RS = genRsPathOf(opts);
   // worker-backed generator: spawned lazily on the first prep, bundle loaded once in the worker, idle-unref'd
-  let genClient = null;
-  const getGenClient = () => (genClient ?? (genClient = new GenClient(GEN_RS)));
+  const getGenClient = () => sharedGenClient(GEN_RS);
   const cfg = {
     net: resolvedModel, genPorts: GEN_PORTS, genRs: GEN_RS, genMode: opts.genMode ?? null, genK: opts.genK ?? null, autosell: !!opts.autosell,
     coreChoice: opts.coreChoice ?? 'model', potential: opts.potential ?? null, cultivate: opts.cultivate ?? null, logSteps: !!opts.logSteps,
@@ -667,7 +679,16 @@ export async function makeAlphaArkBot(opts) {
     let best = null;
     if (plans.length) {
       try {
-        best = m.botRehearsal > 0 && plans.length > 1 && (m.wave || isBoss(m, ps)) ? B.rehearse(m, ps, chosen, plans) : (gen?.map || plans[0]);
+        if (m.botRehearsal > 0 && plans.length > 1 && (m.wave || isBoss(m, ps))) {
+          // Step the rehearsal in botSliceMs slices instead of the one-shot synchronous B.rehearse: a full 6-candidate
+          // run blocks the whole match host for hundreds of ms right after PREP opens, delaying every player intent
+          // (shop buys) in that host. Same candidates, same scoring and pick; only the host event loop gets turns.
+          const job = yield* B.createRehearsalSteps(m, ps, chosen, plans);
+          if (job) {
+            while (!job.run(m.botSliceMs)) yield;
+            best = job.best;
+          } else best = gen?.map || plans[0];
+        } else best = gen?.map || plans[0];
       } catch (e) {
         S.errs.push(`rehearse r${m.round}: ${String(e?.message || e).slice(0, 160)}`);
         best = gen?.map || plans[0];

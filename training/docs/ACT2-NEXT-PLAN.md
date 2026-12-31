@@ -365,6 +365,13 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
 - **一致性**：fixture mode b plan + mode a K=16 候选完全一致；Python sidecar 15 个唯一真实请求（242 dump 行）plan/src/fallback/changed/illegal/gain/mode 完全一致；`alphaark-genrs`+`bot-strategies`+`alphaark-act2` 26/26；eslint 0 error。
 - **剩余**：稠密 GEMM 仍 ~75%，已触纯标量 JS f32 模拟上限；再要大提升需 WASM SIMD/native（不符合当前纯 JS 约束）。小项：稀疏 FFN 循环（~8%）、GELU（~5%）、注意力/合法性循环微优化。
 
+### 线上购买卡顿修复（2025-12-31）
+
+- 现象：站位生成器上线后用户反馈「商店购买非常卡顿、每回合都卡」。
+- 根因：`botAlphaArk.js` 的 `prepEnd` 用一次性同步 `B.rehearse` 在 match host 事件循环里跑完 6 个候选布局战斗（p50 ~250 ms、p95 ~0.9 s），正好落在 PREP 开局玩家购买窗口；另有每个 bot 各自持有一个 genrs worker（长驻 host 跨对局累积 + 2 vCPU 上两个 worker 抢核）。
+- 修复：`prepEnd` 改用 `B.createRehearsalSteps` + `job.run(m.botSliceMs)` 按 8 ms 切片并 `yield`（候选/评分/选择不变）；`GenClient` 改为按 bundle 路径进程级共享一个 worker（请求串行化，空闲 unref）。
+- 验证：`alphaark-genrs`/`bot-strategies`/`alphaark-act2`/`alphaark-adapter` 32/32 通过；eslint 0 error；本地 1 人 + 2 个 AlphaArk bot co-op（真实 `startServer` 进程 host，`SP_ALPHAARK_REHEARSAL=6`）第 2 回合 PREP 期间每 100 ms 发 `g.refresh`：修复前 GEN_RS p95 73 ms / max 83 ms（无 GEN_RS 偶发 max 391 ms），修复后两次 p95 34/50 ms / max 85/83 ms（本地 Windows 计时器 15 ms 粒度）；端到端 `botbench solo:ABYSS seed101` 仍 WIN、errors 0、15 preps、统计一致，20.9 s。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为
