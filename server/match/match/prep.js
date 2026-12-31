@@ -106,16 +106,52 @@ export class MatchPrep {
     const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     // Test replay ignores the wall clock and stops after the journalled step count (testSlice).
     const sliceCtl = testSlice(this);
-    /** Step a generator until done or the slice budget is used; `then(value)` once it is done (null on an error). */
-    const drive = (gen, label, then) => {
+    /**
+     * Step a generator until done or the slice budget is used; `then(value)` once it is done (null on an error).
+     * A synchronous generator may also yield a thenable (e.g. the worker-backed placement generator): the driver
+     * waits for it without spinning the scheduler, then resumes `gen.next(resolved)` if the prep token is still valid.
+     * A rejected thenable reports the error and finishes the stage through `then(null)` (unless the prep was dropped).
+     */
+    const drive = (gen, label, then, resume) => {
       const t0 = now();
       let r = null;
       try {
         do {
-          r = gen.next();
+          r = resume ? gen.next(resume.value) : gen.next();
+          resume = undefined;
           // an async generator / a hook that returned a promise: refuse instead of spinning the virtual scheduler
           if (!r || typeof r.done !== 'boolean') throw new TypeError('Bot prep hooks must return a synchronous iterator');
           if (sliceCtl) sliceCtl.note(1);
+          if (!r.done && r.value !== null && (typeof r.value === 'object' || typeof r.value === 'function') && typeof r.value.then === 'function') {
+            const pending = r.value;
+            // awaited hooks are tracked on the match so an async runner (tools/ai/run-match.mjs) waits for them instead
+            // of stopping when the virtual scheduler queue is empty
+            const pendingSet = (this._botPending ||= new Set());
+            pendingSet.add(pending);
+            let settled = false;
+            pending.then(
+              (value) => {
+                pendingSet.delete(pending);
+                if (settled) return;
+                settled = true;
+                if (!valid()) return;
+                // resume in a scheduler callback like every other slice (keeps the slice/budget and bench timing paths)
+                this.later(0, () => { if (valid()) drive(gen, label, then, { value }); });
+              },
+              (e) => {
+                pendingSet.delete(pending);
+                if (settled) return;
+                settled = true;
+                if (!valid()) return;
+                this.later(0, () => {
+                  if (!valid()) return;
+                  this.reportError(`bot ${ps.playerId}${label}`, e);
+                  then(null);
+                });
+              },
+            );
+            return;
+          }
         } while (!r.done && !(sliceCtl ? sliceCtl.wall(now() - t0, this.botSliceMs) : (bounded && now() - t0 >= this.botSliceMs))); // loop-cap: generator and the bot time slice
       } catch (e) {
         this.reportError(`bot ${ps.playerId}${label}`, e);

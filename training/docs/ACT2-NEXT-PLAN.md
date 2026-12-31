@@ -331,6 +331,15 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
 - **延迟**：JS mode b 单次请求 p50 **453 ms** / max 513 ms（Python sidecar 4 线程 ~40–60 ms）；每轮 prep 总耗时 p50 1358 ms（含 6 候选排练），端到端 1 局 ~22 s（bench）。**风险**：JS 当前在主线程同步执行，每次 bot prep 约阻塞事件循环 0.45 s；上线前建议放 worker thread / 子进程，或降 K/缓存；float32 用 `Math.fround` 模拟，实测一致但极近 tie 的 logits 理论可能偏差。
 - **测试**：`test/match/alphaark-genrs.test.js`（5 项，含 fixture `test/fixtures/alphaark-genrs-request.json`）+ `alphaark-act2`/`alphaark-standard-view` 共 13/13 pass；eslint 0 error。依赖 `.genrs` 的用例在 bundle 不存在时自动 skip。上线仍需：把 `placement-act2.genrs` 作为外部权重放到 `training/models/`（与 econ 模型同流程）并设置 `SP_ALPHAARK_GEN_RS`、重启；服务器暂未改动。
 
+### 方案 A1 优化：Worker 线程 + 异步 prep 驱动（2025-12-31 本地验证）
+
+- **改动**：新增 `server/ai/alphaark/gen/worker.js`（worker 内加载 `.genrs`，顺序处理 `{id, body}` 请求，返回 `{id, ok, result|error}`）与 `server/ai/alphaark/gen/genClient.js`（`GenClient.request(body)->Promise`、`dispose()`，空闲 `unref()`，有请求时 `ref()`）；`botAlphaArk.js` 把 `genPlan` 拆成 `genRequest()` + `applyGenResponse()`，设置 `SP_ALPHAARK_GEN_RS` 时 `prepEnd` **yield `GenClient.request()` 的 Promise**（HTTP sidecar 路径保持同步不变）；`server/match/match/prep.js` 的 `drive()` 支持 bot 生成器 yield thenable：resolve 后以 `gen.next(value)` 在 `later(0)` 中恢复，reject 走 `reportError` + `then(null)`，仍然受 `valid()` 的 round/phase 取消保护；`tools/ai/run-match.mjs` 在虚拟队列空但 `_botPending` 有在途 Promise 时等待其 settle（原 Promise 拒绝已由驱动报告，bench 不会被拒绝打断）。
+- **验证**：
+  - `alphaark-genrs` 7/7（含 worker 客户端测试：与 `respond()` 一致、并发请求顺序化、错误可恢复、坏 bundle 拒绝、dispose 拒绝在途/后续请求）+ `bot-strategies` 16/16（含 3 个 thenable 驱动测试：恢复传值、拒绝上报并清理、失效 prep 丢弃）；`alphaark-genrs`+`bot-strategies`+`alphaark-adapter`+`alphaark-act2` 共 32/32；`external-advisor`/`external-llm` 37/37；eslint 0 error。
+  - 无 sidecar 端到端：`SP_ALPHAARK_GEN_RS=<bundle> node tools/botbench.mjs --configs solo:ABYSS --seeds 1 --seed 101 --jobs 1 --rehearsal 6 --bot alpha-ark` → WIN、14 轮、LP 0、15 preps、errors 0，经济/棋盘/盟约/层数/漏怪统计与同步版一致，整局墙钟 21.6–21.8 s（同步版 21.8 s）。
+  - **事件循环阻塞**（8 棋子请求，`monitorEventLoopDelay` 5 ms 分辨率）：同步 `respond()` wall 512 ms / 最大循环延迟 **530.6 ms**；worker 冷启动 wall 550 ms / 最大延迟 **31.1 ms**；预热 wall 415 ms / 最大延迟 **30.7 ms**；布局与同步版一致。整局 botbench 的 p50 循环延迟 18.2 ms，但仍有最大 **2004.9 ms** 的尖峰，来自其它同步 bot 工作（候选排练战斗/评分），不是站位生成器。
+- **遗留**：每个 bot 实例懒建一个 worker、共享给该 bot 的后续对局，空闲时 unref 不阻止进程退出，但没有在 `makeAlphaArkBot` 上暴露 dispose（长时间进程构造多个 bot 实例时可加按 bundle 路径共享客户端）；上线仍需把 `placement-act2.genrs` 放 `training/models/` 并设 `SP_ALPHAARK_GEN_RS`（服务器仍未动）。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为

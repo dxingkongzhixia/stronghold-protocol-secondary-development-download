@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Pcg64, loadGenRs, clearGenRsCache } from '../../server/ai/alphaark/gen/genrs.js';
+import { GenClient, createGenClient } from '../../server/ai/alphaark/gen/genClient.js';
 import { genRsPathOf } from '../../server/match/botAlphaArk.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -127,4 +128,37 @@ test('GenRs respond mode a + plans: PCG64 sampling reproduces the Python referen
   }
   // mode a without "plans" is the v5r pick, which this port does not serve (same error as the Rust port)
   assert.throws(() => g.respond({ ...structuredClone(fx.request), mode: 'a' }), /v5r scorer/);
+});
+
+test('GenClient worker: request() matches respond(), queues sequentially, propagates errors, dispose rejects', { skip: !fs.existsSync(BUNDLE) ? `bundle not present: ${BUNDLE}` : false }, async () => {
+  const fx = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+  const g = loadGenRs(BUNDLE);
+  const expected = g.respond(structuredClone(fx.request));
+  const pick = (r) => ({ plan: r.plan, src: r.src, changed: r.changed, mode: r.mode, fallback: r.fallback, illegal: r.illegal, gain: r.gain, plans: r.plans });
+  const client = createGenClient(BUNDLE);
+  try {
+    // two overlapping requests: handled sequentially by one worker, identical response semantics (ms is timing only)
+    const [a, b] = await Promise.all([client.request(structuredClone(fx.request)), client.request(structuredClone(fx.request))]);
+    assert.deepEqual(pick(a), pick(expected));
+    assert.deepEqual(pick(b), pick(expected));
+    assert.equal(typeof a.ms, 'number');
+    // respond() throws on mode a without plans -> the promise rejects with that error, and the worker keeps serving
+    await assert.rejects(client.request({ ...structuredClone(fx.request), mode: 'a' }), /v5r scorer/);
+    const c = await client.request(structuredClone(fx.request));
+    assert.deepEqual(pick(c), pick(expected));
+  } finally { await client.dispose(); }
+  await assert.rejects(client.request(structuredClone(fx.request)), /disposed/);
+});
+
+test('GenClient worker: a bad bundle and an in-flight dispose reject instead of hanging', async () => {
+  const bad = new GenClient(path.join(REPO, 'test', 'fixtures', 'alphaark-genrs-request.json'));
+  try {
+    await assert.rejects(bad.request({ state: {} }), /not an export_gen_rs\.py bundle/);
+  } finally { await bad.dispose(); }
+  const fx = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+  const inflight = new GenClient(BUNDLE);
+  const p = inflight.request(structuredClone(fx.request));
+  const disposed = inflight.dispose();
+  await assert.rejects(p, /disposed/);
+  await disposed;
 });

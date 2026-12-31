@@ -12,15 +12,15 @@
 //     is settled; finishCustomCheck is wrapped to stock the brought slots. act2autochess trains without DIY (ECON_DIY=0)
 //     and skips this flow entirely.
 //   - placement: the serve_gen HTTP sidecar uses the same synchronous helper thread; SP_ALPHAARK_GEN_RS=<bundle> runs the
-//     pure-JS in-process generator instead (lazy, once, no Python/HTTP); without either the legacy layout (planLayoutSteps)
-//     is the only layout pass.
+//     pure-JS generator in a worker thread instead (lazy, once, no Python/HTTP, no main-thread block); without either the
+//     legacy layout (planLayoutSteps) is the only layout pass.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker, MessageChannel, receiveMessageOnPort } from 'node:worker_threads';
 import { alphaarkTokenizerView, standardBoardTransform, standardStageView, standardWaveView } from '../../shared/alphaarkStandardView.js';
 import { versionOfData } from '../../shared/versions.js';
-import { loadGenRs } from '../ai/alphaark/gen/genrs.js';
+import { GenClient } from '../ai/alphaark/gen/genClient.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 export const REPO = path.resolve(HERE, '../..');
@@ -275,6 +275,9 @@ export async function makeAlphaArkBot(opts) {
   const OFFER_WAIT = process.env.ECON_OFFER_WAIT === '1';
   const GEN_PORTS = Array.isArray(opts.genPorts) ? opts.genPorts.filter((x) => Number.isInteger(x) && x > 0) : [];
   const GEN_RS = genRsPathOf(opts);
+  // worker-backed generator: spawned lazily on the first prep, bundle loaded once in the worker, idle-unref'd
+  let genClient = null;
+  const getGenClient = () => (genClient ?? (genClient = new GenClient(GEN_RS)));
   const cfg = {
     net: resolvedModel, genPorts: GEN_PORTS, genRs: GEN_RS, genMode: opts.genMode ?? null, genK: opts.genK ?? null, autosell: !!opts.autosell,
     coreChoice: opts.coreChoice ?? 'model', potential: opts.potential ?? null, cultivate: opts.cultivate ?? null, logSteps: !!opts.logSteps,
@@ -461,8 +464,8 @@ export async function makeAlphaArkBot(opts) {
     }
     return plan.every(([u, k, d]) => { const loc = ps.find(u); return loc && loc.area === 'board' && loc.key === k && (loc.piece.dir || 'RIGHT') === d; });
   }
-  /** Ask the placement sidecar for one layout (no board mutation yet). */
-  function genPlan(m, ps) {
+  /** Build the placement-generator request for the current prep (null when no layout applies). */
+  function genRequest(m, ps) {
     const boss = isBoss(m, ps);
     if ((!boss && !m.wave) || !ps.board.size) return null;
     if (![...ps.board.values()].some((p) => p.kind === 'chess')) return null;
@@ -474,16 +477,11 @@ export async function makeAlphaArkBot(opts) {
     const body = { state: st, seed };
     if (cfg.genMode) body.mode = cfg.genMode;
     if (cfg.genK != null) body.K = cfg.genK;
-    let r;
-    if (GEN_RS) {
-      // pure-JS in-process generator (loadGenRs caches by path: loaded once, lazily on the first prep)
-      r = loadGenRs(GEN_RS).respond(body);
-      if (!r || !Array.isArray(r.plan)) throw new Error('gen: ' + JSON.stringify(r).slice(0, 200));
-    } else {
-      const out = postSync(GEN_PORTS[m.seed % GEN_PORTS.length], JSON.stringify(body));
-      try { r = JSON.parse(out); } catch { r = null; }
-      if (!r || !Array.isArray(r.plan)) throw new Error('gen: ' + String(out).slice(0, 200));
-    }
+    return { body, sc, start };
+  }
+  /** Turn a generator response (HTTP sidecar JSON or worker result) into the bot's layout + meta (no board mutation). */
+  function applyGenResponse(m, ps, sc, start, r) {
+    if (!r || !Array.isArray(r.plan)) throw new Error('gen: ' + JSON.stringify(r).slice(0, 200));
     // the sidecar plans in standard board coordinates; genCheck / applyPlan / the board itself stay native
     const entries = r.plan.map((e) => (Array.isArray(e) && e.length >= 3 ? [e[0], sc.tx.keyToNative(e[1]), e[2]] : e));
     const sig = (p) => p.map(([u, k, d]) => `${u}@${k}:${d}`).sort().join(' ');
@@ -496,6 +494,15 @@ export async function makeAlphaArkBot(opts) {
     const map = new B.LayoutPlan();
     for (const [u, k, d] of entries) { map.set(u, k); map.dirs.set(u, d); }
     return { map, changed, fallback, gain: r.gain, meta: [m.round, changed ? 1 : 0, changed ? 1 : 0, r.gain == null ? null : +Number(r.gain).toFixed(3), r.mode || cfg.genMode || null, r.src || null, fallback] };
+  }
+  /** Ask the placement sidecar (HTTP, synchronous) for one layout (no board mutation yet). */
+  function genPlan(m, ps) {
+    const req = genRequest(m, ps);
+    if (!req) return null;
+    const out = postSync(GEN_PORTS[m.seed % GEN_PORTS.length], JSON.stringify(req.body));
+    let r; try { r = JSON.parse(out); } catch { r = null; }
+    if (!r || !Array.isArray(r.plan)) throw new Error('gen: ' + String(out).slice(0, 200));
+    return applyGenResponse(m, ps, req.sc, req.start, r);
   }
   const layoutSig = (plan) => [...plan.entries()].map(([u, k]) => `${u}@${k}:${(plan.dirs instanceof Map ? plan.dirs.get(u) : null) ?? 'RIGHT'}`).sort().join(' ');
   function dedupePlans(plans) {
@@ -616,8 +623,19 @@ export async function makeAlphaArkBot(opts) {
     let gen = null;
     if (GEN_PORTS.length || GEN_RS) {
       const t0 = performance.now();
-      try { gen = genPlan(m, ps); S.gen = gen; if (gen) rec.pick = gen.meta.slice(1); }
-      catch (e) { rec.pick = [-1, 0, null, null, null, String(e?.message || e).slice(0, 200)]; S.errs.push(`gen r${m.round}: ${String(e?.message || e).slice(0, 200)}`); }
+      try {
+        if (GEN_RS) {
+          // worker-backed pure-JS generator: yield the promise so the prep driver waits without blocking the event loop
+          const req = genRequest(m, ps);
+          if (req) {
+            const r = yield getGenClient().request(req.body);
+            gen = applyGenResponse(m, ps, req.sc, req.start, r);
+          }
+        } else {
+          gen = genPlan(m, ps);
+        }
+        S.gen = gen; if (gen) rec.pick = gen.meta.slice(1);
+      } catch (e) { rec.pick = [-1, 0, null, null, null, String(e?.message || e).slice(0, 200)]; S.errs.push(`gen r${m.round}: ${String(e?.message || e).slice(0, 200)}`); }
       rec.pickMs = Math.round(performance.now() - t0);
     }
     // Candidate layout pool + real-battle rehearsal (Stronghold-RL/StrongholdAssistant approach): legacy variants

@@ -7,6 +7,7 @@ import { createRng } from '../../server/sim/rng.js';
 import { makeMatch, checkInvariants, giveItem, DATA } from './harness.js';
 import { replayTestMatch, decodeTestTrace } from '../../server/match/testReplay.js';
 import { FakeBattle } from './fakeBattle.js';
+import { PHASE } from '../../shared/constants.js';
 
 const soloBot = (opts = {}) => makeMatch({ mode: 'solo', difficulty: 'NORMAL', fake: true,
   seats: [{ seat: 0, playerId: 'ai_0', name: 'AI', isBot: true, connected: true }], ...opts });
@@ -175,6 +176,79 @@ test('an accidental async prep iterator fails safely instead of looping in the v
     assert.ok(h.run(() => h.m.order[0].ready));
     assert.ok(h.logs.error.some((s) => s.includes('synchronous iterator')));
     checkInvariants(h.m);
+  } finally { h.m.dispose(); }
+});
+
+/** Virtual scheduler + real microtasks: run queued callbacks, then let promise reactions run, until pred(). */
+const pumpAsync = async (h, pred, max = 2000) => {
+  for (let i = 0; i < max; i++) {
+    while (!pred() && h.sched.runNext()) { /* run virtual timers */ }
+    if (pred()) return true;
+    await new Promise((r) => setImmediate(r));
+  }
+  return pred();
+};
+
+test('a prep hook yielding a thenable resumes with the resolved value and finishes the prep', async () => {
+  let seen = null, ended = 0;
+  const strategy = defineBotStrategy({ id: 'thenable-prep',
+    *prepBegin() { const v = yield Promise.resolve('resolved-value'); seen = v; return null; },
+    *prepEnd(m, ps, job) { ended++; yield* LEGACY_BOT.prepEnd(m, ps, job); },
+  });
+  const h = soloBot({ botStrategy: strategy }).start().toPrep();
+  const ps = h.m.order[0];
+  try {
+    assert.equal(await pumpAsync(h, () => ps.ready), true);
+    assert.equal(seen, 'resolved-value');
+    assert.equal(ended, 1);
+    assert.deepEqual(h.logs.error, []);
+    checkInvariants(h.m);
+  } finally { h.m.dispose(); }
+});
+
+test('a rejected thenable prep hook reports via reportError and finishes cleanup through then(null)', async () => {
+  let ended = 0;
+  const strategy = defineBotStrategy({ id: 'reject-prep',
+    *prepBegin() { yield Promise.reject(new Error('async boom')); },
+    *prepEnd(m, ps, job) { ended++; yield* LEGACY_BOT.prepEnd(m, ps, job); },
+  });
+  const h = soloBot({ botStrategy: strategy }).start().toPrep();
+  const ps = h.m.order[0];
+  try {
+    assert.equal(await pumpAsync(h, () => ps.ready), true);
+    assert.equal(ended, 1, 'then(null) ran prepEnd cleanup');
+    assert.ok(h.logs.error.some((s) => s.includes('async boom')), 'reported via reportError/log');
+    assert.ok(h.m.errors.some((e) => e.message.includes('async boom')));
+    checkInvariants(h.m);
+  } finally { h.m.dispose(); }
+});
+
+test('a thenable prep hook is dropped without resuming when the prep token is invalidated (round/phase changed)', async () => {
+  let release;
+  const pending = new Promise((r) => { release = r; });
+  let started = false, resumed = false, ended = 0;
+  const strategy = defineBotStrategy({ id: 'cancel-prep',
+    *prepBegin() { started = true; yield pending; resumed = true; return null; },
+    *prepEnd(m, ps, job) { ended++; yield* LEGACY_BOT.prepEnd(m, ps, job); },
+  });
+  const h = soloBot({ botStrategy: strategy }).start().toPrep();
+  const ps = h.m.order[0];
+  try {
+    for (let i = 0; i < 200 && !started; i++) {
+      while (h.sched.runNext()) { /* advance the bot start timer */ }
+      if (!started) await new Promise((r) => setImmediate(r));
+    }
+    assert.equal(started, true, 'hook reached the yielded thenable');
+    assert.equal(resumed, false);
+    // invalidate the prep token: the round (and phase) changed while the hook was awaiting
+    h.m.phase = PHASE.COMBAT;
+    h.m.round += 1;
+    release('late-value');
+    for (let i = 0; i < 5; i++) { await new Promise((r) => setImmediate(r)); while (h.sched.runNext()) { /* late timers */ } }
+    assert.equal(resumed, false, 'resolved value did not resume an invalidated prep');
+    assert.equal(ended, 0, 'no cleanup ran for the dropped prep');
+    assert.equal(ps.ready, false);
+    assert.deepEqual(h.logs.error, []);
   } finally { h.m.dispose(); }
 });
 
