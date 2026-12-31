@@ -310,6 +310,16 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
 - **下一步建议**：沿同配方继续更长规模（如 200→400/600 轮，配合 5×1000 gate 在 300/400 轮检查是否继续上升），并扩大有效评估到 5×1000；
   同时再单变量验证 `band_ioleta`、恢复/对齐生产 rehearsal 口径；不要再回到 40 轮 + 1000 局的判定方式。
 
+### 线上站位链路核查与方案 A 本地验证（2026-12-31）
+
+- **线上核查**（只读）：线上 Node 进程无任何 `SP_ALPHAARK_*` / `UPEVAL_*` 环境变量；服务器没有 `serve_gen` / `infer_server` / `sh_env` 进程与 gen 端口；`training/.runs/fork-act2/genrs` 不存在；系统 Python 3.11 无 torch → `botAlphaArk.js` 的 `GEN_PORTS=[]`，`genPlan()` 从不执行。线上站位实际是 `B.planLayoutSteps` 的 `REHEARSAL_VARIANTS` 旧启发式候选 + 6 次真实战斗排练；训练/评估用的 `placement-act2.genrs` 从未进入线上链路（经济模型在线 → 叠层正常；站位仍是旧规则 → 站位差）。服务器只有 `training/engine` 源码（无 target 二进制、无 cargo），无法直接跑 Rust gen 服务。
+- **方案 A 本地验证（Windows 本机，未动服务器）**：用本地 Python 3.14 + torch 2.14 启动 `training/trainer/train/gen/serve_gen.py <placement-act2-plan2-rl/cur.pt> 8850 --mode b --threads 4 --rate-b 0`（需 `--rate-b 0` 跳过不存在的 scorer_v5r.pt；并传 `SH_TABLES=training/.runs/fork-act2/generated/tables_v3_1_1.json`、`SH_LOADOUT`、`SH_SIMDATA`、`ECON_VERSION=act3autochess@V3_1`、`ECON_DATA_DIR`、`ECON_BAND=band_amiya`、`ECON_NAT_PLAN=1` 等 act2 环境）。
+- **验证结果**：`tools/botbench.mjs --configs solo:ABYSS --seeds 5 --seed 101 --jobs 1 --rehearsal 6 --bot alpha-ark`（`UPEVAL_NET=training/models/aligned/act2autochess`，`SP_ALPHAARK_GEN_PORTS=8850`）：
+  - sidecar 收到 **73 次**请求（每局 15 轮 × 5 局少 2 轮），全部 `src=greedy`、`illegal=0`、`fallback=0`；单次延迟 **p50 46.8 ms / max 66.3 ms**（CPU 4 线程）
+  - 5 局结果（with-gen vs no-gen）：胜场同为 3/5、errors 均为 0；with-gen 的 `roundsPassed` 14,7,5,**15**,14 vs 14,7,5,14,14，种子 104 存活到 15 轮且 finalLP 11（no-gen 该局 14 轮 LP 0）；种子 105 同 14 轮 LP 22；总伤害各有高低（13000k/25106k vs 18825k/22798k 等）
+  - 每次 prep 的总耗时 p50 788 ms（with-gen）vs 1231 ms（no-gen），p95 1650 ms vs 3227 ms（gen 请求本身 ~47ms，且用了 gen 候选后排练候选选择更快/更稳）
+  - → 方案 A 在本机可行：生成器 sidecar 延迟低、无非法布局、bot 正常调用且结果不劣于旧链路（小样本 5 局，需更多局与可视对比后再上生产）。**服务器未做任何改动**；生产上线需安装 CPU torch + 部署 `serve_gen` 代码/权重 + 设 `SP_ALPHAARK_GEN_PORTS` + 重启，待 owner 许可。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为
