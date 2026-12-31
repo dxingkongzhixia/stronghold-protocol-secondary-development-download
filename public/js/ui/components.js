@@ -318,11 +318,17 @@ export function SevenSeg({ text, tone = 'mint', size, class: cls, flicker = fals
 // Shared ticker so every live countdown re-renders from one interval per period.
 const tickers = new Map(); // ms -> { subs:Set, id }
 /**
- * Re-render the calling component every `ms` milliseconds (0/undefined = never).
+ * Re-render the calling component every `ms` milliseconds (0/undefined = never). `when`: optional predicate checked on
+ * each tick; only a tick it accepts re-renders. Components still share one interval per period, so a component whose
+ * drawing would not change (a Countdown inside the same whole second) skips the render without stopping the clock.
+ * The predicate runs from the interval callback: it must only read state.
  * @param {number} ms
+ * @param {(() => boolean) | null} [when]
  */
-export function useTicker(ms) {
+export function useTicker(ms, when = null) {
   const [, force] = useReducer((c) => c + 1, 0);
+  const whenRef = useRef(when);
+  whenRef.current = when;
   useEffect(() => {
     if (!(ms > 0)) return undefined;
     let tk = tickers.get(ms);
@@ -331,9 +337,10 @@ export function useTicker(ms) {
       tk.id = setInterval(() => { for (const fn of [...tk.subs]) fn(); }, ms);
       tickers.set(ms, tk);
     }
-    tk.subs.add(force);
+    const tick = () => { const w = whenRef.current; if (!w || w()) force(); };
+    tk.subs.add(tick);
     return () => {
-      tk.subs.delete(force);
+      tk.subs.delete(tick);
       if (tk.subs.size === 0) { clearInterval(tk.id); tickers.delete(ms); }
     };
   }, [ms]);
@@ -367,8 +374,18 @@ export function secondsLeft(deadline) {
  */
 export function Countdown({ deadline, seconds, total, warnAt = 10, label = 'COUNTDOWN', size = 'md', gauge = true, onExpire, class: cls }) {
   const live = seconds == null && hasDeadline(deadline);
-  useTicker(live ? 200 : 0);
   const remain = seconds != null && Number.isFinite(Number(seconds)) ? Math.max(0, Math.floor(Number(seconds))) : live ? secondsLeft(deadline) : null;
+  // The countdown only draws differently when its remaining whole second changes: the shared 200 ms ticker keeps polling
+  // at the same rate (a change still lands within the same ≤0.2 s of the boundary), but a tick inside the same second
+  // skips the re-render (and the seven-segment SVG diff). The expiry effect below runs on the render that reaches 0.
+  const shown = useRef(/** @type {number|null} */ (remain));
+  shown.current = remain;
+  useTicker(live ? 200 : 0, () => {
+    const r = secondsLeft(deadline);
+    if (r === shown.current) return false;
+    shown.current = r;
+    return true;
+  });
   // a frozen clock (seconds, e.g. a setup reroll vote pause) still reads as a live timer in the markup
   const warn = remain != null && remain <= warnAt;
   const text = remain == null ? '--' : String(Math.min(999, remain)).padStart(2, '0');

@@ -174,6 +174,10 @@ export function createDataStore(opts = {}) {
   const overlays = new Map();
   /** name → { lang, value, index } localized copy of a ready file (dropped on every switch / reload of the file) */
   const localized = new Map();
+  /** name → the chain's overlay files for that ready file, or null when it has none (same lifecycle as `localized`:
+   *  dropped on every locale / content-set switch and on a reload of the file). Avoids rebuilding the list — two
+   *  allocations from chain.flatMap().filter() — on every lookup / get of a non-Chinese session. */
+  const overlayFiles = new Map();
   /** name → the view `get` shows the file through (setView; the art manifest with the cosmetic plugins) */
   const views = new Map();
   /**
@@ -293,12 +297,19 @@ export function createDataStore(opts = {}) {
     if (locale === 'zh' || !chain.length) return null;
     const e = entries.get(name);
     if (!e || e.status !== 'ready') return null;
-    const fileOverlays = chain.flatMap((c) => [overlays.get(c)?.pluginOverlay?.files?.[name], overlays.get(c)?.files?.[name]]).filter(Boolean);
-    if (!fileOverlays.length) return null;
+    let fileOverlays = overlayFiles.get(name);
+    if (fileOverlays === undefined) {
+      fileOverlays = chain.flatMap((c) => [overlays.get(c)?.pluginOverlay?.files?.[name], overlays.get(c)?.files?.[name]]).filter(Boolean);
+      if (!fileOverlays.length) fileOverlays = null;
+      overlayFiles.set(name, fileOverlays);
+    }
+    if (!fileOverlays) return null;
     let l = localized.get(name);
     if (!l || l.lang !== locale || l.base !== e.value) {
       let value = e.value;
-      for (const fo of fileOverlays.reverse()) {
+      // from the last overlay to the first (best overlay wins per text); the cached list itself is never reordered
+      for (let i = fileOverlays.length - 1; i >= 0; i--) {
+        const fo = fileOverlays[i];
         try { value = applyFileOverlay(e.value, fo, value).value; } catch (err) { console.warn(`[data] ${name}: overlay not applied`, err); }
       }
       l = { lang: locale, base: e.value, value, index: null };
@@ -399,10 +410,12 @@ export function createDataStore(opts = {}) {
           if (old) entries.set(name, old);
         }
         localized.delete(name);
+        overlayFiles.delete(name);
       }
       for (const name of names) notify(name);
     } else {
       localized.clear();
+      overlayFiles.clear();
       for (const name of entries.keys()) notify(name);
     }
     // drop cached overlay loads for this content id so a newly listed language is fetched
@@ -467,6 +480,7 @@ export function createDataStore(opts = {}) {
       if (content && content.values.has(name)) return Promise.resolve(content.values.get(name));
       entries.delete(name);
       localized.delete(name);
+      overlayFiles.delete(name);
       warned.delete(name);
       const p = load(name);
       notify(name); // status is 'loading' again, never a stuck 'idle'
@@ -544,6 +558,7 @@ export function createDataStore(opts = {}) {
       chain = next;
       chainSource = source;
       localized.clear();
+      overlayFiles.clear();
       for (const name of [...entries.keys()]) notify(name);
       return locale;
     },

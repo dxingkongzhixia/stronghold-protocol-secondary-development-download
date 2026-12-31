@@ -90,6 +90,18 @@ const HL_STYLES = {
   deploy: { color: 0x9fd4ff, fill: 0.12, line: 0.45 },
 };
 
+/** Exact equality of two highlight entries: the same [r, c] tiles in the same order, and the same style field values. */
+function sameHighlight(a, b) {
+  if (!a || !b || a.tiles.length !== b.tiles.length) return false;
+  for (let i = 0; i < a.tiles.length; i++) {
+    if (a.tiles[i][0] !== b.tiles[i][0] || a.tiles[i][1] !== b.tiles[i][1]) return false;
+  }
+  const sa = a.style, sb = b.style;
+  for (const k of Object.keys(sb)) if (sa[k] !== sb[k]) return false;
+  for (const k of Object.keys(sa)) if (sb[k] !== sa[k]) return false;
+  return true;
+}
+
 const SIDE_MAT = {
   wall: 'wallSide', forbid: 'forbidSide', forbid2: 'forbidSide', sep: 'sepSide', hand: 'benchSide', temp: 'benchSideTemp',
   fence: 'fenceSide', margin: 'forbidSide',
@@ -533,13 +545,24 @@ export class TileField {
         if (Number.isInteger(r) && Number.isInteger(c) && r >= 0 && r < this.rows && c >= 0 && c < this.cols) list.push([r, c]);
       }
     }
-    if (!list.length) this.highlights.delete(key);
-    else this.highlights.set(key, { tiles: list, style: st });
+    const prev = this.highlights.get(key);
+    if (!list.length) {
+      if (!prev) return; // nothing under this key: the drawing is already current
+      this.highlights.delete(key);
+      this._drawHighlights();
+      return;
+    }
+    const next = { tiles: list, style: st };
+    // identical tiles (same order) and identical style values draw the same pixels: keep the current graphics instead
+    // of clearing and re-projecting every group (a pointer move inside one drop target, a repeated hover / range)
+    if (sameHighlight(prev, next)) return;
+    this.highlights.set(key, next);
     this._drawHighlights();
   }
 
   clearHighlights(group) {
-    if (group) this.highlights.delete(group); else this.highlights.clear();
+    if (group) { if (!this.highlights.delete(group)) return; }
+    else { if (!this.highlights.size) return; this.highlights.clear(); }
     this._drawHighlights();
   }
 

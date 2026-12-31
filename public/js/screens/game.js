@@ -74,7 +74,7 @@
 // team row → 前往查看 any player; in 休整期 / 机变 / round start it is shown the first player's board by itself (once per
 // phase). Its pill reads 观战中, never "你已被淘汰"; its exit only leaves the seat (ui/matchChrome.js ExitModal).
 
-import { useCallback, useEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
 import { PHASE, GEO, CHAT_BUBBLE_MS } from '../../../shared/constants.js';
 import { versionById } from '../../../shared/versions.js';
 import { html, Spinner, PhaseBanner, ResultDialog, Icon, Button, confirmDialog, closeAllDialogs, useTicker, RoleTag } from '../ui/components.js';
@@ -148,6 +148,7 @@ import { useDocClass, FullscreenButton, reducedMotion } from '../ui/device.js';
 import { TurnPopup, preloadTurnPopupArt, turnPopupArtReady } from '../ui/turnPopup.js';
 // MatchEnded, PausedOverlay, the highlight styles and keepEarly live in ./game/*.js.
 import { HUD_HZ_MS, MERGE_HL, SEL_RANGE, cx } from './game/marks.js';
+import { battleView, sameBattleView } from './game/battleView.js';
 import { keepEarly, audioEarly } from './game/early.js';
 import { MatchEnded, PausedOverlay } from './game/overlays.js';
 import { inspectRange } from './game/range.js';
@@ -320,11 +321,17 @@ function MatchScreen() {
   const [pauseBusy, setPauseBusy] = useState(false);
   const [armedCard, setArmedCard] = useState(null);     // the shop bar's armed card { kind, id } (merge tile cue)
   const cc = isClientCombat(pub);
-  const battleState = useStore((s) => s.match.battle, shallowEqual); // local battle runner (client-side combat)
 
   const phase = pub?.phase;
   const mode = phaseMode(phase);
   const combat = isCombatPhase(phase);
+  // Local battle runner (client-side combat): only the fields this screen reads (screens/game/battleView.js), compared by
+  // value — a runner publish for another field's leaks, 联防 survivors outside 联防 or bond layers outside battle /
+  // settlement leaves the screen as it is; a change to a shown value re-renders. The view keeps the `battleState` shape
+  // the screen already read (fieldId, done, own, watch, kind, battleId, loading, uniteLeft, bondLayers + ownLeaks).
+  const battleState = useStore((s) => battleView(s.match.battle, {
+    ownField: ownFieldId(myId), unite: phase === PHASE.UNITE, layers: combat || mode === 'settle',
+  }), sameBattleView);
   const solo = roomSolo || String(pub?.modeId || '').includes('single');
   const players = sortedPlayers(pub);
   const meP = players.find((p) => p.playerId === myId) || null;
@@ -383,7 +390,7 @@ function MatchScreen() {
   // the local replica's count while it runs, else m.public players[].uniteLeft (ui/hud.js uniteRemaining) — replace it;
   // the teammates' rows take the same local counts (`uniteLocal`, ui/teamPanel.js rowLp)
   const lpBaseRef = useRef(null);
-  const localLeaks = battleState && battleState.leaks ? battleState.leaks[ownFieldId(myId)] : undefined;
+  const localLeaks = battleState ? battleState.ownLeaks : 0; // the own field's counted leaks (battleView)
   const uniteLocal = phase === PHASE.UNITE && battleState && battleState.uniteLeft ? battleState.uniteLeft : null;
   const leaker = phase === PHASE.UNITE && Array.isArray(pub?.unite?.leakers) && pub.unite.leakers.includes(myId);
   const localLeft = leaker && uniteLocal ? (uniteLocal[myId] ?? 0) : undefined;
@@ -512,6 +519,25 @@ function MatchScreen() {
   const lastFieldRef = useRef(null);
   const viewModeRef = useRef(null);
   const snapUnitsRef = useRef(new Map());
+  // The latest battle snapshot shown for the current field (onSnap — 60 Hz in local combat — or the buffered
+  // earlySnap) is kept raw. Its unit Map (snapUnitsRef) is derived only when read: by the 5 Hz HUD flush, or lazily by
+  // a tap / detail lookup between flushes. snapVersionRef bumps whenever the snapshot is replaced or reset; snapBuiltRef
+  // remembers which version the Map holds (the Map and snapHud are never rebuilt per received frame).
+  const lastSnapRef = useRef(null);
+  const snapVersionRef = useRef(0);
+  const snapBuiltRef = useRef(0);
+  const setLastSnap = (snap) => { lastSnapRef.current = snap; snapVersionRef.current += 1; };
+  const resetSnap = () => { lastSnapRef.current = null; snapVersionRef.current += 1; };
+  const snapUnits = () => {
+    if (snapBuiltRef.current !== snapVersionRef.current) {
+      snapBuiltRef.current = snapVersionRef.current;
+      const snap = lastSnapRef.current;
+      const mp = new Map();
+      if (snap && Array.isArray(snap.units)) for (const t of snap.units) if (Array.isArray(t)) mp.set(t[0], t);
+      snapUnitsRef.current = mp;
+    }
+    return snapUnitsRef.current;
+  };
   const bondTimerSnapRef = useRef(null);
   // the shown battle's device units (crates / “双眼皮” turrets: UnitInfo by id) — the meta's `units` plus the 'spawn' events,
   // for the tap on a device (gameLogic.deviceTipAt); the renderer's pick skips devices, a tap on one lands in tileClick
@@ -634,7 +660,7 @@ function MatchScreen() {
     viewModeRef.current = 'battle';
     // a scouted prep board shares the battle's fieldId: never replay the round's tail onto its pieces
     prepShownRef.current = !!field.prep;
-    snapUnitsRef.current = new Map();
+    resetSnap();
     bondTimerSnapRef.current = null;
     const buffered = evBufRef.current.get(field.fieldId);
     evBufRef.current.delete(field.fieldId);
@@ -689,9 +715,8 @@ function MatchScreen() {
     if (earlySnap) {
       bondTimerSnapRef.current = earlySnap;
       view.pushSnapshot(earlySnap);
-      if (Array.isArray(earlySnap.units)) {
-        snapUnitsRef.current = new Map(earlySnap.units.filter(Array.isArray).map((t) => [t[0], t]));
-      }
+      setLastSnap(earlySnap);
+      snapUnits();
       hudRef.current = snapHud(earlySnap);
       setHud(hudRef.current);
     }
@@ -743,7 +768,18 @@ function MatchScreen() {
   useEffect(() => {
     let last = 0;
     let pending = null;
-    const flush = () => { pending = null; last = performance.now(); setHud(hudRef.current); };
+    // the one place a received snapshot becomes state: every HUD_HZ_MS the unit Map is brought up to date and the HUD
+    // model is derived from the latest snapshot before the render (a tap / detail read between flushes derives the Map
+    // itself through snapUnits()). A flush that fires after a reset (no snapshot for the new field yet) keeps the last
+    // HUD model, as the per-frame derivation did before.
+    const flush = () => {
+      pending = null;
+      last = performance.now();
+      const snap = lastSnapRef.current;
+      snapUnits();
+      if (snap) hudRef.current = snapHud(snap);
+      setHud(hudRef.current);
+    };
     const onFieldMeta = (msg) => {
       if (!msg || typeof msg.fieldId !== 'string') return;
       prepShownRef.current = !!msg.prep; // a prep meta (own or scouted) has no battle frames after it
@@ -766,12 +802,8 @@ function MatchScreen() {
       }
       bondTimerSnapRef.current = snap;
       view?.pushSnapshot(snap);
-      if (Array.isArray(snap.units)) {
-        const mp = new Map();
-        for (const t of snap.units) if (Array.isArray(t)) mp.set(t[0], t);
-        snapUnitsRef.current = mp;
-      }
-      hudRef.current = snapHud(snap);
+      // keep the frame's snapshot raw; the unit Map and the HUD model are derived in flush() (≤ 5 Hz) or lazily
+      setLastSnap(snap);
       const dt = performance.now() - last;
       if (dt >= HUD_HZ_MS) flush();
       else if (!pending) pending = setTimeout(flush, HUD_HZ_MS - dt);
@@ -1372,7 +1404,7 @@ function MatchScreen() {
         const L = live.current;
         const [row, col] = L.terrainTile(t.row, t.col);
         const device = L.deviceBattle
-          ? deviceTipAt(L.terrainStage, row, col, { units: [...deviceUnitsRef.current.values()], snap: snapUnitsRef.current })
+          ? deviceTipAt(L.terrainStage, row, col, { units: [...deviceUnitsRef.current.values()], snap: snapUnits() })
           : deviceInfo(L.terrainStage, row, col);
         if (device) {
           audio.sfx('click', { volume: 0.4 });
@@ -1587,14 +1619,14 @@ function MatchScreen() {
   useEffect(() => { if (detail && !resolved && detail.kind === 'piece') setDetail(null); }, [resolved]);
   const snapHp = (() => {
     const id = resolved?.unitId;
-    const t = id != null ? snapUnitsRef.current.get(id) : null;
+    const t = id != null ? snapUnits().get(id) : null;
     return t ? { hp: t[3], max: t[4] } : null;
   })();
   // a crate's / turret's card closes with it: destroyed (HP gone, or its tuple left the snapshots once the die animation
   // is over — before the first snapshot of a battle nothing is judged)
   useEffect(() => {
     const id = detail?.kind === 'device' ? detail.device?.unitId : null;
-    const snap = snapUnitsRef.current;
+    const snap = snapUnits();
     if (id != null && snap.size > 0 && !(snap.get(id)?.[3] > 0)) setDetail(null);
   }, [hud, detail]);
 
@@ -1832,16 +1864,35 @@ function MatchScreen() {
   // the ready button shows why it is refused under it (ui/hud.js ReadyToggle): the effects column moves down a line
   const readyWhy = phase === PHASE.PREP && alive && !priv?.ready && (hasPersonalChoice || temp.count > 0);
   // the frame the panels are laid out in: the HUD layer (client px; inside the safe-area insets of a notched phone),
-  // and the root font size (1rem)
-  const panelFrame = () => {
-    let rem = 100;
-    try { rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 100; } catch { /* default */ }
-    let b = null;
-    try { b = hudElRef.current?.getBoundingClientRect() || null; } catch { b = null; }
-    const vp = b && b.width > 0 && b.height > 0 ? { left: b.left, top: b.top, width: b.width, height: b.height }
-      : { left: 0, top: 0, width: globalThis.innerWidth || 1920, height: globalThis.innerHeight || 1080 };
-    return { rem, vp };
-  };
+  // and the root font size (1rem). Measured outside render — after mount and whenever the HUD layer, the root box or
+  // the window is resized — and kept in state, so a render (a HUD flush, a shop tap, a selection) never reads
+  // getComputedStyle / getBoundingClientRect, which forced a synchronous layout on every one of them while a piece
+  // was selected. Until the first measurement the same fallbacks as an unmounted HUD layer are used.
+  const [panelBox, setPanelBox] = useState(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      let rem = 100;
+      try { rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 100; } catch { /* default */ }
+      let b = null;
+      try { b = hudElRef.current?.getBoundingClientRect() || null; } catch { /* default */ }
+      const vp = b && b.width > 0 && b.height > 0 ? { left: b.left, top: b.top, width: b.width, height: b.height }
+        : { left: 0, top: 0, width: globalThis.innerWidth || 1920, height: globalThis.innerHeight || 1080 };
+      setPanelBox((prev) => (prev && prev.rem === rem && prev.vp.left === vp.left && prev.vp.top === vp.top
+        && prev.vp.width === vp.width && prev.vp.height === vp.height ? prev : { rem, vp }));
+    };
+    measure();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    if (ro) {
+      if (hudElRef.current) ro.observe(hudElRef.current);
+      if (typeof document !== 'undefined' && document.documentElement) ro.observe(document.documentElement);
+    }
+    globalThis.addEventListener?.('resize', measure);
+    return () => {
+      ro?.disconnect();
+      globalThis.removeEventListener?.('resize', measure);
+    };
+  }, []);
+  const panelFrame = () => panelBox || { rem: 100, vp: { left: 0, top: 0, width: globalThis.innerWidth || 1920, height: globalThis.innerHeight || 1080 } };
   const dSide = (() => {
     if (ufShown) {
       const { rem, vp } = panelFrame();
@@ -1877,7 +1928,7 @@ function MatchScreen() {
   // draw their own
   const cardRange = !drag && !facing && !pen ? inspectRange({
     target: detailTarget, detail: resolved, pieces: placeCtx.pieces, showPrep, field,
-    snapshot: snapUnitsRef.current.get(resolved?.unitId),
+    snapshot: snapUnits().get(resolved?.unitId),
     live: typeof liveStats === 'function' ? liveStats() : liveStats,
     loadout: detailLoadout, getChess: gd.chess, backups: gd.backups,
   }) : null;

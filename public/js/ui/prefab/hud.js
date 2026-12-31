@@ -73,15 +73,22 @@ export function hudBinds(prefab, v) {
   return { texts, alpha, active, sliders };
 }
 
+// per prefab root: id → first node in tree order with that id (null when absent), cached since the tree is static
+const idLookups = new WeakMap();
 /** @param {any} root @param {number} id */
 function findId(root, id) {
-  if (!root) return null;
-  if (root.id === id) return root;
-  for (const c of root.children || []) {
-    const hit = findId(c, id);
-    if (hit) return hit;
-  }
-  return null;
+  if (!root || typeof root !== 'object') return null;
+  let cache = idLookups.get(root);
+  if (!cache) { cache = new Map(); idLookups.set(root, cache); }
+  if (cache.has(id)) return cache.get(id);
+  let hit = null;
+  (function walk(n) {
+    if (hit || !n) return;
+    if (n.id === id) { hit = n; return; }
+    for (const c of n.children || []) walk(c);
+  })(root);
+  cache.set(id, hit);
+  return hit;
 }
 
 /** Texts that have no controller: the round title, the stage words, the n/m splitter. textId → our words. */

@@ -794,13 +794,19 @@ function drawnRefs(box, pose, art = null, out = new Map()) {
   return out;
 }
 
-/** Node id → node. @param {any} root */
+const idIndexes = new WeakMap();
+
+/** Node id → node, cached per prefab root (the prefab tree is static once loaded), like nodeIndex above. @param {any} root */
 export function indexIds(root) {
-  const out = new Map();
+  if (!root || typeof root !== 'object') return new Map();
+  let out = idIndexes.get(root);
+  if (out) return out;
+  out = new Map();
   (function walk(n) {
     if (Number.isInteger(n?.id)) out.set(n.id, n);
     for (const c of n?.children || []) walk(c);
   })(root);
+  idIndexes.set(root, out);
   return out;
 }
 

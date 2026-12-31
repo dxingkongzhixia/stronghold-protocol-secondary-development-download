@@ -51,6 +51,8 @@
 //        tileHover { row, col, area, idx } | null (while dragging: the drop target — the tile under the pointer)
 //   view.pieceScreenRect(uid) → { left, top, right, bottom, width, height, x, y } (client px: the drawn body) | null
 //                               (null also until the piece is first drawn)
+//   view.pieceScreenRects(uids) → { [uid]: rect } the same for several pieces with one canvas rect read (the StandInTags
+//                               overlay's per-frame batch; unplaced / unknown pieces are omitted)
 // Picking (user playtest #4 item 1: the ground is drawn as tiles — a press on a tile is a press on the unit standing
 // there): every "which unit is under the pointer" — prep press / click / detail / drag start / hover (pieceAt), battle
 // clicks and hover (battleUnitAt), the pen (penUnitAt) — is render/pick.js over the tile under the pointer (groundTile:
@@ -221,7 +223,13 @@ export async function createFieldView(host, options = {}) {
   try { if (document.fonts?.load) await withTimeout(Promise.all([document.fonts.load('700 40px Bender'), document.fonts.load('700 40px Oxanium')]), 1500, signal); } catch { /* optional fonts */ }
   signal?.throwIfAborted();
 
-  const size = () => ({ width: Math.max(1, host.clientWidth || 1), height: Math.max(1, host.clientHeight || 1) });
+  // Viewport (CSS px) cached from the host: measured once here and re-measured only by resize() — the ResizeObserver on
+  // host, an adaptive render-scale change and a DPR change all go through it. Reading host.clientWidth/clientHeight
+  // inside the frame loop forced a synchronous layout after every DOM update of that frame (HUD digits, tooltips,
+  // banners, shop), while the per-frame code only ever needs the last measured size.
+  const readHostSize = () => ({ width: Math.max(1, host.clientWidth || 1), height: Math.max(1, host.clientHeight || 1) });
+  let hostSize = readHostSize();
+  const size = () => ({ width: hostSize.width, height: hostSize.height });
   // Adaptive render scale (adaptLoad): under sustained load the RENDER RESOLUTION drops to hold the frame rate — and
   // so the animations stay smooth — instead of only raising the unit refresh interval (which read as stutter).
   let renderScale = 1;
@@ -383,6 +391,7 @@ export async function createFieldView(host, options = {}) {
   let canPlaceFn = null;
   let editable = false;
   let dragState = null;       // { uid, key, view, from, home: {x,y,z} }
+  let dragTargetSig = '';     // the drop-target highlight currently drawn while dragging: "r,c|target" / "r,c|illegal"
   const pending = new Map();  // key → { t, home } dropped pieces awaiting the server
   const held = new Map();     // uid → world { x, y, z }: prep pieces pinned to a tile by the direction step (holdPiece)
   let hoverUnit = null;
@@ -584,23 +593,42 @@ export async function createFieldView(host, options = {}) {
   ];
   let tileFx = [];
   let tileFxKey = '';
+  // One descriptor per TILE_FX entry, reused frame to frame (the frame loop allocates none of them): syncTileFx fills
+  // in the 3D board's tile lists and whether that loop is on, exactly as the old per-frame `active` array held them.
+  const tileFxDescs = TILE_FX.map(({ cells, key }) => ({ cells, key, list: null, on: false }));
   const tileAlive = (h) => !!h && !h.cancelled && (ofx.pending.includes(h) || (!!h.effect && ofx.effects.includes(h.effect)));
   function syncTileFx() {
     const terrain = board3d?.board?.terrain || null;
-    const active = TILE_FX.map(({ cells, key }) => {
-      const list = terrain?.[cells] || [];
-      const on = !!board3d && ofx.active && list.length > 0 && ofx.lib.has(key);
-      return { cells, key, list, on };
-    });
+    // No 3D board (no terrain) or official effects off: no tile loops run. Leave the procedural crust on, drop loops
+    // still playing from before (a tier switch / 3D loss) and return without allocating — the old code produced the
+    // same empty key and the same visible flag every frame in this state.
+    if (!terrain || !ofx.active) {
+      if (board3d?.meshes?.infection) board3d.meshes.infection.visible = true;
+      if (tileFxKey !== '') {
+        for (const h of tileFx) h?.kill?.();
+        tileFx = [];
+        tileFxKey = '';
+      }
+      return;
+    }
+    let any = false, bits = '';
+    for (let i = 0; i < tileFxDescs.length; i++) {
+      const d = tileFxDescs[i];
+      const list = terrain[d.cells] || null;
+      const on = !!list && list.length > 0 && ofx.lib.has(d.key);
+      d.list = list; d.on = on;
+      if (on) any = true;
+      bits += on ? '1' : '0';
+    }
     // fall back to the procedural crust only while the official infection effect does not draw
-    if (board3d?.meshes?.infection) board3d.meshes.infection.visible = !active[1].on;
-    const key = active.some((t) => t.on) ? `${board3d.stageKey}|${ofx.tier}|${active.map((t) => (t.on ? 1 : 0)).join('')}` : '';
+    if (board3d.meshes?.infection) board3d.meshes.infection.visible = !tileFxDescs[1].on;
+    const key = any ? `${board3d.stageKey}|${ofx.tier}|${bits}` : '';
     if (key === tileFxKey && (!key || tileFx.every(tileAlive))) return;
     for (const h of tileFx) h?.kill?.();
     tileFx = [];
     tileFxKey = key;
     if (!key) return;
-    for (const t of active) {
+    for (const t of tileFxDescs) {
       if (!t.on) continue;
       for (const [r, c] of t.list) {
         const z = heightAt(r, c) || 0;
@@ -1477,6 +1505,7 @@ export async function createFieldView(host, options = {}) {
     tiles.setHighlights(t, style, key, { stripes: range && key !== 'rangeStand' && !board3d });
   }
   function clearHl(group) {
+    if (group === 'dragTarget' || group == null) dragTargetSig = '';
     if (group) hlReq.delete(group); else hlReq.clear();
     tiles.clearHighlights(group);
     syncLeaderHits();
@@ -1507,6 +1536,7 @@ export async function createFieldView(host, options = {}) {
     const v = views.get(key);
     if (!v) return;
     dragState = { uid: p.uid, key, view: v, from: p.from, home: v._home || { x: v.x, y: v.y, z: v.z } };
+    dragTargetSig = '';
     v.lift = 0.3;
     v._tween = null;
     const t = pieceTile(p.piece, currentGeometry());
@@ -1544,13 +1574,18 @@ export async function createFieldView(host, options = {}) {
         v.z = z;
       }
     }
-    // the drop target (p.target, highlighted) is the tile under the pointer
+    // the drop target (p.target, highlighted) is the tile under the pointer; a move inside the same tile with the same
+    // verdict redraws nothing (every pointer event calls this, the paint is identical)
     if (p.target && p.target.area !== 'temp') {
       const geometry = currentGeometry();
       const r = p.target.area === 'board' ? p.target.row : geometry.HAND_ROW;
       const c = p.target.area === 'board' ? p.target.col : (geometry.HAND_C0 ?? 0) + p.target.idx;
-      drawHighlight([[r, c]], p.legal ? 'target' : 'illegal', 'dragTarget');
-    } else clearHl('dragTarget');
+      const sig = `${r},${c}|${p.legal ? 'target' : 'illegal'}`;
+      if (sig !== dragTargetSig || !hlReq.has('dragTarget')) {
+        dragTargetSig = sig;
+        drawHighlight([[r, c]], p.legal ? 'target' : 'illegal', 'dragTarget');
+      }
+    } else if (dragTargetSig !== '' || hlReq.has('dragTarget')) clearHl('dragTarget');
   }
 
   function dropDragVisual(p) {
@@ -2334,7 +2369,7 @@ export async function createFieldView(host, options = {}) {
     if (dtRaw < 0.25) frameMs = frameMs * 0.9 + dtRaw * 1000 * 0.1;
     fps = 1000 / Math.max(1, frameMs);
     adaptLoad(dtRaw);
-    vp.width = Math.max(1, host.clientWidth || 1); vp.height = Math.max(1, host.clientHeight || 1);
+    vp.width = hostSize.width; vp.height = hostSize.height; // cached by resize() — no host layout read per frame
     clock += dt;
     if ((globalThis.devicePixelRatio || 1) !== lastDpr) { lastDpr = globalThis.devicePixelRatio || 1; resize(); }
     try {
@@ -2419,7 +2454,8 @@ export async function createFieldView(host, options = {}) {
 
   function resize() {
     if (destroyed) return;
-    const sz = size();
+    const sz = readHostSize(); // the one place the host is measured again (size() serves the cache to everything else)
+    hostSize = sz;
     const res = dpr();
     if (app.renderer.resolution !== res) app.renderer.resolution = res;
     app.renderer.resize(sz.width, sz.height);
@@ -2472,6 +2508,19 @@ export async function createFieldView(host, options = {}) {
 
   // ---- public API ---------------------------------------------------------------------------------------------
 
+  /** The view of a prep piece by uid: its own `p:<uid>` view, else the first view carrying that uid / info.uid / id. */
+  function pieceView(uid) {
+    let v = views.get('p:' + uid);
+    if (!v) for (const x of views.values()) if (x.uid === uid || x.info?.uid === uid || x.id === uid) { v = x; break; }
+    return v;
+  }
+  /** Client rect of a placed view's drawn body, offset by the canvas rect `r` (client px). */
+  function pieceRect(v, r) {
+    const b = v.bounds();
+    const left = r.left + b.x, top = r.top + b.y;
+    return { left, top, right: left + b.width, bottom: top + b.height, width: b.width, height: b.height, x: left, y: top };
+  }
+
   view = {
     setStage,
     setMe,
@@ -2523,14 +2572,27 @@ export async function createFieldView(host, options = {}) {
       return pieceAt(p.x, p.y)?.uid ?? null;
     },
     pieceScreenRect(uid) {
-      let v = views.get('p:' + uid);
-      if (!v) for (const x of views.values()) if (x.uid === uid || x.info?.uid === uid || x.id === uid) { v = x; break; }
+      const v = pieceView(uid);
       // a view built this frame is placed by its first update: before that its screen record is still (0, 0)
       if (!v || v.destroyed || !v.placed) return null;
-      const b = v.bounds();
-      const r = canvas.getBoundingClientRect();
-      const left = r.left + b.x, top = r.top + b.y;
-      return { left, top, right: left + b.width, bottom: top + b.height, width: b.width, height: b.height, x: left, y: top };
+      return pieceRect(v, canvas.getBoundingClientRect());
+    },
+    /**
+     * The same rects for several pieces at once, keyed by uid: the canvas rect is read once for the whole batch (the
+     * StandInTags overlay follows every tag each frame through this — one host layout read per frame, not one per tag).
+     * Pieces without a placed view are left out, exactly as pieceScreenRect returns null for each of them.
+     */
+    pieceScreenRects(uids) {
+      const out = {};
+      if (!Array.isArray(uids)) return out;
+      let r = null;
+      for (const uid of uids) {
+        const v = pieceView(uid);
+        if (!v || v.destroyed || !v.placed) continue;
+        if (!r) r = canvas.getBoundingClientRect();
+        out[uid] = pieceRect(v, r);
+      }
+      return out;
     },
     pieceArt(uid) {
       let v = views.get('p:' + uid);

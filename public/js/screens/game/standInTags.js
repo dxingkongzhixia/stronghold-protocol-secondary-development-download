@@ -2,9 +2,9 @@
 // 临时整备区, board) of a chess they do not own (m.private.standIns): the model is the stand-in's everywhere
 // (render/app.js pieceInfo — the owner's recall of the official mode, 2026-10-06), the tag says it fields for another
 // chess (the detail card names it). 0.2.0 自选编队: the 「自选」 tag under the player's own pieces of a DIY slot it filled
-// (m.private.diy) — the model is the operator's everywhere. Anchored to each piece's drawn body (view.pieceScreenRect,
-// followed every frame like the direction wheel follows its tile); never takes the pointer, so the pieces stay
-// draggable.
+// (m.private.diy) — the model is the operator's everywhere. Anchored to each piece's drawn body (view.pieceScreenRects
+// for the whole tag list — one canvas rect read per frame, not one per tag; pieceScreenRect as the fallback — followed
+// every frame like the direction wheel follows its tile); never takes the pointer, so the pieces stay draggable.
 
 import { useEffect, useRef, useState } from '../../../vendor/hooks.module.js';
 import { html } from '../../ui/components.js';
@@ -59,7 +59,8 @@ export function StandInTags({ view, priv, getChess, backups, diyData = null }) {
   const key = items.map((it) => it.uid).join(',');
   useEffect(() => {
     const raw = rawOf(view);
-    if (!raw || typeof raw.pieceScreenRect !== 'function' || !key) { last.current = ''; setPos({}); return undefined; }
+    const batch = raw && typeof raw.pieceScreenRects === 'function' ? raw.pieceScreenRects.bind(raw) : null;
+    if (!raw || (!batch && typeof raw.pieceScreenRect !== 'function') || !key) { last.current = ''; setPos({}); return undefined; }
     const uids = key.split(',').map(Number);
     let raf = 0;
     let alive = true;
@@ -67,9 +68,14 @@ export function StandInTags({ view, priv, getChess, backups, diyData = null }) {
       if (!alive) return;
       const next = {};
       let sig = '';
+      // one batch call per frame (the view reads the canvas rect once for every uid); a view without the batch keeps
+      // the per-uid lookup
+      let rects = null;
+      if (batch) { try { rects = batch(uids); } catch { rects = null; } }
       for (const uid of uids) {
         let r;
-        try { r = raw.pieceScreenRect(uid); } catch { r = null; }
+        if (rects) r = rects[uid] || null;
+        else { try { r = raw.pieceScreenRect(uid); } catch { r = null; } }
         if (!r || !(r.width > 0)) continue;
         // under the feet: the bottom centre of the drawn body
         next[uid] = { x: (r.left + r.right) / 2, y: r.bottom };
