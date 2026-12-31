@@ -375,7 +375,7 @@ Match 已把 rehearsal 切成时间片，不会让单个回调跑完整场战斗
 
 **本地实测**：服务端+网络目标测试 77/77；客户端定向 37/37、23 文件 281 测试（277 pass / 4 skip）、宽渲染 UI 2660 测试仅 3 个既有无关失败，`RENDER_E2E` 31 项 0 fail，tsc 0 error，eslint 0 error。`coop4:FUNNY` alpha-ark botbench 改动前后 leaks 相同、errors 0、14 轮，整局墙钟 38.2 s（原 71.9 s），bot prep CPU 39.8 s（原 72.35 s）。`solo:ABYSS` seed 101（genrs）14 preps、13 轮、24 leaks、errors 0、墙钟 22.4 s。
 
-**未部署**：本次代码仅在本地验证；生产仍运行 2026-12-31 22:47 的站位生成器版本（`ee8e4844d`/`294c9607c` 及其后续也未上线），上线需 owner 明确许可。
+**已部署（2027-01-01 00:55，代码 `85d943247`，build `2996b573b9e4`）**：生产已上线本次对局流程卡顿专项 + 房主浏览器排练下放 + 后台实时开关（`server.sh` 写入 `export SP_BOT_REHEARSAL=host`，`GET /admin/api/bot-rehearsal` 返回 `{ok:true,mode:"auto",enabled:true}`）；旧 pid 925394 → 931125，健康检查/日志正常；详见 `docs/DEPLOYS.md`。本地验证与改动见上。
 
 **2027-01-01 房主浏览器排练下放（通用版，开关 `SP_BOT_REHEARSAL`）**：修复 hosted 房间（内容集/版本房）此前未转发 `hostId` 与 `setHost`、导致房主浏览器排练永远收不到任务的问题；lobby 统一解析 `SP_BOT_REHEARSAL=host|on|1|true|yes` / `off|server|...`（默认关）并显式随 `botRehearsalDelegate` 下发所有 Match；`requireCs` 不再一刀切阻止排练，只含数据的房间内容集由房主页面已校验的数据在 Worker 里模拟（带 `cs`/`vs`），含脚本/native 或页面未加载时客户端立即回 `error` 由服务端接管。开关关闭即完全回到服务端排练；本地验证见 `test/match/alphaark-rehearsal-delegate.test.js`、`test/match/rehearsal-client.test.js`、`test/server/test-mode.test.js`、`test/sim/rehearsal-worker.browser.test.js`。**后台独立开关**：`/admin`「界面」→「Bot 彩排下放」通过 `GET|POST /admin/api/bot-rehearsal` 读写 `var/bot-rehearsal.json`（`auto`/`on`/`off`），优先级高于 `SP_BOT_REHEARSAL`，对新开对局即时生效、无需重启；说明见 `docs/DEPLOY.md`「Bot rehearsal delegation switch」与 `test/server/bot-rehearsal-mode.test.js`。
 
@@ -453,4 +453,4 @@ after:  同上
 | 日期 | 内容 |
 |---|---|
 | 2026-11-22 | 建立基线（首屏 250 请求 / 1.46 MB；重复访问 1.43 MB；4× 联防 p95 41.7 ms），写入 P0–P3 方案与验收 |
-| 2027-01-01 | 对局流程卡顿专项（§5.5）：economy attn 1.6×、bot prep 切片与排练 job、`m.private` delta、静态缓存 `no-cache`、客户端渲染/快照减负、事件循环与 host 延迟遥测；本地验证完成，未上线 |
+| 2027-01-01 | 对局流程卡顿专项（§5.5）：economy attn 1.6×、bot prep 切片与排练 job、`m.private` delta、静态缓存 `no-cache`、客户端渲染/快照减负、事件循环与 host 延迟遥测；房主浏览器排练下放（hosted + 数据内容集）+ `/admin` 实时开关；本地验证完成并于 2027-01-01 00:55 上线（代码 `85d943247`，build `2996b573b9e4`） |
