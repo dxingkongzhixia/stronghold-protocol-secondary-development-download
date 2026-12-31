@@ -278,3 +278,9 @@ aligned environment.
 - Verdict: scale continuation works — new registry #1 `gate5-planD-scale200-1000` (key `3f1f134f508f…`, also merged fresh 9600000). Next: continue longer training (200→400/600) with 5×1000 checkpoints, and re-test single variables (band_ioleta, rehearsal parity) under high-power evaluation.
 - **Deployed 2026-12-30 22:40** (owner: 「新模型先上线」): `training/models/aligned/act2autochess(.json)` replaced with planD-scale200 weights (model SHA256 `E27CC15A…C9D7`, json `B64B91AA…7DE6`), backup `/root/sp-backup-model-20261230-224029.tgz`, restarted pid 856744→908291, build `c700baf99965`; see `docs/DEPLOYS.md`.
 
+### act2 placement generator in production (2026-12-31)
+
+- Pure-JS inference (`server/ai/alphaark/gen/genrs.js`, ported from Rust/Python, zero npm deps) + `worker_threads` worker (`worker.js`/`genClient.js`) and awaited bot prep hooks (`server/match/match/prep.js`); GEMM retiling and sparse FFN kernels keep outputs bit-identical (15/15 real requests matched Python sidecar; fixture mode b + mode a K=16 exact).
+- Local worker warm request p50 ~242 ms (down from 453 ms synchronous); main-thread event-loop lag during a request ~31 ms vs ~531 ms synchronous; no sidecar/torch/Python needed.
+- **Deployed 2026-12-31 ~22:47** (owner: 「推仓库，上线」): uploaded runtime files + `training/models/placement-act2.genrs` (SHA256 `F2F059DC…6538D5`), added `SP_ALPHAARK_GEN_RS=/www/wwwroot/Stronghold-Protocol/training/models/placement-act2.genrs` to `/www/server/nodejs/vhost/scripts/server.sh`, restarted pid 908291→925394; backups `/root/sp-backup-genrs-20261231-224751.tgz` and `/root/server.sh.bak-20261231-224751`; build unchanged `c700baf99965`, healthz local/public ok, model unchanged planD-scale200, remote GenClient fixture test `planMatch:true` / `illegal:0`; see `docs/DEPLOYS.md`. Production placement no longer uses the old heuristic `planLayoutSteps` path.
+
