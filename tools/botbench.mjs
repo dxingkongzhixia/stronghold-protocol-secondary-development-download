@@ -71,7 +71,8 @@ if (opt.bot === 'alpha-ark') {
   const cult = /^([1-6*]=[0-3])(,[1-6*]=[0-3])*$/.test(process.env.ECON_CULTIVATE || '') ? Object.fromEntries(process.env.ECON_CULTIVATE.split(',').map((x) => x.split('=')).map(([k, v]) => [k, +v])) : { 6: 3, '*': 0 };
   alphaAI = await makeAlphaArkBot({
     data, model: process.env.UPEVAL_NET || process.env.SP_ALPHAARK_NET || 'D:/DOTK/alpha-ark/models/econ-v0.3.1',
-    genPorts, potential: pot, cultivate: cult, coreChoice: process.env.UPEVAL_CORE === 'off' ? 'off' : 'model', autosell: process.env.UPEVAL_AUTOSELL === '1',
+    genPorts, genRs: String(process.env.SP_ALPHAARK_GEN_RS || '').trim() || null,
+    potential: pot, cultivate: cult, coreChoice: process.env.UPEVAL_CORE === 'off' ? 'off' : 'model', autosell: process.env.UPEVAL_AUTOSELL === '1',
   });
 }
 const configs = String(opt.configs || 'solo:FUNNY,solo:HARD,coop4:FUNNY,coop4:HARD').split(',').map((s) => {

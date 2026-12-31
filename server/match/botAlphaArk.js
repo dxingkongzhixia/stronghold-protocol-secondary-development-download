@@ -11,14 +11,16 @@
 //     instead of upstream _diyChoice / _applyDiyBring. customSlotsOf() lazily runs the net's bring once the core group
 //     is settled; finishCustomCheck is wrapped to stock the brought slots. act2autochess trains without DIY (ECON_DIY=0)
 //     and skips this flow entirely.
-//   - placement: the serve_gen HTTP sidecar uses the same synchronous helper thread; without genPorts the legacy layout
-//     (planLayoutSteps) is the only layout pass.
+//   - placement: the serve_gen HTTP sidecar uses the same synchronous helper thread; SP_ALPHAARK_GEN_RS=<bundle> runs the
+//     pure-JS in-process generator instead (lazy, once, no Python/HTTP); without either the legacy layout (planLayoutSteps)
+//     is the only layout pass.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker, MessageChannel, receiveMessageOnPort } from 'node:worker_threads';
 import { alphaarkTokenizerView, standardBoardTransform, standardStageView, standardWaveView } from '../../shared/alphaarkStandardView.js';
 import { versionOfData } from '../../shared/versions.js';
+import { loadGenRs } from '../ai/alphaark/gen/genrs.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 export const REPO = path.resolve(HERE, '../..');
@@ -57,6 +59,15 @@ export function alphaArkModelForVersion(version, env = process.env) {
 export function alphaArkModelAvailable(model) {
   return typeof model === 'string' && model.length > 0 && fs.existsSync(model) && fs.existsSync(model + '.json');
 }
+/**
+ * The in-process placement generator bundle (SP_ALPHAARK_GEN_RS) for a bot: opts.genRs when given (null/'' disables),
+ * else the environment. When set it takes precedence over genPorts (HTTP sidecar).
+ */
+export function genRsPathOf(opts = {}, env = process.env) {
+  if (opts && opts.genRs !== undefined) return opts.genRs ? String(opts.genRs) : null;
+  const p = String(env.SP_ALPHAARK_GEN_RS || '').trim();
+  return p || null;
+}
 const preparedAlphaArk = new Map();
 /**
  * Load (once per version per process) the AlphaArk strategy of a data set and its aligned model. A missing checkpoint
@@ -77,6 +88,7 @@ export async function prepareAlphaArkBot({ data, log = console, model = null, en
     const genPorts = String(env.SP_ALPHAARK_GEN_PORTS || env.UPEVAL_GEN_PORTS || '').split(',').map((x) => +x.trim()).filter((x) => Number.isInteger(x) && x > 0);
     const ai = await makeAlphaArkBot({
       data, model: resolved, genPorts,
+      genRs: String(env.SP_ALPHAARK_GEN_RS || '').trim() || null,
       potential: /^[1-6]$/.test(env.ECON_POTENTIAL || '') ? +env.ECON_POTENTIAL : 1,
       cultivate: /^([1-6*]=[0-3])(,[1-6*]=[0-3])*$/.test(env.ECON_CULTIVATE || '') ? Object.fromEntries(env.ECON_CULTIVATE.split(',').map((x) => x.split('=')).map(([k, v]) => [k, +v])) : { 6: 3, '*': 0 },
       coreChoice: env.UPEVAL_CORE === 'off' ? 'off' : 'model',
@@ -214,7 +226,7 @@ function postSync(port, body) {
 /**
  * Build the AlphaArk strategy over one process-wide data set (call after getData/getVersionData has installed the data:
  * the default 盟约 act2autochess or a 规程 version such as V3_1_1).
- * @param {{ data: any, model: string, genPorts?: number[], genMode?: string|null, genK?: number|null, autosell?: boolean,
+ * @param {{ data: any, model: string, genPorts?: number[], genRs?: string|null, genMode?: string|null, genK?: number|null, autosell?: boolean,
  *   coreChoice?: 'model'|'off', potential?: number|null, cultivate?: Record<string, number>|null, logSteps?: boolean }} opts
  */
 export async function makeAlphaArkBot(opts) {
@@ -262,8 +274,9 @@ export async function makeAlphaArkBot(opts) {
   const NO_ITEM_SELL = process.env.ECON_NO_ITEM_SELL === '1';
   const OFFER_WAIT = process.env.ECON_OFFER_WAIT === '1';
   const GEN_PORTS = Array.isArray(opts.genPorts) ? opts.genPorts.filter((x) => Number.isInteger(x) && x > 0) : [];
+  const GEN_RS = genRsPathOf(opts);
   const cfg = {
-    net: resolvedModel, genPorts: GEN_PORTS, genMode: opts.genMode ?? null, genK: opts.genK ?? null, autosell: !!opts.autosell,
+    net: resolvedModel, genPorts: GEN_PORTS, genRs: GEN_RS, genMode: opts.genMode ?? null, genK: opts.genK ?? null, autosell: !!opts.autosell,
     coreChoice: opts.coreChoice ?? 'model', potential: opts.potential ?? null, cultivate: opts.cultivate ?? null, logSteps: !!opts.logSteps,
   };
   let dumpN = 0;
@@ -461,9 +474,16 @@ export async function makeAlphaArkBot(opts) {
     const body = { state: st, seed };
     if (cfg.genMode) body.mode = cfg.genMode;
     if (cfg.genK != null) body.K = cfg.genK;
-    const out = postSync(GEN_PORTS[m.seed % GEN_PORTS.length], JSON.stringify(body));
-    let r; try { r = JSON.parse(out); } catch { r = null; }
-    if (!r || !Array.isArray(r.plan)) throw new Error('gen: ' + String(out).slice(0, 200));
+    let r;
+    if (GEN_RS) {
+      // pure-JS in-process generator (loadGenRs caches by path: loaded once, lazily on the first prep)
+      r = loadGenRs(GEN_RS).respond(body);
+      if (!r || !Array.isArray(r.plan)) throw new Error('gen: ' + JSON.stringify(r).slice(0, 200));
+    } else {
+      const out = postSync(GEN_PORTS[m.seed % GEN_PORTS.length], JSON.stringify(body));
+      try { r = JSON.parse(out); } catch { r = null; }
+      if (!r || !Array.isArray(r.plan)) throw new Error('gen: ' + String(out).slice(0, 200));
+    }
     // the sidecar plans in standard board coordinates; genCheck / applyPlan / the board itself stay native
     const entries = r.plan.map((e) => (Array.isArray(e) && e.length >= 3 ? [e[0], sc.tx.keyToNative(e[1]), e[2]] : e));
     const sig = (p) => p.map(([u, k, d]) => `${u}@${k}:${d}`).sort().join(' ');
@@ -594,7 +614,7 @@ export async function makeAlphaArkBot(opts) {
       if (cfg.autosell) { try { B.freeHandSlot(m, ps); rec.autoSell = 1; } catch { /* keep */ } } else rec.handFull = 1;
     }
     let gen = null;
-    if (GEN_PORTS.length) {
+    if (GEN_PORTS.length || GEN_RS) {
       const t0 = performance.now();
       try { gen = genPlan(m, ps); S.gen = gen; if (gen) rec.pick = gen.meta.slice(1); }
       catch (e) { rec.pick = [-1, 0, null, null, null, String(e?.message || e).slice(0, 200)]; S.errs.push(`gen r${m.round}: ${String(e?.message || e).slice(0, 200)}`); }

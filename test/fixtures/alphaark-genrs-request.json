@@ -1,0 +1,341 @@
+{
+  "note": "First request captured from tools/botbench.mjs --bot alpha-ark (solo:ABYSS seed 101); expectedPlan is serve_gen.py mode b output for training/.runs/fork-act2/genrs/placement-act2.genrs; expectedASampledPlans is export_gen_rs.py ref mode a K=16 plans (sampling + PCG64 reference, built-in + greedy + legal samples)",
+  "request": {
+    "state": {
+      "round": 1,
+      "boss": false,
+      "hidden": false,
+      "stage": "act2autochess_m04",
+      "bossId": "boss_1",
+      "lp": 25,
+      "actLayers": 0,
+      "lvl": 1,
+      "cap": 8,
+      "band": "band_amiya",
+      "P": null,
+      "pieces": [
+        {
+          "uid": 1,
+          "id": "chess_char_1_06_a",
+          "e": 0,
+          "t": 1,
+          "it": [],
+          "at": "10,7",
+          "d": "RIGHT"
+        },
+        {
+          "uid": 2,
+          "id": "chess_char_1_10_a",
+          "e": 0,
+          "t": 1,
+          "it": [],
+          "at": "9,9",
+          "d": "RIGHT"
+        }
+      ],
+      "bonds": {
+        "victoriaShip": [
+          1,
+          0,
+          0
+        ],
+        "steadShip": [
+          1,
+          0,
+          0
+        ],
+        "deputShip": [
+          1,
+          0,
+          0
+        ]
+      },
+      "layers": {},
+      "deployMap": [
+        [
+          "9,3",
+          "melee"
+        ],
+        [
+          "9,4",
+          "melee"
+        ],
+        [
+          "9,5",
+          "melee"
+        ],
+        [
+          "9,6",
+          "melee"
+        ],
+        [
+          "9,7",
+          "melee"
+        ],
+        [
+          "9,8",
+          "melee"
+        ],
+        [
+          "9,9",
+          "melee"
+        ],
+        [
+          "10,3",
+          "melee"
+        ],
+        [
+          "10,4",
+          "melee"
+        ],
+        [
+          "10,5",
+          "melee"
+        ],
+        [
+          "10,7",
+          "melee"
+        ],
+        [
+          "10,8",
+          "melee"
+        ],
+        [
+          "11,3",
+          "melee"
+        ],
+        [
+          "11,4",
+          "melee"
+        ],
+        [
+          "11,5",
+          "melee"
+        ],
+        [
+          "11,7",
+          "melee"
+        ],
+        [
+          "11,8",
+          "melee"
+        ],
+        [
+          "12,3",
+          "melee"
+        ],
+        [
+          "12,4",
+          "melee"
+        ],
+        [
+          "12,5",
+          "melee"
+        ],
+        [
+          "12,7",
+          "melee"
+        ],
+        [
+          "12,8",
+          "melee"
+        ]
+      ],
+      "wave": {
+        "id": "act1autochess_01",
+        "enemies": {
+          "enemy_1007_slime": 2,
+          "enemy_1116_liprr": 2
+        },
+        "routes": [
+          {
+            "m": "WALK",
+            "s": [
+              9,
+              10
+            ],
+            "e": [
+              9,
+              2
+            ],
+            "c": []
+          },
+          {
+            "m": "WALK",
+            "s": [
+              9,
+              10
+            ],
+            "e": [
+              9,
+              2
+            ],
+            "c": []
+          },
+          {
+            "m": "FLY",
+            "s": [
+              9,
+              10
+            ],
+            "e": [
+              9,
+              2
+            ],
+            "c": [
+              [
+                9,
+                9
+              ],
+              [
+                12,
+                9
+              ],
+              [
+                12,
+                7
+              ],
+              [
+                9,
+                7
+              ],
+              [
+                9,
+                5
+              ],
+              [
+                12,
+                5
+              ],
+              [
+                12,
+                4
+              ],
+              [
+                9,
+                4
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "seed": 855589830
+  },
+  "expected": {
+    "plan": [
+      [
+        1,
+        "10,3",
+        "RIGHT"
+      ],
+      [
+        2,
+        "9,3",
+        "RIGHT"
+      ]
+    ],
+    "src": "greedy",
+    "changed": true,
+    "illegal": 0,
+    "fallback": null
+  },
+  "expectedASampledPlans": [
+    [
+      [
+        1,
+        "10,7",
+        "RIGHT"
+      ],
+      [
+        2,
+        "9,9",
+        "RIGHT"
+      ]
+    ],
+    [
+      [
+        1,
+        "10,3",
+        "RIGHT"
+      ],
+      [
+        2,
+        "9,3",
+        "RIGHT"
+      ]
+    ],
+    [
+      [
+        1,
+        "10,7",
+        "LEFT"
+      ],
+      [
+        2,
+        "9,7",
+        "RIGHT"
+      ]
+    ],
+    [
+      [
+        1,
+        "10,7",
+        "LEFT"
+      ],
+      [
+        2,
+        "9,6",
+        "RIGHT"
+      ]
+    ],
+    [
+      [
+        1,
+        "10,3",
+        "RIGHT"
+      ],
+      [
+        2,
+        "9,4",
+        "RIGHT"
+      ]
+    ],
+    [
+      [
+        1,
+        "11,7",
+        "DOWN"
+      ],
+      [
+        2,
+        "9,7",
+        "RIGHT"
+      ]
+    ],
+    [
+      [
+        1,
+        "10,3",
+        "RIGHT"
+      ],
+      [
+        2,
+        "9,3",
+        "UP"
+      ]
+    ],
+    [
+      [
+        1,
+        "10,3",
+        "RIGHT"
+      ],
+      [
+        2,
+        "9,4",
+        "UP"
+      ]
+    ]
+  ]
+}

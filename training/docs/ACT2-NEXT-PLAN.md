@@ -320,6 +320,17 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
   - 每次 prep 的总耗时 p50 788 ms（with-gen）vs 1231 ms（no-gen），p95 1650 ms vs 3227 ms（gen 请求本身 ~47ms，且用了 gen 候选后排练候选选择更快/更稳）
   - → 方案 A 在本机可行：生成器 sidecar 延迟低、无非法布局、bot 正常调用且结果不劣于旧链路（小样本 5 局，需更多局与可视对比后再上生产）。**服务器未做任何改动**；生产上线需安装 CPU torch + 部署 `serve_gen` 代码/权重 + 设 `SP_ALPHAARK_GEN_PORTS` + 重启，待 owner 许可。
 
+### 方案 A1：纯 JS 站位生成器移植（2025-12-31 本地完成，未上线）
+
+- **新增** `server/ai/alphaark/gen/genrs.js`：把 `training/engine/src/gen.rs` 标量推理 + `lpfeat`（层数势能）移植为纯 JS（无 npm 依赖）：`SHGENRS1–4` bundle 加载（header/JSON tensors/tables、`teremb`、`lpg/lpp`、`sumemb/gate`、terrain、`tab.lp`）、特征构造、合法性校验、mode b 贪婪解码、mode a 采样解码（`PCG64`/`seed_seq`/`inv_cdf`），`respond(body)` 返回与 `serve_gen.py`/Rust 相同的 `{plan, changed, fallback, gain, src, mode…}` 形状。
+- **接入** `server/match/botAlphaArk.js`：设置 `SP_ALPHAARK_GEN_RS=<bundle 路径>` 时懒加载并缓存进程内 JS 生成器（优先于 HTTP sidecar）；未设置时原有 `SP_ALPHAARK_GEN_PORTS` HTTP 路径不变；`tools/botbench.mjs` 透传该环境变量。
+- **对齐验证**（Python `serve_gen.py` CPU sidecar vs JS，同一组 botbench 实测请求）：
+  - mode b：**15/15 请求 plan/src/fallback/changed/illegal 完全一致**
+  - mode a + plans K=16：5/5 请求**全部 17 个候选布局集合完全一致**（`plan` 选择差异仅因 Python 侧缺 v5r scorer 桩，JS/Rust 取 greedy 候选）
+  - 无 sidecar、无 Python 端到端：`SP_ALPHAARK_GEN_RS=<bundle> node tools/botbench.mjs --configs solo:ABYSS --seeds 1 --seed 101 --jobs 1 --rehearsal 6 --bot alpha-ark`（`UPEVAL_NET=training/models/aligned/act2autochess`）→ WIN、errors 0、15 preps、与 sidecar 版统计一致
+- **延迟**：JS mode b 单次请求 p50 **453 ms** / max 513 ms（Python sidecar 4 线程 ~40–60 ms）；每轮 prep 总耗时 p50 1358 ms（含 6 候选排练），端到端 1 局 ~22 s（bench）。**风险**：JS 当前在主线程同步执行，每次 bot prep 约阻塞事件循环 0.45 s；上线前建议放 worker thread / 子进程，或降 K/缓存；float32 用 `Math.fround` 模拟，实测一致但极近 tie 的 logits 理论可能偏差。
+- **测试**：`test/match/alphaark-genrs.test.js`（5 项，含 fixture `test/fixtures/alphaark-genrs-request.json`）+ `alphaark-act2`/`alphaark-standard-view` 共 13/13 pass；eslint 0 error。依赖 `.genrs` 的用例在 bundle 不存在时自动 skip。上线仍需：把 `placement-act2.genrs` 作为外部权重放到 `training/models/`（与 econ 模型同流程）并设置 `SP_ALPHAARK_GEN_RS`、重启；服务器暂未改动。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为
