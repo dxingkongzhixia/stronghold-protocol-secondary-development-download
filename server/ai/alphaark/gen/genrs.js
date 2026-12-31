@@ -160,6 +160,9 @@ function toF16(x) {
 // ---------------------------------------------------------------------------------------------------------------
 // numerics (float32 math as torch / gen.rs's scalar ISA)
 
+const _EXP_BUF = new ArrayBuffer(8), _EXP_F64 = new Float64Array(_EXP_BUF), _EXP_U32 = new Uint32Array(_EXP_BUF);
+const _EXP_LE = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+const _EXP_HI = _EXP_LE ? 1 : 0, _EXP_LO = _EXP_LE ? 0 : 1;
 function expf(x) {
   const LOG2E = 1.4426950408889634, LN2_HI = 6.93147180369123816490e-01, LN2_LO = 1.90821492927058770002e-10;
   const MAGIC = 6755399441055744.0;
@@ -170,7 +173,10 @@ function expf(x) {
   const n = t - MAGIC;
   const r = (xd - n * LN2_HI) - n * LN2_LO;
   const p = 1.0 + r * (1.0 + r * (0.5 + r * (1.0 / 6.0 + r * (1.0 / 24.0 + r * (1.0 / 120.0 + r * (1.0 / 720.0 + r * (1.0 / 5040.0 + r * (1.0 / 40320.0 + r * (1.0 / 362880.0 + r * (1.0 / 3628800.0 + r * (1.0 / 39916800.0)))))))))));
-  return F1(p * Math.pow(2, n));
+  // 2^n built directly as an f64 exponent (same bits as Rust f64::from_bits(((ni + 1023) << 52) as u64))
+  _EXP_U32[_EXP_HI] = (n + 1023) << 20;
+  _EXP_U32[_EXP_LO] = 0;
+  return F1(p * _EXP_F64[0]);
 }
 const INV_SQRT2 = Math.fround(1 / Math.SQRT2);
 const GELU_P = 0.3275911, GELU_P1 = 0.254829592, GELU_P2 = -0.284496736, GELU_P3 = 1.421413741, GELU_P4 = -1.453152027, GELU_P5 = 1.061405429;
@@ -239,9 +245,12 @@ function logsigmoid(x) {
 
 class Packed {
   constructor(k, o, np, data) { this.k = k; this.o = o; this.np = np; this.data = data; }
-  static fromKxo(w, k, o) {
-    const np = Math.floor(o / 16), rem = o - np * 16;
-    const data = new Float32Array(k * o);
+  static create(k, o) {
+    const np = Math.floor(o / 16);
+    return new Packed(k, o, np, new Float32Array(k * o));
+  }
+  static fillKxo(dst, w) {
+    const k = dst.k, o = dst.o, np = dst.np, rem = o - np * 16, data = dst.data;
     let off = 0;
     for (let p = 0; p < np; p++) for (let kk = 0; kk < k; kk++) {
       const wb = kk * o + p * 16;
@@ -251,8 +260,9 @@ class Packed {
       const wb = kk * o + np * 16;
       for (let j = 0; j < rem; j++) data[off++] = w[wb + j];
     }
-    return new Packed(k, o, np, data);
+    return dst;
   }
+  static fromKxo(w, k, o) { return Packed.fillKxo(Packed.create(k, o), w); }
   static fromOxk(w, o, k) {
     const np = Math.floor(o / 16), rem = o - np * 16;
     const data = new Float32Array(k * o);
@@ -269,122 +279,508 @@ class Packed {
   }
 }
 
-// Packed GEMM, 4 output columns x 8 rows per block (each output's inner sum stays k ascending, f32 FMA emulation from
-// zero, bias added last — identical bits to the scalar reference). The wider row block reuses each weight load across
-// 8 rows and keeps more independent accumulation chains in flight than the old 16-accumulator single-row kernel.
+// Packed GEMM, 8 output columns x rows, row-block outer / column-group inner.
 function gemm(x, rows, w, bias, y, yOff = 0) {
   const k = w.k, o = w.o, np = w.np, data = w.data, M = F1;
   for (let p = 0; p < np; p++) {
     const pbase = p * k * 16, obase = p * 16;
-    for (let q = 0; q < 4; q++) {
-      const qb = pbase + q * 4, oc = obase + q * 4;
-      const c0 = bias ? bias[oc] : 0, c1 = bias ? bias[oc + 1] : 0, c2 = bias ? bias[oc + 2] : 0, c3 = bias ? bias[oc + 3] : 0;
-      let r = 0;
-      for (; r + 7 < rows; r += 8) {
-        let a00 = 0, a01 = 0, a02 = 0, a03 = 0, a10 = 0, a11 = 0, a12 = 0, a13 = 0;
-        let a20 = 0, a21 = 0, a22 = 0, a23 = 0, a30 = 0, a31 = 0, a32 = 0, a33 = 0;
-        let a40 = 0, a41 = 0, a42 = 0, a43 = 0, a50 = 0, a51 = 0, a52 = 0, a53 = 0;
-        let a60 = 0, a61 = 0, a62 = 0, a63 = 0, a70 = 0, a71 = 0, a72 = 0, a73 = 0;
-        const i0 = r * k, i1 = i0 + k, i2 = i1 + k, i3 = i2 + k, i4 = i3 + k, i5 = i4 + k, i6 = i5 + k, i7 = i6 + k;
-        for (let kk = 0; kk < k; kk++) {
-          const wb = qb + kk * 16;
-          const w0 = data[wb], w1 = data[wb + 1], w2 = data[wb + 2], w3 = data[wb + 3];
-          const v0 = x[i0 + kk], v1 = x[i1 + kk], v2 = x[i2 + kk], v3 = x[i3 + kk];
-          const v4 = x[i4 + kk], v5 = x[i5 + kk], v6 = x[i6 + kk], v7 = x[i7 + kk];
-          a00 = M(v0 * w0 + a00); a01 = M(v0 * w1 + a01); a02 = M(v0 * w2 + a02); a03 = M(v0 * w3 + a03);
-          a10 = M(v1 * w0 + a10); a11 = M(v1 * w1 + a11); a12 = M(v1 * w2 + a12); a13 = M(v1 * w3 + a13);
-          a20 = M(v2 * w0 + a20); a21 = M(v2 * w1 + a21); a22 = M(v2 * w2 + a22); a23 = M(v2 * w3 + a23);
-          a30 = M(v3 * w0 + a30); a31 = M(v3 * w1 + a31); a32 = M(v3 * w2 + a32); a33 = M(v3 * w3 + a33);
-          a40 = M(v4 * w0 + a40); a41 = M(v4 * w1 + a41); a42 = M(v4 * w2 + a42); a43 = M(v4 * w3 + a43);
-          a50 = M(v5 * w0 + a50); a51 = M(v5 * w1 + a51); a52 = M(v5 * w2 + a52); a53 = M(v5 * w3 + a53);
-          a60 = M(v6 * w0 + a60); a61 = M(v6 * w1 + a61); a62 = M(v6 * w2 + a62); a63 = M(v6 * w3 + a63);
-          a70 = M(v7 * w0 + a70); a71 = M(v7 * w1 + a71); a72 = M(v7 * w2 + a72); a73 = M(v7 * w3 + a73);
-        }
-        let yb = yOff + r * o + oc;
-        if (bias) {
-          y[yb] = M(a00 + c0); y[yb + 1] = M(a01 + c1); y[yb + 2] = M(a02 + c2); y[yb + 3] = M(a03 + c3); yb += o;
-          y[yb] = M(a10 + c0); y[yb + 1] = M(a11 + c1); y[yb + 2] = M(a12 + c2); y[yb + 3] = M(a13 + c3); yb += o;
-          y[yb] = M(a20 + c0); y[yb + 1] = M(a21 + c1); y[yb + 2] = M(a22 + c2); y[yb + 3] = M(a23 + c3); yb += o;
-          y[yb] = M(a30 + c0); y[yb + 1] = M(a31 + c1); y[yb + 2] = M(a32 + c2); y[yb + 3] = M(a33 + c3); yb += o;
-          y[yb] = M(a40 + c0); y[yb + 1] = M(a41 + c1); y[yb + 2] = M(a42 + c2); y[yb + 3] = M(a43 + c3); yb += o;
-          y[yb] = M(a50 + c0); y[yb + 1] = M(a51 + c1); y[yb + 2] = M(a52 + c2); y[yb + 3] = M(a53 + c3); yb += o;
-          y[yb] = M(a60 + c0); y[yb + 1] = M(a61 + c1); y[yb + 2] = M(a62 + c2); y[yb + 3] = M(a63 + c3); yb += o;
-          y[yb] = M(a70 + c0); y[yb + 1] = M(a71 + c1); y[yb + 2] = M(a72 + c2); y[yb + 3] = M(a73 + c3);
-        } else {
-          y[yb] = a00; y[yb + 1] = a01; y[yb + 2] = a02; y[yb + 3] = a03; yb += o;
-          y[yb] = a10; y[yb + 1] = a11; y[yb + 2] = a12; y[yb + 3] = a13; yb += o;
-          y[yb] = a20; y[yb + 1] = a21; y[yb + 2] = a22; y[yb + 3] = a23; yb += o;
-          y[yb] = a30; y[yb + 1] = a31; y[yb + 2] = a32; y[yb + 3] = a33; yb += o;
-          y[yb] = a40; y[yb + 1] = a41; y[yb + 2] = a42; y[yb + 3] = a43; yb += o;
-          y[yb] = a50; y[yb + 1] = a51; y[yb + 2] = a52; y[yb + 3] = a53; yb += o;
-          y[yb] = a60; y[yb + 1] = a61; y[yb + 2] = a62; y[yb + 3] = a63; yb += o;
-          y[yb] = a70; y[yb + 1] = a71; y[yb + 2] = a72; y[yb + 3] = a73;
+    let r = 0;
+      for (; r + 3 < rows; r += 4) {
+        const i0 = r * k, i1 = i0 + 1 * k, i2 = i0 + 2 * k, i3 = i0 + 3 * k;
+        for (let q = 0; q < 2; q++) {
+          const qb = pbase + q * 8, oc = obase + q * 8;
+          const c0 = bias ? bias[oc + 0] : 0;
+          const c1 = bias ? bias[oc + 1] : 0;
+          const c2 = bias ? bias[oc + 2] : 0;
+          const c3 = bias ? bias[oc + 3] : 0;
+          const c4 = bias ? bias[oc + 4] : 0;
+          const c5 = bias ? bias[oc + 5] : 0;
+          const c6 = bias ? bias[oc + 6] : 0;
+          const c7 = bias ? bias[oc + 7] : 0;
+          let a0_0 = 0;
+          let a0_1 = 0;
+          let a0_2 = 0;
+          let a0_3 = 0;
+          let a0_4 = 0;
+          let a0_5 = 0;
+          let a0_6 = 0;
+          let a0_7 = 0;
+          let a1_0 = 0;
+          let a1_1 = 0;
+          let a1_2 = 0;
+          let a1_3 = 0;
+          let a1_4 = 0;
+          let a1_5 = 0;
+          let a1_6 = 0;
+          let a1_7 = 0;
+          let a2_0 = 0;
+          let a2_1 = 0;
+          let a2_2 = 0;
+          let a2_3 = 0;
+          let a2_4 = 0;
+          let a2_5 = 0;
+          let a2_6 = 0;
+          let a2_7 = 0;
+          let a3_0 = 0;
+          let a3_1 = 0;
+          let a3_2 = 0;
+          let a3_3 = 0;
+          let a3_4 = 0;
+          let a3_5 = 0;
+          let a3_6 = 0;
+          let a3_7 = 0;
+          for (let kk = 0; kk < k; kk++) {
+            const wb = qb + kk * 16;
+            const w0 = data[wb + 0];
+            const w1 = data[wb + 1];
+            const w2 = data[wb + 2];
+            const w3 = data[wb + 3];
+            const w4 = data[wb + 4];
+            const w5 = data[wb + 5];
+            const w6 = data[wb + 6];
+            const w7 = data[wb + 7];
+            const v0 = x[i0 + kk];
+            const v1 = x[i1 + kk];
+            const v2 = x[i2 + kk];
+            const v3 = x[i3 + kk];
+            a0_0 = M(v0 * w0 + a0_0);
+            a0_1 = M(v0 * w1 + a0_1);
+            a0_2 = M(v0 * w2 + a0_2);
+            a0_3 = M(v0 * w3 + a0_3);
+            a0_4 = M(v0 * w4 + a0_4);
+            a0_5 = M(v0 * w5 + a0_5);
+            a0_6 = M(v0 * w6 + a0_6);
+            a0_7 = M(v0 * w7 + a0_7);
+            a1_0 = M(v1 * w0 + a1_0);
+            a1_1 = M(v1 * w1 + a1_1);
+            a1_2 = M(v1 * w2 + a1_2);
+            a1_3 = M(v1 * w3 + a1_3);
+            a1_4 = M(v1 * w4 + a1_4);
+            a1_5 = M(v1 * w5 + a1_5);
+            a1_6 = M(v1 * w6 + a1_6);
+            a1_7 = M(v1 * w7 + a1_7);
+            a2_0 = M(v2 * w0 + a2_0);
+            a2_1 = M(v2 * w1 + a2_1);
+            a2_2 = M(v2 * w2 + a2_2);
+            a2_3 = M(v2 * w3 + a2_3);
+            a2_4 = M(v2 * w4 + a2_4);
+            a2_5 = M(v2 * w5 + a2_5);
+            a2_6 = M(v2 * w6 + a2_6);
+            a2_7 = M(v2 * w7 + a2_7);
+            a3_0 = M(v3 * w0 + a3_0);
+            a3_1 = M(v3 * w1 + a3_1);
+            a3_2 = M(v3 * w2 + a3_2);
+            a3_3 = M(v3 * w3 + a3_3);
+            a3_4 = M(v3 * w4 + a3_4);
+            a3_5 = M(v3 * w5 + a3_5);
+            a3_6 = M(v3 * w6 + a3_6);
+            a3_7 = M(v3 * w7 + a3_7);
+          }
+          let yb = yOff + r * o + oc;
+          if (bias) {
+            y[yb + 0] = M(a0_0 + c0);
+            y[yb + 1] = M(a0_1 + c1);
+            y[yb + 2] = M(a0_2 + c2);
+            y[yb + 3] = M(a0_3 + c3);
+            y[yb + 4] = M(a0_4 + c4);
+            y[yb + 5] = M(a0_5 + c5);
+            y[yb + 6] = M(a0_6 + c6);
+            y[yb + 7] = M(a0_7 + c7);
+            yb += o;
+            y[yb + 0] = M(a1_0 + c0);
+            y[yb + 1] = M(a1_1 + c1);
+            y[yb + 2] = M(a1_2 + c2);
+            y[yb + 3] = M(a1_3 + c3);
+            y[yb + 4] = M(a1_4 + c4);
+            y[yb + 5] = M(a1_5 + c5);
+            y[yb + 6] = M(a1_6 + c6);
+            y[yb + 7] = M(a1_7 + c7);
+            yb += o;
+            y[yb + 0] = M(a2_0 + c0);
+            y[yb + 1] = M(a2_1 + c1);
+            y[yb + 2] = M(a2_2 + c2);
+            y[yb + 3] = M(a2_3 + c3);
+            y[yb + 4] = M(a2_4 + c4);
+            y[yb + 5] = M(a2_5 + c5);
+            y[yb + 6] = M(a2_6 + c6);
+            y[yb + 7] = M(a2_7 + c7);
+            yb += o;
+            y[yb + 0] = M(a3_0 + c0);
+            y[yb + 1] = M(a3_1 + c1);
+            y[yb + 2] = M(a3_2 + c2);
+            y[yb + 3] = M(a3_3 + c3);
+            y[yb + 4] = M(a3_4 + c4);
+            y[yb + 5] = M(a3_5 + c5);
+            y[yb + 6] = M(a3_6 + c6);
+            y[yb + 7] = M(a3_7 + c7);
+          } else {
+            y[yb + 0] = a0_0;
+            y[yb + 1] = a0_1;
+            y[yb + 2] = a0_2;
+            y[yb + 3] = a0_3;
+            y[yb + 4] = a0_4;
+            y[yb + 5] = a0_5;
+            y[yb + 6] = a0_6;
+            y[yb + 7] = a0_7;
+            yb += o;
+            y[yb + 0] = a1_0;
+            y[yb + 1] = a1_1;
+            y[yb + 2] = a1_2;
+            y[yb + 3] = a1_3;
+            y[yb + 4] = a1_4;
+            y[yb + 5] = a1_5;
+            y[yb + 6] = a1_6;
+            y[yb + 7] = a1_7;
+            yb += o;
+            y[yb + 0] = a2_0;
+            y[yb + 1] = a2_1;
+            y[yb + 2] = a2_2;
+            y[yb + 3] = a2_3;
+            y[yb + 4] = a2_4;
+            y[yb + 5] = a2_5;
+            y[yb + 6] = a2_6;
+            y[yb + 7] = a2_7;
+            yb += o;
+            y[yb + 0] = a3_0;
+            y[yb + 1] = a3_1;
+            y[yb + 2] = a3_2;
+            y[yb + 3] = a3_3;
+            y[yb + 4] = a3_4;
+            y[yb + 5] = a3_5;
+            y[yb + 6] = a3_6;
+            y[yb + 7] = a3_7;
+          }
         }
       }
-      if (r + 3 < rows) {
-        let a00 = 0, a01 = 0, a02 = 0, a03 = 0, a10 = 0, a11 = 0, a12 = 0, a13 = 0;
-        let a20 = 0, a21 = 0, a22 = 0, a23 = 0, a30 = 0, a31 = 0, a32 = 0, a33 = 0;
-        const i0 = r * k, i1 = i0 + k, i2 = i1 + k, i3 = i2 + k;
-        for (let kk = 0; kk < k; kk++) {
-          const wb = qb + kk * 16;
-          const w0 = data[wb], w1 = data[wb + 1], w2 = data[wb + 2], w3 = data[wb + 3];
-          const v0 = x[i0 + kk], v1 = x[i1 + kk], v2 = x[i2 + kk], v3 = x[i3 + kk];
-          a00 = M(v0 * w0 + a00); a01 = M(v0 * w1 + a01); a02 = M(v0 * w2 + a02); a03 = M(v0 * w3 + a03);
-          a10 = M(v1 * w0 + a10); a11 = M(v1 * w1 + a11); a12 = M(v1 * w2 + a12); a13 = M(v1 * w3 + a13);
-          a20 = M(v2 * w0 + a20); a21 = M(v2 * w1 + a21); a22 = M(v2 * w2 + a22); a23 = M(v2 * w3 + a23);
-          a30 = M(v3 * w0 + a30); a31 = M(v3 * w1 + a31); a32 = M(v3 * w2 + a32); a33 = M(v3 * w3 + a33);
+      for (; r + 2 < rows; r += 3) {
+        const i0 = r * k, i1 = i0 + 1 * k, i2 = i0 + 2 * k;
+        for (let q = 0; q < 2; q++) {
+          const qb = pbase + q * 8, oc = obase + q * 8;
+          const c0 = bias ? bias[oc + 0] : 0;
+          const c1 = bias ? bias[oc + 1] : 0;
+          const c2 = bias ? bias[oc + 2] : 0;
+          const c3 = bias ? bias[oc + 3] : 0;
+          const c4 = bias ? bias[oc + 4] : 0;
+          const c5 = bias ? bias[oc + 5] : 0;
+          const c6 = bias ? bias[oc + 6] : 0;
+          const c7 = bias ? bias[oc + 7] : 0;
+          let a0_0 = 0;
+          let a0_1 = 0;
+          let a0_2 = 0;
+          let a0_3 = 0;
+          let a0_4 = 0;
+          let a0_5 = 0;
+          let a0_6 = 0;
+          let a0_7 = 0;
+          let a1_0 = 0;
+          let a1_1 = 0;
+          let a1_2 = 0;
+          let a1_3 = 0;
+          let a1_4 = 0;
+          let a1_5 = 0;
+          let a1_6 = 0;
+          let a1_7 = 0;
+          let a2_0 = 0;
+          let a2_1 = 0;
+          let a2_2 = 0;
+          let a2_3 = 0;
+          let a2_4 = 0;
+          let a2_5 = 0;
+          let a2_6 = 0;
+          let a2_7 = 0;
+          for (let kk = 0; kk < k; kk++) {
+            const wb = qb + kk * 16;
+            const w0 = data[wb + 0];
+            const w1 = data[wb + 1];
+            const w2 = data[wb + 2];
+            const w3 = data[wb + 3];
+            const w4 = data[wb + 4];
+            const w5 = data[wb + 5];
+            const w6 = data[wb + 6];
+            const w7 = data[wb + 7];
+            const v0 = x[i0 + kk];
+            const v1 = x[i1 + kk];
+            const v2 = x[i2 + kk];
+            a0_0 = M(v0 * w0 + a0_0);
+            a0_1 = M(v0 * w1 + a0_1);
+            a0_2 = M(v0 * w2 + a0_2);
+            a0_3 = M(v0 * w3 + a0_3);
+            a0_4 = M(v0 * w4 + a0_4);
+            a0_5 = M(v0 * w5 + a0_5);
+            a0_6 = M(v0 * w6 + a0_6);
+            a0_7 = M(v0 * w7 + a0_7);
+            a1_0 = M(v1 * w0 + a1_0);
+            a1_1 = M(v1 * w1 + a1_1);
+            a1_2 = M(v1 * w2 + a1_2);
+            a1_3 = M(v1 * w3 + a1_3);
+            a1_4 = M(v1 * w4 + a1_4);
+            a1_5 = M(v1 * w5 + a1_5);
+            a1_6 = M(v1 * w6 + a1_6);
+            a1_7 = M(v1 * w7 + a1_7);
+            a2_0 = M(v2 * w0 + a2_0);
+            a2_1 = M(v2 * w1 + a2_1);
+            a2_2 = M(v2 * w2 + a2_2);
+            a2_3 = M(v2 * w3 + a2_3);
+            a2_4 = M(v2 * w4 + a2_4);
+            a2_5 = M(v2 * w5 + a2_5);
+            a2_6 = M(v2 * w6 + a2_6);
+            a2_7 = M(v2 * w7 + a2_7);
+          }
+          let yb = yOff + r * o + oc;
+          if (bias) {
+            y[yb + 0] = M(a0_0 + c0);
+            y[yb + 1] = M(a0_1 + c1);
+            y[yb + 2] = M(a0_2 + c2);
+            y[yb + 3] = M(a0_3 + c3);
+            y[yb + 4] = M(a0_4 + c4);
+            y[yb + 5] = M(a0_5 + c5);
+            y[yb + 6] = M(a0_6 + c6);
+            y[yb + 7] = M(a0_7 + c7);
+            yb += o;
+            y[yb + 0] = M(a1_0 + c0);
+            y[yb + 1] = M(a1_1 + c1);
+            y[yb + 2] = M(a1_2 + c2);
+            y[yb + 3] = M(a1_3 + c3);
+            y[yb + 4] = M(a1_4 + c4);
+            y[yb + 5] = M(a1_5 + c5);
+            y[yb + 6] = M(a1_6 + c6);
+            y[yb + 7] = M(a1_7 + c7);
+            yb += o;
+            y[yb + 0] = M(a2_0 + c0);
+            y[yb + 1] = M(a2_1 + c1);
+            y[yb + 2] = M(a2_2 + c2);
+            y[yb + 3] = M(a2_3 + c3);
+            y[yb + 4] = M(a2_4 + c4);
+            y[yb + 5] = M(a2_5 + c5);
+            y[yb + 6] = M(a2_6 + c6);
+            y[yb + 7] = M(a2_7 + c7);
+          } else {
+            y[yb + 0] = a0_0;
+            y[yb + 1] = a0_1;
+            y[yb + 2] = a0_2;
+            y[yb + 3] = a0_3;
+            y[yb + 4] = a0_4;
+            y[yb + 5] = a0_5;
+            y[yb + 6] = a0_6;
+            y[yb + 7] = a0_7;
+            yb += o;
+            y[yb + 0] = a1_0;
+            y[yb + 1] = a1_1;
+            y[yb + 2] = a1_2;
+            y[yb + 3] = a1_3;
+            y[yb + 4] = a1_4;
+            y[yb + 5] = a1_5;
+            y[yb + 6] = a1_6;
+            y[yb + 7] = a1_7;
+            yb += o;
+            y[yb + 0] = a2_0;
+            y[yb + 1] = a2_1;
+            y[yb + 2] = a2_2;
+            y[yb + 3] = a2_3;
+            y[yb + 4] = a2_4;
+            y[yb + 5] = a2_5;
+            y[yb + 6] = a2_6;
+            y[yb + 7] = a2_7;
+          }
         }
-        let yb = yOff + r * o + oc;
-        if (bias) {
-          y[yb] = M(a00 + c0); y[yb + 1] = M(a01 + c1); y[yb + 2] = M(a02 + c2); y[yb + 3] = M(a03 + c3); yb += o;
-          y[yb] = M(a10 + c0); y[yb + 1] = M(a11 + c1); y[yb + 2] = M(a12 + c2); y[yb + 3] = M(a13 + c3); yb += o;
-          y[yb] = M(a20 + c0); y[yb + 1] = M(a21 + c1); y[yb + 2] = M(a22 + c2); y[yb + 3] = M(a23 + c3); yb += o;
-          y[yb] = M(a30 + c0); y[yb + 1] = M(a31 + c1); y[yb + 2] = M(a32 + c2); y[yb + 3] = M(a33 + c3);
-        } else {
-          y[yb] = a00; y[yb + 1] = a01; y[yb + 2] = a02; y[yb + 3] = a03; yb += o;
-          y[yb] = a10; y[yb + 1] = a11; y[yb + 2] = a12; y[yb + 3] = a13; yb += o;
-          y[yb] = a20; y[yb + 1] = a21; y[yb + 2] = a22; y[yb + 3] = a23; yb += o;
-          y[yb] = a30; y[yb + 1] = a31; y[yb + 2] = a32; y[yb + 3] = a33;
-        }
-        r += 4;
       }
-      if (r + 1 < rows) {
-        let a00 = 0, a01 = 0, a02 = 0, a03 = 0, a10 = 0, a11 = 0, a12 = 0, a13 = 0;
-        const i0 = r * k, i1 = i0 + k;
-        for (let kk = 0; kk < k; kk++) {
-          const wb = qb + kk * 16;
-          const w0 = data[wb], w1 = data[wb + 1], w2 = data[wb + 2], w3 = data[wb + 3];
-          const v0 = x[i0 + kk], v1 = x[i1 + kk];
-          a00 = M(v0 * w0 + a00); a01 = M(v0 * w1 + a01); a02 = M(v0 * w2 + a02); a03 = M(v0 * w3 + a03);
-          a10 = M(v1 * w0 + a10); a11 = M(v1 * w1 + a11); a12 = M(v1 * w2 + a12); a13 = M(v1 * w3 + a13);
+      for (; r + 1 < rows; r += 2) {
+        const i0 = r * k, i1 = i0 + 1 * k;
+        for (let q = 0; q < 2; q++) {
+          const qb = pbase + q * 8, oc = obase + q * 8;
+          const c0 = bias ? bias[oc + 0] : 0;
+          const c1 = bias ? bias[oc + 1] : 0;
+          const c2 = bias ? bias[oc + 2] : 0;
+          const c3 = bias ? bias[oc + 3] : 0;
+          const c4 = bias ? bias[oc + 4] : 0;
+          const c5 = bias ? bias[oc + 5] : 0;
+          const c6 = bias ? bias[oc + 6] : 0;
+          const c7 = bias ? bias[oc + 7] : 0;
+          let a0_0 = 0;
+          let a0_1 = 0;
+          let a0_2 = 0;
+          let a0_3 = 0;
+          let a0_4 = 0;
+          let a0_5 = 0;
+          let a0_6 = 0;
+          let a0_7 = 0;
+          let a1_0 = 0;
+          let a1_1 = 0;
+          let a1_2 = 0;
+          let a1_3 = 0;
+          let a1_4 = 0;
+          let a1_5 = 0;
+          let a1_6 = 0;
+          let a1_7 = 0;
+          for (let kk = 0; kk < k; kk++) {
+            const wb = qb + kk * 16;
+            const w0 = data[wb + 0];
+            const w1 = data[wb + 1];
+            const w2 = data[wb + 2];
+            const w3 = data[wb + 3];
+            const w4 = data[wb + 4];
+            const w5 = data[wb + 5];
+            const w6 = data[wb + 6];
+            const w7 = data[wb + 7];
+            const v0 = x[i0 + kk];
+            const v1 = x[i1 + kk];
+            a0_0 = M(v0 * w0 + a0_0);
+            a0_1 = M(v0 * w1 + a0_1);
+            a0_2 = M(v0 * w2 + a0_2);
+            a0_3 = M(v0 * w3 + a0_3);
+            a0_4 = M(v0 * w4 + a0_4);
+            a0_5 = M(v0 * w5 + a0_5);
+            a0_6 = M(v0 * w6 + a0_6);
+            a0_7 = M(v0 * w7 + a0_7);
+            a1_0 = M(v1 * w0 + a1_0);
+            a1_1 = M(v1 * w1 + a1_1);
+            a1_2 = M(v1 * w2 + a1_2);
+            a1_3 = M(v1 * w3 + a1_3);
+            a1_4 = M(v1 * w4 + a1_4);
+            a1_5 = M(v1 * w5 + a1_5);
+            a1_6 = M(v1 * w6 + a1_6);
+            a1_7 = M(v1 * w7 + a1_7);
+          }
+          let yb = yOff + r * o + oc;
+          if (bias) {
+            y[yb + 0] = M(a0_0 + c0);
+            y[yb + 1] = M(a0_1 + c1);
+            y[yb + 2] = M(a0_2 + c2);
+            y[yb + 3] = M(a0_3 + c3);
+            y[yb + 4] = M(a0_4 + c4);
+            y[yb + 5] = M(a0_5 + c5);
+            y[yb + 6] = M(a0_6 + c6);
+            y[yb + 7] = M(a0_7 + c7);
+            yb += o;
+            y[yb + 0] = M(a1_0 + c0);
+            y[yb + 1] = M(a1_1 + c1);
+            y[yb + 2] = M(a1_2 + c2);
+            y[yb + 3] = M(a1_3 + c3);
+            y[yb + 4] = M(a1_4 + c4);
+            y[yb + 5] = M(a1_5 + c5);
+            y[yb + 6] = M(a1_6 + c6);
+            y[yb + 7] = M(a1_7 + c7);
+          } else {
+            y[yb + 0] = a0_0;
+            y[yb + 1] = a0_1;
+            y[yb + 2] = a0_2;
+            y[yb + 3] = a0_3;
+            y[yb + 4] = a0_4;
+            y[yb + 5] = a0_5;
+            y[yb + 6] = a0_6;
+            y[yb + 7] = a0_7;
+            yb += o;
+            y[yb + 0] = a1_0;
+            y[yb + 1] = a1_1;
+            y[yb + 2] = a1_2;
+            y[yb + 3] = a1_3;
+            y[yb + 4] = a1_4;
+            y[yb + 5] = a1_5;
+            y[yb + 6] = a1_6;
+            y[yb + 7] = a1_7;
+          }
         }
-        let yb = yOff + r * o + oc;
-        if (bias) {
-          y[yb] = M(a00 + c0); y[yb + 1] = M(a01 + c1); y[yb + 2] = M(a02 + c2); y[yb + 3] = M(a03 + c3); yb += o;
-          y[yb] = M(a10 + c0); y[yb + 1] = M(a11 + c1); y[yb + 2] = M(a12 + c2); y[yb + 3] = M(a13 + c3);
-        } else {
-          y[yb] = a00; y[yb + 1] = a01; y[yb + 2] = a02; y[yb + 3] = a03; yb += o;
-          y[yb] = a10; y[yb + 1] = a11; y[yb + 2] = a12; y[yb + 3] = a13;
-        }
-        r += 2;
       }
-      if (r < rows) {
+      for (; r < rows; r++) {
         const xb = r * k;
-        let a0 = 0, a1 = 0, a2 = 0, a3 = 0;
-        for (let kk = 0; kk < k; kk++) {
-          const xv = x[xb + kk], wb = qb + kk * 16;
-          a0 = M(xv * data[wb] + a0); a1 = M(xv * data[wb + 1] + a1); a2 = M(xv * data[wb + 2] + a2); a3 = M(xv * data[wb + 3] + a3);
+        for (let q = 0; q < 2; q++) {
+          const qb = pbase + q * 8, oc = obase + q * 8;
+          const c0 = bias ? bias[oc + 0] : 0;
+          const c1 = bias ? bias[oc + 1] : 0;
+          const c2 = bias ? bias[oc + 2] : 0;
+          const c3 = bias ? bias[oc + 3] : 0;
+          const c4 = bias ? bias[oc + 4] : 0;
+          const c5 = bias ? bias[oc + 5] : 0;
+          const c6 = bias ? bias[oc + 6] : 0;
+          const c7 = bias ? bias[oc + 7] : 0;
+          let a0 = 0;
+          let a1 = 0;
+          let a2 = 0;
+          let a3 = 0;
+          let a4 = 0;
+          let a5 = 0;
+          let a6 = 0;
+          let a7 = 0;
+          for (let kk = 0; kk < k; kk++) {
+            const wb = qb + kk * 16;
+            const xv = x[xb + kk];
+            a0 = M(xv * data[wb + 0] + a0);
+            a1 = M(xv * data[wb + 1] + a1);
+            a2 = M(xv * data[wb + 2] + a2);
+            a3 = M(xv * data[wb + 3] + a3);
+            a4 = M(xv * data[wb + 4] + a4);
+            a5 = M(xv * data[wb + 5] + a5);
+            a6 = M(xv * data[wb + 6] + a6);
+            a7 = M(xv * data[wb + 7] + a7);
+          }
+          const yb = yOff + r * o + oc;
+          if (bias) {
+            y[yb + 0] = M(a0 + c0);
+            y[yb + 1] = M(a1 + c1);
+            y[yb + 2] = M(a2 + c2);
+            y[yb + 3] = M(a3 + c3);
+            y[yb + 4] = M(a4 + c4);
+            y[yb + 5] = M(a5 + c5);
+            y[yb + 6] = M(a6 + c6);
+            y[yb + 7] = M(a7 + c7);
+          } else {
+            y[yb + 0] = a0;
+            y[yb + 1] = a1;
+            y[yb + 2] = a2;
+            y[yb + 3] = a3;
+            y[yb + 4] = a4;
+            y[yb + 5] = a5;
+            y[yb + 6] = a6;
+            y[yb + 7] = a7;
+          }
         }
-        const yb = yOff + r * o + oc;
-        if (bias) { y[yb] = M(a0 + c0); y[yb + 1] = M(a1 + c1); y[yb + 2] = M(a2 + c2); y[yb + 3] = M(a3 + c3); }
-        else { y[yb] = a0; y[yb + 1] = a1; y[yb + 2] = a2; y[yb + 3] = a3; }
       }
-    }
   }
+  gemmRem(x, rows, w, bias, y, yOff, np);
+}
+
+// The remaining o mod 16 output columns of a packed GEMM (e.g. the attention score matrix o = nn when nn is not a
+// multiple of 16): same k-ascending f32 accumulation, blocks of 4 columns x 2 rows then scalar tail columns.
+function gemmRem(x, rows, w, bias, y, yOff, np) {
+  const k = w.k, o = w.o, data = w.data, M = F1;
   const rem = o - np * 16;
   if (rem === 0) return;
   const c0 = np * 16, wbase = c0 * k;
-  for (let j = 0; j < rem; j++) {
+  let j = 0;
+  for (; j + 3 < rem; j += 4) {
+    const b0 = bias ? bias[c0 + j] : 0, b1 = bias ? bias[c0 + j + 1] : 0, b2 = bias ? bias[c0 + j + 2] : 0, b3 = bias ? bias[c0 + j + 3] : 0;
+    let r = 0;
+    for (; r + 1 < rows; r += 2) {
+      const i0 = r * k, i1 = i0 + k;
+      let a0 = 0, a1 = 0, a2 = 0, a3 = 0, d0 = 0, d1 = 0, d2 = 0, d3 = 0;
+      let wb = wbase + j, x0 = i0, x1 = i1;
+      for (let kk = 0; kk < k; kk++, wb += rem, x0++, x1++) {
+        const w0 = data[wb], w1 = data[wb + 1], w2 = data[wb + 2], w3 = data[wb + 3];
+        const v0 = x[x0], v1 = x[x1];
+        a0 = M(v0 * w0 + a0); a1 = M(v0 * w1 + a1); a2 = M(v0 * w2 + a2); a3 = M(v0 * w3 + a3);
+        d0 = M(v1 * w0 + d0); d1 = M(v1 * w1 + d1); d2 = M(v1 * w2 + d2); d3 = M(v1 * w3 + d3);
+      }
+      const yb0 = yOff + r * o + c0 + j, yb1 = yb0 + o;
+      if (bias) {
+        y[yb0] = M(a0 + b0); y[yb0 + 1] = M(a1 + b1); y[yb0 + 2] = M(a2 + b2); y[yb0 + 3] = M(a3 + b3);
+        y[yb1] = M(d0 + b0); y[yb1 + 1] = M(d1 + b1); y[yb1 + 2] = M(d2 + b2); y[yb1 + 3] = M(d3 + b3);
+      } else {
+        y[yb0] = a0; y[yb0 + 1] = a1; y[yb0 + 2] = a2; y[yb0 + 3] = a3;
+        y[yb1] = d0; y[yb1 + 1] = d1; y[yb1 + 2] = d2; y[yb1 + 3] = d3;
+      }
+    }
+    if (r < rows) {
+      let a0 = 0, a1 = 0, a2 = 0, a3 = 0;
+      for (let kk = 0, wb = wbase + j, x0 = r * k; kk < k; kk++, wb += rem, x0++) {
+        const v0 = x[x0], w0 = data[wb], w1 = data[wb + 1], w2 = data[wb + 2], w3 = data[wb + 3];
+        a0 = M(v0 * w0 + a0); a1 = M(v0 * w1 + a1); a2 = M(v0 * w2 + a2); a3 = M(v0 * w3 + a3);
+      }
+      const yb = yOff + r * o + c0 + j;
+      if (bias) { y[yb] = M(a0 + b0); y[yb + 1] = M(a1 + b1); y[yb + 2] = M(a2 + b2); y[yb + 3] = M(a3 + b3); }
+      else { y[yb] = a0; y[yb + 1] = a1; y[yb + 2] = a2; y[yb + 3] = a3; }
+    }
+  }
+  for (; j < rem; j++) {
     const bj = bias ? bias[c0 + j] : 0;
     for (let r = 0; r < rows; r++) {
       const xb = r * k;
@@ -956,6 +1352,37 @@ export class GenRs {
     this.hasTerrain = net.teremb !== null;
     this.hasLp = net.lpg !== null;
     this.hasSummon = net.gate !== null;
+    // Reusable per-instance scratch (worker: one instance, sequential requests). Buffers only grow to the largest
+    // state seen; every step/request overwrites the slice it reads. Returned plans do not alias these buffers.
+    this._ws = new Map();
+    this._packed = new Map();
+    this._pc = null;
+  }
+  projCache() {
+    let pc = this._pc;
+    if (!pc) {
+      pc = this._pc = {
+        first: true, pieceKey: new Int32Array(0), tileKey: new Int32Array(0),
+        pieceX: new Float32Array(0), tileX: new Float32Array(0), tv: new Float32Array(0),
+        pxRow: new Float32Array(0), txRow: new Float32Array(0), h1Row: new Float32Array(0),
+      };
+    }
+    return pc;
+  }
+  buf(name, len) {
+    let a = this._ws.get(name);
+    if (!a || a.length < len) { a = new Float32Array(len); this._ws.set(name, a); }
+    return a;
+  }
+  ibuf(name, len) {
+    let a = this._ws.get(name);
+    if (!a || a.length < len) { a = new Int32Array(len); this._ws.set(name, a); }
+    return a;
+  }
+  packed(name, k, o) {
+    let p = this._packed.get(name);
+    if (!p || p.k !== k || p.o !== o) { p = Packed.create(k, o); this._packed.set(name, p); }
+    return p;
   }
 
   // ---- table queries (online.py) ----
@@ -1583,59 +2010,83 @@ export class GenRs {
     return { f, fpcls, geo, lut, ter };
   }
 
-  step(c, curT, curD) {
+  step(c, curT, curD, pc) {
     const net = this.net, f = c.f;
     const d = net.d, sn = f.sn, nt = f.tiles.length, pn = f.fsl.length;
     const fsl = f.fsl;
     const placed = (s) => curT[s] >= 0;
-    const rcd = (s) => {
-      if (curT[s] >= 0) { const b = f.tiles[curT[s]]; return [ediv(b, NC), emod(b, NC), curD[s]]; }
-      return [NR, NC, 4];
-    };
     const pin = net.pieceIn0.k;
-    const px = new Float32Array(sn * pin);
-    for (let s = 0; s < sn; s++) {
-      const row = s * pin;
-      let o = row;
-      const [r, cc, dd] = rcd(s);
-      px.set(net.idemb.subarray(Math.min(f.sid[s], net.nb - 1) * 32, Math.min(f.sid[s], net.nb - 1) * 32 + 32), o); o += 32;
-      px.set(f.sf.subarray(s * net.fs, (s + 1) * net.fs), o); o += net.fs;
-      px.set(net.kemb.subarray(f.kind[s] * 8, f.kind[s] * 8 + 8), o); o += 8;
-      px.set(net.pclsemb.subarray(f.pcls[s] * 8, f.pcls[s] * 8 + 8), o); o += 8;
-      px[o++] = placed(s) ? 1.0 : 0.0;
-      px.set(net.remb.subarray(r * 16, r * 16 + 16), o); o += 16;
-      px.set(net.cemb.subarray(cc * 16, cc * 16 + 16), o); o += 16;
-      px.set(net.demb.subarray(dd * 8, dd * 8 + 8), o); o += 8;
-      const p = fsl.indexOf(s);
-      if (p >= 0 && placed(s)) {
-        const g = ((p * nt + curT[s]) * 4 + curD[s]) * GEO;
-        px.set(c.geo.subarray(g, g + GEO), o); o += GEO;
-      }
-    }
+    const pFirst = pc.first;
     const nn = 1 + sn + nt;
-    const x = new Float32Array(nn * d);
-    {
-      const h1 = new Float32Array(sn * d);
+    const x = this.buf('x', nn * d);
+    const fillPieceRow = (arr, rowOff, s) => {
+      const pl0 = placed(s);
+      const r = pl0 ? ediv(f.tiles[curT[s]], NC) : NR;
+      const cc = pl0 ? emod(f.tiles[curT[s]], NC) : NC;
+      const dd = pl0 ? curD[s] : 4;
+      let o = rowOff;
+      arr.set(net.idemb.subarray(Math.min(f.sid[s], net.nb - 1) * 32, Math.min(f.sid[s], net.nb - 1) * 32 + 32), o); o += 32;
+      arr.set(f.sf.subarray(s * net.fs, (s + 1) * net.fs), o); o += net.fs;
+      arr.set(net.kemb.subarray(f.kind[s] * 8, f.kind[s] * 8 + 8), o); o += 8;
+      arr.set(net.pclsemb.subarray(f.pcls[s] * 8, f.pcls[s] * 8 + 8), o); o += 8;
+      arr[o++] = pl0 ? 1.0 : 0.0;
+      arr.set(net.remb.subarray(r * 16, r * 16 + 16), o); o += 16;
+      arr.set(net.cemb.subarray(cc * 16, cc * 16 + 16), o); o += 16;
+      arr.set(net.demb.subarray(dd * 8, dd * 8 + 8), o); o += 8;
+      const p = fsl.indexOf(s);
+      if (p >= 0 && pl0) {
+        const g = ((p * nt + curT[s]) * 4 + curD[s]) * GEO;
+        arr.set(c.geo.subarray(g, g + GEO), o);
+      }
+    };
+    const pieceKeyOf = (s) => (curT[s] >= 0 ? 1 + curT[s] * 4 + curD[s] : 0);
+    if (pFirst) {
+      const px = this.buf('px', sn * pin);
+      px.fill(0, 0, sn * pin);
+      for (let s = 0; s < sn; s++) fillPieceRow(px, s * pin, s);
+      const h1 = this.buf('h1', Math.max(sn, nt) * d);
       gemm(px, sn, net.pieceIn0.w, net.pieceIn0.b, h1);
       geluArr(h1, sn * d);
-      gemm(h1, sn, net.pieceIn1.w, net.pieceIn1.b, x, d);
-    }
-    if (f.smOn && net.sumemb !== null) {
-      for (let s = 0; s < sn; s++) {
-        const sm = f.smid[s];
-        if (sm === 0) continue;
-        const xb = (1 + s) * d, sb = sm * d;
-        for (let e = 0; e < d; e++) x[xb + e] = F1(x[xb + e] + net.sumemb[sb + e]);
+      gemm(h1, sn, net.pieceIn1.w, net.pieceIn1.b, pc.pieceX, 0);
+      if (f.smOn && net.sumemb !== null) {
+        for (let s = 0; s < sn; s++) {
+          const sm = f.smid[s];
+          if (sm === 0) continue;
+          const xb = s * d, sb = sm * d;
+          for (let e = 0; e < d; e++) pc.pieceX[xb + e] = F1(pc.pieceX[xb + e] + net.sumemb[sb + e]);
+        }
       }
+      for (let s = 0; s < sn; s++) pc.pieceKey[s] = pieceKeyOf(s);
+      x.set(pc.pieceX.subarray(0, sn * d), d);
+    } else {
+      const pr = pc.pxRow, h1r = pc.h1Row;
+      for (let s = 0; s < sn; s++) {
+        const key = pieceKeyOf(s);
+        if (key === pc.pieceKey[s]) continue;
+        pr.fill(0, 0, pin);
+        fillPieceRow(pr, 0, s);
+        gemm(pr, 1, net.pieceIn0.w, net.pieceIn0.b, h1r);
+        geluArr(h1r, d);
+        gemm(h1r, 1, net.pieceIn1.w, net.pieceIn1.b, pc.pieceX, s * d);
+        if (f.smOn && net.sumemb !== null) {
+          const sm = f.smid[s];
+          if (sm !== 0) {
+            const xb = s * d, sb = sm * d;
+            for (let e = 0; e < d; e++) pc.pieceX[xb + e] = F1(pc.pieceX[xb + e] + net.sumemb[sb + e]);
+          }
+        }
+        pc.pieceKey[s] = key;
+      }
+      x.set(pc.pieceX.subarray(0, sn * d), d);
     }
-    const slotAt = new Int32Array(nt).fill(-1);
+    const slotAt = this.ibuf('slotAt', nt);
+    slotAt.fill(-1, 0, nt);
     for (let s = 0; s < sn; s++) if (placed(s)) slotAt[curT[s]] = s;
 
     // layer potential step
     const lpOn = net.lpp !== null && f.lpk.length === pn;
-    const lf = [];
-    let fsv = new Float32Array(0);
-    let lppz = new Float32Array(0);
+    let fsv = this.buf('fsv', lpOn ? sn * 4 : 0);
+    let lppz = this.buf('lppz', lpOn ? sn * d : 0);
     const invSlot = new Array(sn);
     for (let s = 0; s < sn; s++) { const q = fsl.indexOf(s); invSlot[s] = q >= 0 ? q : pn; }
     const vv = (h, w) => (w < pn ? f.lpv[h * pn + w] : 0);
@@ -1659,7 +2110,7 @@ export class GenRs {
       }
       return 0;
     };
-    const tgt = new Float32Array(lpOn ? pn * nt : 0);
+    const tgt = this.buf('tgt', lpOn ? pn * nt : 0);
     if (lpOn) {
       const reach = Array.from({ length: pn }, () => []);
       for (let h = 0; h < pn; h++) {
@@ -1684,7 +2135,6 @@ export class GenRs {
         for (let h = 0; h < pn; h++) if (reach[h].includes(j)) a = F1(a + vv(h, p));
         tgt[p * nt + j] = a;
       }
-      fsv = new Float32Array(sn * 4);
       for (let s = 0; s < sn; s++) {
         const p = invSlot[s];
         if (p >= pn) continue;
@@ -1697,17 +2147,18 @@ export class GenRs {
         if (placed(s)) { const j = curT[s]; rh = gHold(p, j, curD[s]); rt = tgt[p * nt + j]; }
         fsv[s * 4] = bh; fsv[s * 4 + 1] = bt; fsv[s * 4 + 2] = rh; fsv[s * 4 + 3] = rt;
       }
-      lppz = new Float32Array(sn * d);
       gemm(fsv, sn, net.lpp, null, lppz);
       for (let i = 0; i < sn * d; i++) x[d + i] = F1(x[d + i] + lppz[i]);
     }
 
     // tile tokens
-    const occ = new Float32Array(nt), into = new Float32Array(nt), back = new Float32Array(nt);
+    const occ = this.buf('occ', nt), into = this.buf('into', nt), back = this.buf('back', nt);
+    occ.fill(0, 0, nt); into.fill(0, 0, nt); back.fill(0, 0, nt);
     for (let s = 0; s < sn; s++) {
       if (!placed(s)) continue;
       occ[curT[s]] = F1(occ[curT[s]] + 1.0);
-      const [r, cc, dd] = rcd(s);
+      const b = f.tiles[curT[s]];
+      const r = ediv(b, NC), cc = emod(b, NC), dd = curD[s];
       const dv = DVEC[Math.min(Math.max(dd, 0), 3)];
       const fb = (r + dv[0]) * NC + (cc + dv[1]);
       const bb = (r - dv[0]) * NC + (cc - dv[1]);
@@ -1717,43 +2168,64 @@ export class GenRs {
       }
     }
     const tin = net.tileIn0.k;
-    const tx = new Float32Array(nt * tin);
-    for (let j = 0; j < nt; j++) {
-      const row = j * tin;
+    const fillTileRow = (arr, rowOff, j) => {
       const tile = f.tiles[j];
       const tr = ediv(tile, NC), tc = emod(tile, NC);
       const rt = tile * 3;
-      tx.set(net.remb.subarray(tr * 16, tr * 16 + 16), row);
-      tx.set(net.cemb.subarray(tc * 16, tc * 16 + 16), row + 16);
-      tx.set(net.clsemb.subarray(f.tcls[j] * 8, f.tcls[j] * 8 + 8), row + 32);
-      tx[row + 40] = F1(f.route[rt] / 8.0); tx[row + 41] = f.route[rt + 1]; tx[row + 42] = F1(f.route[rt + 2] / 8.0);
-      tx[row + 43] = occ[j]; tx[row + 44] = into[j]; tx[row + 45] = back[j];
-    }
-    {
-      const h1 = new Float32Array(nt * d);
+      arr.set(net.remb.subarray(tr * 16, tr * 16 + 16), rowOff);
+      arr.set(net.cemb.subarray(tc * 16, tc * 16 + 16), rowOff + 16);
+      arr.set(net.clsemb.subarray(f.tcls[j] * 8, f.tcls[j] * 8 + 8), rowOff + 32);
+      arr[rowOff + 40] = F1(f.route[rt] / 8.0); arr[rowOff + 41] = f.route[rt + 1]; arr[rowOff + 42] = F1(f.route[rt + 2] / 8.0);
+      arr[rowOff + 43] = occ[j]; arr[rowOff + 44] = into[j]; arr[rowOff + 45] = back[j];
+    };
+    const tileKeyOf = (j) => ((occ[j] | 0) | ((into[j] | 0) << 8) | ((back[j] | 0) << 16));
+    if (pFirst) {
+      const tx = this.buf('tx', nt * tin);
+      for (let j = 0; j < nt; j++) fillTileRow(tx, j * tin, j);
+      const h1 = this.buf('h1', Math.max(sn, nt) * d);
       gemm(tx, nt, net.tileIn0.w, net.tileIn0.b, h1);
       geluArr(h1, nt * d);
-      gemm(h1, nt, net.tileIn1.w, net.tileIn1.b, x, (1 + sn) * d);
-    }
-    if (net.teremb !== null) {
-      for (let j = 0; j < nt; j++) {
-        const xb = (1 + sn + j) * d, tb = c.ter[j] * d;
-        for (let e = 0; e < d; e++) x[xb + e] = F1(x[xb + e] + net.teremb[tb + e]);
+      gemm(h1, nt, net.tileIn1.w, net.tileIn1.b, pc.tileX, 0);
+      if (net.teremb !== null) {
+        for (let j = 0; j < nt; j++) {
+          const xb = j * d, tb = c.ter[j] * d;
+          for (let e = 0; e < d; e++) pc.tileX[xb + e] = F1(pc.tileX[xb + e] + net.teremb[tb + e]);
+        }
       }
+      for (let j = 0; j < nt; j++) pc.tileKey[j] = tileKeyOf(j);
+      gemm(pc.tileX, nt, net.tv.w, net.tv.b, pc.tv);
+      x.set(pc.tileX.subarray(0, nt * d), (1 + sn) * d);
+    } else {
+      const tr = pc.txRow, h1r = pc.h1Row;
+      for (let j = 0; j < nt; j++) {
+        const key = tileKeyOf(j);
+        if (key === pc.tileKey[j]) continue;
+        fillTileRow(tr, 0, j);
+        gemm(tr, 1, net.tileIn0.w, net.tileIn0.b, h1r);
+        geluArr(h1r, d);
+        gemm(h1r, 1, net.tileIn1.w, net.tileIn1.b, pc.tileX, j * d);
+        if (net.teremb !== null) {
+          const xb = j * d, tb = c.ter[j] * d;
+          for (let e = 0; e < d; e++) pc.tileX[xb + e] = F1(pc.tileX[xb + e] + net.teremb[tb + e]);
+        }
+        gemm(pc.tileX.subarray(j * d, (j + 1) * d), 1, net.tv.w, net.tv.b, pc.tv, j * net.dh);
+        pc.tileKey[j] = key;
+      }
+      x.set(pc.tileX.subarray(0, nt * d), (1 + sn) * d);
     }
-    const ht0 = x.slice((1 + sn) * d, (1 + sn + nt) * d);
+    pc.first = false;
     // global token
     {
       let npl = 0;
       for (let q = 0; q < pn; q++) if (placed(fsl[q])) npl++;
-      const gx = new Float32Array(f.gl.length + f.ecnt.length + 34);
+      const gx = this.buf('gx', f.gl.length + f.ecnt.length + 34);
       let o = 0;
       gx.set(f.gl, o); o += f.gl.length;
       gx.set(f.ecnt, o); o += f.ecnt.length;
       gx.set(net.semb.subarray(Math.min(f.stage, 15) * 16, Math.min(f.stage, 15) * 16 + 16), o); o += 16;
       gx.set(net.bemb.subarray(Math.min(f.bossid, 19) * 16, Math.min(f.bossid, 19) * 16 + 16), o); o += 16;
       gx[o++] = F1(pn / 10.0); gx[o++] = F1(npl / 10.0);
-      const h1 = new Float32Array(d);
+      const h1 = this.buf('h1', Math.max(sn, nt) * d);
       gemm(gx, 1, net.globIn0.w, net.globIn0.b, h1);
       geluArr(h1, d);
       gemm(h1, 1, net.globIn1.w, net.globIn1.b, x, 0);
@@ -1766,31 +2238,49 @@ export class GenRs {
     // encoder
     const hd = d / net.heads, nh = net.heads;
     const invd = F1(1.0 / F1(Math.sqrt(hd)));
-    const a = new Float32Array(nn * d);
-    const qkv = new Float32Array(nn * 3 * d);
-    const ctxv = new Float32Array(nn * d);
-    const oArr = new Float32Array(nn * d);
-    const ff = new Float32Array(nn * 4 * d);
-    const qh = new Float32Array(nn * hd), kt = new Float32Array(hd * nn), vh = new Float32Array(nn * hd);
-    const sc = new Float32Array(nn * nn), ch = new Float32Array(nn * hd);
+    const a = this.buf('a', nn * d);
+    const qkv = this.buf('qkv', nn * 3 * d);
+    const ctxv = this.buf('ctxv', nn * d);
+    const oArr = this.buf('oArr', nn * d);
+    const ff = this.buf('ff', nn * 4 * d);
+    const qh = this.buf('qh', nn * hd);
+    const sc = this.buf('sc', nn * nn), ch = this.buf('ch', nn * hd);
+    const kp = this.packed('kp', hd, nn), vp = this.packed('vp', nn, hd);
     for (const l of net.layers) {
       layerNorm(x, nn, l.ln1, a);
       gemm(a, nn, l.qkv.w, l.qkv.b, qkv);
       for (let h = 0; h < nh; h++) {
+        const hb = h * hd, hbK = d + hb, hbV = 2 * d + hb;
         for (let t = 0; t < nn; t++) {
-          const base = t * 3 * d, hb = h * hd;
-          for (let e = 0; e < hd; e++) {
-            qh[t * hd + e] = F1(qkv[base + hb + e] * invd);
-            kt[e * nn + t] = qkv[base + d + hb + e];
-            vh[t * hd + e] = qkv[base + 2 * d + hb + e];
-          }
+          const base = t * 3 * d, qd = t * hd;
+          for (let e = 0; e < hd; e++) qh[qd + e] = F1(qkv[base + hb + e] * invd);
         }
-        const kp = Packed.fromKxo(kt, hd, nn);
+        // K^T and V packed straight from the QKV projection rows (no kt/vh transpose buffers, no Packed.fillKxo pass)
+        {
+          const kd = kp.data, np = kp.np, rem = nn - np * 16;
+          let off = 0;
+          for (let p = 0; p < np; p++) {
+            for (let e = 0; e < hd; e++) {
+              for (let j = 0; j < 16; j++) kd[off++] = qkv[(p * 16 + j) * 3 * d + hbK + e];
+            }
+          }
+          for (let e = 0; e < hd; e++) for (let j = 0; j < rem; j++) kd[off++] = qkv[(np * 16 + j) * 3 * d + hbK + e];
+        }
         gemm(qh, nn, kp, null, sc);
         for (let t = 0; t < nn; t++) softmaxRow(sc, t * nn, nn);
-        const vp = Packed.fromKxo(vh, nn, hd);
+        {
+          const vd = vp.data, np = vp.np, rem = hd - np * 16;
+          let off = 0;
+          for (let p = 0; p < np; p++) {
+            for (let t = 0; t < nn; t++) {
+              const src = t * 3 * d + hbV + p * 16;
+              for (let j = 0; j < 16; j++) vd[off++] = qkv[src + j];
+            }
+          }
+          for (let t = 0; t < nn; t++) { const src = t * 3 * d + hbV + np * 16; for (let j = 0; j < rem; j++) vd[off++] = qkv[src + j]; }
+        }
         gemm(sc, nn, vp, null, ch);
-        for (let t = 0; t < nn; t++) ctxv.set(ch.subarray(t * hd, t * hd + hd), t * d + h * hd);
+        for (let t = 0; t < nn; t++) { const src = t * hd, dst = t * d + hb; for (let e = 0; e < hd; e++) ctxv[dst + e] = ch[src + e]; }
       }
       gemm(ctxv, nn, l.out.w, l.out.b, oArr);
       for (let i = 0; i < nn * d; i++) x[i] = F1(oArr[i] + x[i]);
@@ -1800,7 +2290,7 @@ export class GenRs {
       gemmSparse(ff, nn, l.ff2.w, l.ff2.b, oArr);
       for (let i = 0; i < nn * d; i++) x[i] = F1(oArr[i] + x[i]);
     }
-    const hOut = new Float32Array(nn * d);
+    const hOut = this.buf('hOut', nn * d);
     layerNorm(x, nn, net.norm, hOut);
     const hg = hOut.subarray(0, d);
     const hpOff = (s) => (1 + s) * d;
@@ -1851,24 +2341,21 @@ export class GenRs {
     const sp = [];
     for (let p = 0; p < pn; p++) if (sel[p]) sp.push(p);
     if (sp.length === 0) {
-      return {
-        sel, lpp: new Array(pn).fill(NEG), rows: Array.from({ length: pn }, () => []), plog: new Array(pn).fill(NEG),
-        raw: Array.from({ length: pn }, () => []), lf, fs: fsv, lpgz: new Float32Array(0), lppz, glog: new Array(pn).fill(NEG),
-      };
+      return { sel, lpp: new Array(pn).fill(NEG), rows: Array.from({ length: pn }, () => []) };
     }
     // piece head
     const plog = new Array(pn).fill(NEG);
     {
-      const hin = new Float32Array(sp.length * 2 * d);
+      const hin = this.buf('hin', sp.length * 2 * d);
       sp.forEach((p, q) => {
         const off = hpOff(fsl[p]);
         hin.set(hOut.subarray(off, off + d), q * 2 * d);
         hin.set(hg, q * 2 * d + d);
       });
-      const h1 = new Float32Array(sp.length * d);
+      const h1 = this.buf('h1', Math.max(sn, nt, sp.length) * d);
       gemm(hin, sp.length, net.ph0.w, net.ph0.b, h1);
       geluArr(h1, sp.length * d);
-      const out = new Float32Array(sp.length);
+      const out = this.buf('headOut', sp.length);
       gemm(h1, sp.length, net.ph2.w, net.ph2.b, out);
       sp.forEach((p, q) => { plog[p] = out[q]; });
     }
@@ -1878,25 +2365,25 @@ export class GenRs {
     for (let p = 0; p < pn; p++) lpp[p] = sel[p] ? F1(F1(plog[p] - pm) - pz) : NEG;
     // place head
     const dh = net.dh;
-    const pu = new Float32Array(sp.length * dh);
+    const pu = this.buf('pu', sp.length * dh);
     {
-      const hin = new Float32Array(sp.length * d);
+      const hin = this.buf('hin', sp.length * d);
       sp.forEach((p, q) => { const off = hpOff(fsl[p]); hin.set(hOut.subarray(off, off + d), q * d); });
       gemm(hin, sp.length, net.pu.w, net.pu.b, pu);
     }
-    const tv = new Float32Array(nt * dh);
-    gemm(ht0, nt, net.tv.w, net.tv.b, tv);
-    const gc = new Float32Array(dh);
+    const tv = pc.tv;
+    const gc = this.buf('gc', dh);
     gemm(hg, 1, net.gc.w, net.gc.b, gc);
-    const frs = new Float32Array((sn + 1) * dh);
-    const bhs = new Float32Array((sn + 1) * dh);
+    const frs = this.buf('frs', (sn + 1) * dh);
+    const bhs = this.buf('bhs', (sn + 1) * dh);
     {
       const hs = hOut.subarray(d, (1 + sn) * d);
       gemm(hs, sn, net.fr.w, net.fr.b, frs, 0);
       gemm(hs, sn, net.bh.w, net.bh.b, bhs, 0);
-      const z = new Float32Array(d);
-      gemm(z, 1, net.fr.w, net.fr.b, frs, sn * dh);
-      gemm(z, 1, net.bh.w, net.bh.b, bhs, sn * dh);
+      const z0 = this.buf('zeroD', d);
+      z0.fill(0, 0, d);
+      gemm(z0, 1, net.fr.w, net.fr.b, frs, sn * dh);
+      gemm(z0, 1, net.bh.w, net.bh.b, bhs, sn * dh);
     }
     const nbSlot = (j, dd, sign) => {
       const tile = f.tiles[j];
@@ -1907,37 +2394,41 @@ export class GenRs {
       const s = slotAt[tj];
       return s === -1 ? sn : s;
     };
-    const ent = [];
-    const nbs = [];
-    const gf = [];
+    const maxEnt = pn * nt * 4;
+    const entQ = this.ibuf('entQ', maxEnt), entTd = this.ibuf('entTd', maxEnt);
+    const nbsF = this.ibuf('nbsF', maxEnt), nbsB = this.ibuf('nbsB', maxEnt);
+    const gf = this.buf('gf', maxEnt * (GEO + 2));
+    const lfr = lpOn ? this.buf('lfr', maxEnt * 2) : null;
+    let nr = 0;
     for (let q = 0; q < sp.length; q++) {
       const p = sp[q];
       for (let j = 0; j < nt; j++) for (let dd = 0; dd < 4; dd++) {
         if (!legal(p, j, dd)) continue;
-        ent.push([q, j * 4 + dd]);
+        const td = j * 4 + dd;
+        entQ[nr] = q; entTd[nr] = td;
         const sf_ = nbSlot(j, dd, 1), sb = nbSlot(j, dd, -1);
-        nbs.push([sf_, sb]);
+        nbsF[nr] = sf_; nbsB[nr] = sb;
         const go = ((p * nt + j) * 4 + dd) * GEO;
-        for (let e = 0; e < GEO; e++) gf.push(c.geo[go + e]);
-        gf.push(sf_ < sn ? 1.0 : 0.0, sb < sn ? 1.0 : 0.0);
-        if (lpOn) lf.push({ p, td: j * 4 + dd, gh: gHold(p, j, dd), gt: tgt[p * nt + j] });
+        const gfi = nr * (GEO + 2);
+        for (let e = 0; e < GEO; e++) gf[gfi + e] = c.geo[go + e];
+        gf[gfi + GEO] = sf_ < sn ? 1.0 : 0.0;
+        gf[gfi + GEO + 1] = sb < sn ? 1.0 : 0.0;
+        if (lpOn) { lfr[nr * 2] = gHold(p, j, dd); lfr[nr * 2 + 1] = tgt[p * nt + j]; }
+        nr++;
       }
     }
-    const nr = ent.length;
-    const gg = new Float32Array(nr * dh);
-    gemm(Float32Array.from(gf), nr, net.gg.w, net.gg.b, gg);
-    let lpgz = new Float32Array(0);
+    const gg = this.buf('gg', nr * dh);
+    gemm(gf, nr, net.gg.w, net.gg.b, gg);
+    let lpgz = null;
     if (lpOn) {
-      const lfr = new Float32Array(nr * 2);
-      for (let i = 0; i < nr; i++) { lfr[i * 2] = lf[i].gh; lfr[i * 2 + 1] = lf[i].gt; }
-      lpgz = new Float32Array(nr * dh);
+      lpgz = this.buf('lpgz', nr * dh);
       gemm(lfr, nr, net.lpg, null, lpgz);
     }
-    const z = new Float32Array(nr * dh);
+    const z = this.buf('phZ', nr * dh);
     for (let i = 0; i < nr; i++) {
-      const q = ent[i][0], td = ent[i][1];
+      const q = entQ[i], td = entTd[i];
       const j = td >> 2, dd = td & 3;
-      const [sf_, sb] = nbs[i];
+      const sf_ = nbsF[i], sb = nbsB[i];
       const zr = i * dh;
       for (let e = 0; e < dh; e++) {
         let v = F1(pu[q * dh + e] + tv[j * dh + e]);
@@ -1948,44 +2439,38 @@ export class GenRs {
         z[zr + e] = F1(v + gc[e]);
       }
     }
-    const zl = new Float32Array(nr * dh);
+    const zl = this.buf('phZl', nr * dh);
     layerNorm(z, nr, net.phLn, zl);
     geluArr(zl, nr * dh);
-    const z2 = new Float32Array(nr * dh);
+    const z2 = this.buf('phZ2', nr * dh);
     gemm(zl, nr, net.ph2b.w, net.ph2b.b, z2);
     geluArr(z2, nr * dh);
-    const ll = new Float32Array(nr);
+    const ll = this.buf('phLl', nr);
     gemm(z2, nr, net.ph4.w, net.ph4.b, ll);
     const rows = Array.from({ length: pn }, () => []);
-    const raw = Array.from({ length: pn }, () => []);
     let i0 = 0;
     while (i0 < nr) {
-      const q = ent[i0][0];
+      const q = entQ[i0];
       let i1 = i0;
-      while (i1 < nr && ent[i1][0] === q) i1++;
+      while (i1 < nr && entQ[i1] === q) i1++;
       const [m, lz] = logNorm(ll, i0, i1);
       const p = sp[q];
-      for (let i = i0; i < i1; i++) {
-        rows[p].push([ent[i][1], F1(F1(ll[i] - m) - lz)]);
-        raw[p].push([ent[i][1], ll[i]]);
-      }
+      for (let i = i0; i < i1; i++) rows[p].push([entTd[i], F1(F1(ll[i] - m) - lz)]);
       i0 = i1;
     }
-    const glog = new Array(pn).fill(NEG);
     if (f.smOn && net.gate !== null) {
       const lp = sp.filter((p) => f.late[p]);
       if (lp.length) {
-        const hin = new Float32Array(lp.length * 2 * d);
+        const hin = this.buf('hin', lp.length * 2 * d);
         lp.forEach((p, q) => {
           const off = hpOff(fsl[p]);
           hin.set(hOut.subarray(off, off + d), q * 2 * d);
           hin.set(hg, q * 2 * d + d);
         });
-        const out = new Float32Array(lp.length);
+        const out = this.buf('headOut', lp.length);
         gemm(hin, lp.length, net.gate.w, net.gate.b, out);
         lp.forEach((p, q) => {
           const g = out[q];
-          glog[p] = g;
           const lgf = has[p] ? logsigmoid(g) : NEG;
           const lgs = has[p] ? logsigmoid(-g) : 0.0;
           for (const e of rows[p]) e[1] = F1(e[1] + lgf);
@@ -1993,12 +2478,25 @@ export class GenRs {
         });
       }
     }
-    return { sel, lpp, rows, plog, raw, lf, fs: fsv, lpgz, lppz, glog };
+    return { sel, lpp, rows };
   }
 
   decode(c, greedy, u) {
     const f = c.f;
     const sn = f.sn, pn = f.fsl.length;
+    // per-decoding-sequence projection cache: the encoder's token inputs only change for the newly placed operator
+    // (one piece token) and the tiles whose occupancy/front/back counts it touched (<= 3 tile tokens)
+    const net = this.net, d = net.d, dh = net.dh, nt = f.tiles.length;
+    const pc = this.projCache();
+    pc.first = true;
+    if (pc.pieceKey.length < sn) pc.pieceKey = new Int32Array(sn);
+    if (pc.pieceX.length < sn * d) pc.pieceX = new Float32Array(sn * d);
+    if (pc.tileKey.length < nt) pc.tileKey = new Int32Array(nt);
+    if (pc.tileX.length < nt * d) pc.tileX = new Float32Array(nt * d);
+    if (pc.tv.length < nt * dh) pc.tv = new Float32Array(nt * dh);
+    if (pc.pxRow.length < net.pieceIn0.k) pc.pxRow = new Float32Array(net.pieceIn0.k);
+    if (pc.txRow.length < net.tileIn0.k) pc.txRow = new Float32Array(net.tileIn0.k);
+    if (pc.h1Row.length < d) pc.h1Row = new Float32Array(d);
     const curT = new Array(sn), curD = new Array(sn);
     for (let s = 0; s < sn; s++) {
       curT[s] = f.kind[s] === K_TOKEN ? f.tok[s] : -1;
@@ -2009,7 +2507,7 @@ export class GenRs {
       if (f.pinned[q]) { curT[s] = f.ys[s]; curD[s] = f.ds[s]; }
     }
     for (let k = 0; k < pn; k++) {
-      const so = this.step(c, curT, curD);
+      const so = this.step(c, curT, curD, pc);
       if (!so.sel.some((x) => x)) break;
       let i, td;
       if (greedy) {

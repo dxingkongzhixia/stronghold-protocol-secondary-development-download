@@ -348,6 +348,23 @@ node training/tools/placement-gate.mjs compare --version act2autochess --candida
 - **一致性**：15/15 真实请求与 Python sidecar 的 plan/src/fallback/changed/illegal/gain/mode 完全一致；fixture 的 mode b plan 与 mode a K=16 候选集完全一致；`alphaark-genrs`+`bot-strategies` 23/23（含 `alphaark-act2` 共 26/26）通过；eslint 0 error。
 - **剩余空间**：稠密 GEMM 仍占 ~78%，受标量 JS 模拟 f32 FMA 限制；再要 2–4× 需要 WASM SIMD/native。小项：GEMM 余数列、GELU/expf、每步临时分配。
 
+### 方案 A1 优化 3：低内存约束下的进一步提速（2025-12-31 本地验证）
+
+- **约束**：保持纯 JS、零依赖、单 worker，不引入 WASM/native/额外线程，内存不升反降。
+- **热点**（真实 8 棋子请求 profile）：稠密 `gemm` ~76–80%、稀疏 FFN ~8%、`geluArr`/expf ~5–7%、`step` 胶水/attention ~5%、layerNorm/softmax/GC ~2%。
+- **保留的改动**（仅 `server/ai/alphaark/gen/genrs.js`）：
+  - 稠密 GEMM 改为 **8 列 × 4 行**分块（行块在外层、两组 8 列在内层，4/3/2/1 行尾块），提高 x 行块跨列组的缓存复用（真实请求 +2–3%）
+  - 余数列 `gemmRem`：`o mod 16` 的列用 4 列 × 2 行向量化（如 `nn=31` 时注意力打分矩阵），保持 k 升序 f32 累加
+  - 直接从 QKV 行构造 packed Kᵀ/V，去掉每 head/层/步的 `kt`/`vh` 转置缓冲与 `Packed.fillKxo`；`ctxv` 手工拷贝
+  - 每实例可复用 scratch 工作区（`_ws` / `_packed`），跨步/跨请求复用，减少 GC 与峰值分配；候选头改用 typed array
+  - **每解码序列投影缓存**：第一步后仅重投影新落位棋子 token 及 ≤3 个占用/front/back 变化的地块 token，复用 piece/tile embedding 与 `tv` 行（~8 ms/请求）
+  - `expf` 的 2ⁿ 用 f64 指数位直接构造替代 `Math.pow(2,n)`（逐位一致，~1%）
+- **基准后放弃**：未交换的 C8×R4（持平）、交换的 4×8（更慢）、指针递增（更慢）、8×3/8×2/8×6/16×2/4×4（均更慢）、gg/global 稀疏化（无收益）、GELU 内联展开（无收益/更慢）、Float64 权重或激活（更慢）、行主序转置权重（更慢）。
+- **数字**：同步 `respond()` 真实 body14 p50 **266.5 → 242.1 ms**（~9.1%）；worker 预热 p50 **242.1 ms**（max 246.1），冷启动 419.3 ms；30 个真实请求（15 unique ×2）p50 272.2 / p90 285.0 / max 291.3 ms；主线程事件循环最大延迟 ~31.6 ms（不变）；无 sidecar 端到端 botbench WIN、14 轮、LP 0、15 preps、errors 0，整局墙钟 **19.5 s**（对比 19.8 s）。
+- **内存（worker 处理 60 个请求后）**：RSS **153.0 → 110.9 MB**、heapUsed 24.6 → 22.9 MB、arrayBuffers **60.8 → 31.5 MB**（下降）。
+- **一致性**：fixture mode b plan + mode a K=16 候选完全一致；Python sidecar 15 个唯一真实请求（242 dump 行）plan/src/fallback/changed/illegal/gain/mode 完全一致；`alphaark-genrs`+`bot-strategies`+`alphaark-act2` 26/26；eslint 0 error。
+- **剩余**：稠密 GEMM 仍 ~75%，已触纯标量 JS f32 模拟上限；再要大提升需 WASM SIMD/native（不符合当前纯 JS 约束）。小项：稀疏 FFN 循环（~8%）、GELU（~5%）、注意力/合法性循环微优化。
+
 ## 5. 停止条件与风险
 
 - **停止加码条件**：Phase 1 三组均无显著收益，且 Phase 2 placement/Boss 选择器 2×500 也达不到门槛 → 不再堆 PPO 轮数/局数；转为
