@@ -168,11 +168,31 @@ export class MatchPrep {
         ps.setReady(true);
       }
     };
+    /**
+     * Continue a rehearsal job returned by a prep hook: finish it, wait for a delegated host's pick / server takeover,
+     * or slice the server run. `finish` calls end(job), which runs the strategy's prepEnd(job) to apply the pick.
+     */
+    const settleJob = (job) => {
+      if (job.done) { finish(job); return; }
+      // delegated and unanswered: MatchRehearsal calls back here — `done`, the pick already in `job.best`, nothing
+      // left to simulate — or after the server took the job over, whose own slices follow; never once the prep ended.
+      if (job.pending) {
+        job.onSettled = () => {
+          if (!valid()) return;
+          if (job.done) finish(job);
+          else { job.takeOver(); runJob(job); }
+        };
+        return;
+      }
+      runJob(job);
+    };
     const end = (job) => {
       let gen = null;
       try { gen = this.botFor(ps).prepEnd(this, ps, job); } catch (e) { this.reportError(`bot ${ps.playerId}`, e); }
       if (!gen) { ready(); return; }
-      drive(gen, '', ready);
+      // A prepEnd may hand back a rehearsal job to finish in the driver's slices (the AlphaArk layout rehearsal), the
+      // same pending / takeover / local-run flow as a job returned by prepBegin; its end(job) call then applies it.
+      drive(gen, '', (next) => { if (!next) { ready(); return; } settleJob(next); });
     };
     /** The layout the finished job chose is applied in a callback of its own (bounded slices end one stage per call). */
     const finish = (job) => {

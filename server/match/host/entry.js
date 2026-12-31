@@ -39,6 +39,7 @@ import { versionOfData } from '../../../shared/versions.js';
 import { prepareAlphaArkBot, attachAlphaArkToMatch } from '../botAlphaArk.js';
 import { loadKeelModules } from '../../../shared/keel/index.js';
 import { loadKeelPlugin, metaHashOf } from '../../keel/room-source.js';
+import { createLoopMonitor, DEFAULT_LAG_WARN_MS } from '../../perf/loopMonitor.js';
 
 /** A worker thread (parentPort), else a child process (its IPC channel). */
 const viaWorker = !!parentPort;
@@ -66,8 +67,25 @@ const log = {
   error: (...a) => post({ type: 'log', level: 'error', text: text(a) }),
   debug: () => {},
 };
+// Event-loop lag of this host (telemetry only): carried additively on heartbeats, and a compact warning at most once
+// per 5 s window when the worst delay exceeds the threshold (SP_PERF_LAG_WARN_MS, default 100 ms).
+const loopLag = createLoopMonitor({
+  intervalMs: 5000,
+  warnMs: Math.max(1, Number(process.env.SP_PERF_LAG_WARN_MS) || DEFAULT_LAG_WARN_MS),
+  onWarn: (s) => {
+    let rooms = '';
+    try { rooms = [...matches.entries()].slice(0, 6).map(([id, m]) => `${String(id).slice(0, 8)}@r${m?.round ?? '?'}`).join(','); } catch { /* none */ }
+    log.warn(`[perf] host event-loop lag max=${s.maxMs}ms p99=${s.p99Ms}ms over ${s.intervalMs}ms${rooms ? ` rooms=${rooms}` : ''}`);
+  },
+});
 let beat = null;
-const startBeat = () => { if (!beat) beat = setInterval(() => post({ type: 'hb' }), Math.max(50, Number(options.heartbeatMs) || 1000)); };
+const startBeat = () => {
+  if (beat) return;
+  beat = setInterval(() => {
+    const s = loopLag.snapshot();
+    post({ type: 'hb', ...(s.available ? { perf: { maxMs: s.maxMs, p99Ms: s.p99Ms } } : {}) });
+  }, Math.max(50, Number(options.heartbeatMs) || 1000));
+};
 if (viaWorker) startBeat();
 
 /** @type {any[]} messages that came before the boot finished */

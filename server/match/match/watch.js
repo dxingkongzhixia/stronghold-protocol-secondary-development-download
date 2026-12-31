@@ -374,8 +374,12 @@ export class MatchWatch {
    * A live battle field owns the `n:<pid>` id, so this stays quiet once fields exist.
    */
   _notifyPrepScouts(ps, { to = null } = {}) {
-    if (!ps || !ps.alive || this.fields.length) return;
+    if (!ps || !ps.alive || this.fields.length || !this.watchers.size) return;
     const fid = `n:${ps.playerId}`;
+    // Cheap scan before building the view: most flushes have no scout on this board (no watcher array allocation).
+    let scouted = false;
+    for (const target of this.watchers.values()) if (target === fid) { scouted = true; break; }
+    if (!scouted) return;
     const watchers = this.watchersOf(fid);
     if (!watchers.length) return;
     const meta = this.prepFieldMeta(ps);

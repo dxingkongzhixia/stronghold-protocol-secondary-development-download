@@ -92,6 +92,7 @@ import { lanUrls, displayHost, isProcessEntry, runMain } from './http/boot.js';
 import { createMarketRoute } from './http/routes/market.js';
 import { createAdminRoute } from './http/routes/admin.js';
 import { createSpecialRoute } from './http/routes/special.js';
+import { startLoopMonitor, stopLoopMonitor } from './perf/loopMonitor.js';
 
 // The public API of this module (tests and tools import it from here); the code lives in ./http/.
 export {
@@ -321,6 +322,8 @@ const speedProbe = admin ? createSpeedProbe({ root: ROOT }) : null;
   // once it is used (hot reload), and rooms whose host is the author or alone follow a plugin's changes by themselves
   const studio = opts.studio === false ? null : createStudio({ publicDir, pluginsDir, dataDir, registry: packs, lobby, sessions: registry, log, fetch: opts.fetch });
   const startedAt = Date.now();
+  // Event-loop lag monitor for /healthz `perf` (server/perf/loopMonitor.js); its timer is unref'd and never keeps us up.
+  startLoopMonitor();
   // The tag is per process (see buildTag): read the browser runtime once, here, not on every /healthz.
   resetBuildTag();
   buildTag();
@@ -604,6 +607,7 @@ const speedProbe = admin ? createSpeedProbe({ root: ROOT }) : null;
     if (closing) return closing;
     closing = (async () => {
       try { stopMaintenance(); } catch (e) { log.error('[shutdown] maintenance', e); }
+      try { stopLoopMonitor(); } catch { /* telemetry only */ }
       try { lobby.shutdown('shutdown'); } catch (e) { log.error('[shutdown] lobby', e); }
       try { hosts.close(); } catch (e) { log.error('[shutdown] match hosts', e); }
   try { versionHosts?.close(); } catch (e) { log.error('[shutdown] version hosts', e); }

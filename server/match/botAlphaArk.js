@@ -100,7 +100,7 @@ export async function prepareAlphaArkBot({ data, log = console, model = null, en
   try {
     const genPorts = String(env.SP_ALPHAARK_GEN_PORTS || env.UPEVAL_GEN_PORTS || '').split(',').map((x) => +x.trim()).filter((x) => Number.isInteger(x) && x > 0);
     const ai = await makeAlphaArkBot({
-      data, model: resolved, genPorts,
+      data, model: resolved, genPorts, log,
       genRs: String(env.SP_ALPHAARK_GEN_RS || '').trim() || null,
       potential: /^[1-6]$/.test(env.ECON_POTENTIAL || '') ? +env.ECON_POTENTIAL : 1,
       cultivate: /^([1-6*]=[0-3])(,[1-6*]=[0-3])*$/.test(env.ECON_CULTIVATE || '') ? Object.fromEntries(env.ECON_CULTIVATE.split(',').map((x) => x.split('=')).map(([k, v]) => [k, +v])) : { 6: 3, '*': 0 },
@@ -240,7 +240,8 @@ function postSync(port, body) {
  * Build the AlphaArk strategy over one process-wide data set (call after getData/getVersionData has installed the data:
  * the default 盟约 act2autochess or a 规程 version such as V3_1_1).
  * @param {{ data: any, model: string, genPorts?: number[], genRs?: string|null, genMode?: string|null, genK?: number|null, autosell?: boolean,
- *   coreChoice?: 'model'|'off', potential?: number|null, cultivate?: Record<string, number>|null, logSteps?: boolean }} opts
+ *   coreChoice?: 'model'|'off', potential?: number|null, cultivate?: Record<string, number>|null, logSteps?: boolean,
+ *   log?: { info?: Function, warn?: Function, error?: Function } | null }} opts
  */
 export async function makeAlphaArkBot(opts) {
   const { data } = opts;
@@ -294,6 +295,8 @@ export async function makeAlphaArkBot(opts) {
     net: resolvedModel, genPorts: GEN_PORTS, genRs: GEN_RS, genMode: opts.genMode ?? null, genK: opts.genK ?? null, autosell: !!opts.autosell,
     coreChoice: opts.coreChoice ?? 'model', potential: opts.potential ?? null, cultivate: opts.cultivate ?? null, logSteps: !!opts.logSteps,
   };
+  const botLog = opts.log || null;
+  const PERF_LOG = process.env.SP_PERF_LOG === '1'; // opt-in: one compact prep-timing line per bot prep
   let dumpN = 0;
   const DUMP = process.env.UPEVAL_DUMP ? (m, phase, tk, cands, logits, value) => { if (dumpN++ % 100 === 0) fs.appendFileSync(process.env.UPEVAL_DUMP, JSON.stringify({ seed: m.seed, r: m.round, phase, ti: [...tk.ti], tf: [...tk.tf], tp: tk.tp && [...tk.tp], ptr: tk.ptr, c: cands.map((c) => [c.t, c.A || 0, c.B || 0, c.I || 0, c.Y || 0, [...c.dyn]]), logits: [...logits], value }) + '\n'); } : null;
   const tryDo = (f) => { try { return C.okR(f()); } catch { return false; } };
@@ -617,14 +620,47 @@ export async function makeAlphaArkBot(opts) {
         if (c.act.kind === 'sell') S.st.sells++;
         if (['field', 'bench', 'sell', 'equip', 'buy', 'offer'].includes(c.act.kind)) S.lastScore = (() => { try { return scoreNow(m, ps); } catch { return S.lastScore; } })();
       } else { rec.fails++; if (++fails > 12) break; }
-      if (steps % 6 === 0) yield;
+      // Yield after every economy step: the prep driver checks its wall-clock slice budget only at yield points, so
+      // one step (a candidate enumeration + net forward pass) is the smallest unit that can be stopped at 8 ms.
+      // Yield boundaries draw no RNG and change no state, so the decision sequence is identical to yielding every 6.
+      yield;
     }
     rec.endFunds = ps.funds;
     yield* layoutOnly(m, ps);
     return null;
   }
-  function* prepEnd(m, ps) {
+  /** Apply the chosen layout (`best`), record the prep and press Ready (the tail of prepEnd; also reached from the driver). */
+  function* finishPrep(m, ps, S, rec, gen, plans, best, rt0) {
+    if (best) {
+      yield* layoutOnly(m, ps, best);
+      rec.place = { candidates: plans.length, chosen: plans.indexOf(best), rehearsal: m.botRehearsal, gen: !!gen?.map };
+      const rehearseMs = rt0 == null ? 0 : Math.round(performance.now() - rt0); // wall time across slices (perf telemetry only)
+      if (rehearseMs) rec.rehearseMs = rehearseMs;
+      if (gen?.map) {
+        const usedGen = best === gen.map;
+        rec.pick = [m.round, gen.changed ? 1 : 0, usedGen ? 1 : 0, gen.gain == null ? null : +Number(gen.gain).toFixed(3), gen.meta[4], gen.meta[5], gen.fallback];
+      }
+    }
+    m.autoPickPersonalChoice?.(ps, 'bot');
+    rec.board = C.boardChess(ps).map(([k, p]) => [p.id, k, p.dir || 'RIGHT', (p.items || []).map((x) => x.id)]);
+    rec.bonds = Object.fromEntries(Object.entries(ps.bonds || {}).filter(([, v]) => v && (v.active || v.layers)).map(([b, v]) => [b, [v.count, v.tier, v.layers || 0, v.active ? 1 : 0]]));
+    rec.layers = ps.activatedLayers?.();
+    rec.cap = ps.deployCap; rec.fielded = ps.deployCount;
+    tryDo(() => ps.setReady(true));
+    if (PERF_LOG) botLog?.info?.(`[perf] bot prep r${m.round} pick=${rec.pickMs ?? 0}ms rehearse=${rec.rehearseMs ?? 0}ms candidates=${rec.place?.candidates ?? 0}`);
+    S.rounds.push(rec);
+    S.prep = null;
+    yield;
+  }
+  function* prepEnd(m, ps, job = null) {
     if (!ps.alive || ps.ready) return;
+    const ctx = job && job._alphaPrep;
+    if (ctx) {
+      // Second call: the prep driver finished the rehearsal job this prep returned (answered, taken over or run
+      // locally); apply its pick and press Ready.
+      yield* finishPrep(m, ps, ctx.S, ctx.rec, ctx.gen, ctx.plans, job.best, ctx.rt0);
+      return;
+    }
     const S = stateOf(ps);
     const rec = S.prep && S.prep.r === m.round ? S.prep : { r: m.round, acts: 0 };
     ps._botFaHunt = m.round;
@@ -678,39 +714,28 @@ export async function makeAlphaArkBot(opts) {
         S.errs.push(`placement r${m.round}: ${String(e?.message || e).slice(0, 160)}`);
       }
     }
-    let best = null;
+    let best;
+    let rt0 = null;
     if (plans.length) {
       try {
         if (m.botRehearsal > 0 && plans.length > 1 && (m.wave || isBoss(m, ps))) {
-          // Step the rehearsal in botSliceMs slices instead of the one-shot synchronous B.rehearse: a full 6-candidate
-          // run blocks the whole match host for hundreds of ms right after PREP opens, delaying every player intent
-          // (shop buys) in that host. Same candidates, same scoring and pick; only the host event loop gets turns.
-          const job = yield* B.createRehearsalSteps(m, ps, chosen, plans);
-          if (job) {
-            while (!job.run(m.botSliceMs)) yield;
-            best = job.best;
-          } else best = gen?.map || plans[0];
+          // The rehearsal is stepped in botSliceMs slices by the prep driver instead of one-shot synchronous B.rehearse
+          // (the job is returned to the driver: same candidates, scoring, pick and delegation flow as the legacy bot).
+          rt0 = performance.now();
+          const out = yield* B.createRehearsalSteps(m, ps, chosen, plans, { delegate: m.botRehearsalDelegate });
+          if (out) {
+            out._alphaPrep = { S, rec, gen, plans, rt0 };
+            return out;
+          }
+          best = gen?.map || plans[0];
         } else best = gen?.map || plans[0];
       } catch (e) {
+        rt0 = null;
         S.errs.push(`rehearse r${m.round}: ${String(e?.message || e).slice(0, 160)}`);
         best = gen?.map || plans[0];
       }
-      if (best) yield* layoutOnly(m, ps, best);
-      rec.place = { candidates: plans.length, chosen: plans.indexOf(best), rehearsal: m.botRehearsal, gen: !!gen?.map };
-      if (gen?.map) {
-        const usedGen = best === gen.map;
-        rec.pick = [m.round, gen.changed ? 1 : 0, usedGen ? 1 : 0, gen.gain == null ? null : +Number(gen.gain).toFixed(3), gen.meta[4], gen.meta[5], gen.fallback];
-      }
     }
-    m.autoPickPersonalChoice?.(ps, 'bot');
-    rec.board = C.boardChess(ps).map(([k, p]) => [p.id, k, p.dir || 'RIGHT', (p.items || []).map((x) => x.id)]);
-    rec.bonds = Object.fromEntries(Object.entries(ps.bonds || {}).filter(([, v]) => v && (v.active || v.layers)).map(([b, v]) => [b, [v.count, v.tier, v.layers || 0, v.active ? 1 : 0]]));
-    rec.layers = ps.activatedLayers?.();
-    rec.cap = ps.deployCap; rec.fielded = ps.deployCount;
-    tryDo(() => ps.setReady(true));
-    S.rounds.push(rec);
-    S.prep = null;
-    yield;
+    yield* finishPrep(m, ps, S, rec, gen, plans, best, rt0);
   }
 
   const strategy = defineBotStrategy({ id: 'alpha-ark', base: LEGACY_BOT, pickBand, pickCard, prepBegin, prepEnd });

@@ -22,6 +22,7 @@ import { PROTOCOL_VERSION, APP_VERSION } from '../../shared/constants.js';
 import { buildTag } from './buildTag.js';
 import { setSecurityHeaders, sendError, sendJson, splitUrl } from './common.js';
 import { clientAddress, isLocalIp } from '../net.js';
+import { perfSnapshot } from '../perf/loopMonitor.js';
 
 const MAX_URL_LENGTH = 4096;
 
@@ -60,6 +61,8 @@ export function healthReport({ startedAt, network, registry, lobby, content = nu
     // it has, when it has some (a page's title screen says so; P1a)
     ...(content ? { content: { vanilla: content.cs, sets: contentSets(lobby), ...pluginCount(lobby) } } : {}),
     sockets: network.connectionCount, sessions: registry.size, ...lobby.stats(),
+    // lightweight process telemetry: event-loop delay over the last window + memory in MiB (server/perf/loopMonitor.js)
+    perf: perfSnapshot(),
   };
   if (prior) report.prior = prior;   // bot-rehearsal prior: enabled/loaded/version + its usage counters (server/match/botPrior.js)
   // the official versions this server offers, only when a non-default one is enabled (server/versions.js)

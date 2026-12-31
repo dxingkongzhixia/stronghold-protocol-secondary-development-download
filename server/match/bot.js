@@ -1493,19 +1493,15 @@ export function* createRehearsalSteps(m, ps, chosen, plans, { delegate = false, 
   const cands = distinct.slice(0, Math.min(8, candidateLimit));
   const byUid = new Map(chosen.map((p) => [p.uid, p]));
   const inputs = [];
-  const battles = [];
-  // A rehearsal that may leave this thread — the host's browser (delegate) or the server's own pool (pooled) — builds
-  // nothing here: those paths simulate the inputs and the takeover builds them later. Only a run that stays inline
-  // builds each candidate Battle in this generator step, at the point 0.3.0 built it.
-  const remote = delegate || pooled;
+  // Nothing is built here: the preview inputs are taken per candidate (this generator step), and every path —
+  // delegated to the host's browser, pooled on a server thread, or the inline run — builds each candidate Battle
+  // lazily when the run reaches it (createRehearsalJob's factories, inside the same wall-clock slice budget as its
+  // stepping). Identical inputs, seeds and scoring; only the construction time and peak memory move into the slices.
   for (const plan of cands) {
     try {
       const opts = boss ? bossCandidateOpts(m, ps, byUid, plan) : candidateOpts(m, ps, byUid, plan);
       if (!opts) break;
       inputs.push(opts);
-      // The default path builds now, in this generator step, as 0.3.0 did. Delegation builds nothing: the host
-      // simulates the specs, and a takeover builds these same inputs later.
-      if (!remote && !limits) battles.push(m.newBattle(opts, { preview: true }));
     } catch {
       // A failed estimate cannot affect the match's error log or displace its default plan.
       break;
@@ -1525,7 +1521,7 @@ export function* createRehearsalSteps(m, ps, chosen, plans, { delegate = false, 
     const job = m.poolRehearsal({ ps, chosen, plans: cands, inputs, cap, limits });
     if (job) return job;
   }
-  return createRehearsalJob(m, ps, chosen, cands, inputs, remote || limits ? null : battles, cap, limits);
+  return createRehearsalJob(m, ps, chosen, cands, inputs, null, cap, limits);
 }
 
 /**

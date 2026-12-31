@@ -5,39 +5,76 @@ const attacks = unit => !unit.heal && unit.rec?.attackKind !== 'none' && unit.dp
 const blocks = unit => (unit.rec?.stats?.blockCnt ?? unit.block ?? 0) > 0;
 
 export function formationRelations(model, units) {
-  const contacts = units.map(() => model.routes.map(() => null));
-  const active = units.map(() => false), held = [], air = [];
-  const healed = units.map(u => units.some(h => h !== u && h.heal && h.cover.has(u.key)));
+  const n = units.length, nr = model.routes.length;
+  const contacts = new Array(n);
+  const active = new Array(n);
+  const healed = new Array(n);
+  const isAttack = new Array(n), isBlock = new Array(n);
+  const healers = [], groundAttackers = [];
+  const held = [], air = [];
+  for (let i = 0; i < n; i++) {
+    contacts[i] = new Array(nr).fill(null);
+    active[i] = false;
+    const u = units[i];
+    isAttack[i] = attacks(u);
+    isBlock[i] = blocks(u);
+    if (u.heal) healers.push(u);
+    if (isAttack[i] && u.ground) groundAttackers.push(u);
+  }
+  // A unit is healed when another healer covers its tile (healers taken once for all units).
+  for (let i = 0; i < n; i++) {
+    const u = units[i];
+    let ok = false;
+    for (let j = 0; j < healers.length; j++) {
+      const h = healers[j];
+      if (h !== u && h.cover.has(u.key)) { ok = true; break; }
+    }
+    healed[i] = ok;
+  }
   let missing = 0, exposure = 0;
-  for (const [ri, route] of model.routes.entries()) {
-    const fronts = route.fly ? [] : units.map((u, i) => ({ u, i, at: route.tiles.indexOf(u.key) }))
-      .filter(f => blocks(f.u) && f.at >= 0);
+  for (let ri = 0; ri < nr; ri++) {
+    const route = model.routes[ri];
+    const fronts = [];
+    if (!route.fly) {
+      for (let i = 0; i < n; i++) {
+        if (!isBlock[i]) continue;
+        const at = route.tiles.indexOf(units[i].key);
+        if (at >= 0) fronts.push({ u: units[i], i, at });
+      }
+    }
     held.push(fronts.length > 0);
-    for (const front of fronts) {
+    for (let f = 0; f < fronts.length; f++) {
+      const front = fronts[f];
       const previous = route.tiles[Math.max(0, front.at - 1)];
-      const supported = units.some(a => a !== front.u && attacks(a) && a.ground
-        && a.cover.has(front.u.key) && a.cover.has(previous));
+      let supported = false;
+      for (let a = 0; a < groundAttackers.length; a++) {
+        const attacker = groundAttackers[a];
+        if (attacker !== front.u && attacker.cover.has(front.u.key) && attacker.cover.has(previous)) { supported = true; break; }
+      }
       contacts[front.i][ri] = supported;
       if (!supported) missing++;
     }
-    const first = fronts.length ? Math.min(...fronts.map(f => f.at)) : route.tiles.length - 1;
-    const approach = route.tiles.slice(0, first + 1);
+    let first = route.tiles.length - 1;
+    for (let f = 0; f < fronts.length; f++) if (fronts[f].at < first) first = fronts[f].at;
+    // [ASSUMED] A blocked enemy lingers on its incoming contact tile longer than a traversed tile.
     const contact = fronts.length ? route.tiles[Math.max(0, first - 1)] : null;
+    const routeN = route.n || 1;
     let airDps = 0;
-    for (let i = 0; i < units.length; i++) {
+    for (let i = 0; i < n; i++) {
       const u = units[i];
-      if (!attacks(u) || (route.fly ? !u.air : !u.ground)) continue;
-      let tiles = approach.filter(key => u.cover.has(key)).length;
-      // [ASSUMED] A blocked enemy lingers on its incoming contact tile longer than a traversed tile.
+      if (!isAttack[i] || (route.fly ? !u.air : !u.ground)) continue;
+      let tiles = 0;
+      for (let t = 0; t <= first; t++) if (u.cover.has(route.tiles[t])) tiles++;
       if (contact && u.cover.has(contact)) tiles += 3;
       if (tiles) active[i] = true;
-      exposure += (route.n || 1) * u.dps * tiles;
+      exposure += routeN * u.dps * tiles;
       if (route.fly) airDps += u.dps * tiles;
     }
     air.push(airDps);
   }
-  return { contacts, active, held, air, healed,
-    rank: [-missing, -units.filter((u, i) => attacks(u) && !active[i]).length, exposure] };
+  let unused = 0;
+  for (let i = 0; i < n; i++) if (isAttack[i] && !active[i]) unused++;
+  return { contacts, active, held, air, healed, rank: [-missing, -unused, exposure] };
 }
 
 export function preservesFormation(before, after) {
