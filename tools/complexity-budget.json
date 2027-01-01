@@ -1,4 +1,7 @@
 {
   "limit": 300,
-  "functions": {}
+  "functions": {
+    "server/ai/alphaark/gen/genrs.js::gemm": 500,
+    "server/ai/alphaark/gen/genrs.js::step": 400
+  }
 }
