@@ -278,7 +278,7 @@ test('AI takeover resolves a personal choice in untimed PREP, including generato
     const h = makeMatch({ mode: 'coop', humans: 1, seed: 6, fake: true, botSliceMs: 0 }).start();
     h.toPrep(1);
     const m = h.m, ps = h.ps('p_0');
-    assert.equal(m.deadline, 0, 'single-human co-op is untimed');
+    assert.ok(m.deadline > 0, 'single-human co-op uses the current phase deadline');
     const art = giveItem(m, ps, 'chess_item_6_03_m');
     assert.deepEqual(ps.useArt(art.uid, 10, 5), { ok: true });
     const pick = m.autoPickPersonalChoice.bind(m), modes = [];

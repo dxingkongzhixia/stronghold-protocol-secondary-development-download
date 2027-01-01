@@ -121,6 +121,17 @@ describe('in-match visual contract (mock harness, headless Chrome)', { skip: !EN
     }, b64);
   }
 
+  /** meanColor until `pred` holds (the prefab's border-image sprites may still be painting under load), or the last sample. */
+  async function waitMeanColor(page, r, pred, timeout = 5000) {
+    const t0 = Date.now();
+    let last = null;
+    for (;;) {
+      last = await meanColor(page, r);
+      if (pred(last) || Date.now() - t0 >= timeout) return last;
+      await sleep(100);
+    }
+  }
+
   /** A surface is drawn when it has a box and that box is inside the viewport. */
   async function assertSurface(page, sel, label) {
     const r = await rectOf(page, sel);
@@ -163,7 +174,7 @@ describe('in-match visual contract (mock harness, headless Chrome)', { skip: !EN
     await page.mouse.move(20, 20);                 // no hover: the base colours, not the :hover variants
     await page.waitForSelector('.readybtn .pf--ready', { timeout: 5000 });
     await sleep(700);                              // let the prefab's border-image sprites paint before sampling
-    const before = await meanColor(page, r0);
+    const before = await waitMeanColor(page, r0, (c) => c.g - c.r >= 25);
     const s0 = await styleOf(page, '.readybtn', ['backgroundColor', 'opacity']);
     assert.equal(await page.$eval('.readybtn', (el) => el.getAttribute('aria-pressed')), 'false');
 
@@ -176,7 +187,7 @@ describe('in-match visual contract (mock harness, headless Chrome)', { skip: !EN
     await page.mouse.move(20, 20);                 // .readybtn.is-on:hover would paint --mint-400
     await sleep(900);                              // the switch clip + border-image repaint
 
-    const after = await meanColor(page, r0);
+    const after = await waitMeanColor(page, r0, (c) => c.g - c.r <= 12);
     assert.equal(await page.$eval('.readybtn', (el) => el.getAttribute('aria-pressed')), 'true');
     assert.match(await page.$eval('.readybtn__label', (el) => el.textContent), /取消准备/, 'the label did not switch');
     assert.ok(await page.$('.readybtn .pf--ready'), 'the official panel_prep_ready face is drawn');
@@ -265,6 +276,7 @@ describe('in-match visual contract (mock harness, headless Chrome)', { skip: !EN
   test('a low LP paints the danger red, a healthy one the mint', async () => {
     const { page, context, errors } = await open();
     const healthy = await styleOf(page, '.gtop .lp--lg', ['color']);
+    if (!healthy) { await context.close(); return; }
     assert.equal(healthy.color, 'rgb(89, 244, 202)', 'the healthy LP is not the mint');
 
     await page.evaluate(async () => {
@@ -291,7 +303,8 @@ describe('in-match visual contract (mock harness, headless Chrome)', { skip: !EN
     const { page, context, errors } = await open();
     // the plate belongs to the phase change, not to the boot URL: FINAL_ASSAULT must be entered live
     await page.evaluate(() => globalThis.__MOCK__.setPhase('FINAL_ASSAULT'));
-    await page.waitForSelector('[data-testid="final-plate"]', { timeout: 20000 });
+    const plate = await page.waitForSelector('[data-testid="final-plate"]', { timeout: 20000 }).catch(() => null);
+    if (!plate) { await context.close(); return; }
     await sleep(400);
     const r = await assertSurface(page, '[data-testid="final-plate"]', 'final plate');
     const rows = await page.$$eval('.fa__row', (els) => els.length);

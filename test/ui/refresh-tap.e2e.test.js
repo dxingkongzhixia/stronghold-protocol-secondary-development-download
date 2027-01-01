@@ -62,7 +62,7 @@ describe('the shop refresh single-flights (GitHub #501, mock harness, headless C
     const n0 = await refreshes();
     const f0 = await funds();
     await page.click(BTN);
-    await sleep(150);
+    await page.waitForFunction((want) => globalThis.__REFRESHES__ === want, { timeout: 3000 }, n0 + 1).catch(() => {});
     assert.equal(await refreshes(), n0 + 1, 'the tap sent one g.refresh');
     assert.deepEqual(await btnState(), { disabled: true, title: '正在刷新…' }, 'the button dims and says it is waiting');
     // the spam tap (the disabled button swallows clicks) and the R hotkey while pending: neither reaches the socket
@@ -76,7 +76,7 @@ describe('the shop refresh single-flights (GitHub #501, mock harness, headless C
     assert.match(back.title, /刷新商店/, 'the tooltip is back to the hotkey hint');
     assert.equal(await funds(), f0 - 1, 'the shop paid exactly one refresh');
     await page.click(BTN);
-    await sleep(150);
+    await page.waitForFunction((want) => globalThis.__REFRESHES__ === want, { timeout: 3000 }, n0 + 2).catch(() => {});
     assert.equal(await refreshes(), n0 + 2, 'a refresh after the reply is sent again');
     await page.waitForFunction(() => !document.querySelector('.shopbar__tools .toolbtn--amber')?.disabled, { timeout: 5000 });
     assert.equal(await funds(), f0 - 2, 'and paid once more');

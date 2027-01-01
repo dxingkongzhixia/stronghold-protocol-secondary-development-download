@@ -127,6 +127,11 @@ describe('leader plates and endings (headless Chrome)', { skip: !ENABLED && 'set
     await mutate(page, 's.pub.bossHp.hp = 0;');
     await page.waitForSelector('[data-testid="end-plate"].end--allClear', { timeout: 20000 });
     assert.equal(await page.$eval('.end__title', (e) => e.textContent), '击败了全部领袖！');
+    // the two ✓ icons are <img> nodes that decode asynchronously: wait until both are painted
+    await page.waitForFunction(() => {
+      const done = [...document.querySelectorAll('.end--allClear .bpl__done')];
+      return done.length === 2 && done.every((i) => i.naturalWidth > 0);
+    }, { timeout: 5000 }).catch(() => {});
     assert.equal(await page.$$eval('.end--allClear .bpl__done', (l) => l.filter((i) => i.naturalWidth > 0).length), 2, 'both leaders ✓');
     assert.deepEqual(problems, []);
     await context.close();

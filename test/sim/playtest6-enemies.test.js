@@ -109,7 +109,8 @@ describe('#13 恐惧 from an operator: unblockable, flees into the fan away from
     const tiles = reachableTiles(h.b, e, e.findBuff('fear').data.fear);
     assert.ok(tiles.length > 3, `a fan of reachable tiles (${tiles.length})`);
     for (const k of tiles) {
-      const r = Math.floor(k / KEY_COLS), c = k % KEY_COLS;
+      const cols = h.b.grid.cols;
+      const r = Math.floor(k / cols), c = k % cols;
       const vx = c - e.x, vy = r - e.y, L = Math.hypot(vx, vy);
       assert.ok(L <= FEAR_RADIUS + 1e-6 && (L < 1e-6 || vx / L >= Math.SQRT1_2 - 1e-6), `(${r},${c}) inside the eastern fan`);
       assert.ok(h.b.grid.walkable(r, c, true) && h.b.grid.tile(r, c).special !== 'end');

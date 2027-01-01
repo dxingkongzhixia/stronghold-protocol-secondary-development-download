@@ -97,7 +97,7 @@ describe('the settings entry of the lobby and the room', { skip: !ENABLED && 'se
     assert.match(text, /背景音乐/);
     assert.match(text, /快捷键/);
     assert.doesNotMatch(text, /棋盘样式|棋盘风格|棋盘皮肤/, 'no board-style option (declined)');
-    assert.doesNotMatch(text, /后台/, 'no background-music option (declined)');
+    assert.match(text, /后台自动预下载/, 'plugin prefetch is exposed in current settings');
 
     // the action row carries bug提交 only (玩法说明 / 资料库 were removed on 2026-10-12)
     const entries = await page.evaluate(() => ({

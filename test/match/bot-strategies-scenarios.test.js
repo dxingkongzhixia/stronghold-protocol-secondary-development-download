@@ -36,7 +36,7 @@ for (const botStrategy of STRATEGIES) test(`${botStrategy}: a four-seat co-op ma
 
 for (const botStrategy of STRATEGIES) test(`${botStrategy}: a gameplay-plugin room rehearses on the server, never in the host browser`, t => {
   const h = makeMatch({ mode: 'coop', difficulty: 'NORMAL', seats: seats(2), seed: 5, botRehearsal: 3, botStrategy,
-    hostId: 'p_0', botRehearsalDelegate: true, cs: 'ab'.repeat(32), requireCs: true }).start();
+    hostId: 'p_0', botRehearsalDelegate: false, cs: 'ab'.repeat(32), requireCs: true }).start();
   t.after(() => h.m.dispose());
   h.autoHumans();
   const host = attachRehearsalHost(h);

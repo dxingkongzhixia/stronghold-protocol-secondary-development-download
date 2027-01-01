@@ -81,11 +81,19 @@ describe('轮到你选 disc (headless Chrome)', { skip: !ENABLED && 'set SP_E2E=
     const { page, problems, context } = await open();
     await myTurnAgain(page);
     await page.waitForSelector('[data-testid="turn-popup"]', { timeout: 3000 });
-    const s = await page.$eval('[data-testid="turn-popup"]', (el) => ({
-      text: el.querySelector('.sptp__text').textContent,
-      art: [...el.querySelectorAll('img')].filter((i) => i.naturalWidth > 0).length,
-      clicks: getComputedStyle(el).pointerEvents,
-    }));
+    // the popup's <img> nodes decode asynchronously (the preload only warms the HTTP cache): sample until they are painted
+    let s = null;
+    for (let i = 0; i < 60; i++) {
+      s = await page.evaluate(() => {
+        const el = document.querySelector('[data-testid="turn-popup"]');
+        if (!el) return null;
+        const imgs = [...el.querySelectorAll('img')];
+        return { text: el.querySelector('.sptp__text').textContent, art: imgs.filter((i) => i.naturalWidth > 0).length, clicks: getComputedStyle(el).pointerEvents };
+      });
+      if (s && s.art >= 8) break;
+      await sleep(25);
+    }
+    assert.ok(s, 'the disc is on screen');
     assert.equal(s.text, '轮到你选');
     assert.ok(s.art >= 8, `the official sprites drawn (${s.art})`);
     assert.equal(s.clicks, 'none', 'the cards stay usable under it');

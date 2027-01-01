@@ -69,12 +69,15 @@ describe('战术决策: the same card twice (mock harness, headless Chrome)', { 
       assert.ok(!c[1].taken && !c[1].badge && !c[1].disabled, 'the second twin: free');
       await page.screenshot({ path: path.join(OUT, `fb1-tactic-${name}.png`) });
       // two taps on the second twin
-      const tap = async (i) => { const btn = (await page.$$('.spov__grid .spcard'))[i]; if (touch) await btn.tap(); else await btn.click(); await sleep(250); };
+      const tap = async (i) => { const btn = (await page.$$('.spov__grid .spcard'))[i]; if (touch) await btn.tap(); else await btn.click(); };
       await tap(1);
+      // the tap's state push is asynchronous: wait for the card to re-render armed before reading / tapping again
+      await page.waitForFunction(() => document.querySelectorAll('.spov__grid .spcard')[1]?.classList.contains('is-armed'), { timeout: 3000 }).catch(() => {});
       c = await cards(page);
       assert.deepEqual(c.map((x) => x.armed), [false, true, false, false, false, false], 'only the tapped twin is armed');
       await page.screenshot({ path: path.join(OUT, `fb1-tactic-${name}-armed.png`) });
       await tap(1);
+      await page.waitForFunction(() => globalThis.__MOCK__.S().pub.sp.picks.p1 === 1, { timeout: 3000 }).catch(() => {});
       const picks = await page.evaluate(() => ({ ...globalThis.__MOCK__.S().pub.sp.picks }));
       assert.deepEqual(picks, { p4: 0, p1: 1 }, 'g.choice sent the second twin\'s index');
       await sleep(250);

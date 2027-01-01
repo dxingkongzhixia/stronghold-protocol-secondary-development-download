@@ -984,13 +984,11 @@ describe('browser E2E against the real server', { skip: !ENABLED && 'needs Chrom
     try {
       await c.open();
       await c.enter('推进之王');
-      await c.click('.mode-card', '独立模拟');
-      await c.click('.diff-card', '标准模拟');
-      await c.click('.create-box button', '开始独立模拟');
+      await c.createSolo({ protocol: '标准模拟' });
       await c.waitFor((s) => !!s.room, 'solo room');
       if (!(await c.st()).phase) await c.click('.room-bar__right button', '开始模拟', { timeout: 20000 });
       await c.waitFor((s) => s.phase === 'INFO_CHECK', 'briefing', 30000);
-      await c.click('.brief__foot .btn--primary', '准备就绪');
+      await c.click('.brief__sideacts .btn--primary', '准备就绪');
       await c.waitFor((s) => s.phase === 'BAND_DRAFT', 'band draft', 30000);
       await c.click('.dband', null, { nth: 2 });
       await c.click('.draft-detail__btns .btn--primary', '确认选择');
@@ -1047,9 +1045,7 @@ describe('browser E2E against the real server', { skip: !ENABLED && 'needs Chrom
       // 玩法说明 no longer exists in the 设置 dialog (removed 2026-10-12): open the viewer imperatively from the lobby
       await openGuide(host, null, 'guide-lobby');
       await sleep(300);
-      await host.click('.mode-card', '同盟模拟');
-      await host.click('.diff-card', '险境模拟');
-      await host.click('.create-box button', '创建同盟');
+      await host.createRoom({ protocol: '险境模拟' });
       const room = (await host.waitFor((s) => !!s.room?.code, 'room created')).room;
       await host.click('button', '添加 AI 队友');
       await guest.open(`?room=${room.code}`);
@@ -1066,7 +1062,7 @@ describe('browser E2E against the real server', { skip: !ENABLED && 'needs Chrom
       for (const c of both) await c.waitFor((s) => s.phase === 'INFO_CHECK', 'briefing', 30000);
       await sleep(1200);
       for (const c of both) await c.shot('briefing');
-      for (const c of both) await c.click('.brief__foot .btn--primary', '准备就绪');
+      for (const c of both) await c.click('.brief__sideacts .btn--primary', '准备就绪');
 
       // ---- band draft -----------------------------------------------------------------------------------------------
       for (const c of both) await c.waitFor((s) => s.phase !== 'INFO_CHECK', 'band draft', 40000);
@@ -1288,15 +1284,13 @@ describe('browser E2E against the real server', { skip: !ENABLED && 'needs Chrom
     try {
       await solo.open();
       await solo.enter('杜宾');
-      await solo.click('.mode-card', '独立模拟');
-      await solo.click('.diff-card', '绝境模拟');
-      await solo.click('.create-box button', '开始独立模拟');
+      await solo.createSolo({ protocol: '绝境模拟' });
       await solo.waitFor((s) => !!s.room, 'solo room');
       if (!(await solo.st()).phase) await solo.click('.room-bar__right button', '开始模拟', { timeout: 20000 });
       await solo.waitFor((s) => s.phase === 'INFO_CHECK', 'briefing', 30000);
       await sleep(900);
       await solo.shot('briefing');
-      await solo.click('.brief__foot .btn--primary', '准备就绪');
+      await solo.click('.brief__sideacts .btn--primary', '准备就绪');
       await solo.waitFor((s) => s.phase === 'BAND_DRAFT', 'band draft', 30000);
       await sleep(700);
       await solo.shot('draft');
@@ -1350,13 +1344,11 @@ describe('browser E2E against the real server', { skip: !ENABLED && 'needs Chrom
     try {
       await c.open();
       await c.enter('煌');
-      await c.click('.mode-card', '独立模拟');
-      await c.click('.diff-card', '标准模拟');
-      await c.click('.create-box button', '开始独立模拟');
+      await c.createSolo({ protocol: '标准模拟' });
       await c.waitFor((s) => !!s.room, 'solo room');
       if (!(await c.st()).phase) await c.click('.room-bar__right button', '开始模拟', { timeout: 20000 });
       await c.waitFor((s) => s.phase === 'INFO_CHECK', 'briefing', 30000);
-      await c.click('.brief__foot .btn--primary', '准备就绪');
+      await c.click('.brief__sideacts .btn--primary', '准备就绪');
       await c.waitFor((s) => s.phase === 'BAND_DRAFT', 'band draft', 30000);
       await c.click('.dband', null, { nth: 0 });
       await c.click('.draft-detail__btns .btn--primary', '确认选择');

@@ -1,6 +1,5 @@
 // Official ground pathing (research 08 §3): 4-direction SPFA flow field from the goal (UP, RIGHT, DOWN, LEFT), crates
 // cost 1000, Bresenham line-of-sight smoothing; enemies walk tile centre to tile centre along next[tile].
-import { COLS as KEY_COLS } from '../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Grid, OBSTACLE_COST, bresenhamTiles } from '../../server/sim/grid.js';
@@ -11,6 +10,7 @@ import { remainingDistance } from '../../server/sim/ai.js';
 const REAL = { skip: !hasGeneratedData() && 'no generated data' };
 const NORMAL = { r0: 9, r1: 12, c0: 0, c1: 10 };
 const walker = (o = {}) => enemyRec({ key: 'enemy_walker', hp: 1e6, speed: 1, ...o });
+const KEY_COLS = 21;
 const K = (r, c) => r * KEY_COLS + c;
 
 /** Grid of a real stage with its match-start devices (crates cost 1000, platforms / mounds blocked). */

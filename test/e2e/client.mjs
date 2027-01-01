@@ -377,10 +377,10 @@ export class Client {
 
   /** Title → lobby with a callsign. */
   async enter(name) {
-    await this.page.waitForSelector('.title-login input', { timeout: 20000 });
-    await this.click('.title-login input');
+    await this.page.waitForSelector('.title-login .field__input', { timeout: 20000 });
+    await this.click('.title-login .field__input');
     await this.page.keyboard.type(name);
-    await this.click('.title-login button', '进入');
+    await this.click('.title-login button');
     await this.page.waitForSelector('.lobby-screen', { timeout: 20000 });
   }
 

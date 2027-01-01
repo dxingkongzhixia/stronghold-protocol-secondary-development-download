@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 // Content tests: summons / tokens (server/sim/content/tokens.js) and stage devices & terrain (content/devices.js).
 // Every token of data/tokens.json and every device/terrain kind runs in a real battle through the harness.
-import { COLS as KEY_COLS } from '../../server/sim/constants.js';
+import { COLS as KEY_COLS } from '../../../server/sim/constants.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBattle, chessRec, enemyRec, checkInvariants } from '../../helpers/battleHarness.js';

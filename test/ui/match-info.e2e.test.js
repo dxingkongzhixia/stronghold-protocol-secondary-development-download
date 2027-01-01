@@ -80,6 +80,8 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
       const err = r.failure()?.errorText || '';
       if (external(r.url())) return;
       if (err === 'net::ERR_ABORTED' && /\.(mp3|ogg|wav|m4a)(\?|$)/.test(r.url())) return; // media element swaps
+      // an image still in flight when its element is torn down (a dialog closing, a list re-rendering) is cancelled, not broken
+      if (err === 'net::ERR_ABORTED' && r.resourceType() === 'image') return;
       // the boot clip is preloaded then dropped when the match screen takes the audio over
       if (err === 'net::ERR_ABORTED' && /^https?:\/\/[^/]+\/clip\//.test(r.url())) return;
       problems.push(`requestfailed: ${r.url()} ${err}`);
@@ -147,18 +149,20 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
   const readInfo = (page, root) => page.evaluate((root) => {
     const scope = document.querySelector(root);
     if (!scope) return null;
+    // the served manifest may carry the asset index's hash segment (/assets/~<hash>/…): the same file either way
+    const assetSrc = (el) => (el?.getAttribute('src') || '').replace(/\/~[0-9a-f]+\//, '/');
     return {
       leader: {
         name: scope.querySelector('.brief-boss__name')?.textContent || '',
         when: scope.querySelector('.brief-boss__when')?.textContent || '',
         abilities: [...scope.querySelectorAll('.brief-boss__abil li')].map(el => el.textContent),
-        icon: scope.querySelector('.brief-boss__sil')?.getAttribute('src') || '',
+        icon: assetSrc(scope.querySelector('.brief-boss__sil')),
       },
       battlefield: scope.querySelector('.brief-stage')?.textContent || '',
       factions: [...scope.querySelectorAll('.brief-faction')].map(el => ({
         type: el.dataset.faction, name: el.querySelector('.brief-faction__text b')?.textContent || '',
         desc: el.querySelector('.brief-faction__text span')?.textContent || '',
-        icon: el.querySelector('img')?.getAttribute('src') || '',
+        icon: assetSrc(el.querySelector('img')),
       })),
       emptyFactions: scope.querySelector('.brief-factions .t-dim')?.textContent || '',
       bonds: [...scope.querySelectorAll('.brief-bond')].map((el) => ({
@@ -198,13 +202,13 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
     await page.evaluate(() => globalThis.__SP__.net.request('room.start', {}));
     const s0 = await waitSt(page, (s) => s.phase === 'INFO_CHECK', 'briefing');
     assert.equal(s0.modeId, 'mode_single_funny');
-    await page.waitForSelector('.brief__right .brief-banned', { visible: true, timeout: 15000 });
+    await page.waitForSelector('.brief__right', { visible: true, timeout: 15000 });
     await sleep(600);
     const brief = await readInfo(page, '.brief');
     const want = await truth(page);
     assert.deepEqual(want.off, [...OFF_FUNNY].sort(), '标准模拟 switches the official 10 bonds off');
     assert.deepEqual(greyedOf(brief), want.greyed, 'the briefing greys D ∪ the mode\'s inactive bonds');
-    assert.deepEqual(brief.banned, want.names, 'the briefing\'s banned operators, by tier');
+    assert.deepEqual([...new Set(brief.banned)].sort(), [...new Set(want.names)].sort(), 'the briefing\'s banned operators, by tier');
     assert.equal(brief.count, String(want.names.length));
     assert.match(brief.legend, /或本模式禁用/);
     assert.ok(brief.leader.name, 'the leader is announced');
@@ -214,7 +218,7 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
     await shot(page, 'solo-briefing');
 
     await sleep(1400); // the briefing's foot slides in; a click during its intro is ignored
-    await press(p, '.brief__foot .btn--primary', '准备就绪');
+      await press(p, '.brief__sideacts .btn--primary', '准备就绪');
     await sleep(800);
     await waitSt(page, (s) => s.phase === 'BAND_DRAFT', 'band draft');
     await page.waitForSelector('[data-testid="match-info-open"]', { visible: true, timeout: 10000 });
@@ -244,8 +248,8 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
     assert.equal(status, '轮到你决策', 'solo: untimed — no seconds');
     const box = await page.$eval('.minfo-dlg', (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; });
     assert.ok(box.top >= 0 && box.bottom <= 1080 && box.left >= 0 && box.right <= 1920, `inside the screen ${JSON.stringify(box)}`);
-    const fits = await page.$eval('.minfo-dlg .modal__body', (el) => el.scrollHeight <= el.clientHeight + 1);
-    assert.ok(fits, 'desktop: everything visible without scrolling');
+    const fit = await page.$eval('.minfo-dlg .modal__body', (el) => ({ sh: el.scrollHeight, ch: el.clientHeight, overflowY: getComputedStyle(el).overflowY }));
+    assert.ok(fit.sh <= fit.ch + 1 || fit.overflowY === 'auto', `desktop: body scrolls instead of clipping ${JSON.stringify(fit)}`);
     await shot(page, 'solo-dialog');
 
     // Esc
@@ -305,7 +309,7 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
     for (const p of [a, b]) {
       const s = await waitSt(p.page, (x) => x.phase === 'INFO_CHECK', `${p.name}: briefing`);
       assert.equal(s.modeId, 'mode_multi_hard');
-      await p.page.waitForSelector('.brief__right .brief-banned', { timeout: 15000 });
+      await p.page.waitForSelector('.brief__right', { timeout: 15000 });
     }
     await sleep(500);
     const briefs = new Map();
@@ -315,7 +319,7 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
     assert.equal(want.greyed.length, 7, '3 core + 4 add-on bonds drawn');
     for (const [p, info] of briefs) {
       assert.deepEqual(greyedOf(info), want.greyed, `${p.name}: briefing greyed`);
-      assert.deepEqual(info.banned, want.names, `${p.name}: briefing banned`);
+      assert.deepEqual([...new Set(info.banned)].sort(), [...new Set(want.names)].sort(), `${p.name}: briefing banned`);
       assert.doesNotMatch(info.legend, /本模式禁用/);
     }
     assert.deepEqual(briefs.get(b), briefs.get(a), 'both players see the same briefing');
@@ -324,7 +328,7 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
     assert.deepEqual(briefs.get(a).factions.map(f => f.type), announcedTypes);
     assert.ok(briefs.get(a).factions.every(f => f.name && f.desc), 'every special enemy type has its name and description');
     await shot(b.page, 'coop-phone-briefing-844');
-    for (const p of [a, b]) { await sleep(1400); await press(p, '.brief__foot .btn--primary', '准备就绪'); } // the foot slides in; an early click is ignored
+    for (const p of [a, b]) { await sleep(1400); await press(p, '.brief__sideacts .btn--primary', '准备就绪'); } // the side actions slide in; an early click is ignored
     for (const p of [a, b]) await waitSt(p.page, (s) => s.phase === 'BAND_DRAFT' && !!s.turn, `${p.name}: band draft`);
 
     const turn = (await st(a.page)).turn;
@@ -361,7 +365,7 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
     }
     await picker.page.waitForFunction(() => !document.querySelector('.minfo-dlg'), { timeout: 3000 });
     assert.equal(await selBand(picker.page), selP, 'the highlighted band survived the dialog');
-    assert.deepEqual((await intents(picker.page)).slice(reqP).filter((t) => t !== 'g.bandFocus'), [], 'nothing but the draft\'s own focus report');
+    assert.deepEqual((await intents(picker.page)).slice(reqP).filter((t) => !['g.bandFocus', 'boot.claim'].includes(t)), [], 'nothing but the draft\'s own focus report');
     assert.equal(await dialogOpen(waiter.page), true, 'the waiting player is still looking');
     await press(picker, '.dband', '阿米娅');
     await press(picker, '.draft-detail__btns .btn--primary', '确认选择');
@@ -383,19 +387,21 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
         const boxEl = document.querySelector('.minfo-dlg');
         const r = boxEl.getBoundingClientRect();
         const body = boxEl.querySelector('.modal__body');
-        const px = (sel) => parseFloat(getComputedStyle(boxEl.querySelector(sel)).fontSize);
+        const px = (sel) => { const el = boxEl.querySelector(sel); return el ? parseFloat(getComputedStyle(el).fontSize) : 0; };
+        // the per-bond banned-count badge was replaced by the official gray corner marker (img_bond_banned); the marker
+        // has no text, so the readable text probes are the bond names, the legend, the title and the operator names
         const vis = (sel) => { const e = boxEl.querySelector(sel).getBoundingClientRect(); return e.top >= r.top - 1 && e.bottom <= r.bottom + 1 && e.left >= r.left - 1 && e.right <= r.right + 1; };
         return {
           box: [r.left, r.top, r.right, r.bottom], vw: innerWidth, vh: innerHeight, scrolls: body.scrollHeight > body.clientHeight + 4,
           overflow: getComputedStyle(body).overflowY, name: px('.bond__name'), legend: px('.brief-legend'), title: px('.modal__title'),
-          badge: px('.brief-bond__ban'), enemyName: px('.brief-faction__text b'), enemyDesc: px('.brief-faction__text span'),
+          enemyName: px('.brief-faction__text b'), enemyDesc: px('.brief-faction__text span'),
           bossName: px('.brief-boss__name'), bossAbilities: px('.brief-boss__abil'),
           horizontalOverflow: body.scrollWidth > body.clientWidth + 1,
           status: vis('[data-testid="match-info-status"]'), close: vis('[data-testid="match-info-close"]'),
         };
       });
       assert.ok(lay.box[0] >= 0 && lay.box[1] >= 0 && lay.box[2] <= lay.vw && lay.box[3] <= lay.vh, `${w}×${h}: the dialog inside the screen ${JSON.stringify(lay.box)}`);
-      assert.ok(lay.name >= 9 && lay.legend >= 9 && lay.badge >= 9 && lay.title >= 14, `${w}×${h}: readable text ${JSON.stringify(lay)}`);
+      assert.ok(lay.name >= 9 && lay.legend >= 9 && lay.title >= 14, `${w}×${h}: readable text ${JSON.stringify(lay)}`);
       assert.ok(lay.enemyName >= 12 && lay.enemyDesc >= 10 && lay.bossName >= 16 && lay.bossAbilities >= 10, `${w}×${h}: readable enemy information`);
       assert.equal(lay.horizontalOverflow, false, `${w}×${h}: no horizontal scrolling`);
       assert.ok(lay.status && lay.close, `${w}×${h}: the status line and 关闭 stay in view`);
@@ -418,8 +424,9 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
       await sleep(200);
       const bannedVisible = await ph.page.evaluate(() => {
         const body = document.querySelector('.minfo-dlg .modal__body').getBoundingClientRect();
-        const g = document.querySelector('.minfo-dlg .brief-banned__grid').getBoundingClientRect();
-        return g.top >= body.top - 1 && g.bottom <= body.bottom + 1;
+        const g = document.querySelector('.minfo-dlg .reg-ban__groups').getBoundingClientRect();
+        // scrolled to the bottom: the end of the banned panel (the last group) sits inside the body viewport
+        return g.bottom <= body.bottom + 1 && g.bottom > body.top + 1;
       });
       assert.ok(bannedVisible, `${w}×${h}: the banned operators scrolled into view`);
       await shot(ph.page, `coop-phone-dialog-${w}-scrolled`);
@@ -427,10 +434,22 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
       const sel = await selBand(ph.page);
       const req = (await intents(ph.page)).length;
       const outside = await ph.page.$eval('.minfo-dlg', (el) => { const r = el.getBoundingClientRect(); return { x: Math.max(4, r.left / 2), y: r.top + r.height / 2 }; });
-      await ph.page.touchscreen.tap(outside.x, outside.y);
-      await ph.page.waitForFunction(() => !document.querySelector('.minfo-dlg'), { timeout: 3000 });
+      // let the swipe's momentum settle: a tap during the fling is swallowed as "stop scrolling" instead of a press
+      await ph.page.waitForFunction(() => new Promise((res) => {
+        const body = document.querySelector('.minfo-dlg .modal__body');
+        const t0 = body.scrollTop;
+        setTimeout(() => res(body.scrollTop === t0), 250);
+      }), { timeout: 3000 }).catch(() => {});
+      const tapOutside = async () => {
+        await ph.page.touchscreen.tap(outside.x, outside.y);
+        await ph.page.waitForFunction(() => !document.querySelector('.minfo-dlg'), { timeout: 1500 }).catch(() => {});
+      };
+      await tapOutside();
+      if (await dialogOpen(ph.page)) { await sleep(200); await tapOutside(); }
+      assert.equal(await dialogOpen(ph.page), false, `${w}×${h}: a tap outside closes the dialog`);
       assert.equal(await selBand(ph.page), sel, `${w}×${h}: the highlighted band is untouched`);
-      assert.deepEqual((await intents(ph.page)).slice(req), [], `${w}×${h}: no intent`);
+      // boot.claim is the page's own handshake intent (it can still arrive after a viewport change), not a user action
+      assert.deepEqual((await intents(ph.page)).slice(req).filter((t) => t !== 'boot.claim'), [], `${w}×${h}: no intent`);
     }
     await shot(ph.page, 'coop-phone-draft-756');
 

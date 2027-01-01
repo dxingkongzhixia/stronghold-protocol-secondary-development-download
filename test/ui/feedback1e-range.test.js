@@ -108,7 +108,7 @@ test('the game screen hands the card the live entry it already reads (battle run
   assert.match(game, /battleRunner\.unitStats\(uid, fid\)/);
 });
 
-test('远牙 S3 光羽箭 (default, "攻击范围改为前方无限长的直线"): the 21-tile line is drawn whole, in the box\'s own space', async () => {
+test('远牙 S3 光羽箭 (default, "攻击范围改为前方无限长的直线"): the full board-width line is drawn in the box\'s own space', async () => {
   await data.loadAll('chess', 'garrisons', 'assets', 'bonds', 'items');
   const id = 'chess_char_4_20_a';
   const h = makeBattle({ units: [{ chessId: id, row: 10, col: 0, dir: 'RIGHT', skillIndex: 2 }], autoFinish: false, timeLimit: 30 });
@@ -118,13 +118,13 @@ test('远牙 S3 光羽箭 (default, "攻击范围改为前方无限长的直线"
   h.step();
   const live = { ...unitStatsEntry(u, u._s), src: 'battle' };
   const box = rangeGridBox(live.range);
-  assert.equal(box.cols, 21);
+  assert.equal(box.cols, 55);
   assert.equal(box.rows, 1);
   const stats = ChessDetail({ chess: data.lookup('chess', id), piece: null, editable: false, bonds: [], loadout: null, live }).find((b) => b.key === 'stats');
   const grid = [...walk(stats)].find((n) => hasClass(n, 'rgrid'));
   assert.ok(grid, 'drawn, not named');
-  assert.equal(onCells(stats), 21, 'the whole line, her own tile included');
-  assert.match(grid.props.style, /--rg:max\(1px, min\(\.14rem, calc\(\(6 \* \.14rem \+ 10px\) \/ 21\)/, 'cells shrunk to the 6-column width');
+  assert.equal(onCells(stats), 55, 'the whole line, her own tile included');
+  assert.match(grid.props.style, /--rg:max\(1px, min\(\.14rem, calc\(\(6 \* \.14rem \+ 10px\) \/ 55\)/, 'cells shrunk to the 6-column width');
   assert.match(grid.props.style, /gap:0/);
 });
 

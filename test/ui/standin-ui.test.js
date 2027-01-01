@@ -246,7 +246,7 @@ describe('match UI of a not-owned chess', () => {
     assert.equal(nodes.find((v) => hasClass(v, 'scard__name')).props.children, 'Sharp', 'the stand-in\'s name');
     assert.ok(hasClass(card, 'is-standin'));
     assert.match(card.props['aria-label'], /^Sharp（银灰的替补），价格 3/);
-    assert.ok(srcsOf(card).some((u) => u.includes('char_609_acguad_1')), 'the stand-in\'s portrait');
+    assert.ok(srcsOf(card).some((u) => u.includes('char_609_acguad')), 'the stand-in\'s portrait');
     assert.ok(!srcsOf(card).some((u) => u.includes('svrash')), 'not the replaced operator\'s');
     assert.ok(textOf(nodes.find((v) => hasClass(v, 'scard__class'))).includes(sharp().subProfessionName), 'the stand-in\'s class (无畏者)');
     const bonds = nodes.filter((v) => hasClass(v, 'scard__bond')).map((v) => v.key);
