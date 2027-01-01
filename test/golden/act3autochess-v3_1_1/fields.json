@@ -1260,7 +1260,7 @@
       "hooks": [1,6,6000,0,0,0,0,0,8,36,0,0,0,0,0,0,39,28,1,0,0,0,0],
       "events": {"cast":4,"die":8,"fx":113,"leak":28,"spawn":45,"status":10},
       "fx": {"appear":56,"disappear":56,"garrisonGrant":1},
-      "snaps": "99f96873 2cb546ad 3074ed06 751cabb8 99e3bff4 d8455da6 76ee91be b2f01dcc 98af8d04 955901a1 9d3c8de9 bf75c125 43e2c87f ebafb089 39fdc025 e665d01a 3f70d9a4 c1ea949b fa1bb3bb 901baea1"
+      "snaps": "99f96873 bdb459b7 f1eb2b2b 8dcc7e1c 287de6ba a70ccb3b d52a268c f8ba77e5 100c2c29 a806c2b4 2545ac99 ec521943 4cd325c9 88b7b200 2a774634 e982ec0f 2b4c0ae8 7a8dd651 151c5109 a4299119"
     },
     "hidden-boss_14-solo": {
       "about": "假想敌：械 solo pool 500000: chess_char_5_05_b chess_char_5_02_b chess_char_5_03_b chess_char_5_04_b chess_char_5_06_b chess_char_5_08_b chess_char_5_10_b chess_char_5_01_b chess_char_5_07_b chess_char_5_09_b",

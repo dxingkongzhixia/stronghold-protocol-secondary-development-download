@@ -772,8 +772,8 @@
       ],
       "enemies": {"enemy_1166_dusbr_2":[39,2,37,2050,66189],"enemy_1169_duphlx_2":[57,7,50,32475,178600],"enemy_1172_dugago":[27,0,27,9610,108657]},
       "hooks": [1,20,6461,585,585,913,908,7,22,136,75,74,0,21177,13,36,123,114,1,24,0,0,9],
-      "events": {"atk":733,"deploy":20,"die":22,"dmg":881,"engage":9,"fx":92,"heal":7,"leak":114,"rate":3,"skill":149,"spawn":135,"status":160},
-      "fx": {"aoe":71,"buff":1,"dodge":9,"heal":7,"revive":2,"stone":2},
+      "events": {"atk":733,"deploy":20,"die":22,"dmg":881,"engage":9,"fx":155,"heal":7,"leak":114,"rate":3,"skill":149,"spawn":135,"status":160},
+      "fx": {"aoe":71,"buff":1,"dodge":9,"heal":7,"revive":2,"stone":2,"strike":63},
       "snaps": "8e649c06 b164df2f b5ce4c8c 325aeda6 faf8456f f11952ac 8aca31c0 06558f99 d21705f2 5f0014f8 7bf92dfc ba8183a8 44af0786 bc0b3702 19a5edad 0e6a79e9 5a0ad44a 0232eb9f 6ff50f58 3cfd8573 5d3e6644 e6eb40c0"
     },
     "diy-020": {
@@ -816,8 +816,8 @@
         "enemy_1362_dfat_2": [12,0,12,10827,45081]
       },
       "hooks": [1,21,6283,240,240,402,403,20,23,72,8,8,0,11106,19,26,53,49,1,28,0,0,0],
-      "events": {"atk":322,"deploy":21,"die":23,"dmg":351,"engage":8,"fx":224,"heal":20,"leak":49,"rate":103,"skill":16,"spawn":65,"status":43},
-      "fx": {"aoe":16,"explode":93,"heal":20,"summon":2,"telegraph":93},
+      "events": {"atk":322,"deploy":21,"die":23,"dmg":351,"engage":8,"fx":262,"heal":20,"leak":49,"rate":103,"skill":16,"spawn":65,"status":43},
+      "fx": {"aoe":16,"explode":93,"heal":20,"strike":38,"summon":2,"telegraph":93},
       "snaps": "f6db9e3e b9f1b6ff faa75f5e ba0a8005 18e5065c f6233810 5be4d30d c7ba1df5 970e736f d63b4212 624f1be3 c346bde7 82b24e47 f4176efc 7859d72f f996228c f3e9979a 566db63d 601b5306 531297b1 4b89c975"
     },
     "diy-021": {
@@ -897,8 +897,8 @@
       ],
       "enemies": {"enemy_1103_wdkght_2":[12,0,12,12315,16696],"enemy_1104_lfkght":[15,0,15,12506,10293],"enemy_1104_lfkght_3":[12,0,12,10114,13684]},
       "hooks": [1,22,6186,137,137,137,137,0,20,59,7,6,0,5144,25,14,39,39,1,20,0,0,0],
-      "events": {"atk":137,"deploy":22,"die":20,"dmg":132,"engage":12,"fx":25,"leak":39,"rate":1,"skill":13,"spawn":51,"status":33},
-      "fx": {"crit":25},
+      "events": {"atk":137,"deploy":22,"die":20,"dmg":132,"engage":12,"fx":39,"leak":39,"rate":1,"skill":13,"spawn":51,"status":33},
+      "fx": {"crit":25,"strike":14},
       "snaps": "06df88aa b4740d44 ac4f42ae 49e1eebd ec787410 66c475a5 07ee77f6 36658c6a 1750659f 63fa345e 55f42c45 4472dd6c bdd72ba1 b79cf7d0 270c3798 724df87d 84809b9b 14cea95a d37e7d21 c0355a7b a1f43889"
     },
     "diy-023": {
@@ -1013,16 +1013,16 @@
         ["p1",6,"op","chess_char_6_diy6_b",2,"uniequip_003_ifrit",0,0,6,1,27576,1744,0,5,1],
         ["p1",7,"op","chess_char_5_diy1_a",0,null,1261,1,9,3,136980,0,0,54,1],
         ["p1",8,"op","chess_char_5_diy2_a",1,null,0,0,76,0,8722,2522,0,5,1],
-        ["p1",9,"op","chess_char_5_diy3_a",2,null,1261,1,4,7,303494,0,0,81,3],
+        ["p1",9,"op","chess_char_5_diy3_a",2,null,1261,1,4,7,302371,0,0,81,3],
         ["p1",10,"op","chess_char_5_diy4_b",0,"none",0,0,7,1,13716,1526,0,9,0],
-        ["p1",11,"op","chess_char_5_diy5_b",1,"none",0,0,74,0,7488,3052,0,2,1],
+        ["p1",11,"op","chess_char_5_diy5_b",1,"none",0,0,74,0,8611,3052,0,2,1],
         ["p1",12,"op","chess_char_5_diy6_b",2,"none",0,0,1,3,141831,1526,0,17,1]
       ],
       "enemies": {"enemy_1006_shield_3":[21,0,21,13384,383609],"enemy_1043_zomsbr":[66,49,17,3235,511604],"enemy_1402_tgshd_2":[36,2,34,4851,604090]},
-      "hooks": [1,19,6854,403,399,1414,1932,24856,65,137,53,50,55,21653,149,17,123,72,1,65,0,1,0],
-      "events": {"atk":1104,"deploy":19,"die":65,"dmg":1932,"engage":12,"fx":566,"leak":72,"rate":15,"skill":103,"spawn":135,"status":467},
-      "fx": {"aoe":39,"beam":2,"burst":1,"expose":515,"flame":9},
-      "snaps": "59095098 ad89a59a 8e0d27ab 3a5b039b 8f634be5 3bb70597 aa7713f2 e5529b6a 5a7783fa 94e52e4a ebe97dc2 c8daf0d2 d18dc9e1 4acd781f 2b419726 0e4e0d40 637a2e8d 8e665b7d ca0d57cc 09105c05 5eecd20e 2f9a6758 6014e4df"
+      "hooks": [1,19,6854,403,399,1415,1933,24856,65,137,53,50,55,21653,149,17,123,72,1,65,0,1,0],
+      "events": {"atk":1104,"deploy":19,"die":65,"dmg":1933,"engage":12,"fx":577,"leak":72,"rate":15,"skill":103,"spawn":135,"status":467},
+      "fx": {"aoe":39,"beam":2,"beamEnd":2,"beamPath":2,"beamStart":2,"burst":1,"expose":516,"flame":9,"strike":4},
+      "snaps": "dafa8222 1ab23602 0a090897 1b060ccc 3779777e fe813fbc 1eb4c541 90f64145 92777ed1 48b23615 82a2a4a5 d38b1c2d a2e75b6e f3769b1c 8c9b97d5 3a09686f 2fa6f7c6 ea69b7ae f0da1e73 ac2d6692 61dadc79 ca24113f b8932520"
     },
     "diy-026": {
       "about": "5_diy1_b=aphris/S1/002_aphris 5_diy2_b=aphris/S2/002_aphris 5_diy3_b=aphris/S3/002_aphris 6_diy1_a=aphris/S1 6_diy2_a=aphris/S2 6_diy3_a=aphris/S3 6_diy4_b=aphris/S1 6_diy5_b=aphris/S2 6_diy6_b=aphris/S3 6_diy1_b=aphris/S1/002_aphris 6_diy2_b=aphris/S2/002_aphris 6_diy3_b=aphris/S3/002_aphris",
@@ -1042,7 +1042,7 @@
       "bossHpLeft": null,
       "rngDraws": 0,
       "errors": {"count":0,"kinds":[]},
-      "players": {"p1":{"killed":1,"total":150,"perfect":false,"leaks":149,"leaksUncounted":0,"coins":0,"dmg":68889,"bossDmg":0,"heal":0,"deaths":18,"layerGains":{}}},
+      "players": {"p1":{"killed":1,"total":150,"perfect":false,"leaks":149,"leaksUncounted":0,"coins":0,"dmg":77987,"bossDmg":0,"heal":0,"deaths":18,"layerGains":{}}},
       "units": [
         ["p1",1,"op","chess_char_5_diy1_b",0,"uniequip_002_aphris",1646,1,172,0,17972,3292,0,15,0],
         ["p1",2,"op","chess_char_5_diy2_b",1,"uniequip_002_aphris",0,0,127,0,29901,3292,0,5,1],
@@ -1051,19 +1051,19 @@
         ["p1",5,"op","chess_char_6_diy2_a",1,null,0,0,7,1,6145,1261,0,1,1],
         ["p1",6,"op","chess_char_6_diy3_a",2,null,0,0,10,0,0,1261,0,0,0],
         ["p1",7,"op","chess_char_6_diy4_b",0,"none",0,0,90,0,1498,3052,0,3,0],
-        ["p1",8,"op","chess_char_6_diy5_b",1,"none",0,0,3,0,5054,1526,0,2,2],
+        ["p1",8,"op","chess_char_6_diy5_b",1,"none",0,0,3,0,14152,1526,0,0,1],
         ["p1",9,"op","chess_char_6_diy6_b",2,"none",0,0,5,0,0,1526,0,0,0],
         ["p1",10,"op","chess_char_6_diy1_b",0,"uniequip_002_aphris",0,0,151,0,503,3452,0,1,0],
-        ["p1",11,"op","chess_char_6_diy2_b",1,"uniequip_002_aphris",0,0,11,0,0,1726,0,0,1],
+        ["p1",11,"op","chess_char_6_diy2_b",1,"uniequip_002_aphris",0,0,11,0,0,1726,0,0,0],
         ["p1",12,"op","chess_char_6_diy3_b",2,"uniequip_002_aphris",0,0,87,0,0,3452,0,0,0],
         ["-","~1","device","trap_1105_accrate",null,null,100,1,1,0,0,0,0,0,null],
         ["-","~2","device","trap_1105_accrate",null,null,100,1,2,0,0,0,0,0,null]
       ],
-      "enemies": {"enemy_1251_lysyta_2":[51,1,50,581,12643],"enemy_1252_lysytb_2":[54,0,54,26180,53367],"enemy_1329_cbshld_2":[45,0,45,1633,2879]},
-      "hooks": [1,22,6312,92,92,165,165,0,19,168,5,5,0,8673,0,5,150,149,1,19,0,0,0],
-      "events": {"atk":117,"deploy":20,"die":19,"dmg":165,"engage":8,"fx":5,"leak":149,"rate":174,"skill":10,"spawn":164},
-      "fx": {"beam":5},
-      "snaps": "d1bc1881 3829cd7e f0e3f2e7 4d0d7a60 a3abe3da db5bc5f0 569ea1fe b8b4db3a 8a6399ab d3415213 887b0348 541a8752 8f957cb6 2fb8061a 8031aa43 0d3c224a 8b292449 7506217f 604898b7 0ddf5c06 6a2c29b2"
+      "enemies": {"enemy_1251_lysyta_2":[51,1,50,581,12643],"enemy_1252_lysytb_2":[54,0,54,26180,62465],"enemy_1329_cbshld_2":[45,0,45,1633,2879]},
+      "hooks": [1,22,6312,90,90,178,178,0,19,168,3,3,0,7898,0,5,150,149,1,19,0,0,0],
+      "events": {"atk":114,"deploy":20,"die":19,"dmg":178,"engage":7,"fx":83,"leak":149,"rate":174,"skill":6,"spawn":164},
+      "fx": {"beam":3,"beamEnd":4,"beamPath":4,"beamStart":4,"strike":68},
+      "snaps": "f9783a1d 97814972 13bbec2f fcb97d41 7ab7dabb 80d8bdfd 53bd9b9b a388298b 0c2f8c36 9ba3799e 1cdc2989 31f6c557 21a628f3 ce911cb7 2cde70e6 2d5ffeef 814b2bb8 76142766 03e8dc92 6f0801bb efde6a93"
     },
     "diy-027": {
       "about": "5_diy1_a=lin/S1 5_diy2_a=lin/S2 5_diy3_a=lin/S3 5_diy4_b=lin/S1 5_diy5_b=lin/S2 5_diy6_b=lin/S3 5_diy1_b=lin/S1/002_lin 5_diy2_b=lin/S2/002_lin 5_diy3_b=lin/S3/002_lin 5_diy4_b=lin/S1/003_lin 5_diy5_b=lin/S2/003_lin 5_diy6_b=lin/S3/003_lin",
@@ -1674,8 +1674,8 @@
       ],
       "enemies": {"enemy_1381_winman":[27,27,0,0,150336],"enemy_1381_winman_2":[48,48,0,141,359424],"enemy_1387_winshd":[51,51,0,1360,587520]},
       "hooks": [1,20,5740,254,254,739,727,156,126,126,20,18,0,20762,51,36,126,0,1,126,0,0,12],
-      "events": {"atk":274,"deploy":17,"die":126,"dmg":727,"engage":5,"fx":1471,"heal":5,"rate":68,"skill":38,"spawn":141,"status":52},
-      "fx": {"aoe":2,"blink":5,"chen3Wave":573,"dash":10,"dodge":12,"lightning":485,"pulse":16,"shield":156,"slash":212},
+      "events": {"atk":274,"deploy":17,"die":126,"dmg":727,"engage":5,"fx":1473,"heal":5,"rate":68,"skill":38,"spawn":141,"status":52},
+      "fx": {"aoe":2,"aura":2,"blink":5,"chen3Wave":573,"dash":10,"dodge":12,"lightning":485,"pulse":16,"shield":156,"slash":212},
       "snaps": "d5484383 5f2c2682 9dca2664 459684cb f05db6d9 0bc03c3a 125be883 6b16b5f2 13d9401f 444607fc 8edbeba0 7e59f715 251d5503 96ad0afa d04090c6 4257dcef 41aeadbf 7a5993c8 a52fc9a2 a383e240"
     },
     "diy-042": {
@@ -2764,8 +2764,8 @@
       ],
       "enemies": {"enemy_1009_lurker":[63,9,54,3341,51177],"enemy_1019_jshoot_2":[51,2,49,19275,22277],"enemy_1404_msnip":[36,0,36,17891,27160]},
       "hooks": [1,27,6186,250,250,352,352,7,32,174,12,12,0,11905,37,32,150,139,1,32,0,0,0],
-      "events": {"atk":245,"deploy":25,"die":35,"dmg":352,"engage":13,"fx":28,"heal":5,"leak":139,"skill":24,"spawn":167,"status":46},
-      "fx": {"aoe":13,"grow":7,"sleep":5,"summon":3},
+      "events": {"atk":245,"deploy":25,"die":35,"dmg":352,"engage":13,"fx":83,"heal":5,"leak":139,"skill":24,"spawn":167,"status":46},
+      "fx": {"aoe":13,"grow":7,"sleep":5,"strike":55,"summon":3},
       "snaps": "192eebf7 84dabb40 a63104f5 af73df50 5acb9100 5f53cd49 d9e67bd0 9ee91d48 cfadc721 5fa021aa 43e7f614 bc40ed15 68b93b3a 794ac3d5 e13b5fc5 0c17c2e3 a7341aad f3b4c358 943ceaf7 bcb04bdb 092a9be4"
     },
     "diy-068": {
@@ -2803,8 +2803,8 @@
       ],
       "enemies": {"enemy_1249_lysdb_2":[60,16,44,18747,505664],"enemy_1251_lysyta":[51,10,41,497,188980],"enemy_1254_lypa_2":[57,4,53,20924,378553]},
       "hooks": [1,23,6197,716,716,1480,1404,0,49,187,25,22,0,14873,226,29,168,138,1,49,0,0,21],
-      "events": {"atk":716,"deploy":23,"die":49,"dmg":1404,"engage":12,"fx":456,"leak":138,"skill":47,"spawn":180,"status":327},
-      "fx": {"aoe":67,"bounce":291,"dodge":41,"shieldBreak":55,"sleep":2},
+      "events": {"atk":716,"deploy":23,"die":49,"dmg":1404,"engage":12,"fx":487,"leak":138,"skill":47,"spawn":180,"status":327},
+      "fx": {"aoe":67,"bounce":291,"dodge":41,"shieldBreak":55,"sleep":2,"strike":31},
       "snaps": "890a0377 73a05656 285be520 c166dd68 1f991e54 96308f3b 1288e70f 8789c951 1cd00b4a 6c0d26e5 aacc599b e0c0c96f 88afd687 bac46b73 356b55f5 a0844e7e 4d607a4e 014467e3 50ed225e e19fca49 5bc4511a"
     },
     "diy-069": {
@@ -2881,8 +2881,8 @@
       ],
       "enemies": {"enemy_1158_divman":[51,7,44,4267,203752],"enemy_1160_hvyslr_2":[21,0,21,0,56966],"enemy_1161_tidmag_2":[30,0,30,44203,82609]},
       "hooks": [1,24,6256,331,331,664,647,7,30,125,12,12,0,6807,30,3,102,95,1,30,0,22,87],
-      "events": {"atk":412,"deploy":24,"die":30,"dmg":647,"engage":12,"fx":162,"heal":4,"leak":95,"rate":203,"skill":24,"spawn":114,"status":126},
-      "fx": {"aoe":9,"bounce":26,"burst":22,"dodge":105},
+      "events": {"atk":412,"deploy":24,"die":30,"dmg":647,"engage":12,"fx":164,"heal":4,"leak":95,"rate":203,"skill":24,"spawn":114,"status":126},
+      "fx": {"aoe":9,"aura":2,"bounce":26,"burst":22,"dodge":105},
       "snaps": "4a731d9d d3ada291 6d1a72cb 28fbc76e 2d99285a e6922d55 39b78bd9 b09aaeae c04dbde0 0ba44376 ab3def08 fa56cb6e 00fe8c1f 7c25d97a f7919897 09dd0386 128dedcb f4529969 e13268d9 e09fe66d 01008c93"
     },
     "diy-071": {
@@ -2923,8 +2923,8 @@
       ],
       "enemies": {"enemy_1010_demon":[54,54,0,0,388800],"enemy_1320_wdrrl_2":[18,18,0,0,432000],"enemy_1422_lrsldr_2":[39,39,0,0,205920]},
       "hooks": [1,15,6129,320,320,2831,2831,0,111,111,47,45,0,24479,0,0,111,0,1,111,0,0,0],
-      "events": {"atk":888,"deploy":12,"die":111,"dmg":2831,"engage":6,"fx":80,"rate":8,"skill":92,"spawn":126},
-      "fx": {"aoe":80},
+      "events": {"atk":888,"deploy":12,"die":111,"dmg":2831,"engage":6,"fx":88,"rate":8,"skill":92,"spawn":126},
+      "fx": {"aoe":80,"aura":8},
       "snaps": "746bd74d e40749fe 5a24bc1b d63ab7f3 c731a86d 5cba18d2 8c94c8ec c587db8c c8224940 6f412b39 f64e84b0 0084b0f5 44d046ce 6dc8d5a2 d70dfc56 c2109fc5 010cc28e aa3d6af3 b07dc967 a5d43bbe 0092b099"
     },
     "diy-072": {

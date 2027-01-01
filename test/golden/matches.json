@@ -383,7 +383,7 @@
           "trophies": 0,
           "reward": 255,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":1911834,"gold":127,"itemsEquipped":7,"kills":218,"leaks":36,"lpLost":33,"merges":3,"perfectRounds":7,"refreshes":21},
-          "lineup": [],
+          "lineup": ["2_01_a@11,7[3_01_e_a+1_05_e_b]","3_01_a@10,3","3_21_a@10,4","4_01_a@10,5[4_06_e_a]","4_02_a@10,7","4_25_a@10,8","5_01_a@9,3[4_02_e_a+3_08_e_a]","2_17_a@9,4"],
           "bonds": ["arcaneShip 0/2","kjeragShip 0/8","lateranoShip 0/46","preciShip 0/14","sargonShip 0/8","soloShip 0/3","steadShip 0/41","visiShip 0/8","yanShip 0/1"]
         }
       }
@@ -432,7 +432,7 @@
           "trophies": 0,
           "reward": 149,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":816717,"gold":63,"itemsEquipped":5,"kills":134,"leaks":27,"lpLost":27,"merges":2,"perfectRounds":2,"refreshes":7},
-          "lineup": [],
+          "lineup": ["3_13_a@12,5[3_05_e_a]","2_14_a@11,8","1_13_a@10,3","4_14_a@10,4","1_08_a@10,5","4_24_a@10,7","1_19_b@9,4","1_12_b@9,5[4_11_e_a+1_01_e_b]"],
           "bonds": ["deputShip 0/8","kazimierzShip 0/8","kjeragShip 0/2","sargonShip 0/12","soloShip 0/9","steadShip 0/7","suntShip 0/8","swiftShip 0/40"]
         }
       }
@@ -481,7 +481,7 @@
           "trophies": 0,
           "reward": 149,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":808880,"gold":66,"itemsEquipped":2,"kills":94,"leaks":29,"lpLost":29,"merges":2,"perfectRounds":3,"refreshes":4},
-          "lineup": [],
+          "lineup": ["1_01_a@12,5","3_01_a@10,3","2_01_a@10,4[3_01_e_a]","2_06_a@10,5","3_21_a@10,7","4_01_a@9,3","5_01_a@9,5","2_17_a@9,6"],
           "bonds": ["arcaneShip 0/2","kjeragShip 0/4","lateranoShip 0/6","preciShip 0/11","sargonShip 0/8","steadShip 0/12","yanShip 0/1"]
         }
       }
@@ -592,7 +592,7 @@
           "trophies": 2,
           "reward": 240,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":1544051,"gold":116,"itemsEquipped":11,"kills":254,"leaks":41,"lpLost":33,"merges":3,"perfectRounds":6,"refreshes":13},
-          "lineup": [],
+          "lineup": ["4_10_a@12,4","3_18_b@11,4[4_03_e_a]","5_03_a@10,3[3_02_e_a+4_07_e_b]","1_08_b@10,4[4_06_e_a]","5_12_a@10,5","4_11_a@9,3[2_01_e_b+4_04_e_a]","6_03_a@9,4","2_05_a@9,5"],
           "bonds": ["arcaneShip 0/10","indomShip 0/10","kazimierzShip 0/2","kjeragShip 0/2","preciShip 0/12","sargonShip 0/10","siracusaShip 0/28","steadShip 0/7","swiftShip 0/26","victoriaShip 0/7","yanShip 0/13"]
         }
       }
@@ -679,7 +679,7 @@
           "trophies": 2,
           "reward": 213,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":1462857,"gold":101,"itemsEquipped":4,"kills":147,"leaks":36,"lpLost":31,"merges":3,"perfectRounds":5,"refreshes":23},
-          "lineup": [],
+          "lineup": ["4_20_a@11,3[3_08_e_a]","4_14_a@11,4","4_10_a@10,3","1_08_a@10,4[1_02_e_a]","3_12_a@10,5","1_19_b@9,3","4_16_a@9,4","1_17_a@9,8"],
           "bonds": ["arcaneShip 0/12","kazimierzShip 0/70","kjeragShip 0/8","preciShip 0/50","raidShip 0/40","siracusaShip 0/34","steadShip 0/8","swiftShip 0/30"]
         },
         "ai_1": {
@@ -693,7 +693,7 @@
           "trophies": 2,
           "reward": 213,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":1501654,"gold":105,"itemsEquipped":7,"kills":145,"leaks":39,"lpLost":33,"merges":2,"perfectRounds":6,"refreshes":13},
-          "lineup": [],
+          "lineup": ["3_21_a@11,3[3_11_e_a]","4_10_a@11,4","4_02_a@11,5","3_01_a@10,3","5_06_a@10,4","4_26_a@10,7","1_08_a@9,4[4_02_e_b]","5_20_a@9,8"],
           "bonds": ["arcaneShip 0/18","kazimierzShip 0/5","lateranoShip 0/24","miraShip 0/12","preciShip 0/8","siracusaShip 0/21","skillfulShip 0/15","swiftShip 0/5"]
         }
       }
@@ -779,7 +779,7 @@
           "trophies": 1,
           "reward": 149,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":1034607,"gold":69,"itemsEquipped":7,"kills":144,"leaks":25,"lpLost":25,"merges":2,"perfectRounds":4,"refreshes":6},
-          "lineup": [],
+          "lineup": ["4_02_a@11,5","2_14_a@11,6","1_01_b@10,3[1_02_e_b+4_08_e_a]","1_13_a@10,5","2_17_a@9,3","4_01_a@9,4","1_20_b@9,5","3_16_a@9,6"],
           "bonds": ["deputShip 0/31","indomShip 0/4","kazimierzShip 0/2","lateranoShip 0/14","miraShip 0/8","siracusaShip 0/6","soloShip 0/6","steadShip 0/10","suntShip 0/8","swiftShip 0/16"]
         },
         "ai_1": {
@@ -793,7 +793,7 @@
           "trophies": 1,
           "reward": 170,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":900223,"gold":78,"itemsEquipped":2,"kills":167,"leaks":68,"lpLost":50,"merges":1,"perfectRounds":4,"refreshes":9},
-          "lineup": [],
+          "lineup": ["3_21_a@11,5","3_01_a@10,3","3_16_a@10,4","1_01_a@10,5","3_05_a@9,3","1_19_b@9,4","1_20_a@9,5","4_01_a@9,6[2_01_e_a]"],
           "bonds": ["deputShip 0/6","indomShip 0/7","kazimierzShip 0/11","lateranoShip 0/2","siracusaShip 0/6","soloShip 0/4","steadShip 0/18","swiftShip 0/30","yanShip 0/3"]
         },
         "ai_2": {
@@ -807,7 +807,7 @@
           "trophies": 1,
           "reward": 170,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":842233,"gold":79,"itemsEquipped":1,"kills":140,"leaks":64,"lpLost":36,"merges":2,"perfectRounds":2,"refreshes":10},
-          "lineup": [],
+          "lineup": ["4_10_a@12,4","1_07_a@11,5","5_15_a@11,6","4_26_a@11,7","2_16_a@10,3","3_19_a@10,5[3_05_e_a]","3_18_a@9,3","1_08_b@9,4"],
           "bonds": ["deputShip 0/12","kazimierzShip 0/2","miraShip 0/8","siracusaShip 0/70","soloShip 0/12","swiftShip 0/19","yanShip 0/1"]
         }
       }
@@ -1123,7 +1123,7 @@
           "trophies": 1,
           "reward": 149,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":873556,"gold":66,"itemsEquipped":5,"kills":55,"leaks":38,"lpLost":28,"merges":1,"perfectRounds":4,"refreshes":6},
-          "lineup": [],
+          "lineup": ["2_10_a@12,4[2_03_e_a+3_11_e_a]","3_13_a@12,5","3_10_a@11,4","1_13_a@11,5","1_06_a@10,4[1_02_e_a+2_01_e_a]","2_17_a@10,5","2_14_a@9,3","4_11_a@9,5"],
           "bonds": ["deputShip 0/53","emptyShip 0/10","kazimierzShip 0/2","lateranoShip 0/2","sargonShip 0/6","siracusaShip 0/10","skillfulShip 0/16","soloShip 0/16","steadShip 0/4","swiftShip 0/26","victoriaShip 0/17"]
         },
         "ai_3": {
@@ -1137,7 +1137,7 @@
           "trophies": 1,
           "reward": 149,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":919231,"gold":66,"itemsEquipped":10,"kills":53,"leaks":43,"lpLost":27,"merges":1,"perfectRounds":4,"refreshes":14},
-          "lineup": [],
+          "lineup": ["1_17_b@12,4[1_02_e_b]","2_16_a@12,5","1_08_a@12,6[6_03_e_a]","1_13_a@12,7","3_19_a@11,4[6_02_e_a+1_01_e_a]","1_06_a@11,5[3_10_e_a+3_08_e_a]","2_10_a@11,7","4_20_a@10,4","2_14_a@10,5"],
           "bonds": ["arcaneShip 0/16","deputShip 0/35","kjeragShip 0/2","preciShip 0/28","siracusaShip 0/26","soloShip 0/20","steadShip 0/2"]
         }
       }
@@ -1234,7 +1234,7 @@
           "trophies": 3,
           "reward": 280,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":2529845,"gold":128,"itemsEquipped":14,"kills":171,"leaks":102,"lpLost":30,"merges":3,"perfectRounds":5,"refreshes":36},
-          "lineup": [],
+          "lineup": ["4_10_a@12,3","6_19_a@12,4[4_02_e_a+3_06_e_a]","3_18_a@12,5[3_08_e_a+6_09_e_a]","1_08_a@12,6[3_11_e_a+4_04_e_a]","4_25_a@11,3","1_07_b@11,6","6_11_a@11,7","5_10_a@10,7[2_01_e_a+1_05_e_a]"],
           "bonds": ["arcaneShip 0/22","indomShip 0/15","kazimierzShip 0/16","kjeragShip 0/24","preciShip 0/2","siracusaShip 0/62","soloShip 0/6","steadShip 0/12","swiftShip 0/60","victoriaShip 0/8","visiShip 0/8"]
         },
         "ai_1": {
@@ -1554,7 +1554,7 @@
           "trophies": 3,
           "reward": 280,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":2846840,"gold":131,"itemsEquipped":17,"kills":243,"leaks":68,"lpLost":26,"merges":3,"perfectRounds":10,"refreshes":17},
-          "lineup": [],
+          "lineup": ["4_14_a@12,3","4_01_a@12,4[4_06_e_a+4_08_e_a]","5_01_a@12,5[6_02_e_a+4_02_e_b]","3_01_a@11,3","4_02_a@11,6[3_05_e_a+3_04_e_a]","1_01_b@11,7[3_01_e_a+3_06_e_b]","2_01_a@10,3[1_05_e_b+3_03_e_a]","6_14_a@10,7"],
           "bonds": ["arcaneShip 0/6","deputShip 0/14","kazimierzShip 0/8","lateranoShip 0/71","miraShip 0/2","preciShip 0/66","sargonShip 0/2","siracusaShip 0/6","soloShip 0/6","suntShip 0/14","swiftShip 0/71"]
         }
       },
@@ -1779,7 +1779,7 @@
           "trophies": 2,
           "reward": 180,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":931407,"gold":93,"itemsEquipped":9,"kills":200,"leaks":37,"lpLost":30,"merges":1,"perfectRounds":7,"refreshes":20},
-          "lineup": [],
+          "lineup": ["1_06_a@12,4[6_05_e_a]","3_13_a@12,5","4_10_a@11,4[3_04_e_b]","3_18_a@11,5[4_04_e_a]","1_01_b@10,4","1_08_a@10,5[1_01_e_a+2_04_e_a]","1_13_a@10,7","4_21_a@9,5"],
           "bonds": ["deputShip 0/18","kazimierzShip 0/2","sargonShip 0/2","siracusaShip 0/36","skillfulShip 0/4","soloShip 0/27","swiftShip 0/26"]
         },
         "ai_0": {
@@ -1793,7 +1793,7 @@
           "trophies": 2,
           "reward": 200,
           "stats": {"activatedLayers":0,"bossDamage":0,"dmgDealt":1474919,"gold":102,"itemsEquipped":20,"kills":215,"leaks":39,"lpLost":35,"merges":2,"perfectRounds":6,"refreshes":17},
-          "lineup": [],
+          "lineup": ["3_13_b@12,4[5_02_e_b+1_01_e_a]","4_10_a@11,4","1_12_b@11,5[3_11_e_a+4_02_e_b]","4_14_a@10,4","1_18_b@10,5","2_06_a@10,7","2_13_a@9,3[1_05_e_a]","4_04_a@9,5"],
           "bonds": ["deputShip 0/2","raidShip 0/22","sargonShip 0/40","siracusaShip 0/12","skillfulShip 0/8","suntShip 0/2","swiftShip 0/46","visiShip 0/5","yanShip 0/2"]
         }
       },
