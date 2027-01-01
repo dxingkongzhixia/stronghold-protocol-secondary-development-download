@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { versionsFrom } from '../../server/http/config.js';
+import { isFetchBadPort, matchHostMaxFrom, versionsFrom } from '../../server/http/config.js';
 import { createVersionSets, versionIndexOf } from '../../server/versions.js';
 import { DATA_SHIM_JS } from '../../server/http/static.js';
 import { getData, resetData } from '../../server/data.js';
@@ -28,6 +28,20 @@ test('versionsFrom: nothing set is the default version alone, with no version ho
   assert.equal(v.default, DEFAULT_VERSION);
   assert.equal(v.maxHosts, 0);
   assert.deepEqual(v.unknown, []);
+});
+
+test('matchHostMaxFrom: preserves the default and clamps small-server overrides', () => {
+  assert.equal(matchHostMaxFrom({}), 6);
+  assert.equal(matchHostMaxFrom({ SP_MATCH_HOST_MAX: '2' }), 2);
+  assert.equal(matchHostMaxFrom({ SP_MATCH_HOST_MAX: '99' }), 6);
+  assert.equal(matchHostMaxFrom({ SP_MATCH_HOST_MAX: '0' }), 6);
+  assert.equal(matchHostMaxFrom({ SP_MATCH_HOST_MAX: 'bad' }), 6);
+});
+
+test('isFetchBadPort: the WHATWG bad ports Node fetch refuses are known, ordinary ports are not', () => {
+  // the bad ports inside Windows' default dynamic range (1024–13977): an ephemeral port can land on one
+  for (const p of [1719, 2049, 3659, 4045, 5060, 6000, 6566, 6667, 6679, 6697, 10080]) assert.equal(isFetchBadPort(p), true, String(p));
+  for (const p of [1024, 3000, 8080, 13977, 49152, 65535]) assert.equal(isFetchBadPort(p), false, String(p));
 });
 
 test('versionsFrom: SP_VERSIONS all / a list, an unknown id dropped, the default option and max hosts', () => {

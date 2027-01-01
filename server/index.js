@@ -65,7 +65,7 @@ import { readMirrors, writeMirrors, revertMirrors, backupPath, hasBackup } from 
 import { clientAddress } from './net.js';
 import { BUG_IMAGE_MAX_BYTES, BUG_IMAGES_MAX, AVATAR_MAX_BYTES, AVATAR_MIMES, AVATAR_RATE_WINDOW_MS, AVATAR_UPLOAD_LIMIT } from '../shared/constants.js';
 import { PLUGIN_MAX_BYTES } from '../shared/plugins/manifest.js';
-import { ROOT, listenAddress, bindCandidates, serveDirs, makeLogger, parseTrustProxy, versionsFrom, assetIndexOptionsFrom } from './http/config.js';
+import { ROOT, listenAddress, bindCandidates, serveDirs, makeLogger, parseTrustProxy, versionsFrom, assetIndexOptionsFrom, matchHostMaxFrom, isFetchBadPort } from './http/config.js';
 import { WS_MAX_PAYLOAD, createSessionStack, attachWebSocket } from './http/websocket.js';
 import { DATA_SHIM_JS, createStaticHandler } from './http/static.js';
 import { createPluginRegistry } from './plugins/registry.js';
@@ -309,7 +309,9 @@ const speedProbe = admin ? createSpeedProbe({ root: ROOT }) : null;
   // (0–128 since 2026-10-26) must not become 128 processes on a 4 GB box. Idle hosts end after 10 min; a set needing a
   // host beyond MAX_HOSTS reports PLUGIN_BUSY instead.
   const transport = String(process.env.SP_MATCH_HOST || '').trim().toLowerCase() === 'worker' ? 'worker' : 'process';
-  const MAX_HOSTS = 6;
+  // Keep the existing ceiling by default. Small deployments can lower it without
+  // changing plugin-set limits or the behavior of vanilla rooms.
+  const MAX_HOSTS = matchHostMaxFrom();
   const hosts = createMatchHosts({ contents: roomContents, log, options: { transport, maxWorkers: Math.min(MAX_HOSTS, Math.max(1, policy.get().maxSets)), ...(opts.matchHost || {}) } });
   // the match hosts of the other official versions (server/match/host/index.js kind 'version'): one worker per version
   // cs, counted apart from the plugin hosts; none when no non-default version is enabled
@@ -561,6 +563,7 @@ const speedProbe = admin ? createSpeedProbe({ root: ROOT }) : null;
     // retried: an explicit HOST is literal (server/http/config.js bindCandidates).
     let bound = null;
     let lastError = null;
+    let rerolls = 0;
     const candidates = bindCandidates(host);
     for (let i = 0; i < candidates.length; i++) {
       const candidate = candidates[i];
@@ -572,6 +575,14 @@ const speedProbe = admin ? createSpeedProbe({ root: ROOT }) : null;
           server.once('listening', onListening);
           server.listen(port, candidate);
         });
+        // An OS-assigned ephemeral port (port 0: tests and tools) can land on a port Node's fetch refuses as a "bad
+        // port" (e.g. 6000): close it and let the OS hand out another one instead of returning an un-fetchable URL.
+        if (port === 0 && rerolls < 20 && isFetchBadPort(server.address().port)) {
+          rerolls++;
+          await new Promise((resolve) => server.close(resolve));
+          i--;
+          continue;
+        }
         bound = candidate;
         break;
       } catch (e) {

@@ -929,14 +929,7 @@ export class Lobby {
     this.offStale?.();
     this.offStale = null;
     for (const room of [...this.rooms.values()]) this.disposeRoom(room, reason);
-    for (const t of this.graceTimers.values()) clearTimeout(t);
-    this.graceTimers.clear();
-    for (const t of this.agentGraceTimers.values()) clearTimeout(t);
-    this.agentGraceTimers.clear();
-    for (const t of this.agentOwnerTimers.values()) clearTimeout(t);
-    this.agentOwnerTimers.clear();
-    for (const t of this.resyncTimers.values()) clearTimeout(t);
-    this.resyncTimers.clear();
+    this.clearAllTimers();
   }
 
   // ---------------------------------------------------------------------------------------------------
@@ -1559,10 +1552,8 @@ export class Lobby {
     if (!sameSet) room.pluginsChanged = null;
     // the plugin mode chosen stays while the set still provides it (header "Gameplay plugins")
     if (before?.modeId && content?.modes?.some((m) => m.id === before.modeId)) content = Object.freeze({ ...content, modeId: before.modeId });
-    room.content = content;
+    this.replaceContent(room, content, before);
     if (!sameSet) {
-      this.holdContent(content);
-      this.releaseContent(before);
       for (const s of room.seats) if (s && !s.isBot && s.playerId !== room.hostId) s.ready = false;
       // another content set: every page loads and checks it again (room.contentReady)
       if ((before?.cs ?? null) !== (content?.cs ?? null)) for (const s of [...room.seats, ...room.spectators]) if (s && !s.isBot) s.content = null;
@@ -1639,6 +1630,13 @@ export class Lobby {
   releaseContent(content) {
     if (content?.vs) this.plugins?.release?.(content.vs);
     if (content && content.vanilla === false) this.plugins?.releaseContent?.(content.cs);
+  }
+
+  /** Replace a room's held content set and release the previous reference. */
+  replaceContent(room, content, before = room.content) {
+    room.content = content;
+    this.holdContent(content);
+    this.releaseContent(before);
   }
 
   /**
@@ -1759,10 +1757,8 @@ export class Lobby {
    * @param {Room} room @param {'declined'|'expired'|'cancelled'|'members'} reason @param {string} [name]
    */
   voidVersionVote(room, reason, name = '') {
-    const vote = room.versionVote;
+    const vote = this.clearVersionVote(room);
     if (!vote) return;
-    clearTimeout(vote.timer);
-    room.versionVote = null;
     if (reason === 'declined' || reason === 'expired') room.versionRetryAt = this.now() + this.opts.versionRetryMs;
     this.log.info(`[lobby] ${room.code} version vote #${vote.id} ended (${reason})`);
     if (room.disposed) return;
@@ -1783,7 +1779,7 @@ export class Lobby {
    * loadout / content consent because they target the old data.
    */
   applyVersion(room, version, how) {
-    if (room.versionVote) { clearTimeout(room.versionVote.timer); room.versionVote = null; }
+    this.clearVersionVote(room);
     const before = room.content;
     let next = this.baseContent(version);
     const ids = (before?.plugins || []).filter((p) => !p.auto).map((p) => p.id);
@@ -1805,9 +1801,7 @@ export class Lobby {
         : (version !== DEFAULT_VERSION ? officialModeId(config, room.mode, room.difficulty) : null);
       if (carried && carried !== next.modeId) next = Object.freeze({ ...next, modeId: carried });
     }
-    room.content = next;
-    this.holdContent(next);
-    this.releaseContent(before);
+    this.replaceContent(room, next, before);
     room.replay = null;
     for (const s of [...room.seats, ...room.spectators]) {
       if (!s || s.isBot) continue;
@@ -1837,6 +1831,15 @@ export class Lobby {
     this.log.info(`[lobby] ${room.code} version → ${version} (${how})`);
     this.broadcastState(room);
     return OK;
+  }
+
+  /** Stop and detach an open version vote, returning its snapshot for callers that need to announce it. */
+  clearVersionVote(room) {
+    const vote = room.versionVote;
+    if (!vote) return null;
+    clearTimeout(vote.timer);
+    room.versionVote = null;
+    return vote;
   }
 
   /**
@@ -2731,8 +2734,30 @@ export class Lobby {
   }
 
   clearResync(playerId) {
-    const t = this.resyncTimers.get(playerId);
-    if (t) { clearTimeout(t); this.resyncTimers.delete(playerId); }
+    this.clearTimer(this.resyncTimers, playerId);
+  }
+
+  /** Clear one timer entry without changing the owning map's semantics. */
+  clearTimer(timers, key) {
+    const timer = timers.get(key);
+    if (!timer) return;
+    clearTimeout(timer);
+    timers.delete(key);
+  }
+
+  /** Clear every per-session timer when a room or the lobby is being torn down. */
+  clearPlayerTimers(playerId) {
+    this.clearTimer(this.graceTimers, playerId);
+    this.clearTimer(this.agentGraceTimers, playerId);
+    this.clearTimer(this.agentOwnerTimers, playerId);
+    this.clearTimer(this.resyncTimers, playerId);
+  }
+
+  clearAllTimers() {
+    for (const timers of [this.graceTimers, this.agentGraceTimers, this.agentOwnerTimers, this.resyncTimers]) {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    }
   }
 
   /** Log a per-network limit refusal without letting a refusal loop flood the log. */
@@ -3031,8 +3056,7 @@ export class Lobby {
   }
 
   clearGrace(playerId) {
-    const t = this.graceTimers.get(playerId);
-    if (t) { clearTimeout(t); this.graceTimers.delete(playerId); }
+    this.clearTimer(this.graceTimers, playerId);
   }
 
   /**
@@ -3085,14 +3109,12 @@ export class Lobby {
 
   /** @param {string} playerId */
   clearAgentGrace(playerId) {
-    const t = this.agentGraceTimers.get(playerId);
-    if (t) { clearTimeout(t); this.agentGraceTimers.delete(playerId); }
+    this.clearTimer(this.agentGraceTimers, playerId);
   }
 
   /** @param {string} playerId */
   clearAgentOwnerGrace(playerId) {
-    const t = this.agentOwnerTimers.get(playerId);
-    if (t) { clearTimeout(t); this.agentOwnerTimers.delete(playerId); }
+    this.clearTimer(this.agentOwnerTimers, playerId);
   }
 
   /** Delete the invites an inviter minted (rule B: they die with the inviter's presence in the room). */
@@ -3179,10 +3201,7 @@ export class Lobby {
     room.matchKey = null;
     for (const s of room.seats) {
       if (!s || s.isBot) continue;
-      this.clearGrace(s.playerId);
-      this.clearAgentGrace(s.playerId);
-      this.clearAgentOwnerGrace(s.playerId);
-      this.clearResync(s.playerId);
+      this.clearPlayerTimers(s.playerId);
       const session = this.registry.byId(s.playerId);
       if (!session || session.roomCode !== room.code) continue;
       session.roomCode = null;
@@ -3201,9 +3220,7 @@ export class Lobby {
     }
     // spectators did not leave: they are told whatever closed the room (its last human leaving included)
     for (const s of room.spectators) {
-      this.clearGrace(s.playerId);
-      this.clearAgentGrace(s.playerId);
-      this.clearAgentOwnerGrace(s.playerId);
+      this.clearPlayerTimers(s.playerId);
       const session = this.registry.byId(s.playerId);
       if (!session || session.roomCode !== room.code) continue;
       session.roomCode = null;

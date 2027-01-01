@@ -82,6 +82,10 @@ function sharedGenClient(genRs) {
   return c;
 }
 const preparedAlphaArk = new Map();
+// Multiple startup paths can ask for the same version at once (for example a main
+// server warm-up and a host creation). Share that load instead of reading the
+// model and constructing the network twice.
+const preparingAlphaArk = new Map();
 /**
  * Load (once per version per process) the AlphaArk strategy of a data set and its aligned model. A missing checkpoint
  * or a load failure is logged and returns null, so a room falls back to the legacy bot instead of failing to start.
@@ -92,6 +96,13 @@ export async function prepareAlphaArkBot({ data, log = console, model = null, en
   const version = versionOfData(data);
   if (preparedAlphaArk.has(version)) return preparedAlphaArk.get(version);
   if (!alphaArkAutoEnabled(env)) return null;
+  if (preparingAlphaArk.has(version)) return preparingAlphaArk.get(version);
+  const pending = prepareAlphaArkBotOnce({ data, log, model, env, version });
+  preparingAlphaArk.set(version, pending);
+  try { return await pending; } finally { preparingAlphaArk.delete(version); }
+}
+
+async function prepareAlphaArkBotOnce({ data, log, model, env, version }) {
   const resolved = model || alphaArkModelForVersion(version, env);
   if (!alphaArkModelAvailable(resolved)) {
     log?.warn?.(`[alphaark] ${version}: no aligned model at ${resolved || '(unmapped)'} (weights are external); using legacy bot`);

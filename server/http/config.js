@@ -32,6 +32,28 @@ const LOBBY_OPTION_KEYS = ['lobbyGraceMs', 'agentSeats', 'agentGraceMs', 'maxRoo
 export const DEFAULT_BIND_HOST = '::';
 
 /**
+ * Ports the WHATWG fetch standard blocks; Node's built-in fetch refuses them with a "bad port" TypeError. A server
+ * bound to port 0 (tests and tools) gets whatever ephemeral port the OS hands out, which on Windows' default dynamic
+ * range (1024–13977) can be one of these (6000, 6566, 6665–6669, 6679, 6697, 10080, …): startServer re-rolls so every
+ * URL it returns can actually be fetched. Kept in sync with undici's badPorts (lib/core/errors.js).
+ */
+const FETCH_BAD_PORTS = new Set([
+  1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103, 104, 109, 110,
+  111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532,
+  540, 548, 554, 556, 563, 587, 601, 636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061,
+  6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080,
+]);
+
+/**
+ * True when Node's fetch refuses this port as a "bad port".
+ * @param {number} port
+ * @returns {boolean}
+ */
+export function isFetchBadPort(port) {
+  return FETCH_BAD_PORTS.has(port);
+}
+
+/**
  * Where to listen: the `port` / `host` options, else PORT / HOST, else port 3000 on DEFAULT_BIND_HOST.
  * An empty host is treated as unset.
  * @param {{ port?: number, host?: string }} opts
@@ -91,6 +113,12 @@ export function assetIndexOptionsFrom(opts, publicDir) {
   const own = path.resolve(publicDir) === path.join(ROOT, 'public');
   const cacheFile = o.cacheFile !== undefined ? o.cacheFile : (own ? path.join(ROOT, '.cache', 'asset-hashes.json') : null);
   return { cacheFile, ...(Number.isFinite(o.delayMs) ? { delayMs: o.delayMs } : {}) };
+}
+
+/** Concurrent gameplay-plugin host cap. Small deployments can lower it without affecting vanilla rooms. */
+export function matchHostMaxFrom(env = process.env, ceiling = 6) {
+  const configured = Number.parseInt(String(env.SP_MATCH_HOST_MAX ?? ''), 10);
+  return Number.isInteger(configured) && configured > 0 ? Math.min(ceiling, configured) : ceiling;
 }
 
 /** net.js Network options out of the startServer() options; `trustProxy` falls back to TRUST_PROXY. */

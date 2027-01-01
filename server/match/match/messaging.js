@@ -9,12 +9,18 @@
 import { DELAYS } from './common.js';
 import { wireMessage } from '../../../shared/i18n.js';
 
+const canSendPlayer = (ps) => !!ps && !ps.isBot && !ps.left;
+
 export class MatchMessaging {
+  _canSend(ps) {
+    return canSendPlayer(ps);
+  }
+
   /** @param {string | null} [encoded] already-serialized msg (the send path reuses it instead of stringifying again) */
   sendTo(playerId, msg, encoded = null) {
     if (this.disposed) return false;
     const ps = this.players.get(playerId) || this.spectators.get(playerId);
-    if (!ps || ps.isBot || ps.left) return false;
+    if (!this._canSend(ps)) return false;
     try { return !!this.sendFn(playerId, msg, encoded); } catch (e) { this.reportError('send', e); return false; }
   }
 
@@ -25,7 +31,7 @@ export class MatchMessaging {
 
   /** @param {string|{ msgid: string, params?: object }} text a string or msg() (shared/i18n.js) */
   toast(ps, kind, text) {
-    if (!ps || ps.isBot || ps.left || !ps.connected) return;
+    if (!canSendPlayer(ps) || !ps.connected) return;
     this.sendTo(ps.playerId, { t: 'm.toast', kind, ...wireMessage(text) });
   }
 
