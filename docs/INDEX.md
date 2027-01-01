@@ -35,6 +35,7 @@
 | [`docs/FORGE-COMPATIBILITY.md`](FORGE-COMPATIBILITY.md) | Forge 兼容矩阵与不支持清单 | reference | current |
 | [`docs/FORGE-PLUGIN-DEV-GUIDE.md`](FORGE-PLUGIN-DEV-GUIDE.md) | Forge 导入包开发指南 | reference | current |
 | [`docs/FUTURE-FEATURES.md`](FUTURE-FEATURES.md) | 后续功能 / Future features | plan | plan |
+| [`docs/HANDOFF-REFACTOR.md`](HANDOFF-REFACTOR.md) | 重构与运行优化交接文档 | reference | current |
 | [`docs/HANDOVER.md`](HANDOVER.md) | HANDOVER — 已归档（archived） | archive | archive |
 | [`docs/I18N.md`](I18N.md) | I18N.md — languages (中文, English, language packs) | reference | current |
 | [`docs/MATCHMAKING.md`](MATCHMAKING.md) | 野排（搜寻队友）— 设计、实现与改动记录 | decision | current |
@@ -64,6 +65,8 @@
 | [`docs/PRTS-SOURCE-CODE.md`](PRTS-SOURCE-CODE.md) | PRTS「源代码」玩法插件 — 开发文档（评审稿） | reference | current |
 | [`docs/QUERY-INDEX.md`](QUERY-INDEX.md) | QUERY-INDEX — where to find what | entry | current |
 | [`docs/README.md`](README.md) | 文档系统 / Documentation System | entry | current |
+| [`docs/REFACTOR-EXECUTION-PLAN.md`](REFACTOR-EXECUTION-PLAN.md) | 重构执行计划 | plan | current |
+| [`docs/REFACTOR-PLAN.md`](REFACTOR-PLAN.md) | 重构与运行优化计划 | plan | current |
 | [`docs/RELAY.md`](RELAY.md) | 坚守协议中转站（STRONGHOLD RELAY）接入说明 | reference | current |
 | [`docs/RULES.md`](RULES.md) | 游戏规则文档 / Rules | rules | current |
 | [`docs/SIM.md`](SIM.md) | SIM.md — battle simulation engine reference (server/sim) | reference | current |

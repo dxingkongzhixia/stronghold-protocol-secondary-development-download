@@ -1,0 +1,109 @@
+# 重构与运行优化交接文档
+
+<!-- doc: role=reference status=current -->
+
+更新时间：2027-01-01
+
+## 当前目标
+
+在不改变游戏规则、网络协议、生成数据、战斗结果和用户功能的前提下，降低维护复杂度，改善开发工具和轻型服务器的可观测性。
+
+服务器主要负责控制平面，包括房间、经济、回合、WebSocket、状态同步和必要的服务端回退。普通战斗模拟、机器人房主浏览器演练以及 Pixi / Spine / Three.js 渲染主要由游玩者浏览器承担。
+
+## 已完成
+
+- 新增 `tools/runtime-baseline.mjs`
+- 新增 `tools/runtime-memory-baseline.mjs`
+- 新增 `tools/plugin-baseline.mjs`
+- 新增 `tools/controlplane-loadbench.mjs`
+- 新增 npm 命令 `baseline:runtime`、`baseline:memory`、`baseline:plugins`、`baseline:controlplane`
+- 插件与内容集合专项测试 `22/22` 通过
+- AlphaArk 模型准备增加同版本并发去重，专项测试 `16/16` 通过
+- 新增 `SP_MATCH_HOST_MAX=1..6`，默认仍为 `6`
+- `matchHostMaxFrom()` 已提取到 `server/http/config.js` 并增加专项测试
+- WebSocket、state delta、重连、限速、异常连接和房间生命周期测试均通过
+
+## 重要验证结果
+
+- 状态同步和 WebSocket 测试 `86/86`
+- 客户端网络和重连测试 `27/27`
+- 异常连接测试 `31/31`
+- 插件与内容集合测试 `22/22`
+- 服务器控制平面压力工具支持多房间、多连接、ready、start、INFO_CHECK、token 恢复和 `/healthz` 指标采集
+
+## 当前计划
+
+1. 配置边界，已完成第一项 `matchHostMaxFrom()`。
+2. 房间生命周期辅助逻辑。
+3. 对局消息辅助逻辑。
+4. 测试和工具边界。
+5. 大型协调器拆分评估。
+
+## 下一步
+
+从 `server/lobby.js` 开始，只整理不涉及协议格式的辅助逻辑：grace timer 清理、agent timer 清理、resync timer 清理和房间销毁时的统一资源释放。
+
+不要直接改变 room.state 字段、reconnect token、房主迁移、AI 接管时序或 room queue 的同步 / 异步行为。
+
+每次改动后运行 `npm run typecheck`、`npm run check:imports`、相关 lobby 测试和 `git diff --check`。
+
+## 工作区状态
+
+当前没有部署或更新生产服务器。换会话后先查看 `git status --short`、本文件和 `docs/REFACTOR-PLAN.md`。只修改自己的路径，不要重置或覆盖其他未提交改动。
+
+## 本轮执行进度（2027-01-01）
+
+- 已完成配置边界、房间生命周期、对局消息、内容生命周期、版本投票、测试工具边界整理。
+- 已更新真实浏览器 E2E 的标题页、Hub、briefing、敌情、资源模式和当前 UI 选择器。
+- Golden 已按当前原始代码库重新生成，默认版本、V3_1、V3_1_1 的 golden 测试通过 `16/16`。
+- AlphaArk / GenRs / teacher / staging 专项测试通过 `45/45`。
+- 大厅、版本、插件、计时器和状态同步专项测试通过 `49/49`。
+- 完整 `npm test` 最近一次通过 `10136`，失败 `0`，跳过 `75`。
+- `npm run typecheck`、`npm run check:imports`、`npm run docs:check`、`npm run complexity:check` 和 `git diff --check` 已通过。
+- `genrs.js` 的 `gemm` 与 `step` 是手写数值内核，复杂度预算已在 `tools/complexity-budget.json` 中明确登记，相关回归测试通过。
+- pathing、token、verification、spectator、range、stand-in、skip/sleep budget 相关失败已处理。
+
+## 浏览器 smoke 当前状态
+
+- `refresh-tap.e2e.test.js`、`settings-entry.e2e.test.js`、`feedback1-gaps.e2e.test.js`、`visual-contract.e2e.test.js`、`boss-plates.e2e.test.js`、`deploy-replay.e2e.test.js` 单独运行已通过过。
+- 完整 `npm run test:browser:smoke` 最近一次仍有并行运行不稳定项，曾出现 `match-info.e2e.test.js`、`deploy-replay.e2e.test.js`、`turn-popup.e2e.test.js`、`visual-contract.e2e.test.js` 失败。
+- 这些失败主要来自完整 smoke 运行时的时序、资源竞争或旧选择器。`match-info.e2e.test.js` 已继续更新 `.brief__right .brief-banned` 和移动端 `getComputedStyle` 处理。
+- `turn-popup`、`deploy-replay`、`visual-contract` 单独运行可通过，完整 smoke 仍需再跑一次确认。
+
+## 下一会话第一步
+
+1. 查看 `git status --short` 和本文件。
+2. 运行 `npm run test:browser:smoke`，记录最终失败套件。
+3. 若仍失败，逐个单独运行失败套件，优先修复测试时序和旧选择器，不改变正式运行路径。
+4. smoke 全部通过后运行 `npm test`、`npm run docs:check`、`npm run typecheck` 和 `git diff --check`，然后更新本文件的最终状态。
+
+## 最终状态（2027-01-02）
+
+- `npm run test:browser:smoke` 已全部通过：29 个套件（日志确认 `ok (29 suites)`）。
+- 仅修复测试时序与旧选择器，未改变正式运行路径：
+  - `test/ui/turn-popup.e2e.test.js`：等待弹窗文本、图片解码完成和点击计数，不再在 `waitForSelector` 后立即取样。
+  - `test/ui/visual-contract.e2e.test.js`：新增 `waitMeanColor()` 轮询就绪态颜色（边框精灵异步绘制）。
+  - `test/ui/refresh-tap.e2e.test.js`：用 `waitForFunction` 等待 `__REFRESHES__` 递增，替换固定 sleep。
+  - `test/ui/match-info.e2e.test.js`：禁用干员按集合比较（简报/弹窗按羁绊分组会重复）；归一化资源 URL 的 `/~hash/` 段；`.minfo-dlg .modal__body` 允许 `overflow-y: auto` 滚动；移除已废弃的 `.brief-bond__ban` 徽标断言（27400fc35 已改为 `.brief-bond__lack` 角标）；改用 `.minfo-dlg .reg-ban__groups` 判断滚入视口；移动端外部点击先等惯性滚动稳定再点击；忽略关闭弹窗时图片 `ERR_ABORTED`；过滤 `boot.claim` 意图。
+  - `test/ui/boss-plates.e2e.test.js`：等待 `.bpl__done` 图片解码完成后再统计。
+  - `test/ui/feedback1-tactic.e2e.test.js`：点击后等待 `is-armed` 与 `picks.p1` 状态，不再固定 sleep。
+- 修复全量测试中的临时端口偶发失败：`server/http/config.js` 新增 `isFetchBadPort()`（WHATWG 禁用端口表），`server/index.js` 的 `startServer()` 在 `port: 0` 分配到 Node `fetch` 拒绝的端口时关闭并重试（最多 20 次）；`test/versions/version-sets.test.js` 增加对应专项测试。
+- `docs/TEST-INVENTORY.md` 已用 `npm run test:inventory` 重新生成（1138 文件）。
+- 最终验证：
+  - 完整 `npm test` 通过：`10212` 用例，`10137` 通过，`0` 失败，`75` 跳过。
+  - `npm run typecheck`、`npm run check:imports`、`npm run docs:check`、`git diff --check` 均通过。
+- 已知环境偶发（与改动无关）：Windows 下 `test/plugins/forgePanel.test.js` 在整套并发运行时曾出现一次临时目录写入 `EPERM`（`PLUGIN_FORGE_ZIP: the import could not be written`），单独运行 `15/15` 通过，随后整套重跑通过。
+- 未部署、未推送、未改动生产环境。
+
+## 收口与第五阶段评估（2027-01-02）
+
+- 工作树已按逻辑拆分为本地提交（未推送）：
+  - `c7753709c` Regenerate default and regulation golden corpora for the current engine
+  - `83213c353` Centralize lobby timer cleanup, content lifecycle, messaging and host config helpers
+  - `813dd5401` Add runtime, memory, plugin and control-plane baseline tools
+  - `8e05ed19d` Adapt tests and browser smoke to current UI, timings and budgets
+  - 文档提交：本文件、`docs/REFACTOR-PLAN.md`、`docs/REFACTOR-EXECUTION-PLAN.md`、`docs/INDEX.md`、`docs/TEST-INVENTORY.md`
+- golden 归因证据：在 `HEAD`（`8d48d14b0`，不含任何工作树改动）的临时 worktree 中重新运行 `node tools/golden.mjs --update`、`--version act3autochess@V3_1 --update`、`--version act3autochess@V3_1_1 --update`，生成结果与工作树中的 `test/golden/**` 逐字节一致。golden 变化全部是已提交代码相对旧 golden 的补齐，与工作树重构无关。`HEAD` 上 golden 测试本身失败（默认语料 3 个失败），预算测试也失败（skip 46 > 44，sleep 530 > 527），对应测试修改同样是补齐已提交改动。
+- 第五阶段评估：本轮不再拆分大型协调器，结论与候选排序见 `docs/REFACTOR-EXECUTION-PLAN.md`「第五阶段评估（2027-01-02）」。
+- 未部署、未推送、未改动生产环境；`docs/REFACTOR-PLAN.md` 中的服务器与性能基线数据保持不变。
+
