@@ -127,3 +127,12 @@
 - 验证：`forgeImport` 两个专项测试 47 用例（46 通过，1 跳过）、`test/plugins/*.test.js` 445 用例（430 通过，15 跳过，0 失败）、`eslint server/plugins/forgeImport.js` 通过；完整门禁记录见下。
 - 未部署、未推送、未改动生产环境。
 
+## 浏览器 smoke 复验与测试稳定性修复（2027-01-02）
+
+- 拆分后首次完整 `npm run test:browser:smoke`：27/29 通过，失败 `match-info.e2e.test.js` 与 `deploy-replay.e2e.test.js`，两者单独运行也先失败、诊断后均是测试时序问题，未改正式运行路径。
+- `match-info.e2e.test.js`：单人测试结束后浏览器一直留到文件结束，空闲的 draft 页面持续渲染，拖慢后续双人测试的 CDP 操作，导致 50 秒策略轮超时而自动选择。新增 `closePlayer()`，单人测试和双人测试都在测试结束时立即关闭各自的 Chrome；`openDialog()` 改为仅在对话框确实未打开时重按，等待可见时间 8 秒、最多 3 次尝试。单人/双人全套用时约 46 秒，连续多次通过。
+- `deploy-replay.e2e.test.js`：`g.buy` 与 `g.move` 之间的 Node↔浏览器往返在高负载下可超过 1 秒 Start 动画片段，移动时角色已可再次落地，从而出现第二个落地音效。改为在页面内一次完成买入、等待买入落地记录、计算合法格子、确认 `view.deploying()` 为真后立刻发送 `g.move`，并据此断言只播放一次落地音效。
+- 复验：`npm run test:browser:smoke` 29/29 通过（约 386 秒）；`typecheck`、`check:imports`、`complexity:check`、`docs:check`、`eslint`（改动测试）、`git diff --check` 通过。
+- 完整 `npm test` 复验时 `test/plugins/sandbox-host.test.js` 的「SES 子进程完整 4 人机对局」在本机实测约 92.8 秒，略超原 90 秒超时；该用例本身正常结束、错误数为 0。把该用例超时放宽到 180 秒（与 `lobby/limits.test.js` 同类放宽一致），单独运行通过，再跑完整 `npm test` 确认。
+- 未部署、未推送。
+

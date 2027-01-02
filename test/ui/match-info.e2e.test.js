@@ -58,6 +58,12 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
     await srv?.close();
   });
 
+  /** Close one player's Chrome now, not at the end of the file: an idle draft screen still renders and slows the next test. */
+  async function closePlayer(p) {
+    const proc = p.browser.process();
+    await p.browser.close().catch(() => {});
+    for (const s of [proc?.stdout, proc?.stderr]) s?.destroy();
+  }
   /** One player: its own Chrome with one always-visible page, past the title screen, in the lobby. */
   async function player(name, { phone = null } = {}) {
     const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ARGS, protocolTimeout: 90000 });
@@ -189,13 +195,23 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
   const selBand = (page) => page.evaluate(() => document.querySelector('.dband.is-sel .dband__name')?.textContent || null);
 
   async function openDialog(p) {
-    await press(p, '[data-testid="match-info-open"]');
-    await p.page.waitForSelector('.minfo-dlg .brief-banned', { visible: true, timeout: 5000 });
+    if (!(await dialogOpen(p.page))) await press(p, '[data-testid="match-info-open"]');
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await p.page.waitForSelector('.minfo-dlg .brief-banned', { visible: true, timeout: 8000 });
+        break;
+      } catch (e) {
+        if (attempt >= 2) throw e;
+        // an open dialog (content still rendering) just waits longer; a press that did not open it is repeated
+        if (!(await dialogOpen(p.page))) await press(p, '[data-testid="match-info-open"]');
+      }
+    }
     await sleep(350); // the dialog's pop-in
   }
 
-  test('solo 标准模拟 (desktop): the dialog = the briefing; Esc / outside / 关闭 leave the draft alone; confirm; the in-game tab agrees', { timeout: 240000 }, async () => {
+  test('solo 标准模拟 (desktop): the dialog = the briefing; Esc / outside / 关闭 leave the draft alone; confirm; the in-game tab agrees', { timeout: 240000 }, async (t) => {
     const p = await player('信息测试');
+    t.after(() => closePlayer(p));
     const { page } = p;
     await page.evaluate(() => globalThis.__SP__.net.request('room.create', { mode: 'solo', difficulty: 'FUNNY' }));
     await waitSt(page, (s) => !!s.room, 'solo room');
@@ -299,6 +315,7 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
   test('co-op 绝境, desktop + phone: live countdown in the dialog, a turn change closes it, phones fit and scroll, the draft completes', { timeout: 300000 }, async (t) => {
     const a = await player('桌面博士');
     const b = await player('手机博士', { phone: PHONE(844, 390) });
+    t.after(() => Promise.all([closePlayer(a), closePlayer(b)]));
     await a.page.evaluate(() => globalThis.__SP__.net.request('room.create', { mode: 'coop', difficulty: 'HARD' }));
     const code = (await waitSt(a.page, (s) => !!s.room, 'co-op room')).room;
     await b.page.evaluate((c) => globalThis.__SP__.net.request('room.join', { code: c }), code);
@@ -335,7 +352,6 @@ describe('GitHub #8 and #484: 本局信息 in the strategy draft (real server, h
     const meA = (await st(a.page)).me;
     const picker = turn === meA ? a : b;
     const waiter = picker === a ? b : a;
-    t.diagnostic(`first pick: the ${picker.phone ? 'phone' : 'desktop'} player`);
     await waiter.page.waitForSelector('[data-testid="match-info-open"]', { visible: true, timeout: 10000 });
     if (waiter.phone) await shot(waiter.page, 'coop-phone-draft-844');
 

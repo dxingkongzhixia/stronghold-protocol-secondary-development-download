@@ -117,24 +117,41 @@ describe('the round start replays the own board\'s Start clips in deployment ord
     const slot = await page.evaluate(() => globalThis.__MOCK__.S().priv.shop.slots.findIndex((s) => s && s.kind === 'chess' && !s.sold));
     assert.ok(slot >= 0, 'the shop offers an operator');
     await page.evaluate(() => globalThis.__MOCK__.mutate((S) => { S.priv.funds = 99; }));
-    await page.evaluate(async (i) => { const { net } = await import('/js/net.js'); await net.request('g.buy', { slot: i }); }, slot);
-    await page.waitForFunction(() => globalThis.__SP_VIEW__.raw.debug.landings.some((l) => l.why === 'buy'), { timeout: 4000 });
-    const bought = (await landings('buy')).at(-1).uid;
-    const inHand = await page.evaluate((uid) => globalThis.__MOCK__.S().priv.hand.some((p) => p && p.uid === uid), bought);
-    assert.ok(inHand, 'the landing is the bought piece on the bench');
-    const free = await page.evaluate(() => {
-      const S = globalThis.__MOCK__.S();
-      const used = new Set(S.priv.board.map((p) => `${p.row},${p.col}`));
-      const dt = S.stage.deployTiles.normal;
-      return [...dt.melee, ...dt.rangedOnly].filter(([r, c]) => !used.has(`${r},${c}`)).slice(0, 2);
-    });
+    // the buy landing and the move are driven inside the page: a Node round trip can outlast the 1 s Start clip under load
+    const purchased = await page.evaluate(async (i) => {
+      const { net } = await import('/js/net.js');
+      const S = () => globalThis.__MOCK__.S();
+      const before = globalThis.__SP_VIEW__.raw.debug.landings.length;
+      await net.request('g.buy', { slot: i });
+      let rec = null;
+      for (const t0 = performance.now(); performance.now() - t0 < 4000;) {
+        const ls = globalThis.__SP_VIEW__.raw.debug.landings;
+        for (let n = before; n < ls.length; n++) if (ls[n].why === 'buy') rec = ls[n];
+        if (rec) break;
+        await new Promise((r) => setTimeout(r, 5));
+      }
+      if (!rec) return null;
+      const uid = rec.uid, st = S();
+      const used = new Set(st.priv.board.map((p) => `${p.row},${p.col}`));
+      const dt = st.stage.deployTiles.normal;
+      const free = [...dt.melee, ...dt.rangedOnly].filter(([r, c]) => !used.has(`${r},${c}`)).slice(0, 2);
+      const inHand = st.priv.hand.some((p) => p && p.uid === uid);
+      const view = globalThis.__SP_VIEW__.raw.debug.views.get(`p:${uid}`);
+      const deployingAtMove = view?.deploying?.() === true;
+      const gap = Math.round(performance.now() - rec.at);
+      if (free.length === 2) await net.request('g.move', { uid, to: { area: 'board', row: free[0][0], col: free[0][1] }, dir: 'RIGHT' });
+      return { uid, inHand, free, deployingAtMove, gap };
+    }, slot);
+    assert.ok(purchased, 'the bought piece lands on the bench');
+    const { uid: bought, free } = purchased;
+    assert.ok(purchased.inHand, 'the landing is the bought piece on the bench');
     assert.equal(free.length, 2, 'two free deploy tiles');
+    assert.ok(purchased.deployingAtMove, `moving onto the board while the Start clip still plays (gap ${purchased.gap} ms)`);
     const move = (uid, [row, col], dir = 'RIGHT') => page.evaluate(async (u, r, c, d) => {
       const { net } = await import('/js/net.js');
       await net.request('g.move', { uid: u, to: { area: 'board', row: r, col: c }, dir: d });
     }, uid, row, col, dir);
     const cuesOf = (uid) => page.evaluate((k) => globalThis.__cues.filter((c) => c.key === k).length, `p:${uid}`);
-    await move(bought, free[0]);
     await sleep(300);
     assert.equal(await page.evaluate((uid) => globalThis.__MOCK__.S().priv.board.some((p) => p.uid === uid), bought), true, 'it is on the board');
     assert.equal(await cuesOf(bought), 1, 'bought and moved within one Start clip: one landing sound');

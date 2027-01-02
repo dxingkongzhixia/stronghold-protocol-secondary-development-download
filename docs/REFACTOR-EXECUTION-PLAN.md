@@ -88,6 +88,14 @@
 - 候选 #2 `public/js/screens/game.js` 的 `MatchScreen` 复核后暂缓：内部 94 个具名/匿名函数中只有 `onKey`（约 96 行）较大，其余是状态钩子与 React 风格事件处理；主体是巨型 JSX 返回和跨 50+ 状态变量的闭包，按行拆分需要先设计组件边界与 UI 回归基线，收益不足以抵风险。本次不动。
 - 后续若继续：`planForgeImport` 剩余部分可按「校验 → 素材/面板 → kits → 产出计划」继续分段；`MatchScreen` 以组件边界为方向单独评估。
 
+## 拆分后的浏览器 smoke 复验（2027-01-02）
+
+- 拆分后完整 smoke 首跑 27/29：`match-info.e2e.test.js` 与 `deploy-replay.e2e.test.js` 失败，均为测试时序而非运行时代码问题。
+- `match-info.e2e.test.js` 在每个测试结束时关闭自己的浏览器（`closePlayer`），避免空闲 draft 页面拖慢后续双人测试导致 50 秒策略轮超时；`openDialog()` 仅在对话框未打开时重按，最多 3 次、每次等待 8 秒。
+- `deploy-replay.e2e.test.js` 把买入、等待买入落地记录、确认仍在 Start 动画片段内、发送移动合并到一次 `page.evaluate` 中，消除 Node↔浏览器往返超过 1 秒带来的假失败。
+- 结果：`npm run test:browser:smoke` 29/29 通过（约 386 秒）；类型、导入、复杂度、文档和 diff 检查通过。
+- 完整 `npm test` 复查发现 `test/plugins/sandbox-host.test.js` 的 4 人机沙箱子进程对局在本机约 92.8 秒，略超原 90 秒超时；运行正常、错误数 0，放宽到 180 秒并单独复验通过。
+
 ## 基线失败单独记录
 
 - 现有 UI、pathing、文档索引和测试预算失败不与本次重构混合处理。

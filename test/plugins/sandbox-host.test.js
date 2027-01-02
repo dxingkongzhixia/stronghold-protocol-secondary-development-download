@@ -40,7 +40,8 @@ test('sandbox gate is off by default, rejects trusted; script hosts force permis
 });
 
 
-test('SES child boots the real Match and finishes an all-bot game without engine errors', { timeout: 90000 }, async t => {
+// A full 4-seat co-op game in a sandboxed child takes roughly 85-95 s on a desktop; keep headroom over the 90 s default
+test('SES child boots the real Match and finishes an all-bot game without engine errors', { timeout: 180000 }, async t => {
   const old = process.env.SP_PLUGIN_SCRIPTS;
   process.env.SP_PLUGIN_SCRIPTS = 'sandbox';
   t.after(() => { if (old === undefined) delete process.env.SP_PLUGIN_SCRIPTS; else process.env.SP_PLUGIN_SCRIPTS = old; });
