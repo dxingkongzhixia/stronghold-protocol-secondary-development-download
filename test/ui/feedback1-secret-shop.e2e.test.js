@@ -64,16 +64,18 @@ describe('机密商店: the same item twice (mock harness, headless Chrome)', { 
       assert.ok(c[0].taken && c[0].badge && c[0].disabled, 'the first twin: taken, with the taker\'s avatar');
       assert.ok(!c[3].taken && !c[3].badge && !c[3].disabled, 'the second twin: free');
       await page.screenshot({ path: path.join(OUT, `fb1-secret-shop-${name}.png`) });
-      // two taps on the second twin
-      const tap = async (i) => { const btn = (await page.$$('.spov__grid .spcard'))[i]; if (touch) await btn.tap(); else await btn.click(); await sleep(250); };
+      // two taps on the second twin (each tap waits for its effect: arming, then the g.choice on the wire)
+      const tap = async (i) => { const btn = (await page.$$('.spov__grid .spcard'))[i]; if (touch) await btn.tap(); else await btn.click(); };
       await tap(3);
+      await page.waitForFunction(() => document.querySelectorAll('.spov__grid .spcard')[3]?.classList.contains('is-armed'), { timeout: 5000 }).catch(() => {});
       c = await cards(page);
       assert.deepEqual(c.map((x) => x.armed), [false, false, false, true, false, false], 'only the tapped twin is armed');
       await page.screenshot({ path: path.join(OUT, `fb1-secret-shop-${name}-armed.png`) });
       await tap(3);
+      await page.waitForFunction(() => globalThis.__MOCK__.S().pub.sp.picks.p1 !== undefined, { timeout: 5000 }).catch(() => {});
       const picks = await page.evaluate(() => ({ ...globalThis.__MOCK__.S().pub.sp.picks }));
       assert.deepEqual(picks, { p4: 0, p1: 3 }, 'g.choice sent the second twin\'s index');
-      await sleep(250);
+      await page.waitForFunction(() => document.querySelectorAll('.spov__grid .spcard')[3]?.classList.contains('is-mine'), { timeout: 5000 }).catch(() => {});
       c = await cards(page);
       assert.ok(c[3].mine && c[3].badge, 'the second twin is mine');
       assert.ok(c[0].taken && !c[0].mine, 'the first twin stays the teammate\'s');

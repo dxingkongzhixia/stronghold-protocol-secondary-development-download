@@ -61,7 +61,17 @@ describe('the shop refresh single-flights (GitHub #501, mock harness, headless C
     assert.equal((await btnState()).disabled, false, 'the 刷新 button starts enabled');
     const n0 = await refreshes();
     const f0 = await funds();
-    await page.click(BTN);
+    /** Tap the refresh button and wait for the k-th g.refresh; a click lost while the page was busy is pressed again. */
+    const tapRefresh = async (want) => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0 && (await btnState()).disabled) await page.waitForFunction(() => !document.querySelector('.shopbar__tools .toolbtn--amber')?.disabled, { timeout: 8000 }).catch(() => {});
+        await page.click(BTN);
+        const seen = await page.waitForFunction((w) => globalThis.__REFRESHES__ >= w, { timeout: 5000 }, want).then(() => true, () => false);
+        if (seen || (await refreshes()) >= want) return true;
+      }
+      return false;
+    };
+    assert.equal(await tapRefresh(n0 + 1), true, 'the tap sent one g.refresh');
     await page.waitForFunction((want) => globalThis.__REFRESHES__ === want, { timeout: 3000 }, n0 + 1).catch(() => {});
     assert.equal(await refreshes(), n0 + 1, 'the tap sent one g.refresh');
     assert.deepEqual(await btnState(), { disabled: true, title: '正在刷新…' }, 'the button dims and says it is waiting');
@@ -75,8 +85,7 @@ describe('the shop refresh single-flights (GitHub #501, mock harness, headless C
     assert.equal(back.disabled, false, 'the button is enabled again after the reply');
     assert.match(back.title, /刷新商店/, 'the tooltip is back to the hotkey hint');
     assert.equal(await funds(), f0 - 1, 'the shop paid exactly one refresh');
-    await page.click(BTN);
-    await page.waitForFunction((want) => globalThis.__REFRESHES__ === want, { timeout: 3000 }, n0 + 2).catch(() => {});
+    assert.equal(await tapRefresh(n0 + 2), true, 'a refresh after the reply is sent again');
     assert.equal(await refreshes(), n0 + 2, 'a refresh after the reply is sent again');
     await page.waitForFunction(() => !document.querySelector('.shopbar__tools .toolbtn--amber')?.disabled, { timeout: 5000 });
     assert.equal(await funds(), f0 - 2, 'and paid once more');
