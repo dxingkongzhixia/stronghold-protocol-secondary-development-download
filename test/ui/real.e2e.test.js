@@ -345,8 +345,17 @@ class Client {
       const to = await this.tilePoint(tile.row, tile.col);
       if (!from || !to) break;
       await this.drag(from, to);
-      // the direction wheel (research 09 §1.2): swipe from its centre towards a side, release
-      await this.page.waitForSelector('.fwheel__dia', { timeout: 4000 });
+      // the direction wheel (research 09 §1.2): swipe from its centre towards a side, release. A slow frame can drop
+      // the drag's pointerup, so when the wheel does not open the drag is repeated once from freshly measured points.
+      let hasWheel = await this.page.waitForSelector('.fwheel__dia', { timeout: 4000 }).then(() => true, () => false);
+      if (!hasWheel) {
+        const from2 = await this.piecePoint(p.uid), to2 = await this.tilePoint(tile.row, tile.col);
+        if (from2 && to2) {
+          await this.drag(from2, to2);
+          hasWheel = await this.page.waitForSelector('.fwheel__dia', { timeout: 6000 }).then(() => true, () => false);
+        }
+      }
+      assert.ok(hasWheel, `${this.label}: the direction wheel opens for ${p.id}`);
       const w = await this.page.$eval('.fwheel__dia', (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, half: r.width / 2 }; });
       const up = i % 2 === 1;
       await this.drag({ x: w.x, y: w.y }, { x: w.x + (up ? 1 : w.half * 0.7), y: w.y - (up ? w.half * 0.7 : 0) }, 10);
@@ -578,7 +587,9 @@ describe('real server + real browsers', { skip: !ENABLED && 'set SP_REAL_E2E=1 (
             }
             if (c === guest && s.round >= 2 && !did.leveled) did.leveled = await c.levelUp();
             if (c === host && s.round >= 2 && !did.item) did.item = await c.buyItem();
-            if (c === host && s.round >= 3 && !did.refreshed) did.refreshed = await c.refresh();
+            // refresh() returns false while the shop is unaffordable, so trying from round 2 covers both the default run
+            // and a short SP_REAL_ROUNDS=2 run (the flag is still required by the assertions below)
+            if (c === host && s.round >= 2 && !did.refreshed) did.refreshed = await c.refresh();
             for (let k = 0; k < 3; k++) if (!(await c.buyOne())) break;
             await c.deployFromHand(4);
             if (c === host && s.round >= 2 && !did.sold) did.sold = await c.sellByTap();

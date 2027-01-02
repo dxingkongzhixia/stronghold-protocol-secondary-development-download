@@ -172,3 +172,11 @@
 - 仍由服务器网络：制度的 `coreValue` / `diyChoice` 同步钩子；`pickBand` 本身是规则选择无前向。
 - 验证：`test/match/model-delegate.test.js`、`test/match/model-client.test.js`、`test/match/alphaark-model-delegate.test.js`、`test/sim/model-worker.browser.test.js`、`test/server/genrs-static.test.js`。
 - 未部署、未推送。
+
+## 本地真机验证（2027-01-02）
+
+- 环境：`SP_REAL_E2E=1`、`SP_BOT_REHEARSAL=host`、`SP_ALPHAARK_REHEARSAL=0`、`SP_ALPHAARK_GEN_RS=<repo>\training\.runs\fork-act2\genrs\placement-act2.genrs`，默认版本模型权重已安装（`/alphaark/model/` 自动提供）。
+- `test/ui/real.e2e.test.js`：solo 两回合通过（95.6 s）；co-op 双人 + AI（`SP_REAL_ROUNDS=2`）通过（219.9 s），期间房主浏览器承担 AI 座位的前向与放置请求。
+- 测试侧修正（仅测试代码）：co-op 循环里刷新动作的触发条件从第 3 回合改为第 2 回合（`refresh()` 在资金不足时返回 false，短回合运行也能覆盖）；`deployFromHand` 拖动后方向轮在负载下未弹出时，重新取点再拖一次并等 6 s。
+- 浏览器 Worker + 持久缓存：`test/sim/model-worker.browser.test.js`、`test/sim/genrs-worker.browser.test.js`（`SIM_E2E=1`）通过，第二页面零网络请求。
+- 未部署、未推送。
