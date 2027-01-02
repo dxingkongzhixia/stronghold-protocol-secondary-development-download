@@ -692,6 +692,17 @@ export const C2S = {
     taskId: isId, choice: (v) => v === undefined || isInt(v, 0, 7), error: (v) => v === undefined || v === true,
     $optional: ['choice', 'error'],
   },
+  // A delegated AlphaArk placement request (docs/BOT-STRATEGIES.md, "Placement on the host"): the host's browser runs
+  // the trained generator in a Worker and answers the S2C 'b.genrs' task with its plan over the round's snapshot.
+  // `result` is only shape-checked here ({ plan: [[uid, standardKey, dir], ...], gain?, src?, mode? }); MatchGenRs
+  // keeps the bounded primitives and genCheck validates the plan against the board itself. `error: true` says the
+  // browser cannot run the task (no Worker, bundle fetch failed): the server runs the request in its own Worker at
+  // once. An unknown task, another sender or a task already settled is ignored.
+  'b.genrsResult': {
+    taskId: isId, error: (v) => v === undefined || v === true,
+    result: (v) => v === undefined || (isPlain(v) && Object.keys(v).length <= 16 && Array.isArray(v.plan) && v.plan.length <= 256),
+    $optional: ['error', 'result'],
+  },
 };
 
 // Server → client message types (documentation + client dispatch table keys).
@@ -736,6 +747,10 @@ export const S2C = [
   // b.rehearsalCancel { taskId } — the server dropped that task (it timed out, the host changed, the prep ended):
   // the executor drops it too, and only a running simulation (the Worker) is really stopped
   'b.rehearsal', 'b.rehearsalCancel',
+  // a delegated AlphaArk placement request: b.genrs { taskId, playerId, url, tag, body } (url/tag = the placement
+  // bundle the browser fetches once and caches; body = the generator request) -> C2S b.genrsResult; b.genrsCancel
+  // { taskId } = the server dropped the task (timeout, host changed, prep ended) and runs it itself
+  'b.genrs', 'b.genrsCancel',
   // server-run combat streaming (legacy / SP_COMBAT=server only)
   'b.snap', 'b.ev',
 ];

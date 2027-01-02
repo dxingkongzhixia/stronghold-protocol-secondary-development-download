@@ -2,8 +2,10 @@
 // training/engine/src/lpfeat.rs (layer potential) for export_gen_rs.py bundles (SHGENRS1-4).
 // Reads the same POST body serve_gen.py accepts ({state, seed, mode?, K?, plans?}) and returns the same response shape.
 // mode b: greedy layout; mode a + plans: greedy + K samples (numpy default_rng(seed) / PCG64, inverse CDF).
-
-import fs from 'node:fs';
+//
+// Pure JS with no static Node import: the same module runs in the server's worker thread and in a browser Worker
+// (the host browser's placement delegation, public/js/battle/genrsWorker.js). Pass bundle bytes in the browser; a
+// path string still works in Node through process.getBuiltinModule.
 
 const T = 24;
 const NR = 19;
@@ -1203,15 +1205,24 @@ function terrainField(v) {
 }
 
 export class GenRs {
-  constructor(path) {
-    const bytes = fs.readFileSync(path);
-    const magic = bytes.subarray(0, 8).toString('latin1');
+  /** @param {string | Uint8Array | ArrayBuffer} src a bundle path (Node) or the bundle's bytes (browser or Node) */
+  constructor(src) {
+    let bytes, path;
+    if (typeof src === 'string') {
+      bytes = new Uint8Array(process.getBuiltinModule('node:fs').readFileSync(src));
+      path = src;
+    } else {
+      bytes = src instanceof Uint8Array ? src : new Uint8Array(src);
+      path = 'bytes';
+    }
+    const magic = String.fromCharCode(...bytes.subarray(0, 8));
     if (bytes.length < 16 || !['SHGENRS1', 'SHGENRS2', 'SHGENRS3', 'SHGENRS4'].includes(magic)) {
       throw new Error(`ECON_GEN_RS ${path}: not an export_gen_rs.py bundle`);
     }
-    const hl = Number(bytes.readBigUInt64LE(8));
+    const hl = Number(new DataView(bytes.buffer, bytes.byteOffset + 8, 8).getBigUint64(0, true));
+    const text = new TextDecoder('utf-8');
     let head;
-    try { head = JSON.parse(bytes.subarray(16, 16 + hl).toString('utf8')); }
+    try { head = JSON.parse(text.decode(bytes.subarray(16, 16 + hl))); }
     catch (e) { throw new Error(`ECON_GEN_RS ${path}: header: ${e.message}`); }
     const blobBytes = bytes.subarray(16 + hl);
     const nf = Math.floor(blobBytes.length / 4);

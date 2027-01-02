@@ -236,6 +236,7 @@ import { MatchPrep } from './match/prep.js';
 import { MatchCombat } from './match/combat.js';
 import { MatchClientCombat } from './match/clientCombat.js';
 import { MatchRehearsal, REHEARSAL_ANSWER_MS } from './match/rehearsal.js';
+import { MatchGenRs, GENRS_ANSWER_MS } from './match/genrs.js';
 import { MatchReports } from './match/reports.js';
 import { MatchUnite } from './match/unitePhase.js';
 import { MatchBoss } from './match/bossRounds.js';
@@ -445,6 +446,15 @@ export class Match {
     /** the room's current host (opts.hostId; server/lobby.js room.hostId — setHost follows a migration) */
     this.hostId = typeof opts.hostId === 'string' ? opts.hostId : null;
     /**
+     * The AlphaArk placement bundle the host's browser may run (docs/BOT-STRATEGIES.md, "Placement on the host"):
+     * opts.botGenRs { url, tag } when the lobby serves one and this match runs in-process; null = the server's own
+     * Worker does every placement request (hosts, versions, plugin rooms).
+     */
+    this.botGenRs = opts.botGenRs && typeof opts.botGenRs === 'object' && typeof opts.botGenRs.url === 'string' && opts.botGenRs.url
+      ? { url: opts.botGenRs.url, tag: String(opts.botGenRs.tag || '') } : null;
+    /** wall-clock ms the host has to answer a delegated placement request (engine option: tests shorten it) */
+    this.botGenRsMs = Number.isFinite(opts.botGenRsMs) && opts.botGenRsMs > 0 ? opts.botGenRsMs : GENRS_ANSWER_MS;
+    /**
      * Match test mode (UPSTREAM-MERGES §13.10 phase 2). opts.test is only forwarded for a room created with the flag.
      * The extra state exists only then, and public / result views omit the keys while this is false, so a
      * normal match stays byte-identical.
@@ -476,6 +486,11 @@ export class Match {
     this._rehearsalSeq = 0;
     /** how this match's delegated rehearsals ended (the log lines above; the tests read it) */
     this.rehearsalStats = { delegated: 0, answered: 0, takeovers: 0 };
+    /** @type {Map<string, { id: string, executor: string, resolve: (v: any) => void, timer: any }>} delegated placement requests */
+    this._genRsTasks = new Map();
+    this._genRsSeq = 0;
+    /** how this match's delegated placement requests ended (the server's own Worker runs every takeover) */
+    this.genRsStats = { delegated: 0, answered: 0, takeovers: 0 };
     this.ds = dataSourceFor(this.data);
     /** client-side combat (DESIGN §14) — see the header */
     this.clientCombat = opts.clientCombat != null ? !!opts.clientCombat : envClientCombat();
@@ -696,7 +711,7 @@ export class Match {
 }
 
 // the method modules, in this order (a name defined twice is an error, never a silent override)
-for (const part of [MatchPlatform, MatchInfra, MatchMessaging, MatchViews, MatchPeek, MatchWatch, MatchIntents, MatchPause, MatchPhases, MatchSetupVote, MatchSpDraft, MatchPrep, MatchCombat, MatchClientCombat, MatchRehearsal, MatchReports, MatchUnite, MatchBoss, MatchSettle, MatchTestCommands, MatchOffers]) {
+for (const part of [MatchPlatform, MatchInfra, MatchMessaging, MatchViews, MatchPeek, MatchWatch, MatchIntents, MatchPause, MatchPhases, MatchSetupVote, MatchSpDraft, MatchPrep, MatchCombat, MatchClientCombat, MatchRehearsal, MatchGenRs, MatchReports, MatchUnite, MatchBoss, MatchSettle, MatchTestCommands, MatchOffers]) {
   for (const key of Reflect.ownKeys(part.prototype)) {
     if (key === 'constructor') continue;
     if (Object.prototype.hasOwnProperty.call(Match.prototype, key)) throw new Error(`Match.${String(key)} is defined twice`);

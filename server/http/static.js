@@ -135,7 +135,7 @@ const CS_FILE = /^\/cs\/([0-9a-f]{16})\/([A-Za-z0-9._\/-]{1,200})$/;
  */
 export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = path.join(ROOT, 'server', 'sim'), packsDir = path.join(ROOT, 'packs'),
   pluginsDir = path.join(path.dirname(path.resolve(packsDir)), 'plugins'), skinsDir = path.join(ROOT, 'skins'), packs = null, content = null, log = noopLog,
-  assetIndex = null, views = null, visual = null, contents = null, versions = null }) {
+  assetIndex = null, views = null, visual = null, contents = null, versions = null, genrsBundle = null }) {
   const registry = packs || createPluginRegistry({ publicDir, dataDir, packsDir, pluginsDir }, { log: /** @type {any} */ (log) });
   const sets = visual || (typeof registry.pluginFile === 'function' ? createVisualSets({ registry, log }) : null);
   let vanilla = content;
@@ -145,6 +145,9 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
     { prefix: '/shared/', name: 'shared', dir: path.resolve(sharedDir) },
     // the simulation: ES modules only (no directory listings, no other file types, no Node-only loader)
     { prefix: '/sim/', name: 'sim', dir: path.resolve(simDir), only: new Set(['.js']), deny: SIM_PRIVATE },
+    // the AlphaArk placement generator the host's browser Worker runs (docs/BOT-STRATEGIES.md, "Placement on the
+    // host"): the browser-safe generator module only (the Node worker and its client stay here)
+    { prefix: '/alphaark/gen/', name: 'alphaark-gen', dir: path.join(ROOT, 'server', 'ai', 'alphaark', 'gen'), only: new Set(['.js']), deny: new Set(['worker.js', 'genclient.js']) },
     // Core skin art (docs/SKINS.md): a local extraction under skins/sets/, plus the tracked catalogue. No directory
     // listings; the catalogue is JSON and revalidates, the art keeps the long media cache.
     { prefix: '/skins/', name: 'skins', dir: path.resolve(skinsDir) },
@@ -452,6 +455,17 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
       }
     }
     // Bare mount paths (e.g. "/data") → treat as the mount directory.
+    // The AlphaArk placement bundle (docs/BOT-STRATEGIES.md, "Placement on the host"): one configured file outside the
+    // static mounts. The URL is stable and the tag rides in the ETag, so a browser caches the bytes for good.
+    if (genrsBundle && decoded === genrsBundle.url) {
+      try {
+        const body = await fsp.readFile(genrsBundle.path);
+        await serveBuffer(req, res, { body, hash: `genrs-${genrsBundle.tag}`, type: 'application/octet-stream', cacheControl: IMMUTABLE_CACHE, key: `genrs:${genrsBundle.tag}`, cache: gzipCache });
+      } catch {
+        sendError(req, res, 404, '页面不存在 — Not found');
+      }
+      return;
+    }
     const mount = mounts.find((m) => decoded.startsWith(m.prefix) || decoded === m.prefix.slice(0, -1)) || mounts[mounts.length - 1];
     // data/versions/ is served only through an enabled version's own mount (added above): the default /data/ mount must
     // not expose the committed version directories of versions this server does not offer.

@@ -151,3 +151,13 @@
 - 接入链路、版本 profile、决策面、底座耦合、风险与结论已记录到 `docs/REFACTOR-EXECUTION-PLAN.md` 的「AlphaArk 底层 bot 接入评估（2027-01-02）」一节。
 - 要点：`alpha-ark` 以策略对象注入（不在 `BOT_STRATEGIES` 注册表内），默认版本在主进程启动时准备、其它版本在各自 host 内准备，缺权重回退 legacy；一个数据版本一个进程通过 `process.env` 的 `ECON_VERSION` 等实现，是隐性契约。
 - AlphaArk 专项测试 `25/25` 通过；本轮未改动运行时代码。
+
+## AlphaArk 站位生成托管到房主浏览器（2027-01-02，一期）
+
+- 方案：站位生成器（`GenRS`）托管到房主浏览器 Worker，服务器只保留对局状态与校验；协议、入口与回退见 `docs/BOT-STRATEGIES.md` §9 与 `docs/REFACTOR-EXECUTION-PLAN.md` 同名一节。
+- 服务端：`server/match/match/genrs.js`（`MatchGenRs`）、`shared/protocol.js`（`b.genrs` / `b.genrsCancel` / `b.genrsResult`）、`server/match/Match.js`、`match/platform.js`、`match/intents.js`、`match/prep.js`、`match/rehearsal.js`、`botAlphaArk.js`（`prepEnd` 优先托管，失败回退本地 Worker）、`server/index.js` + `server/http/static.js`（`/alphaark/gen/`、`/alphaark/placement.genrs`）、`server/lobby.js`（`botGenRs`）。
+- 服务端回退保证：超时（默认 8000 ms）、`error: true`、结果不可用、房主变更、prep 结束或对局销毁都解析为 `null` 并让服务器自己的 Node Worker 跑同一请求；托管结果经 `sanitizeGenRsResult()` 与 `genCheck()` 双重校验。
+- 浏览器：`public/js/battle/genrs.js` + `genrsWorker.js`，`public/js/main.js` 接入；`server/ai/alphaark/gen/genrs.js` 去掉静态 Node import，可在浏览器 Worker 里用字节构造 `GenRs`。
+- 二期（`pickBand` / `pickCard` / `prepBegin` 经济决策托管）只有设计稿：`docs/ALPHAARK-HOST-STRATEGY-DESIGN.md`，未改经济策略。
+- 验证：新增 `test/match/genrs-delegate.test.js`、`test/match/genrs-client.test.js`、`test/server/genrs-static.test.js`、`test/match/alphaark-genrs-delegate.test.js`、`test/sim/genrs-worker.browser.test.js`；真实 Chrome 用例（`SIM_E2E=1`）通过，浏览器 plan 与 Node 一致。
+- 未部署、未推送。

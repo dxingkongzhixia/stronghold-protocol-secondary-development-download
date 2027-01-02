@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Pcg64, loadGenRs, clearGenRsCache } from '../../server/ai/alphaark/gen/genrs.js';
+import { GenRs, Pcg64, loadGenRs, clearGenRsCache } from '../../server/ai/alphaark/gen/genrs.js';
 import { GenClient, createGenClient } from '../../server/ai/alphaark/gen/genClient.js';
 import { genRsPathOf } from '../../server/match/botAlphaArk.js';
 
@@ -161,4 +161,21 @@ test('GenClient worker: a bad bundle and an in-flight dispose reject instead of 
   const disposed = inflight.dispose();
   await assert.rejects(p, /disposed/);
   await disposed;
+});
+
+test('GenRs built from bundle bytes (the browser Worker path, /alphaark/gen/genrs.js) answers exactly like the file loader', { skip: !fs.existsSync(BUNDLE) ? `bundle not present: ${BUNDLE}` : false }, () => {
+  const fx = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+  const fromFile = new GenRs(BUNDLE);
+  const fromBytes = new GenRs(new Uint8Array(fs.readFileSync(BUNDLE)));
+  // an ArrayBuffer slice with a non-zero byteOffset (what a Worker receives after a postMessage) reads the same header
+  const padded = new Uint8Array(fs.readFileSync(BUNDLE).length + 7);
+  padded.set(fs.readFileSync(BUNDLE), 7);
+  const fromSliced = new GenRs(padded.subarray(7));
+  const strip = (r) => { const { ms, ...rest } = r; return rest; };
+  const a = strip(fromFile.respond(structuredClone(fx.request)));
+  const b = strip(fromBytes.respond(structuredClone(fx.request)));
+  const c = strip(fromSliced.respond(structuredClone(fx.request)));
+  assert.deepEqual(b, a);
+  assert.equal(b.plan.length, a.plan.length);
+  assert.deepEqual(c, a);
 });

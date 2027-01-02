@@ -139,6 +139,15 @@
 
 接入整体健康：契约复用 legacy 钩子、默认版本进程内自动附着、其它版本 host 内自动附着、缺权重安全回退、25 个专项测试通过。本轮不建议做结构性改动；如后续要改进，优先级为：让 `SP_BOT_STRATEGY_SEATS` 对 `alpha-ark` 给出可用路径或明确说明、给 `makeAlphaArkBot` 提供释放共享生成器客户端的入口、把“一进程一版本”的隐性契约写进接口注释或运行时断言。
 
+## AlphaArk 站位生成托管到房主浏览器（2027-01-02，一期）
+
+- 设计：站位生成器 `GenRS` 是对当轮快照的纯计算，房主浏览器已在承担机器人演练，故把站位请求也交给它；服务器保留状态、校验与本地回退。二期（经济决策状态机）只有设计稿，见 `docs/ALPHAARK-HOST-STRATEGY-DESIGN.md`。
+- 服务端：`server/match/match/genrs.js`（`MatchGenRs`）负责任务、执行者校验、超时与取消；`sanitizeGenRsResult()` 只保留有界的 `plan` / `gain` / `src` / `mode`，随后仍由 `botAlphaArk.js` 的 `genCheck()` 按棋盘校验；协议新增 S2C `b.genrs` / `b.genrsCancel` 与 C2S `b.genrsResult`。超时（8000 ms）、`error: true`、无效结果、房主变更、prep 结束或对局销毁时，`prepEnd` 回退到服务器自己的 Node Worker 跑同一请求。
+- 接入：`lobby.startMatch` 仅在默认版本进程内 AlphaArk 房间且配置了放置包时传 `botGenRs { url, tag }`；`server/index.js` 从 `opts.genrsBundle` / `SP_ALPHAARK_GEN_RS` 生成 `genrsBundle`；`server/http/static.js` 新增 `/alphaark/gen/`（仅浏览器安全的 `genrs.js`）与 `/alphaark/placement.genrs`（ETag 含 tag、immutable、支持 304）。
+- 浏览器：`public/js/battle/genrs.js` + `genrsWorker.js`，`main.js` 与 `rehearsal` 并列接入并在离开对局页/掉线时清理；放置包按 `url+tag` 每页只取一次。
+- 测试：`test/match/genrs-delegate.test.js`、`test/match/genrs-client.test.js`、`test/server/genrs-static.test.js`、`test/match/alphaark-genrs-delegate.test.js`、`test/sim/genrs-worker.browser.test.js`（真实 Chrome Worker 返回与 Node 相同的 plan）、`test/match/alphaark-genrs.test.js`（字节输入 = 文件加载）。
+- 未改经济决策、版本房/插件房（仍由服务器 Worker 承担），未新增协议外行为。
+
 ## 基线失败单独记录
 
 - 现有 UI、pathing、文档索引和测试预算失败不与本次重构混合处理。

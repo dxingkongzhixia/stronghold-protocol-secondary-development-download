@@ -74,6 +74,7 @@ import { AssetModePrompt } from './ui/assetMode.js';
 import { recordResult, installStatsRecorder, setStatsUploader } from './ui/stats.js';
 import { installStatsSync } from './ui/statsSync.js';
 import { installRehearsal } from './battle/rehearsal.js';
+import { installGenrs } from './battle/genrs.js';
 import { installLoadoutSync, installOwnershipSync, installDiySync, installSkinsSync } from './ui/loadoutSync.js';
 import { startBuildGuard } from './ui/buildGuard.js';
 import { ensureManifestLink } from './ui/ensureManifest.js';
@@ -154,6 +155,8 @@ let joinInFlight = false;
 const bootGate = { granted: false, position: 0, supported: true };
 /** The rehearsal installer (battle/rehearsal.js): its tasks follow the match on screen (see wireNet's store hook). */
 let rehearsal = null;
+/** The AlphaArk placement installer (battle/genrs.js): its tasks follow the match on screen like the rehearsal's. */
+let genrs = null;
 
 function clearPendingJoin() {
   store.patch('ui', { pendingJoin: null });
@@ -460,7 +463,7 @@ function wireNet() {
     if (s.room && !prev.room) warmGameData();
     // the match on screen is over (left, closed, kicked, a new session): a rehearsal task of it is dead, and the frame
     // that cancels it may never arrive (a disposed match sends nothing) — the page stops what it is running itself
-    if (selectRoute(prev) === 'game' && selectRoute(s) !== 'game') rehearsal?.clear();
+    if (selectRoute(prev) === 'game' && selectRoute(s) !== 'game') { rehearsal?.clear(); genrs?.clear(); }
   });
 }
 
@@ -809,6 +812,11 @@ async function boot() {
   // browser that cannot run one answers `error` and the server rehearses itself. Nothing happens while the server
   // does not delegate.
   rehearsal = installRehearsal({ net });
+  // The AlphaArk bot's placement request the server offers this host's browser (docs/BOT-STRATEGIES.md, "Placement
+  // on the host"): the same-origin Worker runs the trained generator over the request's snapshot and answers with its
+  // plan; a browser that cannot run it answers `error` and the server runs the request in its own Worker. Nothing
+  // happens while the server does not delegate.
+  genrs = installGenrs({ net });
   // Where plugin sets download from: the relay sources listed in /asset-mirrors.json (fullSources), game server last.
   void initPluginSources().catch(() => {});
   // the room's cosmetic plugins and the player's own over the art manifest (content.js; nothing is fetched without them)

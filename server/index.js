@@ -187,6 +187,28 @@ function cookieValue(header, name) {
  *                     close: () => Promise<void> }>}
  */
 /**
+ * The AlphaArk placement bundle the host's browser may fetch (docs/BOT-STRATEGIES.md, "Placement on the host"): the
+ * configured `.genrs` file (opts.genrsBundle or SP_ALPHAARK_GEN_RS), its stable URL and a size–mtime tag that busts
+ * caches when the file is replaced. null when nothing is configured or the file is not readable: placement then stays
+ * in the server's own Worker.
+ * @param {unknown} source
+ * @param {{ warn?: (msg: string) => void }} [log]
+ * @returns {{ path: string, url: string, tag: string } | null}
+ */
+function genrsBundleFrom(source, log) {
+  const file = typeof source === 'string' && source.trim() ? path.resolve(source.trim()) : null;
+  if (!file) return null;
+  try {
+    const st = statSync(file);
+    if (!st.isFile()) return null;
+    return { path: file, url: '/alphaark/placement.genrs', tag: `${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}` };
+  } catch (e) {
+    log?.warn?.(`[genrs] placement bundle not served: ${e?.message || e}`);
+    return null;
+  }
+}
+
+/**
  * The studio's lazy facade: `handles` is the synchronous path test routes.js relies on (server/studio/paths.js, tiny);
  * the studio module itself (templates, Forge import, preview/edit/console) is imported on the first studio request.
  * `active`/`key`/`pageUrl` answer as an unused studio would (inactive, no key, no address) until it is loaded.
@@ -352,11 +374,14 @@ const speedProbe = admin ? createSpeedProbe({ root: ROOT }) : null;
   const versionHosts = versionSets.nonDefault.length
     ? createMatchHosts({ contents: versionSets, log, options: { transport, ...(opts.matchHost || {}), kind: 'version', maxWorkers: Math.max(1, versionCfg.maxHosts) } })
     : null;
-  const { registry, lobby, network } = createSessionStack({ ...opts, auth, community, stats, keel: keelPlugins }, { data, log, content, plugins: roomSets, hosts, versions: versionSets, versionHosts });
+  // AlphaArk placement on the host's browser (docs/BOT-STRATEGIES.md): the configured placement bundle, served at
+  // /alphaark/placement.genrs with a size–mtime tag; no bundle (or an unreadable one) leaves placement on the server.
+  const genrsBundle = genrsBundleFrom(opts.genrsBundle ?? process.env.SP_ALPHAARK_GEN_RS, log);
+  const { registry, lobby, network } = createSessionStack({ ...opts, auth, community, stats, keel: keelPlugins, genrsBundle }, { data, log, content, plugins: roomSets, hosts, versions: versionSets, versionHosts });
   lobby.network = network; // lets the lobby close a session's socket the net way (account kick, docs/MATCHMAKING.md)
   // admin override for bot rehearsal delegation (server/botRehearsalMode.js): var/bot-rehearsal.json beats the env
   applyStoredBotRehearsal(lobby, ROOT);
-  const serveStatic = createStaticHandler({ publicDir, dataDir, sharedDir, simDir, packsDir, pluginsDir, skinsDir, packs, content, log, assetIndex, views, visual, contents: roomContents, versions: versionSets });
+  const serveStatic = createStaticHandler({ publicDir, dataDir, sharedDir, simDir, packsDir, pluginsDir, skinsDir, packs, content, log, assetIndex, views, visual, contents: roomContents, versions: versionSets, genrsBundle });
   // the plugin studio (DESIGN §32.9): its page and API for this machine and the local network; lazy (createLazyStudio)
   // so the default game path does not import it. It watches plugins/ only once it is used (hot reload), and rooms whose
   // host is the author or alone follow a plugin's changes by themselves

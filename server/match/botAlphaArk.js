@@ -687,7 +687,13 @@ export async function makeAlphaArkBot(opts) {
           // worker-backed pure-JS generator: yield the promise so the prep driver waits without blocking the event loop
           const req = genRequest(m, ps);
           if (req) {
-            const r = yield getGenClient().request(req.body);
+            // the host's browser runs the request first (docs/BOT-STRATEGIES.md, "Placement on the host"); no answer, a
+            // refusal (`error: true`) or an invalid plan resolves null, and this server's own Worker runs the same request
+            let r = null;
+            if (m.botGenRs && typeof m.delegateGenRs === 'function') {
+              try { r = yield m.delegateGenRs({ ps, body: req.body }); } catch { r = null; }
+            }
+            if (!r) r = yield getGenClient().request(req.body);
             gen = applyGenResponse(m, ps, req.sc, req.start, r);
           }
         } else {
@@ -814,5 +820,5 @@ export async function makeAlphaArkBot(opts) {
     else S.errs.push(`loadout refused: ${res?.detail || '?'}`);
   }
 
-  return { strategy, setup, stateOf, net: cfg.net, diyPool: DIYM ? DIYM.pool : null };
+  return { strategy, setup, stateOf, net: cfg.net, diyPool: DIYM ? DIYM.pool : null, genRs: GEN_RS };
 }

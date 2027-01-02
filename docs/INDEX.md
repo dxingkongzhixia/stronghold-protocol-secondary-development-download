@@ -17,6 +17,7 @@
 | [`docs/AI-AGENT.md`](AI-AGENT.md) | AI Agent 项目开发手册 | guide | current |
 | [`docs/AI-STRATEGY.md`](AI-STRATEGY.md) | AI 打法与顾问策略（AI-STRATEGY） | reference | current |
 | [`docs/AI-WORKFLOW.md`](AI-WORKFLOW.md) | AI workflow — how we change, merge, commit and deploy this fork | ops | current |
+| [`docs/ALPHAARK-HOST-STRATEGY-DESIGN.md`](ALPHAARK-HOST-STRATEGY-DESIGN.md) | AlphaArk 策略决策托管到房主浏览器：状态机拆分设计（二期） | plan | current |
 | [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) | ARCHITECTURE.md — a map of the code | reference | current |
 | [`docs/ASSETS.md`](ASSETS.md) | Assets: sources, layout, manifest, credits | reference | current |
 | [`docs/BALANCE.md`](BALANCE.md) | BALANCE.md — difficulty model and measurement (official base numbers + our boost layer) | reference | current |

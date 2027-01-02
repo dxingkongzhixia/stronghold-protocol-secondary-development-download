@@ -2560,6 +2560,9 @@ export class Lobby {
         hostId: room.hostId,
         clientsOnly: this.clientsOnly,
         botRehearsalDelegate: this.botRehearsalDelegate,
+        // AlphaArk placement on the host's browser (docs/BOT-STRATEGIES.md, "Placement on the host"): the served
+        // bundle's URL and cache tag; the match asks the host first and runs the request in its own Worker on no answer
+        ...(alphaAI && this.opts.genrsBundle ? { botGenRs: { url: this.opts.genrsBundle.url, tag: this.opts.genrsBundle.tag } } : {}),
         ...(room.test === true ? { test: true } : {}),
         seed,
         // the room's match number: with the seed it keeps battleIds unique across the room's matches (DESIGN §14)

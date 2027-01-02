@@ -196,3 +196,38 @@ export const MY_BOT = defineBotStrategy({
 | `test/match/bot.test.js`、`bot-prior.test.js`、`bot-smarter.test.js` | 内置 bot 的经济、站位、演练、托管的回归 |
 | `test/match/alphaark-adapter.test.js` | AlphaArk 帮助规则（`shared/itemRules.js`、`shared/diyBring.js`）、GameData/PlayerPieces 兼容方法与工厂导出 |
 | `test/tools/alphaark-fork-data.test.js` | fork 原生关卡/波次转标准 19×21、暂存数据复制、`normalizeSimdata` 归一化与训练环境变量 |
+
+## 9. AlphaArk 站位生成托管到房主浏览器（Placement on the host，2027-01-02）
+
+站位生成器（`GenRS`，`server/ai/alphaark/gen/genrs.js`）是对当轮标准站位快照的纯计算：输入 `{ state, seed, mode?, K? }`，
+输出 `plan: [[uid, standardKey, dir], ...]`。既然房主浏览器已经在承担机器人演练（§14 的 `b.rehearsal`），站位请求也交给它，
+服务器只保留对局状态和校验：
+
+- **何时托管**：匹配开启 `botRehearsalDelegate`（`SP_BOT_REHEARSAL=host` 或管理端开关）、本进程默认版本房间、
+  服务端配置了放置包（`SP_ALPHAARK_GEN_RS` 或 `startServer({ genrsBundle })`，并已生成 `genrsBundle { path, url, tag }`）。
+  插件房和版本房（match host 内）不托管，继续在服务器自己的 Node Worker 里跑。
+- **协议**：S2C `b.genrs { taskId, playerId, url, tag, body }`（`url` 默认 `/alphaark/placement.genrs`，`tag` 为
+  大小 + mtime 标签）；房主浏览器用 C2S `b.genrsResult { taskId, result }` 回答（`result` 即生成器响应）或
+  `{ taskId, error: true }`；服务器放弃任务时发 `b.genrsCancel { taskId }`。
+- **服务端校验**（`server/match/match/genrs.js` `MatchGenRs`）：只接受该任务执行者（当前房主）的回复；`validateC2S`
+  只做形状检查（`result` 为普通对象、最多 16 个键、`plan` 为最多 256 项的数组），`sanitizeGenRsResult()` 只保留
+  `plan` 的 `[uid, key, dir]` 字符串/整数项以及有界的 `gain` / `src` / `mode`，随后由 `botAlphaArk.js` 的
+  `genCheck()` 按棋盘逐项校验合法性（棋子归属、唯一格、方向、非棋子不可移动）。任何一项不通过都不改变结果。
+- **回退**：超时（默认 8000 ms，`botGenRsMs` 可覆盖）、`error: true`、结果不可用、房主迁移/离开、prep 结束或对局销毁，
+  都会把等待中的 Promise 解析为 `null`，`botAlphaArk.js` 立即用服务器自己的 Worker（`getGenClient()`）跑同一个请求。
+  统计在 `m.genRsStats { delegated, answered, takeovers }`。
+- **静态资源**：`/alphaark/gen/` 只提供浏览器安全的 `genrs.js`（`worker.js`、`genClient.js` 仍为私有）；
+  `/alphaark/placement.genrs` 在配置了放置包时提供文件本体（ETag 带 tag，`immutable` 缓存，支持 304）。
+- **浏览器端**：`public/js/battle/genrs.js`（`installGenrs({ net })`，在 `public/js/main.js` 接入，离开对局页或掉线时
+  `clear()`）按 `url+tag` 只下载一次放置包，交给模块 Worker `public/js/battle/genrsWorker.js`；Worker 动态
+  `import('/alphaark/gen/genrs.js')` 构造 `GenRs(bytes)` 并回答任务。浏览器无法运行时立即回 `error: true`。
+- **测试**：`test/match/genrs-delegate.test.js`（协议、校验、超时、房主变更、取消）、`test/match/genrs-client.test.js`
+  （页面端队列、缓存、取消、离线清理）、`test/server/genrs-static.test.js`（静态资源与打包缓存头）、
+  `test/match/alphaark-genrs-delegate.test.js`（真实 AlphaArk 准备 + 托管计划生效）、
+  `test/sim/genrs-worker.browser.test.js`（真实 Chrome Worker 返回与 Node 相同的 plan）、
+  `test/match/alphaark-genrs.test.js`（字节输入与文件加载结果一致）。
+
+## 10. 下一阶段：经济决策状态机（仅设计）
+
+把 `pickBand` / `pickCard` / `prepBegin` 的经济决策也移到房主浏览器的详细设计见
+[`docs/ALPHAARK-HOST-STRATEGY-DESIGN.md`](ALPHAARK-HOST-STRATEGY-DESIGN.md)。本轮只落地 §9 的站位托管，未改经济策略。

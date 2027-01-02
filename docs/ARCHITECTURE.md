@@ -16,17 +16,20 @@ effects), [DATA.md](DATA.md) (generated data), [ASSETS.md](ASSETS.md) (art and a
 
 ## 1. What runs where
 
-```
+```text
  browser (public/)                               one Node process (server/index.js, Node ≥ 22)
  ┌──────────────────────────────────────┐        ┌─────────────────────────────────────────────────────┐
  │ screens/, ui/   Preact + htm         │─ HTTP ▶│ server/http/  static files: / /data/ /shared/       │
- │ render/         PixiJS, pixi-spine,  │        │               /sim/ /media/, GET /healthz           │
+ │ render/         PixiJS, pixi-spine,  │        │               /sim/ /alphaark/ /media/, /healthz    │
  │                 three.js             │        │                                                     │
  │ battle/runner.js  runs the sim       │◀ /sim/ │ server/sim/   the deterministic battle sim          │
  │ net.js           the socket          │◀ /ws ▶ │ server/net.js → lobby.js → match/Match.js           │
  │                                      │        │                 (rooms)    (rounds, economy, views) │
  └──────────────────────────────────────┘        └─────────────────────────────────────────────────────┘
 ```
+
+`/alphaark/` 只提供托管给房主浏览器的 AlphaArk 计算资源：`/alphaark/gen/genrs.js`（纯 JS 站位生成器）与配置了放置包时的
+`/alphaark/placement.genrs`（见 [`docs/BOT-STRATEGIES.md`](BOT-STRATEGIES.md) §9）。
 
 - **The server** is one Node process: plain `node:http` plus `ws`, no framework (`server/index.js` wires
   `server/http/`). It serves the static client, the generated data and the sim's source files, and runs the room/match control plane in memory — rounds, shop, economy, bots, validation. A match of a
