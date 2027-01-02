@@ -145,3 +145,9 @@
 - AlphaArk 异步预热暂缓：`alphaArkForData()` 与 `Lobby.startMatch()` 是同步契约，等待未完成准备会改变开局时序，纯后台预热会让首局回退 legacy 改变默认 AI 行为；保留启动时等待现状，原因记录在 `docs/REFACTOR-PLAN.md`。
 - 回归测试：新增 `test/studio/lazy-load.test.js`（3 个用例）；studio / admin / lobby 插件与静态路由专项 85/85 通过。
 - 未部署、未推送。
+
+## AlphaArk 底层 bot 接入评估（2027-01-02）
+
+- 接入链路、版本 profile、决策面、底座耦合、风险与结论已记录到 `docs/REFACTOR-EXECUTION-PLAN.md` 的「AlphaArk 底层 bot 接入评估（2027-01-02）」一节。
+- 要点：`alpha-ark` 以策略对象注入（不在 `BOT_STRATEGIES` 注册表内），默认版本在主进程启动时准备、其它版本在各自 host 内准备，缺权重回退 legacy；一个数据版本一个进程通过 `process.env` 的 `ECON_VERSION` 等实现，是隐性契约。
+- AlphaArk 专项测试 `25/25` 通过；本轮未改动运行时代码。

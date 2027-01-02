@@ -105,6 +105,40 @@
 - 暂缓：AlphaArk 异步预热。原因见 `docs/REFACTOR-PLAN.md`「AI 与训练启动侦察」最新一条：同步开局契约和首局默认 AI 行为不能为了启动时间改变。
 - 回归测试：`test/studio/lazy-load.test.js` 3 个用例（启动不加载 studio、普通请求不加载、首个 `/studio/` 请求加载并返回页面、未加载 `close()` 安全、`studio: false` 返回 404）；相关 studio / admin / lobby 插件与静态路由测试 85/85 通过。
 
+## AlphaArk 底层 bot 接入评估（2027-01-02）
+
+### 接入链路
+
+- 策略契约：`server/match/botAlphaArk.js` 的 `makeAlphaArkBot()` 通过 `defineBotStrategy({ id: 'alpha-ark', base: LEGACY_BOT, pickBand, pickCard, prepBegin, prepEnd })` 生成策略对象，并额外返回 `setup` / `stateOf` / `net` / `diyPool`。
+- 注册与选择：`server/match/botStrategies.js` 的 `BOT_STRATEGIES` 只登记 `legacy`、`ioleta`、`adaptive`、`ioleta-adaptive`（及开发态 `external`）；`alpha-ark` 不经过注册表，而是以策略对象形式注入 `opts.botStrategy`。裸字符串 `alpha-ark` 在 `Match.js` 先回退为 `legacy`，再由 `attachAlphaArkToMatch()` 替换为准备好的策略。
+- 准备与附着：
+  - 默认数据（act2autochess）：`server/index.js` 启动时 `await prepareAlphaArkBot({ data, log })`，结果按数据版本缓存在模块级 `preparedAlphaArk`。
+  - 其它官方版本：各自的 match host 在 `server/match/host/entry.js` 的 `run()` 中 `await prepareAlphaArkBot`，`create()` 时附着。
+  - `server/lobby.js` `startMatch()`：仅进程内默认版本、非 versioned / modded / keel 的房间通过 `alphaArkForData(matchData)` 取已准备策略；hosted 房间由 host 自行附着。
+  - `attachAlphaArkToMatch()` 只在 `match.bot.id` 为 `legacy` 或 `alpha-ark` 时替换，并逐个 bot 座位调用 `ai.setup(match, ps)`；显式选择的其它策略不被覆盖。缺权重、加载失败或 `SP_ALPHAARK_AUTO=0` 时回退 legacy 并打一条日志。
+- 版本与数据：一个数据版本对应一个进程。`alphaArkProfile()` 决定版本 profile：act2 用 `band_amiya`、`ECON_DIY=0`、`training/tables/versions/act2autochess` 表；规程版本用 `band_bonus` + DIY 流程，V3_1 使用 `server/ai/alphaark/econ/versions/v3_1` 表并过滤 DIY 池，V3_1_1 使用包内表。模型权重在 `training/models/aligned/{act2autochess,act3autochess-v3_1,act3autochess-v3_1_1}`（外部文件，gitignored，本机存在，各约 4.2 MB）。
+- 决策面：
+  - `pickBand`：默认 profile.band；act2 可选 national plan（`SP_ALPHAARK_PLAN`、`SP_ALPHAARK_PLAN_BAND`、`UPEVAL_BAND`）。
+  - `pickCard`：卡牌候选 + 注意力网络前向。
+  - `prepBegin`：经济循环最多 160 步，每次候选枚举/前向后 `yield`，由 `prep.js` 的 prep 驱动按 8 ms 切片继续。
+  - `prepEnd`：站位生成（`SP_ALPHAARK_GEN_PORTS` 同步 HTTP sidecar，或 `SP_ALPHAARK_GEN_RS` 纯 JS worker 线程，默认生产用后者），再走候选方案池 + 真实战斗彩排；彩排返回 job 时可委托房主浏览器，驱动二次进入 `prepEnd` 经 `finishPrep()` 落地选择并 Ready。
+  - `setup`：包装 `m.ensureCoreBond`（核心羁绊组）、`m.customSlotsOf` / `m.finishCustomCheck`（选择自编），写入 `ps.ops`、`ps.loadout`、`m._diyBannedSlots`、`m.mapFeatUnknown`。
+- 底座耦合：`bot.js` 的 `LEGACY_BOT`、`planLayoutSteps`、`REHEARSAL_VARIANTS`、`adaptiveCandidatePlansSteps`、`createRehearsalSteps`、`resolveTemp`、`freeHandSlot`、`botPickBand`、`bountyKillChance`、`LayoutPlan`、`frontOf`；`shared/alphaarkStandardView.js`（317 行）负责 36×55 原生棋盘与 19×21 标准视图/令牌的转换；`tools/botbench.mjs --bot alpha-ark` 和 `tools/alphaark/*` 复用同一适配器。
+- 测试覆盖：`test/match/alphaark-{act2,adapter,attn-forward,genrs,rehearsal-delegate,standard-view}.test.js` 共 25/25 通过；`training/battle-parity.test.js` 等训练侧测试另算。
+
+### 风险
+
+- 全局状态：`ensureAlphaArkEnv()` 直接改写 `process.env`（`ECON_VERSION`、`ECON_DIY`、`ECON_TABLES_DIR`、`SP_REPO` 等），且 econ 模块按 `ECON_VERSION` 在 import 时加载；同进程混用多个数据版本会抛 `ECON_VERSION ≠ data`。当前靠“一版本一进程（默认房间在主进程、其它版本在各自 host）”成立，属于隐性契约。
+- 选座缺口：`SP_BOT_STRATEGY_SEATS` 走注册表，写 `alpha-ark` 会报 `Unknown bot strategy`，无法逐座位选择 AlphaArk。
+- 静默回退：显式 `SP_BOT_STRATEGY=alpha-ark` 但权重缺失时仍会回退 legacy（有日志），需要看日志才能发现。
+- 启动开销：默认版本在 `startServer` 内 `await prepareAlphaArkBot`，约 140–150 ms 启动时间；此前评估过后台预热，但 `startMatch()` 同步取 `alphaArkForData()`，异步化会改变首局 AI 行为或要求改启动时序，故保留现状。
+- 生成器资源：`sharedGenClients` 按 bundle 路径进程级共享且没有 `dispose`；worker 空闲时 unref，影响很小。`postSync` 的同步 HTTP 路径会阻塞事件循环，但默认生产未启用。
+- 体量：`botAlphaArk.js` 约 818 行，`server/ai/alphaark/gen/genrs.js` 约 2618 行（`gemm` / `step` 复杂度已登记预算），属于手写数值内核，维护成本固定。
+
+### 结论
+
+接入整体健康：契约复用 legacy 钩子、默认版本进程内自动附着、其它版本 host 内自动附着、缺权重安全回退、25 个专项测试通过。本轮不建议做结构性改动；如后续要改进，优先级为：让 `SP_BOT_STRATEGY_SEATS` 对 `alpha-ark` 给出可用路径或明确说明、给 `makeAlphaArkBot` 提供释放共享生成器客户端的入口、把“一进程一版本”的隐性契约写进接口注释或运行时断言。
+
 ## 基线失败单独记录
 
 - 现有 UI、pathing、文档索引和测试预算失败不与本次重构混合处理。
