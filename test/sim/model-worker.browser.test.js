@@ -105,5 +105,29 @@ describe('a delegated strategy-model forward pass in the browser', { skip }, () 
     assert.equal(a.logits.length, want.logits.length);
     for (let i = 0; i < want.logits.length; i++) assert.ok(Math.abs(a.logits[i] - want.logits[i]) < 1e-4, `logit ${i}: ${a.logits[i]} vs ${want.logits[i]}`);
     assert.ok(Math.abs(a.value - want.value) < 1e-4, `value ${a.value} vs ${want.value}`);
+
+    // a later visit (a new page load in the same browser profile): the net comes from Cache Storage, no network request
+    const page2 = await browser.newPage();
+    const net2 = [];
+    page2.on('request', (r) => { if (r.url().includes('/alphaark/model/')) net2.push(r.url()); });
+    const problems2 = [];
+    page2.on('pageerror', (e) => problems2.push(e.message));
+    await page2.goto(`http://127.0.0.1:${srv.port}/sim/spec.js`);
+    const again = await page2.evaluate(async (t) => {
+      const { installModel } = await import('/js/ai/model.js');
+      const sent = [];
+      const handlers = new Map();
+      const net = { on(type, fn) { handlers.set(type, fn); return () => handlers.delete(type); }, send(type, fields) { sent.push({ t: type, ...fields }); return true; } };
+      const host = installModel({ net });
+      handlers.get('b.model')(t);
+      for (let i = 0; i < 400 && sent.length < 1; i++) await new Promise((r) => setTimeout(r, 25));
+      host.dispose();
+      return sent;
+    }, { ...task, taskId: frame.taskId + '.again' });
+    assert.deepEqual(problems2, []);
+    assert.equal(again.length, 1);
+    assert.equal(again[0].error, undefined, 'the second page ran the pass');
+    assert.equal(again[0].taskId, frame.taskId + '.again');
+    assert.deepEqual(net2, [], 'the net was served from Cache Storage, not downloaded again');
   });
 });

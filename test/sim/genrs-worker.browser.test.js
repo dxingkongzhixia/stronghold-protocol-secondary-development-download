@@ -88,5 +88,26 @@ describe('a delegated placement request in the browser', { skip }, () => {
     assert.equal(a.taskId, frame.taskId);
     assert.equal(a.error, undefined, `the Worker ran the request: ${JSON.stringify(a).slice(0, 200)}`);
     assert.deepEqual(a.result.plan, wantPlan, 'the browser plan is the Node plan');
+
+    // a later visit (a new page load in the same browser profile): the bundle comes from Cache Storage, no network request
+    const page2 = await browser.newPage();
+    const net2 = [];
+    page2.on('request', (r) => { if (r.url().includes('/alphaark/placement.genrs')) net2.push(r.url()); });
+    await page2.goto(`http://127.0.0.1:${srv.port}/sim/spec.js`);
+    const again = await page2.evaluate(async (t) => {
+      const { installGenrs } = await import('/js/battle/genrs.js');
+      const sent = [];
+      const handlers = new Map();
+      const net = { on(type, fn) { handlers.set(type, fn); return () => handlers.delete(type); }, send(type, fields) { sent.push({ t: type, ...fields }); return true; } };
+      const host = installGenrs({ net });
+      handlers.get('b.genrs')(t);
+      for (let i = 0; i < 400 && sent.length < 1; i++) await new Promise((r) => setTimeout(r, 25));
+      host.dispose();
+      return sent;
+    }, { ...frame, taskId: frame.taskId + '.again' });
+    assert.equal(again.length, 1);
+    assert.equal(again[0].error, undefined, 'the second page ran the request');
+    assert.deepEqual(again[0].result.plan, wantPlan);
+    assert.deepEqual(net2, [], 'the bundle was served from Cache Storage, not downloaded again');
   });
 });

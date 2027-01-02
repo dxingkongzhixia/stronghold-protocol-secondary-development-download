@@ -221,6 +221,9 @@ export const MY_BOT = defineBotStrategy({
 - **浏览器端**：`public/js/battle/genrs.js`（`installGenrs({ net })`，在 `public/js/main.js` 接入，离开对局页或掉线时
   `clear()`）按 `url+tag` 只下载一次放置包，交给模块 Worker `public/js/battle/genrsWorker.js`；Worker 动态
   `import('/alphaark/gen/genrs.js')` 构造 `GenRs(bytes)` 并回答任务。浏览器无法运行时立即回 `error: true`。
+- **持久缓存**：放置包按 `?v=<tag>` 作为 URL，`genrs.js` 先用 Cache Storage（`sp-alphaark-v1`）命中，再退回网络并写回
+  （HTTP 响应同时是 `immutable` + ETag）；同页多局复用内存副本，重开页面/浏览器由 Cache Storage 直接命中，**不会每开
+  一局或每次加载重新下载**；替换放置包后 tag 变化即成为新 URL，旧条目自然不再被读取。
 - **测试**：`test/match/genrs-delegate.test.js`（协议、校验、超时、房主变更、取消）、`test/match/genrs-client.test.js`
   （页面端队列、缓存、取消、离线清理）、`test/server/genrs-static.test.js`（静态资源与打包缓存头）、
   `test/match/alphaark-genrs-delegate.test.js`（真实 AlphaArk 准备 + 托管计划生效）、
@@ -252,6 +255,10 @@ export const MY_BOT = defineBotStrategy({
 - **浏览器端**：`public/js/ai/model.js`（`installModel({ net })`，`main.js` 与 `rehearsal` / `genrs` 并列接入，离开对局页或
   掉线清理）按 `url+jsonUrl+tag` 每页只取一次权重与 spec；Worker `public/js/ai/modelWorker.js` 调
   `buildAttn` + `forward` 返回 `logits` / `value`。
+- **持久缓存**：权重与 spec 的 URL 带大小+mtime 的 tag；`model.js` 先查 Cache Storage（`sp-alphaark-v1`），未命中才
+  `fetch` 并写回（服务端响应为 `immutable` + ETag）。同页多局复用内存副本，重开页面/浏览器后直接命中缓存，不会每局重复下载；
+  模型文件更新后 tag 变化即新 URL。`test/match/model-client.test.js` 与真实 Chrome 的 `test/sim/model-worker.browser.test.js`
+  （第二个页面零 `/alphaark/model/` 网络请求）均覆盖。
 - **测试**：`test/match/model-delegate.test.js`（协议、校验、超时、熔断、房主变更、取消）、
   `test/match/model-client.test.js`（页面端队列、缓存、取消、离线清理）、`test/match/alphaark-model-delegate.test.js`
   （真实 AlphaArk：回答的房主打出与纯服务器完全相同的对局；`error: true` 房主两次后熔断且结果相同）、

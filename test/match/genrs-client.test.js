@@ -87,6 +87,53 @@ test('a task downloads the bundle once, loads it in the worker, and the result i
   r.dispose();
 });
 
+/** A Cache Storage double (the browser's `caches` global): keyed by URL, survives a fresh installer. */
+function fakeCaches() {
+  const store = new Map();
+  return {
+    store,
+    open: async () => ({
+      match: async (url) => { const v = store.get(url); return v ? new Response(v.body, { status: 200, headers: { 'Content-Type': 'application/octet-stream' } }) : undefined; },
+      put: async (url, res) => { store.set(url, { body: Buffer.from(await res.arrayBuffer()), type: res.headers.get('content-type') || '' }); },
+    }),
+  };
+}
+
+test('the placement bundle stays cached across page loads (Cache Storage): a new installer does not download it again', async () => {
+  const prev = globalThis.caches;
+  globalThis.caches = fakeCaches();
+  try {
+    const fetchBytes = fakeFetch();
+    const worker1 = fakeWorker(), net1 = fakeNet();
+    const r1 = installGenrs({ net: net1, createWorker: () => worker1, fetchBytes, log: QUIET });
+    net1.push(task('t1'));
+    await settle();
+    worker1.reply({ t: 'done', taskId: 't1', result: RESULT });
+    r1.dispose();
+    assert.deepEqual(fetchBytes.calls, [`${URL_}?v=t-1`]);
+    // second page load: fresh installer + worker, empty memory -> the cached bundle is used, no network
+    const worker2 = fakeWorker(), net2 = fakeNet();
+    const r2 = installGenrs({ net: net2, createWorker: () => worker2, fetchBytes, log: QUIET });
+    net2.push(task('t2'));
+    await settle();
+    assert.deepEqual(fetchBytes.calls, [`${URL_}?v=t-1`], 'no second download of the bundle');
+    assert.equal(worker2.bundles().length, 1);
+    assert.equal(worker2.task().taskId, 't2');
+    worker2.reply({ t: 'done', taskId: 't2', result: RESULT });
+    assert.deepEqual(net2.sent, [{ t: 'b.genrsResult', taskId: 't2', result: RESULT }]);
+    r2.dispose();
+    // a replaced bundle (new tag -> new URL) is downloaded afresh
+    const worker3 = fakeWorker(), net3 = fakeNet();
+    const r3 = installGenrs({ net: net3, createWorker: () => worker3, fetchBytes, log: QUIET });
+    net3.push(task('t3', 't-2'));
+    await settle();
+    assert.deepEqual(fetchBytes.calls, [`${URL_}?v=t-1`, `${URL_}?v=t-2`]);
+    r3.dispose();
+  } finally {
+    if (prev === undefined) delete globalThis.caches; else globalThis.caches = prev;
+  }
+});
+
 test('a task whose bundle tag differs reloads the bundle in the same worker', async () => {
   const net = fakeNet();
   const worker = fakeWorker();

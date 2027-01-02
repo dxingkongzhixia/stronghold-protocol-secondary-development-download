@@ -23,6 +23,19 @@ export const MAX_PENDING_TASKS = 6;
 /** Bundles kept in memory (one file per server configuration; a restart with a new bundle adds one). */
 export const MAX_CACHED_BUNDLES = 2;
 
+/** Cache Storage bucket for the AlphaArk files (Cache API survives reloads and browser restarts, per origin). */
+export const CACHE_NAME = 'sp-alphaark-v1';
+
+/** The page's Cache Storage, or null where the Cache API is unavailable (Node tests, insecure contexts). */
+async function openStore() {
+  try { return globalThis.caches && typeof globalThis.caches.open === 'function' ? await globalThis.caches.open(CACHE_NAME) : null; } catch { return null; }
+}
+/** Keep a downloaded file for the next page load (the URL carries the content tag, so a stale entry is never hit). */
+async function cachePut(store, url, body) {
+  if (!store) return;
+  try { await store.put(url, new Response(body, { status: 200, headers: { 'Content-Type': 'application/octet-stream' } })); } catch { /* quota etc.: the HTTP cache still applies */ }
+}
+
 /**
  * @param {{ net?: any, createWorker?: () => Worker, fetchBytes?: (url: string) => Promise<ArrayBuffer>, log?: object }} [deps]
  *   `net` = the app socket (default: none — the caller passes it), `createWorker` = the Worker factory (tests),
@@ -88,16 +101,25 @@ export function installGenrs({ net, createWorker = () => new Worker(WORKER_URL, 
     return inst;
   }
 
-  /** Download (once per url+tag) and keep the bundle bytes; a failed fetch is forgotten so a later task retries. */
+  /**
+   * The bundle bytes: in memory for every later match in this page, in Cache Storage for every later page load (the
+   * URL carries the tag, so a replaced bundle is a new URL); fetched once per url+tag. A failed fetch is forgotten.
+   */
   function bundleBytes(url, tag) {
     const key = `${url}\n${tag}`;
     let p = bundles.get(key);
     if (!p) {
       const full = `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(tag)}`;
-      p = Promise.resolve().then(() => fetchBytes(full)).then((buf) => {
+      p = (async () => {
+        const store = await openStore();
+        if (store) {
+          try { const hit = await store.match(full); if (hit && hit.ok) return await hit.arrayBuffer(); } catch { /* fall through to the network */ }
+        }
+        const buf = await Promise.resolve().then(() => fetchBytes(full));
         if (!(buf instanceof ArrayBuffer)) throw new Error('the bundle is not an ArrayBuffer');
+        await cachePut(store, full, buf);
         return buf;
-      });
+      })();
       bundles.set(key, p);
       p.catch(() => { if (bundles.get(key) === p) bundles.delete(key); });
       // keep memory bounded: drop the oldest bundle when a new one arrives

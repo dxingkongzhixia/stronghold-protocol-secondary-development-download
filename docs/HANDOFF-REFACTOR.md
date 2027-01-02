@@ -168,6 +168,7 @@
 - 服务器只发送张量 + 候选特征（约 5 KB/次），收回 `logits` / `value` 后自行 softmax/argmax 并应用动作；`sanitizeModelResult()` 校验候选数一致与有限数。超时 4000 ms、`error: true`、无效回复、房主变更、prep 结束/对局销毁都立即回退服务器网络；连续 2 次失败后本局熔断。
 - `server/ai/alphaark/econ/full/attn/attn.mjs` 去掉静态 Node import 并导出 `buildAttn(spec, f32)`；`static.js` 提供 `/alphaark/econ/` 与 `/alphaark/model/<slug>.<tag>.{bin,json}`；`lobby.startMatch` + `host/proxy.js` `wireOptions` 让进程内与 hosted 房间都携带 `botModel` / `botGenRs`。
 - 浏览器：`public/js/ai/model.js` + `modelWorker.js`，`main.js` 接入并在离开对局页/掉线清理。
+- 持久缓存：`model.js` 与 `genrs.js` 在内存之外使用 Cache Storage（`sp-alphaark-v1`）按带 tag 的 URL 缓存权重/放置包，重开页面或每开新一局都不再重复下载；替换文件后 tag 变化自动失效。真实 Chrome 用例验证第二个页面零网络请求。
 - 仍由服务器网络：制度的 `coreValue` / `diyChoice` 同步钩子；`pickBand` 本身是规则选择无前向。
 - 验证：`test/match/model-delegate.test.js`、`test/match/model-client.test.js`、`test/match/alphaark-model-delegate.test.js`、`test/sim/model-worker.browser.test.js`、`test/server/genrs-static.test.js`。
 - 未部署、未推送。

@@ -21,6 +21,24 @@ export const MAX_PENDING_TASKS = 8;
 /** Nets kept in memory (one per server configuration / data version). */
 export const MAX_CACHED_NETS = 2;
 
+/** Cache Storage bucket for the AlphaArk files (Cache API survives reloads and browser restarts, per origin). */
+export const CACHE_NAME = 'sp-alphaark-v1';
+
+/** The page's Cache Storage, or null where the Cache API is unavailable (Node tests, insecure contexts). */
+async function openStore() {
+  try { return globalThis.caches && typeof globalThis.caches.open === 'function' ? await globalThis.caches.open(CACHE_NAME) : null; } catch { return null; }
+}
+/** A cached same-origin response, or null. */
+async function cacheGet(store, url) {
+  if (!store) return null;
+  try { const res = await store.match(url); return res && res.ok ? res : null; } catch { return null; }
+}
+/** Keep a downloaded file for the next page load (the URLs carry the content tag, so a stale entry is never hit). */
+async function cachePut(store, url, body, type) {
+  if (!store) return;
+  try { await store.put(url, new Response(body, { status: 200, headers: { 'Content-Type': type } })); } catch { /* quota etc.: the HTTP cache still applies */ }
+}
+
 const defaultFetchBytes = async (url) => {
   const res = await fetch(url, { credentials: 'same-origin' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -85,18 +103,33 @@ export function installModel({ net, createWorker = () => new Worker(WORKER_URL, 
     return inst;
   }
 
-  /** Download (once per url+jsonUrl+tag) the weights and spec; a failed fetch is forgotten so a later task retries. */
+  /**
+   * The weights and spec (once per url+jsonUrl+tag, and once per origin): the in-memory copy serves every later match
+   * in this page, the Cache Storage copy every later page load — a new match or a reload never downloads the net again.
+   * The URLs carry a size–mtime tag, so a replaced model is a new URL and the old entries are simply not read.
+   */
   function modelData(url, jsonUrl, tag) {
     const key = `${url}\n${jsonUrl}\n${tag}`;
     let p = models.get(key);
     if (!p) {
-      p = Promise.all([
-        Promise.resolve().then(() => fetchBytes(url)).then((buf) => {
+      p = (async () => {
+        const store = await openStore();
+        let bytesRes = await cacheGet(store, url);
+        let specRes = await cacheGet(store, jsonUrl);
+        if (!bytesRes) {
+          const buf = await Promise.resolve().then(() => fetchBytes(url));
           if (!(buf instanceof ArrayBuffer)) throw new Error('the weights are not an ArrayBuffer');
-          return buf;
-        }),
-        Promise.resolve().then(() => fetchJson(jsonUrl)),
-      ]).then(([bytes, spec]) => ({ bytes, spec }));
+          bytesRes = buf;
+          await cachePut(store, url, buf, 'application/octet-stream');
+        }
+        let spec;
+        if (specRes) spec = await specRes.json();
+        else {
+          spec = await Promise.resolve().then(() => fetchJson(jsonUrl));
+          await cachePut(store, jsonUrl, JSON.stringify(spec), 'application/json');
+        }
+        return { bytes: bytesRes instanceof ArrayBuffer ? bytesRes : await bytesRes.arrayBuffer(), spec };
+      })();
       models.set(key, p);
       p.catch(() => { if (models.get(key) === p) models.delete(key); });
       if (models.size > MAX_CACHED_NETS) {
