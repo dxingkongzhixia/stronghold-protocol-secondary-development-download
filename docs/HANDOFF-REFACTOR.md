@@ -107,3 +107,15 @@
 - 第五阶段评估：本轮不再拆分大型协调器，结论与候选排序见 `docs/REFACTOR-EXECUTION-PLAN.md`「第五阶段评估（2027-01-02）」。
 - 未部署、未推送、未改动生产环境；`docs/REFACTOR-PLAN.md` 中的服务器与性能基线数据保持不变。
 
+## 边界加固与 C 类修复（2027-01-02）
+
+- 插件 FX 格式规则抽取到 `shared/pluginFxFormat.js`：`public/js/render/vfx/pluginFormat.js` 继续从原路径再导出（`pluginFxSurface()` 的锚点字符串不变，surface 稳定测试通过），`public/js/render/vfx/*` 和 `public/studio/js/*` 的引用不需要改；`server/plugins/contentData.js`、`server/plugins/fxAssets.js`、`server/plugins/fxRecords.js`、`server/studio/presentationData.js` 改为直接引用 `shared/pluginFxFormat.js`，服务端不再反向依赖 `public/js`。
+- `tools/check-imports.mjs` 新增 `shared/` 扫描（`shared-node` / `shared-client` / `shared-server` / `shared-escape`）。同时修正 `findSpecifiers()`：字符串 / 模板字面量里的 `import` 文本、模块自己声明的 `require` 助手不再误报，`data:` 导入跳过；`shared/plugins/sandbox.js → server/sim/detmath.js` 作为允许的 note 记录。`test/tools/check-imports.test.js` 补充共享模块正反例和仓库扫描断言，`docs/ARCHITECTURE.md` 导入边界说明同步更新。
+- C 类行为项修复：
+  - `SessionRegistry.evictOne()` 优先淘汰没有 `pendingResult` 的空闲会话，只有没有其他候选时才淘汰仍待重放结算的会话（`server/net.js`，`test/server/lobby/units.test.js` 新增用例）。
+  - `Lobby.create()` 判断全局 `maxRooms` 时扣除创建者即将离开且会随之销毁的单人房间，与 `maxRoomsPerAddr` 的 `leaving` 语义一致（`server/lobby.js`，`test/server/lobby/limits.test.js` 新增全局上限用例）。
+  - `Room` 构造时显式初始化 `auto = false`，手工房不再依赖 `undefined`。
+- 复核后确认已修复、无需再改：对局结束后迟到的 `b.result` / `b.progress` 已返回 ok（`server/match/match/platform.js`，`test/match/clientCombat-review.test.js` 覆盖）；hosted match 已转发 `hostId` / `clientsOnly`（`server/lobby.js`）。
+- 保留：`server/sim/content/support/index.js → server/data.js` 继续作为白名单 note；`server/sim/nodeData.js` 的 3 条 `sim-node` 仍在 violations 列表中（`--strict` 会失败，默认退出码 0），与之前一致。
+- 门禁见本轮最终验证记录；未部署、未推送。
+

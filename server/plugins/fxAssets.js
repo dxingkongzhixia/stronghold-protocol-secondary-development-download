@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readPluginManifest } from '../../shared/plugins/manifest.js';
 import { issueList } from '../../shared/plugins/errors.js';
-import { fxObject as obj, fxId, fxPath, pluginFxProblems, ownsFxUnit, PLUGIN_FX_LIMITS as CAP } from '../../public/js/render/vfx/pluginFormat.js';
+import { fxObject as obj, fxId, fxPath, pluginFxProblems, ownsFxUnit, PLUGIN_FX_LIMITS as CAP } from '../../shared/pluginFxFormat.js';
 
 import { boundedFxJson, validateFxPrefab } from '../../public/js/render/vfx/pluginValidate.js';
 export { validateFxPrefab } from '../../public/js/render/vfx/pluginValidate.js';

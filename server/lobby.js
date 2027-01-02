@@ -364,6 +364,8 @@ export class Room {
     this.content = null;
     /** Test room (only when the process switch allows it). Never flipped later. */
     this.test = false;
+    /** Auto-matched room (野排, lobby.js matchmaker): hand-made rooms stay false. */
+    this.auto = false;
     /** the room's queue (header "Gameplay plugins": Lobby.serial): what is still waiting or running, and its tail */
     this.queue = { pending: 0, tail: Promise.resolve() };
   }
@@ -959,11 +961,12 @@ export class Lobby {
     const difficulty = this.fallbackDifficulty(version, mode, asked);
     const cur = this.roomOf(session);
     if (cur && cur.match) return fail(ERR.ROOM_STARTED, 'leave your running match first');
-    if (this.rooms.size >= this.opts.maxRooms) return fail(ERR.INTERNAL, 'too many rooms');
+    // The room being left disappears with this create when the creator is its only human (a spectator is none).
+    const leavingRoom = cur && cur.activeHumans().length === 1 && !cur.spectatorOf(session.playerId) ? 1 : 0;
+    if (this.rooms.size - leavingRoom >= this.opts.maxRooms) return fail(ERR.INTERNAL, 'too many rooms');
     const key = session.limitKey || null;
     if (key && this.opts.maxRoomsPerAddr > 0) {
-      // The room being left disappears with this create when the creator is its only human (a spectator is none).
-      const leaving = cur && cur.ownerKey === key && cur.activeHumans().length === 1 && !cur.spectatorOf(session.playerId) ? 1 : 0;
+      const leaving = cur && cur.ownerKey === key ? leavingRoom : 0;
       if (this.countRooms((r) => r.ownerKey === key) - leaving >= this.opts.maxRoomsPerAddr) {
         this.limitWarn(`room limit (${this.opts.maxRoomsPerAddr}) reached for ${session.addr}`);
         return fail(ERR.RATE, 'too many rooms from your network');

@@ -100,3 +100,44 @@ describe('per-network limits', () => {
     assert.ok(ok.isOpen, 'a slot freed up');
   });
 });
+
+// ---------------------------------------------------------------------------------------------------
+// Global room cap: a creator leaving their own sole-human room frees that slot for the create
+// ---------------------------------------------------------------------------------------------------
+
+describe('global maxRooms', () => {
+  let srv;
+  let url;
+  const open = new Set();
+  before(async () => {
+    srv = await startServer({ port: 0, host: '127.0.0.1', MatchClass: Match, maxRooms: 1 });
+    url = `ws://127.0.0.1:${srv.port}/ws`;
+  });
+  afterEach(async () => {
+    await Promise.all([...open].map((c) => c.terminate().catch(() => {})));
+    open.clear();
+    await delay(20);
+  });
+  after(async () => {
+    await srv?.close();
+  });
+  async function player(name) {
+    const c = await TestClient.connect(url);
+    open.add(c);
+    const w = await c.hello(name);
+    c.id = w.playerId;
+    c.token = w.token;
+    return c;
+  }
+
+  test('creating a room from your only room is allowed when the lobby is at maxRooms', async () => {
+    const a = await player('a');
+    await expectOk(a, { t: 'room.create', mode: 'coop', difficulty: 'NORMAL' });
+    await expectOk(a, { t: 'room.create', mode: 'coop', difficulty: 'NORMAL' });
+    const b = await player('b');
+    const full = await b.request({ t: 'room.create', mode: 'coop', difficulty: 'NORMAL' });
+    assert.equal(full.t, 'error');
+    assert.equal(full.code, ERR.INTERNAL);
+    assert.match(full.detail, /too many rooms/);
+  });
+});

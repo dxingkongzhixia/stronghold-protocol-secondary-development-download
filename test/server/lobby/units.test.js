@@ -247,6 +247,20 @@ describe('platform units', () => {
     assert.equal(reg.size, 1);
   });
 
+  test('SessionRegistry: eviction keeps a session with a pending result while another idle session can go', () => {
+    const now = 1000;
+    const reg = new SessionRegistry({ reconnectWindowMs: 100, maxSessions: 2, now: () => now });
+    const kept = reg.create('Kept');
+    kept.connected = false; kept.disconnectedAt = now; kept.pendingResult = ['RES'];
+    const idle = reg.create('Idle');
+    idle.connected = false; idle.disconnectedAt = now;
+    const fresh = reg.create('Fresh');
+    assert.ok(fresh, 'the registry made room');
+    assert.equal(reg.byId(kept.playerId), kept, 'the pending result survives');
+    assert.equal(reg.byId(idle.playerId), null, 'the idle session was evicted instead');
+    assert.equal(reg.size, 2);
+  });
+
   test('SessionRegistry: a session may extend (never shorten) its own reconnect window', () => {
     let now = 1000;
     const reg = new SessionRegistry({ reconnectWindowMs: 100, now: () => now });

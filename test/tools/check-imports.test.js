@@ -64,6 +64,27 @@ test('sim and match rules on a fixture tree', () => {
       import '../net.js';
       import '../index.js';
     `,
+    'shared/ok.js': `
+      // import fs from 'node:fs'
+      import { a } from './other.js';
+      import './plugins/manifest.js';
+      const s = "import x from 'left-pad'";
+      const t = \`require('node:fs')\`;
+      const require = (capability) => capability;
+      require('sim.read');
+      export { a };
+    `,
+    'shared/bad.js': `
+      import fs from 'node:fs';
+      import 'path';
+      import 'left-pad';
+      import '../public/js/main.js';
+      import '../server/lobby.js';
+      import '../../tools/ci.mjs';
+      import '../../../outside.js';
+      export { z } from '../data.js';
+      const p = await import('node:path');
+    `,
   });
   try {
     const keys = scan(root).violations.map((v) => `${v.file} ${v.spec} ${v.code}`).sort();
@@ -82,6 +103,15 @@ test('sim and match rules on a fixture tree', () => {
       'server/sim/bad.js fs sim-node',
       'server/sim/bad.js node:fs sim-node',
       'server/sim/bad.js node:path sim-node',
+      'shared/bad.js ../../../outside.js shared-escape',
+      'shared/bad.js ../../tools/ci.mjs shared-escape',
+      'shared/bad.js ../data.js shared-escape',
+      'shared/bad.js ../public/js/main.js shared-client',
+      'shared/bad.js ../server/lobby.js shared-server',
+      'shared/bad.js left-pad shared-node',
+      'shared/bad.js node:fs shared-node',
+      'shared/bad.js node:path shared-node',
+      'shared/bad.js path shared-node',
     ]);
     assert.equal(scan(root).notes.length, 0);
   } finally {
@@ -97,7 +127,9 @@ test('this repo: only the Node data loader crosses the sim boundary', () => {
     'server/sim/nodeData.js:13: node:url [sim-node]',
   ]);
   assert.ok(notes.some((n) => n.file === 'server/sim/nodeData.js' && n.resolved === 'server/data.js'));
-  assert.ok(notes.every((n) => n.resolved === 'server/data.js'));
+  assert.ok(notes.some((n) => n.file === 'shared/plugins/sandbox.js' && n.resolved === 'server/sim/detmath.js'));
+  assert.ok(notes.every((n) => n.resolved === 'server/data.js' || n.resolved === 'server/sim/detmath.js'));
+  assert.ok(!notes.some((n) => n.file.startsWith('shared/') && n.resolved.startsWith('public/')));
 });
 
 test('the CLI lists hits and fails only with --strict', () => {

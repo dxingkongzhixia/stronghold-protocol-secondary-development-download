@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../data.js';
-import { fxId } from '../../public/js/render/vfx/pluginFormat.js';
+import { fxId } from '../../shared/pluginFxFormat.js';
 
 export function officialEffects(publicDir = path.join(ROOT, 'public')) {
   try {

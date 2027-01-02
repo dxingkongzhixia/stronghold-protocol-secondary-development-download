@@ -1,8 +1,10 @@
-// Import boundaries for the sim and the match layer.
+// Import boundaries for the sim, the match layer and the shared modules.
 //
 // server/sim is served to the browser, so it must not import the match, the lobby, the HTTP entry,
 // the net layer, public/, or any Node builtin. server/match must not import public/ or that net layer.
 // server/data.js is allowed (the Node loader reaches it on purpose).
+// shared/ is loaded as-is by both Node and the browser: it must not import Node builtins or packages,
+// public/, server/ (except the universally served server/sim/*, recorded as a note) or escape shared/.
 //
 // Default exit code is 0 even when violations are listed. --strict exits 1 when any are listed.
 // Usage: node tools/check-imports.mjs [--strict] [--root <dir>]
@@ -141,43 +143,75 @@ function readFrom(src, i) {
   return null;
 }
 
+/** Blank literal bodies (newlines kept, quotes/backticks kept) so keyword scans see code, not text inside strings. */
+function maskStrings(masked) {
+  const blank = (s) => s.replace(/[^\n]/g, ' ');
+  let out = '';
+  let i = 0;
+  while (i < masked.length) {
+    const c = masked[i];
+    if (c === "'" || c === '"') {
+      const end = endOfString(masked, i);
+      const closed = end - 1 > i && masked[end - 1] === c && !masked.slice(i, end).includes('\n');
+      out += c + blank(masked.slice(i + 1, closed ? end - 1 : end)) + (closed ? c : '');
+      i = end;
+      continue;
+    }
+    if (c === '`') {
+      const end = endOfTemplate(masked, i);
+      const closed = end - 1 > i && masked[end - 1] === '`';
+      out += '`' + blank(masked.slice(i + 1, closed ? end - 1 : end)) + (closed ? '`' : '');
+      i = end;
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
 /**
  * @param {string} src raw source
  * @returns {{ spec: string, line: number }[]}
  */
 export function findSpecifiers(src) {
   const masked = maskComments(src);
+  const code = maskStrings(masked);
+  // a module that declares its own `require` helper (plugin capability checks) is not using CommonJS
+  const localRequire = /\b(?:const|let|var|function)\s+require\b/.test(code);
   /** @type {{ spec: string, line: number }[]} */
   const found = [];
   const re = /\b(import|export|require)\b/g;
   let m;
-  while ((m = re.exec(masked))) {
+  while ((m = re.exec(code))) {
     const kw = m[1];
-    let i = skipWs(masked, m.index + kw.length);
+    if (kw === 'require' && localRequire) continue;
+    const src_ = masked;
+    let i = skipWs(code, m.index + kw.length);
     if (kw === 'require') {
-      if (masked[i] !== '(') continue;
-      const str = readQuoted(masked, skipWs(masked, i + 1));
-      if (str) found.push({ spec: str.spec, line: lineOf(masked, str.quoteAt) });
+      if (code[i] !== '(') continue;
+      const str = readQuoted(src_, skipWs(code, i + 1));
+      if (str) found.push({ spec: str.spec, line: lineOf(code, str.quoteAt) });
       continue;
     }
-    if (kw === 'import' && masked[i] === '.') continue; // import.meta
-    if (kw === 'import' && masked[i] === '(') {
-      const str = readQuoted(masked, skipWs(masked, i + 1));
-      if (str) found.push({ spec: str.spec, line: lineOf(masked, str.quoteAt) });
+    if (kw === 'import' && code[i] === '.') continue; // import.meta
+    if (kw === 'import' && code[i] === '(') {
+      const str = readQuoted(src_, skipWs(code, i + 1));
+      if (str) found.push({ spec: str.spec, line: lineOf(code, str.quoteAt) });
       continue;
     }
-    if (kw === 'import' && (masked[i] === "'" || masked[i] === '"')) {
-      const str = readQuoted(masked, i);
-      if (str) found.push({ spec: str.spec, line: lineOf(masked, str.quoteAt) });
+    if (kw === 'import' && (code[i] === "'" || code[i] === '"')) {
+      const str = readQuoted(src_, i);
+      if (str) found.push({ spec: str.spec, line: lineOf(code, str.quoteAt) });
       continue;
     }
     if (kw === 'export') {
-      if (masked.startsWith('type', i) && /\s/.test(masked[i + 4] ?? '')) i = skipWs(masked, i + 4);
-      const c = masked[i];
+      if (code.startsWith('type', i) && /\s/.test(code[i + 4] ?? '')) i = skipWs(code, i + 4);
+      const c = code[i];
       if (c !== '{' && c !== '*') continue;
     }
     const from = readFrom(masked, i);
-    if (from) found.push({ spec: from.spec, line: lineOf(masked, from.quoteAt) });
+    if (from) found.push({ spec: from.spec, line: lineOf(code, from.quoteAt) });
   }
   return found;
 }
@@ -197,7 +231,7 @@ function isHttp(spec, resolved) {
 /**
  * @param {string} spec
  * @param {string} fromFile posix path relative to the root
- * @param {'sim'|'match'} area
+ * @param {'sim'|'match'|'shared'} area
  * @returns {{ code: string, resolved: string } | { note: true, resolved: string } | null}
  */
 export function classify(spec, fromFile, area) {
@@ -207,6 +241,16 @@ export function classify(spec, fromFile, area) {
     resolved = path.posix.normalize(path.posix.join(fromDir, spec));
   }
   const escaped = resolved.startsWith('..') || path.posix.isAbsolute(spec);
+  if (area === 'shared') {
+    if (spec.startsWith('data:')) return null; // an inline module URL built by the checked script loader, not a path
+    if (isBuiltin(spec) || (!spec.startsWith('.') && !path.posix.isAbsolute(spec))) return { code: 'shared-node', resolved };
+    if (escaped) return { code: 'shared-escape', resolved };
+    if (resolved === 'server/sim' || resolved.startsWith('server/sim/')) return { note: true, resolved };
+    if (resolved === 'public' || resolved.startsWith('public/')) return { code: 'shared-client', resolved };
+    if (resolved === 'server' || resolved.startsWith('server/')) return { code: 'shared-server', resolved };
+    if (!resolved.startsWith('shared/')) return { code: 'shared-escape', resolved };
+    return null;
+  }
   if (area === 'sim') {
     if (resolved === 'server/match' || resolved.startsWith('server/match/')) return { code: 'sim-match', resolved };
     if (resolved === 'server/lobby.js' || resolved.startsWith('server/lobby/')) return { code: 'sim-lobby', resolved };
@@ -244,12 +288,13 @@ export function scan(root) {
   const files = [];
   walkJs(path.join(root, 'server', 'sim'), 'server/sim', files);
   walkJs(path.join(root, 'server', 'match'), 'server/match', files);
+  walkJs(path.join(root, 'shared'), 'shared', files);
   /** @type {{ file: string, line: number, spec: string, code: string, resolved: string }[]} */
   const violations = [];
   /** @type {{ file: string, line: number, spec: string, resolved: string }[]} */
   const notes = [];
   for (const file of files) {
-    const area = file.startsWith('server/sim/') ? 'sim' : 'match';
+    const area = file.startsWith('server/sim/') ? 'sim' : file.startsWith('server/match/') ? 'match' : 'shared';
     let src;
     try { src = readFileSync(path.join(root, file), 'utf8'); } catch { continue; }
     for (const hit of findSpecifiers(src)) {

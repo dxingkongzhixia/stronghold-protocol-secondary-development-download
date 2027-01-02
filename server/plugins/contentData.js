@@ -9,7 +9,7 @@ import { validateDsl } from '../sim/content/dsl/validate.js';
 import { operatorMetadataProblems } from '../../shared/plugins/records.js';
 import { hasOperatorTrait, validateTraitSpec } from './operatorTraits.js';
 import { compilePluginFxDsl } from './fxRecords.js';
-import { operatorFxProblems } from '../../public/js/render/vfx/pluginFormat.js';
+import { operatorFxProblems } from '../../shared/pluginFxFormat.js';
 import { manifestTextWithoutNotices } from '../../shared/plugins/notices.js';
 
 export function readContentData(dir, manifest) {

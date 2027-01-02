@@ -1,6 +1,6 @@
 // Optional presentation metadata is compiled outside shared/ and sim/: old content identities remain byte-identical.
 import { expandRecords } from '../../shared/plugins/records.js';
-import { operatorFxProblems, fxId, fxNamespace } from '../../public/js/render/vfx/pluginFormat.js';
+import { operatorFxProblems, fxId, fxNamespace } from '../../shared/pluginFxFormat.js';
 import { problem } from '../../shared/plugins/dataUtils.js';
 import { RECORDS_SCHEMA } from '../../shared/plugins/recordsSchema.js';
 

@@ -191,9 +191,12 @@ public/assets/ ─────────▶ public/js/render/, public/js/audio
   and why (`test/golden/README.md`).
 - **Import boundaries** (`tools/check-imports.mjs`, `npm run check:imports`): `server/sim/` is served to browsers, so it
   may not import the match, the lobby, the server entry, the net layer (`ws`, `node:http` …), `public/` or any Node
-  builtin; `server/match/` may not import `public/` or the net layer. The one listed exception is
-  `server/sim/nodeData.js`, the Node-only data loader the browser never loads, and `test/tools/check-imports.test.js` pins
-  that list. The kit layout test (`test/content/kits_layout.test.js`) also refuses Node-only imports, clocks and
+  builtin; `server/match/` may not import `public/` or the net layer. `shared/` is loaded as-is by both sides: it may
+  not import Node builtins or packages, `public/`, `server/` (other than the served `server/sim/*`, recorded as a note)
+  or anything outside `shared/`. The one listed exception is `server/sim/nodeData.js`, the Node-only data loader the
+  browser never loads, and `test/tools/check-imports.test.js` pins that list. `public/js/render/vfx/pluginFormat.js`
+  re-exports the pure plugin FX format rules from `shared/pluginFxFormat.js`, so the server validators under
+  `server/plugins/` and `server/studio/` never import `public/`. The kit layout test (`test/content/kits_layout.test.js`) also refuses Node-only imports, clocks and
   `Math.random` in kits.
 - **Lint and types.** `npm run lint` is a correctness-only ESLint (`eslint.config.js`: warnings are allowed, errors
   are not); `npm run typecheck` checks a JSDoc slice (`jsconfig.json`; `types/README.md` says how to widen it). CI

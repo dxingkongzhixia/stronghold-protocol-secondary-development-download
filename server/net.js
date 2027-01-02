@@ -247,11 +247,19 @@ export class SessionRegistry {
     return out;
   }
 
-  /** Evict the oldest disconnected session that is not in a room. @returns {boolean} */
+  /**
+   * Evict the oldest idle session that is not in a room. A session still holding a pendingResult (the end frames /
+   * settlement replayed on reconnect, lobby.js) is kept while any other idle session can go.
+   * @returns {boolean}
+   */
   evictOne() {
+    let withResult = null;
     for (const s of this.byPlayerId.values()) {
-      if (!s.connected && !s.roomCode) { this.remove(s); return true; }
+      if (s.connected || s.roomCode) continue;
+      if (!s.pendingResult) { this.remove(s); return true; }
+      if (!withResult) withResult = s;
     }
+    if (withResult) { this.remove(withResult); return true; }
     return false;
   }
 

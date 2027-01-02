@@ -71,6 +71,14 @@
 - 房主迁移和 AI 接管时序
 - room queue 的同步 / 异步行为
 
+## 后续批次（2027-01-02）：共享边界与 C 类修复
+
+- 纯插件 FX 格式规则移到 `shared/pluginFxFormat.js`；`public/js/render/vfx/pluginFormat.js` 保留原路径再导出和 `pluginFxSurface()` 锚点，服务端 `server/plugins/`、`server/studio/presentationData.js` 改从 `shared/` 引用。
+- `tools/check-imports.mjs` 增加 `shared/` 区域（禁止 Node 内置/包、`public/`、`server/`（`server/sim/*` 记 note）、越出 `shared/`）。
+- 修复 `SessionRegistry.evictOne()` 的 `pendingResult` 丢失风险、`Lobby.create()` 在全局 `maxRooms` 满员时误拒“从自己的唯一房间重建”、`Room.auto` 显式初始化。
+- 复核确认迟到 `b.result` 与 hosted match 的 `hostId` / `clientsOnly` 已在代码中处理；`server/sim/content/support/index.js → server/data.js` 维持白名单 note。
+- 本轮仍不拆分 `forgeImport.planForgeImport` 与 `MatchScreen`：候选排序保持上一节结论，需要先补特征测试再动手。
+
 ## 基线失败单独记录
 
 - 现有 UI、pathing、文档索引和测试预算失败不与本次重构混合处理。
