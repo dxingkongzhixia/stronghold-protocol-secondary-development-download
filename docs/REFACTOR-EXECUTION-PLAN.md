@@ -79,6 +79,15 @@
 - 复核确认迟到 `b.result` 与 hosted match 的 `hostId` / `clientsOnly` 已在代码中处理；`server/sim/content/support/index.js → server/data.js` 维持白名单 note。
 - 本轮仍不拆分 `forgeImport.planForgeImport` 与 `MatchScreen`：候选排序保持上一节结论，需要先补特征测试再动手。
 
+## 候选落地（2027-01-02）：`planForgeImport` 计划阶段同文件拆分
+
+- 候选 #1 `forgeImport.js` 已执行：把 `planForgeImport` 内部的 8 个计划函数（`planForgeArt`、`applyForgeRecords`、`planForgeScripts`、`planForgeTranslations`、`planForgePanels`、`finalizeForgeArt`、`planForgeRoles`、`planForgeDroppedArt`）提升为同文件模块级函数，每个函数显式接收调用时构造的上下文对象（只传原本实际用到的闭包变量），产出计划与导入行为不变。
+- 唯一被重新赋值的闭包变量 `themeVars` 改为 `planForgePanels()` 的返回值（`{ panels, manualPanels, themeVars }`），调用方解构，不再保留外层可变变量。
+- `planForgeImport` 自身由约 1725 行降至约 1030 行；拆分出的函数最大为 `planForgeArt`（约 186 行），均在复杂度预算 300 行以内，未新增预算豁免。
+- 验证：`test/plugins/forgeImport.test.js` + `forgeImport-skin.test.js` 47 用例（46 通过，1 跳过）；`test/plugins/*.test.js` 445 用例（430 通过，15 跳过，0 失败）；`eslint server/plugins/forgeImport.js` 通过。
+- 候选 #2 `public/js/screens/game.js` 的 `MatchScreen` 复核后暂缓：内部 94 个具名/匿名函数中只有 `onKey`（约 96 行）较大，其余是状态钩子与 React 风格事件处理；主体是巨型 JSX 返回和跨 50+ 状态变量的闭包，按行拆分需要先设计组件边界与 UI 回归基线，收益不足以抵风险。本次不动。
+- 后续若继续：`planForgeImport` 剩余部分可按「校验 → 素材/面板 → kits → 产出计划」继续分段；`MatchScreen` 以组件边界为方向单独评估。
+
 ## 基线失败单独记录
 
 - 现有 UI、pathing、文档索引和测试预算失败不与本次重构混合处理。

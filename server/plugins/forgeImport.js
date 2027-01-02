@@ -1133,8 +1133,6 @@ export function planForgeImport(files, { id: idOverride, contentId, dataDir, van
   const description = typeof pack.description === 'string' ? pack.description.trim().slice(0, 500) : '';
   // Keep announcement text out of description / credits, which are hashed gameplay manifest metadata.
   const credits = '';
-  /** @type {Record<string, string> | null} */
-  let themeVars = null;
   /** @type {NonNullable<ReturnType<typeof readNotices>['notices']>} */
   const notices = [];
   if (isObj(pack.notices)) {
@@ -1286,7 +1284,7 @@ export function planForgeImport(files, { id: idOverride, contentId, dataDir, van
     importedAssets.push(`${[...container, key, ...field].join('.')} ← ${skel.src}`);
   };
 
-  planForgeArt();
+  planForgeArt({ assets, assume, files, importedAssets, pack, putAudio, putFileAt, putImage, putSpine, remember, rewrittenAssets, skip, used });
 
   const dataCache = new Map();
   const table = (name) => {
@@ -2101,24 +2099,30 @@ export function planForgeImport(files, { id: idOverride, contentId, dataDir, van
 
   // [ASSUMED] Only a whole new record that was not written counts. An official record left alone, a field note,
   // and a unit already imported as its chess pair do not. Effects are not one of these kinds.
-  applyForgeRecords();
+  applyForgeRecords({ bondEdits, declaredContent, enemyIds, enemyRecords, files, gameplay, gameplayRecords, importedData, mapChessRecords, mapOperator, operators, overrideKeys, packTokenIds, patchRecord, patches, recordIds, recordNs, rewrittenData, seenIds, skillIds, skip, table, used });
 
   // ---- kits/<id>.js → one sandboxed script plugin (Addition 3, round 43; forgeKits.js) --------------------------------
   /** @type {{ source: string, registered: { file: string, register: string, carried: string[], kind: string, label: string }[], mapped: string[], overrides: string[] } | null} */
-  const scriptPlan = planForgeScripts();
+  const scriptPlan = planForgeScripts({ assume, base, charIds, explicitKits, files, genericKits, kitLine, officialUnits, overrideKeys, packTokenIds, parse, recordIds, recordTargets, scripts, skip, table, used, version });
 
-  const translations = planForgeTranslations();
+  const translations = planForgeTranslations({ assume, files, importedData, pack, skip, table, used });
 
-  const { panels, manualPanels } = planForgePanels();
+  const panelsPlan = planForgePanels({ assets, assume, base, files, importedAssets, noteDrop, pack, parse, remember, rewrittenAssets, skip, themeVars: null, translations, used });
+  const { panels, manualPanels, themeVars } = panelsPlan;
 
-  const assetNeed = finalizeForgeArt();
+  const assetNeed = finalizeForgeArt({ assets, charIds, enemyIds, gameplay, manifestArt, media, operators, rewrittenAssets, skillIds, skip });
 
-  const { roles, contentI18n } = planForgeRoles();
+  const { roles, contentI18n } = planForgeRoles({ assets, enemyRecords, gameplayRecords, importedAssets, importedRules, media, notices, operators, pack, panels, patches, scriptPlan, skip, themeVars, translations });
 
-  const cosmeticBare = planForgeDroppedArt();
+  const cosmeticBare = planForgeDroppedArt({ assets, droppedIds, files, pack, table, used });
+
+  const meta = { base, packName, version, description, credits, authors, license, requires, conflicts, assets, media, assetNeed, patches, operators, enemyRecords, gameplayRecords, contentI18n, panels, manualPanels, manualReasons, translations: translations.filter((t) => t.kind === 'ui'), importedAssets, rewrittenAssets, importedData, rewrittenData, skipped, assumed, script: scriptPlan, packId: typeof pack.id === 'string' ? pack.id : base, dropped, cosmeticBare, themeVars, notices, rules: importedRules, officialNeeded: [...officialNeeded], officialTables: [] };
+  return { meta, roles };
+}
 
   /** The pack's cosmetic declarations → the asset overlay, the media map and the skill/voice/spine entries. */
-  function planForgeArt() {
+function planForgeArt(ctx) {
+  const { assets, assume, files, importedAssets, pack, putAudio, putFileAt, putImage, putSpine, remember, rewrittenAssets, skip, used } = ctx;
     const art = isObj(pack.art) ? pack.art : {};
     if (isObj(art.chars)) for (const [key, rec] of Object.entries(art.chars)) {
       if (!isObj(rec)) continue;
@@ -2307,7 +2311,8 @@ export function planForgeImport(files, { id: idOverride, contentId, dataDir, van
   }
 
   /** Map the pack's gameplay records onto patches/operators/enemyRecords and rewrite their ids. */
-  function applyForgeRecords() {
+function applyForgeRecords(ctx) {
+  const { bondEdits, declaredContent, enemyIds, enemyRecords, files, gameplay, gameplayRecords, importedData, mapChessRecords, mapOperator, operators, overrideKeys, packTokenIds, patchRecord, patches, recordIds, recordNs, rewrittenData, seenIds, skillIds, skip, table, used } = ctx;
     const DROP_TABLE = { chess: 'operators', units: 'operators', bonds: 'bonds', bands: 'bands', items: 'items', tokens: 'tokens', garrisons: 'traits' };
     for (const name of CONTENT_NAMES) {
       let doc;
@@ -2401,7 +2406,8 @@ export function planForgeImport(files, { id: idOverride, contentId, dataDir, van
   }
 
   /** The kits/ folder → one sandboxed script plugin, or null (the importer never runs pack code). */
-  function planForgeScripts() {
+function planForgeScripts(ctx) {
+  const { assume, base, charIds, explicitKits, files, genericKits, kitLine, officialUnits, overrideKeys, packTokenIds, parse, recordIds, recordTargets, scripts, skip, table, used, version } = ctx;
     let scriptPlan = null;
     {
       // file names go into the entry as comments, so only plain names are carried (helpers are checked by forgeKits.js)
@@ -2488,7 +2494,8 @@ export function planForgeImport(files, { id: idOverride, contentId, dataDir, van
     return scriptPlan;
   }
 
-  function planForgeTranslations() {
+function planForgeTranslations(ctx) {
+  const { assume, files, importedData, pack, skip, table, used } = ctx;
     /** @type {{ lang: string, strings: Record<string, string>, kind: 'ui' | 'content', doc?: any }[]} */
     const translations = [];
     /** @type {Map<string, string>} */
@@ -2532,7 +2539,9 @@ export function planForgeImport(files, { id: idOverride, contentId, dataDir, van
     return translations;
   }
 
-  function planForgePanels() {
+function planForgePanels(ctx) {
+  let themeVars = ctx.themeVars;
+  const { assets, assume, base, files, importedAssets, noteDrop, pack, parse, remember, rewrittenAssets, skip, translations, used } = ctx;
     /** @type {{ slot: string, module: string, title: string, role?: string, copied?: boolean, bundle?: string, css?: string, marker?: string | null, copies?: { src: string, dest: string, text: string }[], strings?: Record<string, Record<string, string>>, declared?: string[], packId?: string }[]} */
     const panels = [];
     const manualPanels = [];
@@ -2673,11 +2682,12 @@ export function planForgeImport(files, { id: idOverride, contentId, dataDir, van
       }
       skip(rel, '文件在包里，但 pack.json 没有引用它，没有导入。', 'The file is in the pack, but pack.json does not reference it, so it was not imported.');
     }
-    return { panels, manualPanels };
+    return { panels, manualPanels, themeVars };
   }
 
   /** Rewrite asset keys onto the mapped ids, validate the overlay as a whole, and report the permissions it needs. */
-  function finalizeForgeArt() {
+function finalizeForgeArt(ctx) {
+  const { assets, charIds, enemyIds, gameplay, manifestArt, media, operators, rewrittenAssets, skillIds, skip } = ctx;
     assertNoPrefixClash(media.keys());
     const destCase = new Map();
     for (const dest of media.keys()) noteCase(destCase, dest);
@@ -2748,7 +2758,8 @@ export function planForgeImport(files, { id: idOverride, contentId, dataDir, van
   }
 
   /** fx silent phases → the asset overlay, then the plugin roles this pack produced. */
-  function planForgeRoles() {
+function planForgeRoles(ctx) {
+  const { assets, enemyRecords, gameplayRecords, importedAssets, importedRules, media, notices, operators, pack, panels, patches, scriptPlan, skip, themeVars, translations } = ctx;
     // Forge WORKSHOP §1.19: union with the renderer's built-in silent phases; no script is read or run.
     if (isObj(pack.fx) && Array.isArray(pack.fx.silentPhases)) {
       const names = pack.fx.silentPhases;
@@ -2772,7 +2783,8 @@ export function planForgeImport(files, { id: idOverride, contentId, dataDir, van
     return { roles, contentI18n };
   }
 
-  function planForgeDroppedArt() {
+function planForgeDroppedArt(ctx) {
+  const { assets, droppedIds, files, pack, table, used } = ctx;
     // Art keys differ from record ids: chess → charId, items → trap/icon, bonds → bond id (WORKSHOP §1.4).
     // [ASSUMED] Shared art still has a target if another retained record uses it. Whole-record drops only;
     // a kit or panel being skipped cannot make an imported operator's art bare. Audio alone is never bare.
@@ -2808,10 +2820,6 @@ export function planForgeImport(files, { id: idOverride, contentId, dataDir, van
     const cosmeticBare = asked.length > 0 && asked.every(bareKey) && kept.every(bareKey);
     return cosmeticBare;
   }
-
-  const meta = { base, packName, version, description, credits, authors, license, requires, conflicts, assets, media, assetNeed, patches, operators, enemyRecords, gameplayRecords, contentI18n, panels, manualPanels, manualReasons, translations: translations.filter((t) => t.kind === 'ui'), importedAssets, rewrittenAssets, importedData, rewrittenData, skipped, assumed, script: scriptPlan, packId: typeof pack.id === 'string' ? pack.id : base, dropped, cosmeticBare, themeVars, notices, rules: importedRules, officialNeeded: [...officialNeeded], officialTables: [] };
-  return { meta, roles };
-}
 
 function contentLeavesBad(files, table) {
   const walk = (base, overlay, path) => {

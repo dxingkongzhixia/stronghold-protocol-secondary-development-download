@@ -119,3 +119,11 @@
 - 保留：`server/sim/content/support/index.js → server/data.js` 继续作为白名单 note；`server/sim/nodeData.js` 的 3 条 `sim-node` 仍在 violations 列表中（`--strict` 会失败，默认退出码 0），与之前一致。
 - 门禁见本轮最终验证记录；未部署、未推送。
 
+## planForgeImport 同文件拆分（2027-01-02）
+
+- 按第五阶段候选 #1，把 `server/plugins/forgeImport.js` 中 `planForgeImport` 内部的 8 个计划函数提升为同文件模块级函数，上下文通过显式对象参数传入：`planForgeArt`、`applyForgeRecords`、`planForgeScripts`、`planForgeTranslations`、`planForgePanels`、`finalizeForgeArt`、`planForgeRoles`、`planForgeDroppedArt`。
+- `themeVars` 由 `planForgePanels()` 返回 `{ panels, manualPanels, themeVars }`，调用方解构；导入产出计划、校验、记录与提示行为不变，公开 API 不变。
+- 候选 #2 `MatchScreen` 复核后暂缓（见 `docs/REFACTOR-EXECUTION-PLAN.md`「候选落地」），本次未改动。
+- 验证：`forgeImport` 两个专项测试 47 用例（46 通过，1 跳过）、`test/plugins/*.test.js` 445 用例（430 通过，15 跳过，0 失败）、`eslint server/plugins/forgeImport.js` 通过；完整门禁记录见下。
+- 未部署、未推送、未改动生产环境。
+
