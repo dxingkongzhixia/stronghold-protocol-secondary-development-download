@@ -161,3 +161,13 @@
 - 二期（`pickBand` / `pickCard` / `prepBegin` 经济决策托管）只有设计稿：`docs/ALPHAARK-HOST-STRATEGY-DESIGN.md`，未改经济策略。
 - 验证：新增 `test/match/genrs-delegate.test.js`、`test/match/genrs-client.test.js`、`test/server/genrs-static.test.js`、`test/match/alphaark-genrs-delegate.test.js`、`test/sim/genrs-worker.browser.test.js`；真实 Chrome 用例（`SIM_E2E=1`）通过，浏览器 plan 与 Node 一致。
 - 未部署、未推送。
+
+## AlphaArk 策略模型推理托管到房主浏览器（2027-01-02）
+
+- 在站位托管（§9）之上，把 AlphaArk 注意力网络的全部正常路径前向（经济循环每步、个人悬赏选择、策略抽卡）委托给房主浏览器 Worker：S2C `b.model`、C2S `b.modelResult`、S2C `b.modelCancel`（`server/match/match/model.js` `MatchModel`）。
+- 服务器只发送张量 + 候选特征（约 5 KB/次），收回 `logits` / `value` 后自行 softmax/argmax 并应用动作；`sanitizeModelResult()` 校验候选数一致与有限数。超时 4000 ms、`error: true`、无效回复、房主变更、prep 结束/对局销毁都立即回退服务器网络；连续 2 次失败后本局熔断。
+- `server/ai/alphaark/econ/full/attn/attn.mjs` 去掉静态 Node import 并导出 `buildAttn(spec, f32)`；`static.js` 提供 `/alphaark/econ/` 与 `/alphaark/model/<slug>.<tag>.{bin,json}`；`lobby.startMatch` + `host/proxy.js` `wireOptions` 让进程内与 hosted 房间都携带 `botModel` / `botGenRs`。
+- 浏览器：`public/js/ai/model.js` + `modelWorker.js`，`main.js` 接入并在离开对局页/掉线清理。
+- 仍由服务器网络：制度的 `coreValue` / `diyChoice` 同步钩子；`pickBand` 本身是规则选择无前向。
+- 验证：`test/match/model-delegate.test.js`、`test/match/model-client.test.js`、`test/match/alphaark-model-delegate.test.js`、`test/sim/model-worker.browser.test.js`、`test/server/genrs-static.test.js`。
+- 未部署、未推送。

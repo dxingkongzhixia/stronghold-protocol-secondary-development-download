@@ -99,6 +99,9 @@ export function makeMatch(o = {}) {
     // AlphaArk placement delegated to the host's browser (docs/BOT-STRATEGIES.md; test/match/genrs-delegate.test.js)
     botGenRs: o.botGenRs,
     botGenRsMs: o.botGenRsMs,
+    // AlphaArk strategy-model forwards delegated to the host's browser (test/match/model-delegate.test.js)
+    botModel: o.botModel,
+    botModelMs: o.botModelMs,
     // a gameplay-plugin room (DESIGN §32.6): host rehearsal stays off there (match/rehearsal.js requireCs)
     cs: o.cs,
     vs: o.vs,

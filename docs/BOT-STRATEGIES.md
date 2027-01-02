@@ -227,7 +227,39 @@ export const MY_BOT = defineBotStrategy({
   `test/sim/genrs-worker.browser.test.js`（真实 Chrome Worker 返回与 Node 相同的 plan）、
   `test/match/alphaark-genrs.test.js`（字节输入与文件加载结果一致）。
 
-## 10. 下一阶段：经济决策状态机（仅设计）
+## 10. AlphaArk 策略模型推理托管到房主浏览器（2027-01-02，已实施）
 
-把 `pickBand` / `pickCard` / `prepBegin` 的经济决策也移到房主浏览器的详细设计见
-[`docs/ALPHAARK-HOST-STRATEGY-DESIGN.md`](ALPHAARK-HOST-STRATEGY-DESIGN.md)。本轮只落地 §9 的站位托管，未改经济策略。
+站位之外，**注意力网络的所有前向计算**（`A.forward`）也可以由房主浏览器承担：服务器只做规则相关的候选枚举、
+从 logits 取最大项（softmax 概率）和把动作应用到自己的对局状态；网络权重与前向代码都不再由服务器在正常路径上执行。
+
+- **何时托管**：`botRehearsalDelegate` 开启（`SP_BOT_REHEARSAL=host` / 管理端开关）、房主为已连接的人类玩家、且本房间
+  对应的数据版本有已安装的模型权重（`alphaArkModelBundles()`）。进程内默认版本房间与插件/版本 match host 房间都会在
+  `lobby.startMatch` 的 `opts` 里拿到 `botModel { url, jsonUrl, tag }` 与 `botGenRs { url, tag }`（`wireOptions` 放行）。
+- **协议**：S2C `b.model { taskId, playerId, kind, url, jsonUrl, tag, input }`，`input` 为 `ti` / `tf` / `tp`（base64 的
+  Int16/Float32 数组）、`ptr`（`[[a,b],…]`）与 `cands`（`[t,A,B,I,Y,dynBase64]`）；房主用 C2S
+  `b.modelResult { taskId, logits, value }` 或 `{ taskId, error: true }` 回答；服务器放弃任务时发 `b.modelCancel { taskId }`。
+- **服务端校验**（`server/match/match/model.js` `MatchModel`）：只接受任务执行者的回复；`sanitizeModelResult()` 要求
+  `logits` 与候选数等长、每一项和 `value` 都是有限数；服务器自己做 softmax/argmax 并应用动作，回复不能改变候选或状态。
+- **回退与熔断**：超时（默认 4000 ms，`botModelMs` 可覆盖）、`error: true`、无效回复、房主变更/离开、prep 结束或对局销毁，
+  都把等待解析为 `null`，`botAlphaArk.js` 立刻用服务器自己的网络跑同一组张量。**连续 2 次失败**（`MODEL_FAIL_LIMIT`）后
+  本局熔断（`_modelTripped`），不再向房主发前向请求，已等待的任务立即释放；统计在 `m.modelStats { delegated, answered, takeovers }`。
+- **托管范围**（`botAlphaArk.js`）：`chooseGen()` 覆盖 `prepBegin` 经济循环的每一步与个人悬赏选择（`autoPickPersonal`）；
+  `decide()` 的 `card` 钩子覆盖策略抽卡（`spDraft.scheduleSpBot` 的异步 `decide`，答案经 `g.choice` 应用，失败回退
+  `pickCard`）。`pickBand` 是规则选择、无前向；制度的 `coreValue` / `diyChoice` 仍是同步生命周期钩子，暂由服务器网络计算。
+- **静态资源**：`/alphaark/econ/`（仅 `.mjs`，浏览器 Worker 动态 import `full/attn/attn.mjs`，`attn.mjs` 已去掉静态 Node
+  import，`buildAttn(spec, f32)` / `forward` 纯 JS）；`/alphaark/model/<版本slug>.<tag>.bin` 与 `.json`（`alphaArkModelBundles()`
+  按已安装权重生成，ETag 含 tag、immutable、支持 304）。
+- **浏览器端**：`public/js/ai/model.js`（`installModel({ net })`，`main.js` 与 `rehearsal` / `genrs` 并列接入，离开对局页或
+  掉线清理）按 `url+jsonUrl+tag` 每页只取一次权重与 spec；Worker `public/js/ai/modelWorker.js` 调
+  `buildAttn` + `forward` 返回 `logits` / `value`。
+- **测试**：`test/match/model-delegate.test.js`（协议、校验、超时、熔断、房主变更、取消）、
+  `test/match/model-client.test.js`（页面端队列、缓存、取消、离线清理）、`test/match/alphaark-model-delegate.test.js`
+  （真实 AlphaArk：回答的房主打出与纯服务器完全相同的对局；`error: true` 房主两次后熔断且结果相同）、
+  `test/sim/model-worker.browser.test.js`（真实 Chrome Worker 返回与 Node 一致的 logits）、
+  `test/server/genrs-static.test.js`（`/alphaark/econ/` 与 `/alphaark/model/` 静态资源）。
+
+## 11. 下一阶段：完整经济决策迁到浏览器
+
+把经济循环的候选枚举与动作应用也搬到房主浏览器的设计见
+[`docs/ALPHAARK-HOST-STRATEGY-DESIGN.md`](ALPHAARK-HOST-STRATEGY-DESIGN.md)。当前实现是把**模型计算**全部交给房主，
+规则状态与候选枚举仍在服务器；进一步拆分的条件与里程碑见该文档。

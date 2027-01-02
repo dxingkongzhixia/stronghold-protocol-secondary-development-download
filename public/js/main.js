@@ -75,6 +75,7 @@ import { recordResult, installStatsRecorder, setStatsUploader } from './ui/stats
 import { installStatsSync } from './ui/statsSync.js';
 import { installRehearsal } from './battle/rehearsal.js';
 import { installGenrs } from './battle/genrs.js';
+import { installModel } from './ai/model.js';
 import { installLoadoutSync, installOwnershipSync, installDiySync, installSkinsSync } from './ui/loadoutSync.js';
 import { startBuildGuard } from './ui/buildGuard.js';
 import { ensureManifestLink } from './ui/ensureManifest.js';
@@ -157,6 +158,8 @@ const bootGate = { granted: false, position: 0, supported: true };
 let rehearsal = null;
 /** The AlphaArk placement installer (battle/genrs.js): its tasks follow the match on screen like the rehearsal's. */
 let genrs = null;
+/** The AlphaArk strategy-model installer (ai/model.js): forward passes follow the match on screen the same way. */
+let alphaModel = null;
 
 function clearPendingJoin() {
   store.patch('ui', { pendingJoin: null });
@@ -463,7 +466,7 @@ function wireNet() {
     if (s.room && !prev.room) warmGameData();
     // the match on screen is over (left, closed, kicked, a new session): a rehearsal task of it is dead, and the frame
     // that cancels it may never arrive (a disposed match sends nothing) — the page stops what it is running itself
-    if (selectRoute(prev) === 'game' && selectRoute(s) !== 'game') { rehearsal?.clear(); genrs?.clear(); }
+    if (selectRoute(prev) === 'game' && selectRoute(s) !== 'game') { rehearsal?.clear(); genrs?.clear(); alphaModel?.clear(); }
   });
 }
 
@@ -817,6 +820,10 @@ async function boot() {
   // plan; a browser that cannot run it answers `error` and the server runs the request in its own Worker. Nothing
   // happens while the server does not delegate.
   genrs = installGenrs({ net });
+  // The AlphaArk strategy-model forward passes the server offers this host's browser (docs/BOT-STRATEGIES.md §10): the
+  // attention net runs in a same-origin Worker over the tensors the server sent and answers with its logits; a browser
+  // that cannot run it answers `error` and the server runs its own net. Nothing happens while the server does not delegate.
+  alphaModel = installModel({ net });
   // Where plugin sets download from: the relay sources listed in /asset-mirrors.json (fullSources), game server last.
   void initPluginSources().catch(() => {});
   // the room's cosmetic plugins and the player's own over the art manifest (content.js; nothing is fetched without them)

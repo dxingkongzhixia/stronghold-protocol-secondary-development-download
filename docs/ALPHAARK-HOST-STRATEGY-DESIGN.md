@@ -4,8 +4,22 @@
 
 更新时间：2027-01-02
 
-状态：**设计稿，未实施**。一期（站位生成 `GenRS` 托管到房主浏览器 Worker）已实施，见
+状态：**M1 已按「模型前向托管」落地**（见下方「实施进展」与 `docs/BOT-STRATEGIES.md` §10）；原「动作提案」式状态机拆分
+仍未实施，作为后续 M2/M3 的方向保留。一期（站位生成 `GenRS` 托管到房主浏览器 Worker）已实施，见
 [`docs/BOT-STRATEGIES.md`](BOT-STRATEGIES.md) §9。
+
+## 实施进展（2027-01-02）：模型计算全部交给房主
+
+- 已落地：`b.model` / `b.modelResult` / `b.modelCancel`（`MatchModel`）把注意力网络的每次前向（`prepBegin` 经济循环、
+  个人悬赏选择、策略抽卡）交给房主浏览器 Worker。服务器只发送张量 + 候选特征，收回 `logits`/`value`，自己 softmax/argmax
+  并把动作应用到自己的状态。超时（4000 ms）、`error: true`、无效回复、房主变更、prep 结束/对局销毁都立即回退服务器网络；
+  连续 2 次失败熔断本局托管。默认版本与插件/版本 match host 房间都可用（`lobby.startMatch` 下发 `botModel` / `botGenRs`，
+  `wireOptions` 放行）。
+- 仍由服务器网络计算：制度的 `coreValue` / `diyChoice`（同步生命周期钩子，每局仅数次前向）；未安装权重时全部前向。
+- 仍由服务器执行：规则与状态（候选枚举 `C.enumerate`、`C.apply`、正规化、超时与阶段时序）。原设计的「动作提案」方案
+  （浏览器跑完整经济决策）需要浏览器可运行的规则引擎镜像，复杂度高，已降级为后续可选项。
+- 性能样本：单次经济决策的张量负载约 5 KB（约 33 个 token、8 个候选），一局数十到数百次前向，带宽可接受。
+- 测试与细节见 `docs/BOT-STRATEGIES.md` §10。
 
 ## 目标
 

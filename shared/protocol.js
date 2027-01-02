@@ -703,6 +703,17 @@ export const C2S = {
     result: (v) => v === undefined || (isPlain(v) && Object.keys(v).length <= 16 && Array.isArray(v.plan) && v.plan.length <= 256),
     $optional: ['error', 'result'],
   },
+  // A delegated AlphaArk strategy-model forward pass (docs/BOT-STRATEGIES.md §10): the host's browser runs the attention
+  // net over the tensors and candidate features the S2C 'b.model' task carried and answers with its logits and value.
+  // Shape only here ({ logits: number[], value: number }, or error: true); MatchModel checks every number is finite and
+  // that there is one logit per candidate the task sent, then the server itself picks and applies the action. An
+  // unknown task, another sender or a task already settled is ignored.
+  'b.modelResult': {
+    taskId: isId, error: (v) => v === undefined || v === true,
+    logits: (v) => v === undefined || (Array.isArray(v) && v.length <= 512),
+    value: (v) => v === undefined || typeof v === 'number',
+    $optional: ['error', 'logits', 'value'],
+  },
 };
 
 // Server → client message types (documentation + client dispatch table keys).
@@ -751,6 +762,10 @@ export const S2C = [
   // bundle the browser fetches once and caches; body = the generator request) -> C2S b.genrsResult; b.genrsCancel
   // { taskId } = the server dropped the task (timeout, host changed, prep ended) and runs it itself
   'b.genrs', 'b.genrsCancel',
+  // a delegated AlphaArk strategy-model forward pass: b.model { taskId, playerId, kind, url, jsonUrl, tag, input } (url /
+  // jsonUrl / tag = the served attention net; input = tokenizer tensors + candidate features) -> C2S b.modelResult
+  // { taskId, logits, value }; b.modelCancel { taskId } = the server dropped the task (timeout, host changed, prep over)
+  'b.model', 'b.modelCancel',
   // server-run combat streaming (legacy / SP_COMBAT=server only)
   'b.snap', 'b.ev',
 ];

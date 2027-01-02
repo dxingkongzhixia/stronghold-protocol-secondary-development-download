@@ -19,6 +19,25 @@ const MODEL = path.join(REPO, 'training', 'models', 'aligned', 'act2autochess');
 const WHY = !fs.existsSync(BUNDLE) ? `placement bundle not present: ${BUNDLE}` : !fs.existsSync(MODEL) ? 'aligned AlphaArk model weights are not installed' : false;
 const QUIET = { info() {}, warn() {}, error() {}, debug() {} };
 
+/** Virtual time driven like the real event loop: drain microtasks after each callback (a delegated answer resumes via Promise). */
+async function driveAsync(h, pred, maxSteps = 4e6) {
+  for (let i = 0; i < maxSteps; i++) {
+    if (pred()) return true;
+    const pending = h.m._botPending && h.m._botPending.size > 0;
+    if (pending || h.sched.nextAt() == null) {
+      for (let k = 0; k < 6; k++) await Promise.resolve();
+      if (pred()) return true;
+      if (pending && h.sched.nextAt() == null) continue;
+    }
+    if (!h.sched.runNext()) {
+      await new Promise((r) => setImmediate(r));
+      if (!pred() && h.sched.nextAt() == null) return false;
+    }
+    for (let k = 0; k < 4; k++) await Promise.resolve();
+  }
+  return !!pred();
+}
+
 test('AlphaArk offers its placement request to the host browser and applies the validated plan', { skip: WHY }, async () => {
   const prev = process.env.SP_ALPHAARK_GEN_RS;
   process.env.SP_ALPHAARK_GEN_RS = BUNDLE;
@@ -45,8 +64,11 @@ test('AlphaArk offers its placement request to the host browser and applies the 
         assert.equal(h.m.handle(pid, { t: 'b.genrsResult', taskId: msg.taskId, result }).ok, true);
       }, 0);
     });
-    h.run(() => (h.m.phase === PHASE.SETTLE && h.m.round >= 2) || h.ended != null, { maxSteps: 8e6 });
+    await driveAsync(h, () => (h.m.phase === PHASE.SETTLE && h.m.round >= 2) || h.ended != null);
     assert.equal(h.m.errorCount, 0, h.logs.error.join('\n'));
+    const bot = h.m.players.get('ai_0');
+    assert.ok((bot._up.rounds || []).length >= 1, 'the bot finished its prep');
+    assert.ok(bot.board.size > 0, 'the delegated placement was applied to the board');
     assert.ok(tasks.length >= 1, 'the host was asked for at least one placement');
     assert.equal(h.m.genRsStats.delegated, tasks.length);
     assert.equal(h.m.genRsStats.answered, tasks.length, 'every request was answered by the host');

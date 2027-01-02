@@ -13,7 +13,7 @@ import { ruleOption } from '../../../shared/plugins/rules.js';
 
 const GAME_TYPES = new Set(Object.keys(C2S).filter((t) => Object.hasOwn(C2S, t) && (t.startsWith('g.') || t.startsWith('b.'))));
 /** Intents the platform may still accept while a plugin-owned custom phase has the floor. */
-const CUSTOM_PHASE_INTENTS = new Set(['g.watch', 'g.leave', 'g.emote', 'b.rehearsalResult', 'b.genrsResult']);
+const CUSTOM_PHASE_INTENTS = new Set(['g.watch', 'g.leave', 'g.emote', 'b.rehearsalResult', 'b.genrsResult', 'b.modelResult']);
 
 export class MatchPlatform {
   start() {
@@ -196,7 +196,7 @@ export class MatchPlatform {
     if (this.disposed || this.ended) {
       // A report that crossed the match end (the last b.progress of a field, a delegated rehearsal's answer) is stale:
       // ignored, never an error (DESIGN §14 — an error frame without a rid would surface as a toast in the browser).
-      if (msg && (msg.t === 'b.rehearsalResult' || msg.t === 'b.genrsResult')) return OK;
+      if (msg && (msg.t === 'b.rehearsalResult' || msg.t === 'b.genrsResult' || msg.t === 'b.modelResult')) return OK;
       return this.clientCombat && msg && (msg.t === 'b.progress' || msg.t === 'b.result') ? OK : fail(ERR.WRONG_PHASE);
     }
     if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string' || !GAME_TYPES.has(msg.t)) return fail(ERR.BAD_MSG);
@@ -267,6 +267,7 @@ export class MatchPlatform {
       // a rehearsal a host was running falls back to the server (DESIGN §14; a no-op without tasks)
       this._rehearsalHostChanged();
       this._genRsHostChanged();
+      this._modelHostChanged();
       this._peekForget(playerId);
       this.markPublic();
     });
@@ -324,6 +325,7 @@ export class MatchPlatform {
       // a rehearsal the departed seat was running falls back to the server (DESIGN §14; a no-op without tasks)
       this._rehearsalHostChanged();
       this._genRsHostChanged();
+      this._modelHostChanged();
       this.markPublic();
       if (!this.order.some((p) => !p.isBot && !p.left)) {
         this.finish({ victory: false, reason: 'abandoned' });
@@ -398,6 +400,7 @@ export class MatchPlatform {
     this._stopClientCombat();
     this._cancelRehearsal();
     this._cancelGenRs();
+    this._cancelModel();
     for (const h of this._timers) { try { this.sched.clearTimeout(h); } catch { /* ignore */ } }
     this._timers.clear();
     if (this._pubTimer) { try { this.sched.clearTimeout(this._pubTimer); } catch { /* ignore */ } this._pubTimer = null; }

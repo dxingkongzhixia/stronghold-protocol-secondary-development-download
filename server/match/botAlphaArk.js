@@ -42,6 +42,30 @@ const MODEL_ENV_KEYS = Object.freeze({
   'act3autochess@V3_1': ['SP_ALPHAARK_NET_V3_1', 'SP_ALPHAARK_NET_V31', 'SP_ALPHAARK_NET', 'UPEVAL_NET'],
   'act3autochess@V3_1_1': ['SP_ALPHAARK_NET_V3_1_1', 'SP_ALPHAARK_NET_V311', 'SP_ALPHAARK_NET', 'UPEVAL_NET'],
 });
+/** The URL path where the host browser fetches the attention nets (server/http/static.js). */
+export const ALPHAARK_MODEL_URL_BASE = '/alphaark/model';
+/**
+ * The attention nets the host's browser may fetch (docs/BOT-STRATEGIES.md §10): per data version whose spec (.json)
+ * and f32 weights exist, its URLs and a size–mtime tag. Empty when no weights are installed (the server's own net
+ * still runs the forwards then).
+ * @returns {Record<string, { path: string, url: string, jsonUrl: string, tag: string }>}
+ */
+export function alphaArkModelBundles(env = process.env) {
+  const out = {};
+  for (const version of Object.keys(ALPHAARK_MODELS)) {
+    const file = alphaArkModelForVersion(version, env);
+    if (!alphaArkModelAvailable(file)) continue;
+    try {
+      const a = fs.statSync(file), b = fs.statSync(file + '.json');
+      const tag = `${a.size.toString(36)}-${Math.floor(a.mtimeMs).toString(36)}-${b.size.toString(36)}-${Math.floor(b.mtimeMs).toString(36)}`;
+      const slug = version.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+      const url = `${ALPHAARK_MODEL_URL_BASE}/${slug}.${tag}.bin`;
+      out[version] = { path: file, url, jsonUrl: url.replace(/\.bin$/, '.json'), tag };
+    } catch { /* not readable: no browser model for this version */ }
+  }
+  return out;
+}
+
 /** Is the auto-selected AlphaArk bot enabled for player rooms when no explicit non-alpha strategy was chosen? */
 export function alphaArkAutoEnabled(env = process.env) {
   const flag = String(env.SP_ALPHAARK_AUTO ?? '').trim().toLowerCase();
@@ -343,14 +367,22 @@ export async function makeAlphaArkBot(opts) {
   const S0 = () => ({ st: { refreshes: 0, buys: 0, sells: 0, steps: 0 }, lastScore: null, steps: [], rounds: [], prep: null, core: null, diy: null, errs: [] });
   const stateOf = (ps) => (ps._up ??= S0());
 
-  function choose(m, ps, phase, cands, { st, score } = {}) {
+  /** Whether a model forward may be delegated to the room host's browser Worker (docs/BOT-STRATEGIES.md §10). */
+  const canDelegateModel = (m) => !!(m && m.botRehearsalDelegate && m.botModel && typeof m.delegateModel === 'function');
+  const b64 = (arr) => Buffer.from(arr.buffer, arr.byteOffset, arr.byteLength).toString('base64');
+  /** The b.model input: the tokenizer/candidate tensors as base64 typed arrays and plain candidate numbers. */
+  function encodeModelInput(tk, cands) {
+    return {
+      ti: b64(tk.ti), tf: b64(tk.tf), tp: tk.tp ? b64(tk.tp) : null,
+      ptr: tk.ptr.map((p) => [p[0], p[1]]),
+      cands: cands.map((c) => [c.t || 0, c.A || 0, c.B || 0, c.I || 0, c.Y || 0, b64(c.dyn)]),
+    };
+  }
+  /** Softmax over the logits: the pick (the first maximum), the net's value, and its probability. */
+  function pickOf(m, ps, phase, cands, logits, value) {
     const S = stateOf(ps);
     let a = 0, v = null, p = null;
     if (cands.length > 1) {
-      const ctx = C.context(m, ps);
-      const tk = tokensOf(m, ps, ctx, st || S.st, phase, score === undefined ? S.lastScore : score, cands);
-      const { logits, value } = A.forward(NET, tk.ti, tk.tf, tk.ptr, cands, tk.tp);
-      if (DUMP) DUMP(m, phase, tk, cands, logits, value);
       let mx = -Infinity; for (const x of logits) if (x > mx) mx = x;
       let z = 0, bv = -1; const e = new Float64Array(logits.length);
       for (let i = 0; i < logits.length; i++) { e[i] = Math.exp(logits[i] - mx); z += e[i]; if (e[i] > bv) { bv = e[i]; a = i; } }
@@ -358,6 +390,90 @@ export async function makeAlphaArkBot(opts) {
     }
     if (cfg.logSteps) S.steps.push([m.round, phase, cands.length, a]);
     return { a, v, p };
+  }
+  /** Synchronous decision on the server's own net: draft fallbacks, diy/core choices and rooms without a delegated model. */
+  function choose(m, ps, phase, cands, { st, score } = {}) {
+    const S = stateOf(ps);
+    if (cands.length <= 1) return pickOf(m, ps, phase, cands, null, null);
+    const ctx = C.context(m, ps);
+    const tk = tokensOf(m, ps, ctx, st || S.st, phase, score === undefined ? S.lastScore : score, cands);
+    const { logits, value } = A.forward(NET, tk.ti, tk.tf, tk.ptr, cands, tk.tp);
+    if (DUMP) DUMP(m, phase, tk, cands, logits, value);
+    return pickOf(m, ps, phase, cands, logits, value);
+  }
+  /**
+   * A decision inside the prep generator: with delegation on, the host browser's Worker runs the forward pass over the
+   * same tensors (yielded like the placement request: the prep driver waits without blocking) and the server only picks
+   * from the returned logits; no answer, an invalid reply or no delegated model runs the server's own net.
+   */
+  function* chooseGen(m, ps, phase, cands, { st, score } = {}) {
+    const S = stateOf(ps);
+    if (cands.length <= 1) return pickOf(m, ps, phase, cands, null, null);
+    const ctx = C.context(m, ps);
+    const tk = tokensOf(m, ps, ctx, st || S.st, phase, score === undefined ? S.lastScore : score, cands);
+    let out = null;
+    if (canDelegateModel(m)) {
+      try { out = yield m.delegateModel({ ps, kind: phase, input: encodeModelInput(tk, cands) }); } catch { out = null; }
+    }
+    if (out && Array.isArray(out.logits) && out.logits.length === cands.length) return pickOf(m, ps, phase, cands, out.logits, out.value);
+    const { logits, value } = A.forward(NET, tk.ti, tk.tf, tk.ptr, cands, tk.tp);
+    if (DUMP) DUMP(m, phase, tk, cands, logits, value);
+    return pickOf(m, ps, phase, cands, logits, value);
+  }
+  /**
+   * A pending personal bounty choice inside a generator: the host's model picks when delegation is on (the same pick
+   * pickCard would make), else the synchronous auto-pick. Always resolves the choice when one is pending.
+   */
+  function* autoPickPersonal(m, ps) {
+    const pending = ps.personalChoice;
+    if (!pending || !canDelegateModel(m) || typeof m.pickPersonalChoice !== 'function') { m.autoPickPersonalChoice?.(ps, 'bot'); return; }
+    const S = stateOf(ps);
+    try {
+      const killChance = (k) => { try { return B.bountyKillChance(m, ps, k); } catch { return 0.5; } };
+      const cards = pending.cards.map((c) => bountyCard(m.gd, c));
+      const indices = pending.cards.map((_, i) => i);
+      const ctx = C.context(m, ps);
+      const cands = C.enumerate(m, ps, ctx, 'card', { cards, available: indices, killChance });
+      if (!cands.length) { m.autoPickPersonalChoice?.(ps, 'bot'); return; }
+      const { a } = yield* chooseGen(m, ps, 'card', cands);
+      const c = cands[a];
+      S.rounds.push({ t: 'card', r: m.round, a: C.describe(m, ps, c, { cards }) });
+      m.pickPersonalChoice(ps, c.act.idx, pending.id);
+    } catch (e) {
+      S.errs.push(`personal: ${String(e?.message || e).slice(0, 160)}`);
+      if (ps.personalChoice === pending) m.autoPickPersonalChoice?.(ps, 'bot');
+    }
+  }
+  /**
+   * The draft card pick as an asynchronous decision (spDraft.scheduleSpBot's decide hook): with delegation on, the
+   * host's Worker runs the forward pass over the current draft's candidates and the pick is applied as g.choice; a
+   * failed/late answer falls back to the server's own pickCard.
+   */
+  function decide(m, ps, d) {
+    if (!d || d.kind !== 'card' || !canDelegateModel(m) || !m.sp) return false;
+    const s = m.sp;
+    try {
+      const avail = s.cards.filter((c) => m.spCardAvailable(c)).map((c) => c.idx);
+      if (!avail.length) return false;
+      const cards = s.cards;
+      const killChance = (k) => { try { return B.bountyKillChance(m, ps, k); } catch { return 0.5; } };
+      const ctx = C.context(m, ps);
+      const cands = C.enumerate(m, ps, ctx, 'card', { cards, available: avail, killChance });
+      if (!cands.length) return false;
+      const st = stateOf(ps);
+      const tk = tokensOf(m, ps, ctx, st.st, 'card', st.lastScore, cands);
+      m.delegateModel({ ps, kind: 'card', input: encodeModelInput(tk, cands) }).then((out) => {
+        if (!d.valid() || d.complete()) return;
+        if (!out || !Array.isArray(out.logits) || out.logits.length !== cands.length) { d.fallback(); return; }
+        const { a } = pickOf(m, ps, 'card', cands, out.logits, out.value);
+        const c = cands[a];
+        st.rounds.push({ t: 'card', r: m.round, a: C.describe(m, ps, c, { cards }) });
+        m.handle(ps.playerId, { t: 'g.choice', idx: c.act.idx });
+      }, () => { if (d.valid() && !d.complete()) d.fallback(); });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** 确认本局信息: the net's value of the match with each core-bond group kept (measure, then let the fork choose). */
@@ -417,6 +533,7 @@ export async function makeAlphaArkBot(opts) {
 
   // ---- placement: national-plan picker, candidate layout pool and simulation-based rehearsal
   const NP = await import(R('server/match/nationalPlan.js'));
+  const { bountyCard } = await import(R('server/match/choices.js'));
   const planData = profile.version === ACT2 && NP.nationalPlanData(data);
   const planOn = planData && process.env.SP_ALPHAARK_PLAN !== '0';
   const planBandOpt = process.env.SP_ALPHAARK_PLAN_BAND === '1';
@@ -594,7 +711,7 @@ export async function makeAlphaArkBot(opts) {
     S.st = { refreshes: 0, buys: 0, sells: 0, steps: 0 };
     S.lastScore = (() => { try { return scoreNow(m, ps); } catch { return null; } })();
     if (!ps.alive || ps.ready) return null;
-    m.autoPickPersonalChoice?.(ps, 'bot');
+    yield* autoPickPersonal(m, ps);
     const rec = { r: m.round, boss: !m.wave, lp: ps.lp, funds: ps.funds, lvl: ps.shop.level, acts: 0, fails: 0 };
     S.prep = rec;
     let steps = 0, fails = 0, froze = false;
@@ -614,7 +731,7 @@ export async function makeAlphaArkBot(opts) {
           return !!(m.registry && typeof m.registry.has === 'function' && m.registry.has('item:' + itemKey(rec.id)));
         });
       }
-      const { a } = choose(m, ps, phase, cands);
+      const { a } = yield* chooseGen(m, ps, phase, cands);
       const c = cands[a]; steps++; S.st.steps++;
       if (c.act.kind === 'end') break;
       rec.acts++;
@@ -652,7 +769,7 @@ export async function makeAlphaArkBot(opts) {
         rec.pick = [m.round, gen.changed ? 1 : 0, usedGen ? 1 : 0, gen.gain == null ? null : +Number(gen.gain).toFixed(3), gen.meta[4], gen.meta[5], gen.fallback];
       }
     }
-    m.autoPickPersonalChoice?.(ps, 'bot');
+    yield* autoPickPersonal(m, ps);
     rec.board = C.boardChess(ps).map(([k, p]) => [p.id, k, p.dir || 'RIGHT', (p.items || []).map((x) => x.id)]);
     rec.bonds = Object.fromEntries(Object.entries(ps.bonds || {}).filter(([, v]) => v && (v.active || v.layers)).map(([b, v]) => [b, [v.count, v.tier, v.layers || 0, v.active ? 1 : 0]]));
     rec.layers = ps.activatedLayers?.();
@@ -755,7 +872,7 @@ export async function makeAlphaArkBot(opts) {
     yield* finishPrep(m, ps, S, rec, gen, plans, best, rt0);
   }
 
-  const strategy = defineBotStrategy({ id: 'alpha-ark', base: LEGACY_BOT, pickBand, pickCard, prepBegin, prepEnd });
+  const strategy = defineBotStrategy({ id: 'alpha-ark', base: LEGACY_BOT, pickBand, pickCard, prepBegin, prepEnd, decide });
 
   // ---- this fork's seat setup: core group (ensureCoreBond), 选择自编 (customSlotsOf / finishCustomCheck), loadout / ops
   function setup(m, ps) {

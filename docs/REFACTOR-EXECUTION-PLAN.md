@@ -148,6 +148,15 @@
 - 测试：`test/match/genrs-delegate.test.js`、`test/match/genrs-client.test.js`、`test/server/genrs-static.test.js`、`test/match/alphaark-genrs-delegate.test.js`、`test/sim/genrs-worker.browser.test.js`（真实 Chrome Worker 返回与 Node 相同的 plan）、`test/match/alphaark-genrs.test.js`（字节输入 = 文件加载）。
 - 未改经济决策、版本房/插件房（仍由服务器 Worker 承担），未新增协议外行为。
 
+## AlphaArk 策略模型推理托管到房主浏览器（2027-01-02）
+
+- 目标：模型计算（站位 + 策略网络前向）全部由房主浏览器承担，服务器只保留对局状态、规则校验与回退。
+- 服务端：新增 `server/match/match/model.js`（`MatchModel`，`b.model` / `b.modelResult` / `b.modelCancel`，执行者校验、有限数 logits 校验、超时 4000 ms、连续 2 次失败熔断）；`botAlphaArk.js` 的 `chooseGen()`（`prepBegin` 经济循环、个人悬赏选择）与 `decide()` 的 `card` 钩子（策略抽卡）改走托管，`choose()` 保留为回退与同步钩子；`attn.mjs` 去掉静态 Node import，新增 `buildAttn(spec, f32)`，可在浏览器 Worker 运行。`lobby.startMatch` 对进程内与 hosted 房间都下发 `botModel` / `botGenRs`，`host/proxy.js` 的 `wireOptions` 放行；`static.js` 新增 `/alphaark/econ/`（仅 `.mjs`）与 `/alphaark/model/<slug>.<tag>.{bin,json}`（immutable、ETag）。
+- 浏览器：`public/js/ai/model.js` + `modelWorker.js`，`main.js` 与 `rehearsal` / `genrs` 并列接入。
+- 仍由服务器网络：制度的 `coreValue` / `diyChoice` 同步钩子（每局仅数次前向）与未安装权重时。
+- 验证：`test/match/model-delegate.test.js`、`test/match/model-client.test.js`、`test/match/alphaark-model-delegate.test.js`（回答的房主与纯服务器打出完全相同的对局；`error: true` 两次后熔断且结果相同）、`test/sim/model-worker.browser.test.js`（真实 Chrome Worker 的 logits 与 Node 一致）、`test/server/genrs-static.test.js` 静态资源用例。
+- 设计记录：`docs/ALPHAARK-HOST-STRATEGY-DESIGN.md`、`docs/BOT-STRATEGIES.md` §10。
+
 ## 基线失败单独记录
 
 - 现有 UI、pathing、文档索引和测试预算失败不与本次重构混合处理。

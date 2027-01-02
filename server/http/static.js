@@ -135,7 +135,14 @@ const CS_FILE = /^\/cs\/([0-9a-f]{16})\/([A-Za-z0-9._\/-]{1,200})$/;
  */
 export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = path.join(ROOT, 'server', 'sim'), packsDir = path.join(ROOT, 'packs'),
   pluginsDir = path.join(path.dirname(path.resolve(packsDir)), 'plugins'), skinsDir = path.join(ROOT, 'skins'), packs = null, content = null, log = noopLog,
-  assetIndex = null, views = null, visual = null, contents = null, versions = null, genrsBundle = null }) {
+  assetIndex = null, views = null, visual = null, contents = null, versions = null, genrsBundle = null, modelBundles = null }) {
+  // The AlphaArk attention nets the host's browser fetches (docs/BOT-STRATEGIES.md §10): URL -> file, served immutable.
+  const modelFiles = new Map();
+  for (const b of Object.values(modelBundles || {})) {
+    if (!b || typeof b.url !== 'string' || typeof b.jsonUrl !== 'string') continue;
+    modelFiles.set(b.url, { file: b.path, type: 'application/octet-stream', hash: `model-${b.tag}-bin` });
+    modelFiles.set(b.jsonUrl, { file: b.path + '.json', type: 'application/json', hash: `model-${b.tag}-json` });
+  }
   const registry = packs || createPluginRegistry({ publicDir, dataDir, packsDir, pluginsDir }, { log: /** @type {any} */ (log) });
   const sets = visual || (typeof registry.pluginFile === 'function' ? createVisualSets({ registry, log }) : null);
   let vanilla = content;
@@ -148,6 +155,9 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
     // the AlphaArk placement generator the host's browser Worker runs (docs/BOT-STRATEGIES.md, "Placement on the
     // host"): the browser-safe generator module only (the Node worker and its client stay here)
     { prefix: '/alphaark/gen/', name: 'alphaark-gen', dir: path.join(ROOT, 'server', 'ai', 'alphaark', 'gen'), only: new Set(['.js']), deny: new Set(['worker.js', 'genclient.js']) },
+    // the AlphaArk strategy-model forward pass the host's browser Worker runs (docs/BOT-STRATEGIES.md §10): the econ
+    // modules the attention net lives in (ES modules only; the Node-only loaders are never imported by the browser)
+    { prefix: '/alphaark/econ/', name: 'alphaark-econ', dir: path.join(ROOT, 'server', 'ai', 'alphaark', 'econ'), only: new Set(['.mjs']) },
     // Core skin art (docs/SKINS.md): a local extraction under skins/sets/, plus the tracked catalogue. No directory
     // listings; the catalogue is JSON and revalidates, the art keeps the long media cache.
     { prefix: '/skins/', name: 'skins', dir: path.resolve(skinsDir) },
@@ -461,6 +471,17 @@ export function createStaticHandler({ publicDir, dataDir, sharedDir, simDir = pa
       try {
         const body = await fsp.readFile(genrsBundle.path);
         await serveBuffer(req, res, { body, hash: `genrs-${genrsBundle.tag}`, type: 'application/octet-stream', cacheControl: IMMUTABLE_CACHE, key: `genrs:${genrsBundle.tag}`, cache: gzipCache });
+      } catch {
+        sendError(req, res, 404, '页面不存在 — Not found');
+      }
+      return;
+    }
+    // The AlphaArk attention net the host's browser Worker runs (docs/BOT-STRATEGIES.md §10): its f32 weights and spec.
+    const modelFile = modelFiles.get(decoded);
+    if (modelFile) {
+      try {
+        const body = await fsp.readFile(modelFile.file);
+        await serveBuffer(req, res, { body, hash: modelFile.hash, type: modelFile.type, cacheControl: IMMUTABLE_CACHE, key: `model:${modelFile.hash}`, cache: gzipCache });
       } catch {
         sendError(req, res, 404, '页面不存在 — Not found');
       }

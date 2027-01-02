@@ -152,5 +152,6 @@ export class MatchRehearsal {
     this.hostId = next;
     this._rehearsalHostChanged();
     this._genRsHostChanged();
+    this._modelHostChanged();
   }
 }

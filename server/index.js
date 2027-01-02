@@ -81,6 +81,7 @@ import { loadKeelPluginMap } from './keel/room-source.js';
 import { createKeelContentSets } from './keel/content-sets.js';
 import { createMatchHosts } from './match/host/index.js';
 import { isStudioPath } from './studio/paths.js';
+import { alphaArkModelBundles } from './match/botAlphaArk.js';
 import { siteCsp } from './http/csp.js';
 import { MIME, COMPRESSIBLE, acceptsGzip, pickEncoding, parseRange } from './http/files.js';
 import { BUILD_INPUTS, computeBuildTag, buildTag, resetBuildTag } from './http/buildTag.js';
@@ -377,11 +378,13 @@ const speedProbe = admin ? createSpeedProbe({ root: ROOT }) : null;
   // AlphaArk placement on the host's browser (docs/BOT-STRATEGIES.md): the configured placement bundle, served at
   // /alphaark/placement.genrs with a size–mtime tag; no bundle (or an unreadable one) leaves placement on the server.
   const genrsBundle = genrsBundleFrom(opts.genrsBundle ?? process.env.SP_ALPHAARK_GEN_RS, log);
-  const { registry, lobby, network } = createSessionStack({ ...opts, auth, community, stats, keel: keelPlugins, genrsBundle }, { data, log, content, plugins: roomSets, hosts, versions: versionSets, versionHosts });
+  // the AlphaArk attention nets the host browser may run (docs/BOT-STRATEGIES.md §10): per data version present on disk
+  const modelBundles = alphaArkModelBundles();
+  const { registry, lobby, network } = createSessionStack({ ...opts, auth, community, stats, keel: keelPlugins, genrsBundle, modelBundles }, { data, log, content, plugins: roomSets, hosts, versions: versionSets, versionHosts });
   lobby.network = network; // lets the lobby close a session's socket the net way (account kick, docs/MATCHMAKING.md)
   // admin override for bot rehearsal delegation (server/botRehearsalMode.js): var/bot-rehearsal.json beats the env
   applyStoredBotRehearsal(lobby, ROOT);
-  const serveStatic = createStaticHandler({ publicDir, dataDir, sharedDir, simDir, packsDir, pluginsDir, skinsDir, packs, content, log, assetIndex, views, visual, contents: roomContents, versions: versionSets, genrsBundle });
+  const serveStatic = createStaticHandler({ publicDir, dataDir, sharedDir, simDir, packsDir, pluginsDir, skinsDir, packs, content, log, assetIndex, views, visual, contents: roomContents, versions: versionSets, genrsBundle, modelBundles });
   // the plugin studio (DESIGN §32.9): its page and API for this machine and the local network; lazy (createLazyStudio)
   // so the default game path does not import it. It watches plugins/ only once it is used (hot reload), and rooms whose
   // host is the author or alone follow a plugin's changes by themselves

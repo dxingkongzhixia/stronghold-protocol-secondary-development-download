@@ -112,6 +112,11 @@ export function wireOptions(opts) {
   // hosted match obeys the lobby's switch instead of reading a different environment.
   if (typeof opts.botRehearsalDelegate === 'boolean') out.botRehearsalDelegate = opts.botRehearsalDelegate;
   if (Number.isFinite(opts.botRehearsalDelegateMs) && opts.botRehearsalDelegateMs > 0) out.botRehearsalDelegateMs = opts.botRehearsalDelegateMs;
+  // AlphaArk placement and strategy-model bundles the host's browser fetches (docs/BOT-STRATEGIES.md): plain descriptors.
+  if (opts.botGenRs && typeof opts.botGenRs.url === 'string' && typeof opts.botGenRs.tag === 'string') out.botGenRs = { url: opts.botGenRs.url, tag: opts.botGenRs.tag };
+  if (opts.botModel && typeof opts.botModel.url === 'string' && typeof opts.botModel.jsonUrl === 'string' && typeof opts.botModel.tag === 'string') {
+    out.botModel = { url: opts.botModel.url, jsonUrl: opts.botModel.jsonUrl, tag: opts.botModel.tag };
+  }
   // A clients-only lobby (`startServer({ clientsOnly: true })`) must reach the worker too: the env var is not enough for
   // a hosted content-set match, whose child would otherwise run the battle itself. Forward only `true`, so a default
   // room's worker payload stays byte-identical.

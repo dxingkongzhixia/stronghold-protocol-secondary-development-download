@@ -237,6 +237,7 @@ import { MatchCombat } from './match/combat.js';
 import { MatchClientCombat } from './match/clientCombat.js';
 import { MatchRehearsal, REHEARSAL_ANSWER_MS } from './match/rehearsal.js';
 import { MatchGenRs, GENRS_ANSWER_MS } from './match/genrs.js';
+import { MatchModel, MODEL_ANSWER_MS } from './match/model.js';
 import { MatchReports } from './match/reports.js';
 import { MatchUnite } from './match/unitePhase.js';
 import { MatchBoss } from './match/bossRounds.js';
@@ -455,6 +456,14 @@ export class Match {
     /** wall-clock ms the host has to answer a delegated placement request (engine option: tests shorten it) */
     this.botGenRsMs = Number.isFinite(opts.botGenRsMs) && opts.botGenRsMs > 0 ? opts.botGenRsMs : GENRS_ANSWER_MS;
     /**
+     * The AlphaArk attention net the host's browser may run (docs/BOT-STRATEGIES.md §10): opts.botModel
+     * { url, jsonUrl, tag } when the lobby serves one; null = the server's own net runs every forward pass.
+     */
+    this.botModel = opts.botModel && typeof opts.botModel === 'object' && typeof opts.botModel.url === 'string' && opts.botModel.url && typeof opts.botModel.jsonUrl === 'string'
+      ? { url: opts.botModel.url, jsonUrl: opts.botModel.jsonUrl, tag: String(opts.botModel.tag || '') } : null;
+    /** wall-clock ms the host has to answer one delegated forward pass (engine option: tests shorten it) */
+    this.botModelMs = Number.isFinite(opts.botModelMs) && opts.botModelMs > 0 ? opts.botModelMs : MODEL_ANSWER_MS;
+    /**
      * Match test mode (UPSTREAM-MERGES §13.10 phase 2). opts.test is only forwarded for a room created with the flag.
      * The extra state exists only then, and public / result views omit the keys while this is false, so a
      * normal match stays byte-identical.
@@ -491,6 +500,14 @@ export class Match {
     this._genRsSeq = 0;
     /** how this match's delegated placement requests ended (the server's own Worker runs every takeover) */
     this.genRsStats = { delegated: 0, answered: 0, takeovers: 0 };
+    /** @type {Map<string, { id: string, executor: string, k: number, resolve: (v: any) => void, timer: any }>} delegated model forwards */
+    this._modelTasks = new Map();
+    this._modelSeq = 0;
+    /** how this match's delegated forward passes ended (the server's own net runs every takeover) */
+    this.modelStats = { delegated: 0, answered: 0, takeovers: 0 };
+    /** a host that timed out / errored MODEL_FAIL_LIMIT times in a row stops receiving forward passes for this match */
+    this._modelFailStreak = 0;
+    this._modelTripped = false;
     this.ds = dataSourceFor(this.data);
     /** client-side combat (DESIGN §14) — see the header */
     this.clientCombat = opts.clientCombat != null ? !!opts.clientCombat : envClientCombat();
@@ -711,7 +728,7 @@ export class Match {
 }
 
 // the method modules, in this order (a name defined twice is an error, never a silent override)
-for (const part of [MatchPlatform, MatchInfra, MatchMessaging, MatchViews, MatchPeek, MatchWatch, MatchIntents, MatchPause, MatchPhases, MatchSetupVote, MatchSpDraft, MatchPrep, MatchCombat, MatchClientCombat, MatchRehearsal, MatchGenRs, MatchReports, MatchUnite, MatchBoss, MatchSettle, MatchTestCommands, MatchOffers]) {
+for (const part of [MatchPlatform, MatchInfra, MatchMessaging, MatchViews, MatchPeek, MatchWatch, MatchIntents, MatchPause, MatchPhases, MatchSetupVote, MatchSpDraft, MatchPrep, MatchCombat, MatchClientCombat, MatchRehearsal, MatchGenRs, MatchModel, MatchReports, MatchUnite, MatchBoss, MatchSettle, MatchTestCommands, MatchOffers]) {
   for (const key of Reflect.ownKeys(part.prototype)) {
     if (key === 'constructor') continue;
     if (Object.prototype.hasOwnProperty.call(Match.prototype, key)) throw new Error(`Match.${String(key)} is defined twice`);

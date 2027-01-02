@@ -68,6 +68,7 @@ export class MatchIntents {
       // expired or foreign task is ignored (MatchRehearsal._onRehearsalResult)
       case 'b.rehearsalResult': this._onRehearsalResult(ps, msg); return OK;
     case 'b.genrsResult': this._onGenRsResult(ps, msg); return OK;
+    case 'b.modelResult': this._onModelResult(ps, msg); return OK;
       default: return fail(ERR.BAD_MSG);
     }
   }

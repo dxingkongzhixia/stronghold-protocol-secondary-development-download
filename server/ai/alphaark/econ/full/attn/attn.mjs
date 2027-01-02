@@ -10,9 +10,8 @@
 // gd.stage(id), m.deployFieldOf(ps)); mapTiles / tileFeats / tileCounts were checked against `sh_env map-tiles`.
 // Every int column goes through the net's `off` table, so a net exported without the 'stage' / 'tilecnt' sections ignores them.
 // Weights: `<net>` (f32 LE) + `<net>.json` {"kind": "attn", d, heads, layers, dyn, off, chess_off, item_off, tensors}.
-import fs from 'node:fs';
-import { pathToFileURL } from 'node:url';
-
+// No static Node imports: the forward pass (buildAttn + forward) is pure JS and also runs in the host browser's Worker
+// (public/js/ai/modelWorker.js). The file loaders and the tokenizer below use Node only when called on the server.
 export const TI = 12, TF = 32;
 const NTYPE = 5, EPS = 1e-5;
 const TEMP_SIZE = 5;
@@ -188,7 +187,7 @@ export function tileCounts(mt, field) {
 }
 
 export function isAttn(path) {
-  try { return JSON.parse(fs.readFileSync(path + '.json', 'utf8')).kind === 'attn'; } catch { return false; }
+  try { return JSON.parse(process.getBuiltinModule('node:fs').readFileSync(path + '.json', 'utf8')).kind === 'attn'; } catch { return false; }
 }
 
 // ------------------------------------------------------------------ numerics (as attn.rs)
@@ -307,10 +306,12 @@ const growF64 = (s, key, n) => { const cur = s[key]; if (!cur || cur.length < n)
 const scratchFor = (net) => { let s = SCRATCH.get(net); if (!s) { s = {}; SCRATCH.set(net, s); } return s; };
 
 // ------------------------------------------------------------------ the net
-export function loadAttn(path) {
-  const spec = JSON.parse(fs.readFileSync(path + '.json', 'utf8'));
-  if (spec.kind !== 'attn') throw new Error(`${path}: not an attention net`);
-  const buf = fs.readFileSync(path), f = new Float32Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+/**
+ * Build the net from its JSON spec and the packed float32 weights (`spec.tensors` in file order) — the same code the
+ * server's loadAttn runs and the host browser's Worker runs on the served bytes.
+ */
+export function buildAttn(spec, f, path = '') {
+  if (!spec || spec.kind !== 'attn') throw new Error(`${path || 'attn'}: not an attention net`);
   const T = {}; let off = 0;
   for (const [name, shape] of spec.tensors) { const n = Math.max(1, shape.reduce((a, b) => a * b, 1)); T[name] = { shape, d: f.subarray(off, off + n) }; off += n; }
   if (off !== f.length) throw new Error(`${path}: attn net size mismatch ${off} vs ${f.length}`);
@@ -334,6 +335,14 @@ export function loadAttn(path) {
     oln: N('out.0'), o1: L('out.1'), o2: L('out.3'),
     pool: T['pool_emb.weight']?.d || null,   // SH_POOL_FEAT's input (a co-op net; its teammate pathway tm_* is not run here: solo games have no teammates)
   };
+}
+
+/** Load a net from `<path>` (weights) and `<path>.json` (spec) — Node only. */
+export function loadAttn(path) {
+  const fs = process.getBuiltinModule('node:fs');
+  const spec = JSON.parse(fs.readFileSync(path + '.json', 'utf8'));
+  const buf = fs.readFileSync(path);
+  return buildAttn(spec, new Float32Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)), path);
 }
 
 /**
@@ -453,6 +462,7 @@ export function forward(net, ti, tf, ptr, cands, tp = null) {
  * last lineup score {total, dmg, surv, pen} (as encodeExtra takes it) or null.
  */
 export async function makeTokenizer({ REPO, C, V: V0 = null }) {
+  const { pathToFileURL } = await import('node:url');
   const { grantedBondsByMorph } = await import(pathToFileURL(`${REPO}/shared/plugins/rules.js`).href);
   const { boardOrder } = await import(pathToFileURL(`${REPO}/server/match/board.js`).href);
   const NP = await import(pathToFileURL(`${REPO}/server/match/nationalPlan.js`).href);

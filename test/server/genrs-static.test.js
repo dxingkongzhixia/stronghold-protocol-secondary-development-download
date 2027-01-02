@@ -8,8 +8,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { startServer } from '../../server/index.js';
+import { alphaArkModelBundles } from '../../server/match/botAlphaArk.js';
 
 const quiet = { info() {}, warn() {}, error() {}, debug() {} };
+const modelBundles = alphaArkModelBundles();
+const modelBundle = modelBundles.act2autochess || Object.values(modelBundles)[0] || null;
+const modelWhy = modelBundle ? false : 'aligned AlphaArk model weights are not installed';
 
 test('the browser-safe placement generator is served; the Node worker files and an unconfigured bundle are not', async () => {
   const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, assetIndex: false, log: quiet, genrsBundle: '' });
@@ -50,5 +54,39 @@ test('a configured bundle is served byte-for-byte at its stable URL, with a cach
   } finally {
     await srv.close();
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the browser-safe attention module is served under /alphaark/econ/ with no static Node import', async () => {
+  const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, assetIndex: false, log: quiet, genrsBundle: '' });
+  try {
+    const res = await fetch(`${srv.url}/alphaark/econ/full/attn/attn.mjs`);
+    assert.equal(res.status, 200);
+    const body = await res.text();
+    assert.match(body, /export function forward\(/);
+    assert.match(body, /export function buildAttn\(/);
+    assert.doesNotMatch(body, /^\s*import\s[^\n]*from\s*['"]node:/m, 'the forward pass loads in a browser Worker');
+    assert.equal((await fetch(`${srv.url}/alphaark/econ/version.mjs`)).status, 200, 'the econ modules are plain ES modules');
+    assert.equal((await fetch(`${srv.url}/alphaark/econ/full/diy_pool.json`)).status, 404, 'only .mjs is served there');
+  } finally {
+    await srv.close();
+  }
+});
+
+test('installed AlphaArk attention nets are served as immutable weights and spec under /alphaark/model/', { skip: modelWhy }, async () => {
+  const srv = await startServer({ port: 0, host: '127.0.0.1', quiet: true, assetIndex: false, log: quiet, genrsBundle: '' });
+  try {
+    const res = await fetch(`${srv.url}${modelBundle.url}`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), fs.readFileSync(modelBundle.path));
+    const etag = res.headers.get('etag');
+    assert.match(res.headers.get('cache-control') || '', /immutable/);
+    assert.equal((await fetch(`${srv.url}${modelBundle.url}`, { headers: { 'if-none-match': etag } })).status, 304);
+    const spec = await fetch(`${srv.url}${modelBundle.jsonUrl}`);
+    assert.equal(spec.status, 200);
+    assert.equal((await spec.json()).kind, 'attn');
+    assert.equal((await fetch(`${srv.url}/alphaark/model/other.bin`)).status, 404);
+  } finally {
+    await srv.close();
   }
 });

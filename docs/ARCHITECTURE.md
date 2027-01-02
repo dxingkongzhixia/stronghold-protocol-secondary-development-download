@@ -29,7 +29,8 @@ effects), [DATA.md](DATA.md) (generated data), [ASSETS.md](ASSETS.md) (art and a
 ```
 
 `/alphaark/` 只提供托管给房主浏览器的 AlphaArk 计算资源：`/alphaark/gen/genrs.js`（纯 JS 站位生成器）与配置了放置包时的
-`/alphaark/placement.genrs`（见 [`docs/BOT-STRATEGIES.md`](BOT-STRATEGIES.md) §9）。
+`/alphaark/placement.genrs`（见 [`docs/BOT-STRATEGIES.md`](BOT-STRATEGIES.md) §9）；`/alphaark/econ/`（仅 `.mjs`，注意力网络
+前向 `full/attn/attn.mjs`）与已安装权重时的 `/alphaark/model/<slug>.<tag>.{bin,json}`（§10）。
 
 - **The server** is one Node process: plain `node:http` plus `ws`, no framework (`server/index.js` wires
   `server/http/`). It serves the static client, the generated data and the sim's source files, and runs the room/match control plane in memory — rounds, shop, economy, bots, validation. A match of a
