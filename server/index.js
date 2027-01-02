@@ -80,7 +80,7 @@ import { createRoomSets } from './plugins/roomSets.js';
 import { loadKeelPluginMap } from './keel/room-source.js';
 import { createKeelContentSets } from './keel/content-sets.js';
 import { createMatchHosts } from './match/host/index.js';
-import { createStudio } from './studio/index.js';
+import { isStudioPath } from './studio/paths.js';
 import { siteCsp } from './http/csp.js';
 import { MIME, COMPRESSIBLE, acceptsGzip, pickEncoding, parseRange } from './http/files.js';
 import { BUILD_INPUTS, computeBuildTag, buildTag, resetBuildTag } from './http/buildTag.js';
@@ -183,9 +183,43 @@ function cookieValue(header, name) {
  *                     content: import('./plugins/identity.js').VanillaContent, visual: ReturnType<typeof createVisualSets>,
  *                     contents: ReturnType<typeof createContentSets>, hosts: ReturnType<typeof createMatchHosts>,
  *                     traffic: ReturnType<typeof createTrafficCounter>, assetIndex: ReturnType<typeof createAssetIndex> | null,
- *                     views: ReturnType<typeof createManifestViews> | null, studio: ReturnType<typeof createStudio> | null,
+ *                     views: ReturnType<typeof createManifestViews> | null, studio: ReturnType<typeof createLazyStudio> | null,
  *                     close: () => Promise<void> }>}
  */
+/**
+ * The studio's lazy facade: `handles` is the synchronous path test routes.js relies on (server/studio/paths.js, tiny);
+ * the studio module itself (templates, Forge import, preview/edit/console) is imported on the first studio request.
+ * `active`/`key`/`pageUrl` answer as an unused studio would (inactive, no key, no address) until it is loaded.
+ * @param {Parameters<typeof import('./studio/index.js').createStudio>[0]} options
+ */
+function createLazyStudio(options) {
+  /** @type {ReturnType<typeof import('./studio/index.js').createStudio> | null} */
+  let instance = null;
+  /** @type {Promise<ReturnType<typeof import('./studio/index.js').createStudio>> | null} */
+  let loading = null;
+  const load = () => {
+    if (instance) return Promise.resolve(instance);
+    loading ||= import('./studio/index.js').then((m) => (instance = m.createStudio(options)));
+    return loading;
+  };
+  return {
+    handles: isStudioPath,
+    /** @param {import('node:http').IncomingMessage} req @param {import('node:http').ServerResponse} res @param {string} rawPath @param {string} query */
+    async handle(req, res, rawPath, query) { await (await load()).handle(req, res, rawPath, query); },
+    async activate() { await (await load()).activate(); },
+    /** Whether the studio module has been imported (by a request or activate). */
+    get loaded() { return instance !== null; },
+    /** Whether the studio has been used (activate). */
+    get active() { return instance?.active === true; },
+    /** The studio's key (key.js): null until the studio module is loaded. */
+    get key() { return instance ? instance.key : null; },
+    /** @param {string} base */
+    pageUrl(base) { return instance ? instance.pageUrl(base) : null; },
+    /** Stop watching and close the event streams; a studio that was never loaded has nothing to stop. */
+    close() { const current = instance; instance = null; loading = null; current?.close(); },
+  };
+}
+
 export async function startServer(opts = {}) {
   const { port, host } = listenAddress(opts);
   const log = opts.log || makeLogger(!!opts.quiet);
@@ -323,9 +357,10 @@ const speedProbe = admin ? createSpeedProbe({ root: ROOT }) : null;
   // admin override for bot rehearsal delegation (server/botRehearsalMode.js): var/bot-rehearsal.json beats the env
   applyStoredBotRehearsal(lobby, ROOT);
   const serveStatic = createStaticHandler({ publicDir, dataDir, sharedDir, simDir, packsDir, pluginsDir, skinsDir, packs, content, log, assetIndex, views, visual, contents: roomContents, versions: versionSets });
-  // the plugin studio (DESIGN §32.9): its page and API for this machine and the local network; it watches plugins/ only
-  // once it is used (hot reload), and rooms whose host is the author or alone follow a plugin's changes by themselves
-  const studio = opts.studio === false ? null : createStudio({ publicDir, pluginsDir, dataDir, registry: packs, lobby, sessions: registry, log, fetch: opts.fetch });
+  // the plugin studio (DESIGN §32.9): its page and API for this machine and the local network; lazy (createLazyStudio)
+  // so the default game path does not import it. It watches plugins/ only once it is used (hot reload), and rooms whose
+  // host is the author or alone follow a plugin's changes by themselves
+  const studio = opts.studio === false ? null : createLazyStudio({ publicDir, pluginsDir, dataDir, registry: packs, lobby, sessions: registry, log, fetch: opts.fetch });
   const startedAt = Date.now();
   // Event-loop lag monitor for /healthz `perf` (server/perf/loopMonitor.js); its timer is unref'd and never keeps us up.
   startLoopMonitor();

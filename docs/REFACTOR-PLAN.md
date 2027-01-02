@@ -85,6 +85,8 @@
 - 关闭 studio 后约 `257 ms`，差异约 `122 ms`。studio 当前默认创建对象，但其文件监听已经延迟到使用时；后续可评估把 studio 路由依赖进一步延迟到首次访问。
 - 同时关闭 studio 和素材索引后约 `247 ms`，素材索引在当前工作树中的启动影响较小。
 - 当前没有直接改动启动装配。studio 延迟初始化需要先确认 `/studio/`、管理页和测试入口不会依赖启动时已经存在的对象。
+- 2027-01-02 已实施：`server/index.js` 的 `studio` 改为惰性门面 `createLazyStudio()`，启动只加载很小的 `server/studio/paths.js`（同步路径判断 `isStudioPath`），`server/studio/index.js`（模板、Forge 导入、预览/编辑/控制台）在第一次 `/studio/` 请求或 `activate()` 时才动态导入；未加载时 `active=false`、`key=null`、`pageUrl()=null`，`close()` 安全。默认配置冷导入 `server/index.js` 约 799 → 787 ms，内容模块之后单独导入 studio 约 114 → 24 ms，`baseline:runtime` 默认启动样本约 383–367 ms 量级（小幅改善，仍在波动范围内）；`baseline:memory` 默认进程 RSS 约 283 → 272 MB、堆 84.2 → 83.3 MB。收益有限但无行为变化的风险，已保留。
+- 回归测试：`test/studio/lazy-load.test.js`（启动不加载、普通请求不加载、首个 `/studio/` 请求加载并返回页面、未加载时 `close()` 安全、`studio: false` 返回 404）。
 
 ## AI 与训练启动侦察
 
@@ -94,6 +96,7 @@
 - 设置 `SP_TRAINING=on` 后约 `250 ms`，训练库仍保持懒打开，启动阶段没有明显额外成本。
 - 训练存储当前已经是按首次记录懒打开，不需要调整。
 - AlphaArk 准备是默认玩家房间策略的一部分，不能简单移除。后续候选是把模型准备改为首次需要 AlphaArk 的房间时异步预热，同时保留首次使用前的等待和 legacy 回退，必须先验证房间首轮 AI 行为不变。
+- 2027-01-02 复核后暂缓 AlphaArk 异步预热：`alphaArkForData()` 是同步接口，`Lobby.startMatch()` 同步调用它并立即挂载 AI；在 `startMatch` 内等待未完成的准备会把开局变成异步（改变时序），只在后台预热又会让首个房间回退到 legacy（改变默认 AI 行为）。两条路都违反本轮“不改行为”的前提，因此保留启动时等待 `prepareAlphaArkBot()` 的现状，继续记录为候选。
 - 本轮为 AlphaArk 模型准备增加了按官方版本的并发去重。同一版本同时被多个启动路径请求时共享同一个 Promise，避免重复读取权重和重复构建网络。启动时机、回退逻辑和房间行为保持不变。
 - 使用 `npm run baseline:memory` 测量内存时，每个配置会在独立 Node 子进程中启动，避免连续启动造成 V8 堆和模块缓存污染。
 - 独立进程基线：默认启动 RSS `283.1 MB`、堆 `84.2 MB`；legacy RSS `216.5 MB`、堆 `62.8 MB`；关闭 studio 和素材索引后 RSS `202.9 MB`、堆 `62.7 MB`；开启训练后 RSS `217.4 MB`、堆 `62.8 MB`。

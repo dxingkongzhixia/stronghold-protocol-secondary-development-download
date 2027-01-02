@@ -136,3 +136,12 @@
 - 完整 `npm test` 复验时 `test/plugins/sandbox-host.test.js` 的「SES 子进程完整 4 人机对局」在本机实测约 92.8 秒，略超原 90 秒超时；该用例本身正常结束、错误数为 0。把该用例超时放宽到 180 秒（与 `lobby/limits.test.js` 同类放宽一致），单独运行通过，再跑完整 `npm test` 确认。
 - 未部署、未推送。
 
+
+## 启动路径优化：studio 惰性加载（2027-01-02）
+
+- `server/index.js` 的 studio 改为 `createLazyStudio()` 惰性门面：启动时只加载 `server/studio/paths.js` 做同步路径判断，`server/studio/index.js` 及其模板 / Forge 导入 / 预览编辑 / 控制台依赖在第一次 `/studio/` 请求或 `activate()` 时才动态导入；新增 `loaded` 只读属性用于验证。
+- 加载前 `active=false`、`key=null`、`pageUrl()=null`，`close()` 为安全空操作；`studio: false` 行为不变。
+- 测量：冷进程导入 `server/index.js` 约 799 → 787 ms；内容模块已加载后导入 studio 约 114 → 24 ms；`npm run baseline:runtime` 默认 `startupMs` `[383,254,252]` → `[367,239,239]`；`npm run baseline:memory` 默认 RSS 约 283.1 → 272.4 MB、堆 84.2 → 83.3 MB。收益有限但改动面小，保留。
+- AlphaArk 异步预热暂缓：`alphaArkForData()` 与 `Lobby.startMatch()` 是同步契约，等待未完成准备会改变开局时序，纯后台预热会让首局回退 legacy 改变默认 AI 行为；保留启动时等待现状，原因记录在 `docs/REFACTOR-PLAN.md`。
+- 回归测试：新增 `test/studio/lazy-load.test.js`（3 个用例）；studio / admin / lobby 插件与静态路由专项 85/85 通过。
+- 未部署、未推送。

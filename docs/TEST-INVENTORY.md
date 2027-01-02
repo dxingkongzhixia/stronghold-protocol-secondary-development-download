@@ -10,9 +10,9 @@
 | fast | 17 | 164 |
 | golden tests | 4 | 11 |
 | browser (opt-in) | 94 | 299 |
-| studio | 4 | 26 |
+| studio | 5 | 29 |
 | native (opt-in) | 3 | 5 |
-| **合计** | **1138** | **9179** |
+| **合计** | **1139** | **9182** |
 
 ## golden 语料文件
 

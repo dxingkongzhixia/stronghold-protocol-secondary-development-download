@@ -96,6 +96,15 @@
 - 结果：`npm run test:browser:smoke` 29/29 通过（约 386 秒）；类型、导入、复杂度、文档和 diff 检查通过。
 - 完整 `npm test` 复查发现 `test/plugins/sandbox-host.test.js` 的 4 人机沙箱子进程对局在本机约 92.8 秒，略超原 90 秒超时；运行正常、错误数 0，放宽到 180 秒并单独复验通过。
 
+## 启动路径优化（2027-01-02）：studio 惰性加载
+
+- `server/index.js` 不再静态导入 `server/studio/index.js`。新增 `createLazyStudio(options)` 惰性门面：`handles` 同步使用 `server/studio/paths.js` 的 `isStudioPath`；`handle` / `activate` 在首次调用时 `import('./studio/index.js')` 并创建真正的 studio；`loaded` / `active` / `key` / `pageUrl()` 在加载前返回未启用状态；`close()` 对未加载的 studio 是安全的空操作。
+- 其他入口（`server/http/routes.js` 的 `/studio/` 路由、启动失败清理、`close()`、返回对象上的 `studio`）不需要改动；管理页、测试和插件路径不直接依赖 `srv.studio` 的内部字段。
+- 测量（Windows x64, Node 24）：冷进程 `import('./server/index.js')` 约 799 → 787 ms；在 `server/sim/content/index.js` 已加载后导入 studio 模块约 114 → 24 ms；`npm run baseline:runtime` 默认 `startupMs` `[383,254,252]` → `[367,239,239]`（波动范围内的小幅改善）；`npm run baseline:memory` 默认 RSS 约 283.1 → 272.4 MB、堆 84.2 → 83.3 MB。`server/sim/content/index.js` 由 `server/match/effectsMeta.js`、`server/plugins/contentSet.js`、`server/sim/Battle.js` 等正常服务端路径加载，不受本次改动影响。
+- 是否继续：收益约 10–25 ms 启动与数 MB 常驻内存，改动面小、有回归测试，保留；后续启动优化不再追加大范围延迟加载。
+- 暂缓：AlphaArk 异步预热。原因见 `docs/REFACTOR-PLAN.md`「AI 与训练启动侦察」最新一条：同步开局契约和首局默认 AI 行为不能为了启动时间改变。
+- 回归测试：`test/studio/lazy-load.test.js` 3 个用例（启动不加载 studio、普通请求不加载、首个 `/studio/` 请求加载并返回页面、未加载 `close()` 安全、`studio: false` 返回 404）；相关 studio / admin / lobby 插件与静态路由测试 85/85 通过。
+
 ## 基线失败单独记录
 
 - 现有 UI、pathing、文档索引和测试预算失败不与本次重构混合处理。
